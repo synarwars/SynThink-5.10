@@ -8,6 +8,7 @@ on:
       - "tools/audit_kgsl_platform_providers.py"
       - "tools/audit_kgsl_uapi.py"
       - "tools/audit_kgsl_uapi_layout.py"
+      - "tools/audit_kgsl_compat.py"
       - "docs/KGSL_DEPENDENCY_MATRIX.md"
       - "docs/KGSL_BACKPORT_PLAN.md"
       - "docs/KGSL_API_DEPENDENCY_MATRIX.md"
@@ -71,13 +72,15 @@ jobs:
       - name: Run KGSL source, UAPI and provider audits
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/audit_kgsl_reference.py tools/audit_kgsl_platform_providers.py tools/audit_kgsl_uapi.py tools/audit_kgsl_uapi_layout.py
+          python3 -m py_compile tools/audit_kgsl_reference.py tools/audit_kgsl_platform_providers.py tools/audit_kgsl_uapi.py tools/audit_kgsl_uapi_layout.py tools/audit_kgsl_compat.py
           python3 tools/audit_kgsl_reference.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.json
           python3 tools/audit_kgsl_reference.py --target kernel --reference reference-510 --report audit/kgsl/KGSL_510_A630_AUDIT.json
           python3 tools/audit_kgsl_uapi.py --rom reference-49 --beryllium reference-54 --same-major reference-510 --target kernel --report audit/kgsl/KGSL_UAPI_COMPATIBILITY.json
           python3 tools/audit_kgsl_uapi_layout.py --rom reference-49 --beryllium reference-54 --same-major reference-510 --report audit/kgsl/KGSL_UAPI_LAYOUT.json
           python3 tools/audit_kgsl_platform_providers.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_PLATFORM_PROVIDER_AUDIT.json
+          python3 tools/audit_kgsl_compat.py --rom reference-49 --donor reference-54 --target-defconfig kernel/arch/arm64/configs/beryllium_defconfig --report audit/kgsl/KGSL_COMPAT_DISPATCH.json
           cat audit/kgsl/KGSL_UAPI_COMPATIBILITY.md >> "$GITHUB_STEP_SUMMARY"
+          cat audit/kgsl/KGSL_COMPAT_DISPATCH.md >> "$GITHUB_STEP_SUMMARY"
       - name: Validate compiled 4.9 KGSL UAPI ABI against Beryllium donor
         run: |
           set -euo pipefail
