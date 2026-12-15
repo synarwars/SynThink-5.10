@@ -16,7 +16,7 @@ Close the POCO F1 board/bootloader DTB contract before any image packaging or ph
 
 ## XBL reserved-memory finding
 
-The current build patch `patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch` changes the shared SDM845 node from:
+The current build patch `patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch` now applies a Beryllium-only override in `sdm845-xiaomi-beryllium.dts`: it deletes the generic `&xbl_mem` node for this board and declares `xbl-mem@85d00000` in the board's reserved-memory block. The shared `sdm845.dtsi` remains unchanged. The range is:
 
 - old generic range: `0x85e00000 + 0x00100000` (1 MiB)
 - Beryllium target range: `0x85d00000 + 0x00200000` (2 MiB)
@@ -30,7 +30,7 @@ References:
 
 ## Important scope limitation
 
-The existing patch edits the generic `arch/arm64/boot/dts/qcom/sdm845.dtsi` reservation. The upstream Beryllium fix applies the override in the device-specific Beryllium common DTSI. Before expanding this patch, review whether the same device-specific override pattern can be used in the pinned 5.10.3 tree, so unrelated SDM845 boards are not silently affected. Do not change it without checking include order, label references, and the final flattened DTB.
+The device-specific override now follows the upstream Beryllium pattern: delete the generic `&xbl_mem` node in the Beryllium DTS and add a board-local `xbl-mem@85d00000` region. This avoids changing other SDM845 devices. The patch still requires exact pinned-source application, generated-DTB inspection and physical firmware-map validation.
 
 The XBL match is one carveout only. It does not close the remaining TrustZone/QSEE, AOP, SMEM, RMTFS, camera, IPA, ADSP, WLAN, modem, Venus, CDSP, MBA, SLPI, SPSS, framebuffer/splash, CMA and dynamic reserved-memory contracts.
 
@@ -73,3 +73,10 @@ The Build #165 diagnostic artifact (ID 16942089491) was downloaded and its DTB p
 - The staging branch has a separate manual-only `vmlinux dtbs` workflow; it has not yet been dispatched to validate its independent framework.
 
 Decision: board identity is statically matched; reserved-memory remains BLOCKED. The current XBL correction is pending Build #170 output and full carveout review. No physical board ID or bootloader-selected live FDT has been obtained.
+
+
+## Device-specific patch correction — 2026-12-15
+
+The XBL patch was revised to follow the upstream Beryllium-specific approach: delete the generic shared xbl_mem node from the Beryllium DTS only, then add xbl-mem@85d00000 (2 MiB) in that board's reserved-memory block. The generic sdm845.dtsi is deliberately left unchanged. This is safer than modifying the shared SDM845 carveout for every board.
+
+A lightweight CI workflow, beryllium-patch-check.yml, was added on main to apply both the NT36672A and XBL patches to the exact pinned Linux 5.10.3 source and verify that the generic SDM845 DTSI remains unchanged. This workflow is patch validation only; it does not compile a kernel or produce Image.gz. The full kernel build remains manual-dispatch only.
