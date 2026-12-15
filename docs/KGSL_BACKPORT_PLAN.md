@@ -266,3 +266,10 @@ The Arrosos13 vendor ELF audit confirms the SDM845 HWC/gralloc/SDM user stack, w
 ## Legacy ION ABI gate before KGSL memory integration
 
 The Arrosos13 Linux 4.9 vendor environment must retain its legacy ION userspace contract. Before importing KGSL memory paths, compile and compare ARM32 and ARM64 UAPI ioctl values, structure sizes and member offsets for the ROM, Beryllium donor and target. Then inventory actual vendor call sites and map heap IDs, cache flags, CP flags, fd import/export and cache maintenance to the target allocator. A passing header probe is necessary but not sufficient; no secure allocation or fake-success provider is allowed.
+
+
+## ION probe first CI result — 2026-12-15
+
+The first ARM32/ARM64 ION probe run (KGSL/SDE workflow run `49651731157`) correctly failed closed: the ROM and donor cross-compiles returned non-zero, so no ABI comparison is accepted. The prior KGSL UAPI checks in that same run passed (55 common ioctl numbers and 50 common structure sizes). This failure is isolated to the new ION probe and is not a kernel build regression.
+
+The probe's first implementation did not expose compiler diagnostics in the job log. The script now emits captured compiler stderr, and the workflow fetches the full ARM architecture include trees rather than only UAPI subdirectories. Re-run and inspect the exact diagnostics before changing include paths or compiler flags. Do not weaken the ARM32/ARM64 assertions or infer ABI compatibility from a failed compile. The kernel source, defconfig and Build #26 artifact remain unchanged.
