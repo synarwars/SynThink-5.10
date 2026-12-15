@@ -103,7 +103,7 @@ def boot_info(name, raw, outdir):
       "ramdisk_size":rsize,"ramdisk_sha256":hashlib.sha256(ramdisk).hexdigest(),
       "second_size":ssize,"kernel_offset":kernel_off,"ramdisk_offset":ramdisk_off,
       "second_offset":second_off,"tail_offset":tail_off,"image_bytes":len(raw),
-      "name":name_bytes.decode("utf-8","replace"),"cmdline":(cmdline+ b" "+extra).decode("utf-8","replace").strip(),
+      "image_name":image_name.decode("utf-8","replace"),"cmdline":(cmdline+ b" "+extra).decode("utf-8","replace").strip(),
       "fdts":fdts,"kernel_extract":str(kp),"ramdisk_extract":str(rp)}
 
 p=argparse.ArgumentParser()
