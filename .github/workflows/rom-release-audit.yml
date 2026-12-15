@@ -111,6 +111,16 @@ jobs:
                   lines += ["### Vendor ABI and firmware paths", ""]
                   for path,content in p["vendor_abi_files"].items():
                       lines += [f"#### {path}", "", content or "(empty or not present)", ""]
+              if p.get("vendor_binary_abi"):
+                  lines += ["### Vendor GPU/display ELF interface scan", ""]
+                  for binary in p["vendor_binary_abi"]:
+                      lines += [f"#### {binary['path']}", "",
+                                "- Dump: "+binary.get("dump_status","unknown"),
+                                "- Size: "+str(binary.get("size","n/a")),
+                                "- SHA-256: "+binary.get("sha256","n/a"),
+                                "- Needed libraries: "+", ".join(binary.get("needed_libraries",[])),
+                                "- Interface strings: "+", ".join(binary.get("interface_strings",[])),
+                                ""]
           lines += ["","## Notes",""]+[f"- {x}" for x in r["notes"]]
           open("audit/BOOT_PARTITION_AUDIT.md","w").write("\n".join(lines)+"\n")
           PY
