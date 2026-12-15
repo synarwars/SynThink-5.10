@@ -151,6 +151,21 @@ jobs:
           assert n['reference']['a6xx_kbuild_included'] is False, 'Re-evaluate 5.10.251 donor role'
           print('PASS: 5.4 Beryllium donor builds A6xx/A630; 5.10.251 remains API reference only.')
           PY
+      - name: Validate SDE source and Kbuild closure
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          d=json.load(open('audit/kgsl/SDE_REFERENCE_AUDIT.json'))
+          r=d['reference']; t=d['target']; dep=d['dependency_probe']
+          assert r['techpack_display_makefile_present'] and r['techpack_display_msm_makefile_present'], 'Pinned SDE donor Makefiles missing'
+          assert not r['unresolved_kbuild_objects'], 'SDE donor contains unresolved Kbuild objects'
+          assert not dep['unresolved_local_includes'], 'SDE donor contains unresolved local includes'
+          assert t['upstream_drm_msm_present'] and t['config_drm_msm'], 'Pinned target DRM/MSM baseline changed unexpectedly'
+          assert not t['techpack_display_present'] and not t['config_drm_msm_sde'], 'SDE must remain unimported/disabled during Stage A'
+          print('PASS: donor SDE source/Kbuild closure is complete; target remains on unchanged DRM/MSM baseline.')
+          print('Missing target external headers (to classify before Stage B):', len(dep['missing_from_target']))
+          PY
       - name: Publish KGSL dependency comparison
         uses: actions/upload-artifact@v4
         with:
