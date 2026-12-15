@@ -85,3 +85,10 @@ To run it:
 The audit script is `tools/audit_rom_release.py`. It verifies release asset size and SHA-256 (when GitHub provides the digest), tests ZIP CRC integrity, lists all members and reads the first boot-header page from boot-image candidates without extracting or modifying the ROM. The original release asset remains unchanged.
 
 The first Actions execution has not yet been validated. Do not mark the 1.16 GB release ZIP inspected until the workflow run completes successfully and its audit report is reviewed. This workflow is separate from the earlier 34.68 MB `arrowos.zip` that the user attached in chat.
+
+
+## Automated audit attempt #1 — root cause and correction
+
+The first automatic push-triggered run (49627652350) failed before download. Its job log showed that `inputs.release_tag` and `inputs.asset_name` are empty for a `push` event; workflow_dispatch defaults do not populate those fields on push. The resulting release API URL had an empty tag and returned HTTP 404. This was a workflow input-context bug, not a ZIP integrity failure.
+
+The workflow now applies explicit expression fallbacks for both event types and downloads the selected asset through the GitHub Release Asset API using its resolved asset ID and the octet-stream response. This avoids relying on the browser-download URL. The correction is awaiting a fresh Actions run; archive contents remain uninspected until that run succeeds.
