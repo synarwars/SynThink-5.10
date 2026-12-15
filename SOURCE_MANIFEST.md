@@ -1,0 +1,61 @@
+# SynThink 5.10 source manifest
+
+This file is the source-of-truth for the external source trees pinned by this
+repository. Update a pin only after reviewing the upstream diff and validating
+compatibility with POCO F1 (beryllium).
+
+## Kernel source
+
+- Repository: https://github.com/pundiramit/linux
+- Branch at selection: `beryllium-android-5.10`
+- Pinned commit: `8675b51ec28a3feafed4e230dd9f62f11b3d8903`
+- Kernel version: Linux 5.10 (verified from the upstream Makefile during CI)
+- Defconfig: `arch/arm64/configs/beryllium_defconfig`
+- Device tree: `arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts`
+- Integration: Git submodule at `kernel/`
+
+## AnyKernel3 source
+
+- Repository: https://github.com/osm0sis/AnyKernel3
+- Pinned commit: `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`
+- Integration: Git submodule at `packaging/AnyKernel3/`
+- Device-specific SynThink notes/template: `packaging/anykernel3/`
+
+The upstream AnyKernel3 source is a template dependency, not an approved
+flashable SynThink release. The device installer still requires independent
+validation of boot image format, partition path, DTB/DTBO handling, ramdisk
+preservation, and recovery behavior on physical beryllium hardware.
+
+## Toolchain
+
+- Distribution: Neutron Clang via Neutron AntMan
+- Clang release selector: `06092026`
+- Catalogue record: https://github.com/Neutron-Toolchains/clang-build-catalogue/blob/main/06092026-info.txt
+- Catalogue Clang version: `24.0.0git`
+- LLVM project commit recorded by catalogue: `f42c87ba2c70219b1f4ad1f031a5b6a1ea6603fb`
+- AntMan script commit: `0b32c45e3ad83a953b4bc3fd2feb4ad3cc87c1e8`
+- Host OS target: Ubuntu 22.04; AntMan glibc compatibility patch is applied by the setup script.
+- Cross compiler packages: Ubuntu AArch64 and ARM EABI GCC packages; versions are printed in CI.
+
+## Build contract
+
+- `ARCH=arm64`
+- `LLVM=1`
+- `LLVM_IAS=1` (kept explicit; assembler compatibility must be checked by the build)
+- `CROSS_COMPILE=aarch64-linux-gnu-`
+- `CROSS_COMPILE_COMPAT=arm-linux-gnueabi-`
+- Output target: `Image.gz dtbs`
+- Build output is not considered boot-tested until a physical POCO F1 test passes.
+
+## Source checkout
+
+Use recursive submodule checkout:
+
+```sh
+git clone --recurse-submodules https://github.com/synarwars/SynThink-5.10.git
+git submodule status --recursive
+```
+
+The Git submodule entries pin exact commits. The branch names above are
+descriptive provenance; CI must build the pinned gitlink commits rather than
+tracking a moving branch head.
