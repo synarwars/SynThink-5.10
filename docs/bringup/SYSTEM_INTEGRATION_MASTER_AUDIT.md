@@ -81,6 +81,7 @@ First preserve the ROM's native PSI + LMKD + memcg + zram + BFQ + UCLAMP contrac
 - Five-board DTB matrix: [BERYLLIUM_DTB_MATRIX.md](BERYLLIUM_DTB_MATRIX.md)
 - Android cgroup/scheduler contract: [ANDROID_CGROUP_COMPAT.md](ANDROID_CGROUP_COMPAT.md)
 - BakaSU integration plan: [BAKASU_INTEGRATION.md](../BAKASU_INTEGRATION.md)
+- Exact BakaSU hook map: [BAKASU_5_10_HOOK_MAP.md](BAKASU_5_10_HOOK_MAP.md)
 - BakaSU official integration guide: https://bakasu.org/guide/build
 - BakaSU v4.2.0-rc3: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
 - Beryllium touchscreen upstream series: https://lists.openwall.net/linux-kernel/2024/10/08/111
