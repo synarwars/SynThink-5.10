@@ -97,3 +97,13 @@ No KGSL or SDE source has been merged yet. The target remains Linux 5.10.3 and t
 The detailed CI audit `49640721362` shows the 5.4.302 Beryllium donor has 11 A6xx objects linked into KGSL and an A630 device symbol. The 5.10.251 arter97 tree has A6xx source files and an A630 symbol but no A6xx objects in the active Kbuild; it builds Gen7. Do not select the 5.10.251 tree as the Adreno 630 driver donor.
 
 Build #26 has `CONFIG_ION=y`, `CONFIG_QCOM_QFPROM=y`, `CONFIG_QCOM_MDT_LOADER=y`, `CONFIG_INTERVAL_TREE=y`, `CONFIG_TRACE_GPU_MEM=y`, `CONFIG_ARM_SMMU=y`, `CONFIG_SYNC_FILE=y`, and `CONFIG_PM_DEVFREQ=y`. It lacks `CONFIG_MSM_SUBSYSTEM_RESTART` and `CONFIG_QCOM_KGSL`. The 5.4.302 donor's Kconfig selects `MSM_SUBSYSTEM_RESTART`; that recovery interface must be ported or deliberately adapted. `QCOM_RPROC_COMMON` is enabled but is not automatically ABI-equivalent.
+
+
+## Corrected donor Kbuild validation — audit #6
+
+[Run 49640721362](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362) completed SUCCESS; artifact `16927802345`. The Git-tree-backed object inventory reports zero unresolved standalone Kbuild objects for both references.
+
+- Akedore-neo 5.4.302: 18 A6xx source files; 11 A6xx-related Kbuild objects including `adreno_a6xx`; A630 GPU device symbol present; 11 missing target headers.
+- arter97 5.10.251: 19 A6xx-named source files and an A630-related GPU-list entry, but zero A6xx Kbuild objects; 15 missing target headers. Its source presence alone does not prove that the A6xx code is built or is the active A630 path at this commit.
+
+This corrects the earlier shorthand that described the 5.10.251 repository as an active A630 donor. Use Akedore 5.4.302 as the Beryllium A6xx/KGSL source base; use arter97 5.10.251 only to compare APIs or implementation details after tracing the actual build path. The Stage A classifications above remain triage; provider compatibility and secure-buffer semantics still require source-level verification. No target KGSL code has been imported or compiled.
