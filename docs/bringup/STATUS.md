@@ -584,3 +584,24 @@ Build #80 (run 49664557062) completed compilation successfully but failed the fi
 - The current 5.10 Beryllium DTS sets `firmware-name = "qcom/sdm845/a630_zap.mbn"` under the mainline `&gpu` node.
 - The ArrowOS vendor image inventory instead contains `a630_gmu.bin`, `a630_sqe.fw`, `a630_zap.mdt`, `a630_zap.elf`, and split `a630_zap.b00/.b01/.b02` under `/firmware`. The known Beryllium 4.9.337 KGSL donor's `adreno-gpulist.h` uses `a630_zap`, `a630_gmu.bin`, and `a630_sqe.fw`, matching the ROM naming.
 - Do not assume the mainline `a630_zap.mbn` request will resolve against these blobs. The KGSL port must preserve the donor's PIL/subsystem firmware loading contract or explicitly map the ROM firmware paths and verify all blobs are found at runtime.
+
+
+## Build milestone: Run #83 fully green — 2026-12-15
+
+Run #83: https://github.com/synarwars/SynThink-5.10/actions/runs/49664636452
+
+- All nine build job steps completed successfully, including configuration, compile/link, DTB generation, final verification and artifact upload.
+- The kernel linker produced `vmlinux`; `make modules` and `make dtbs` completed; the Beryllium DTB was 87,814 bytes and passed the FDT header/total-size check.
+- The verification step confirmed AArch64 ELF machine type, output files, SHA256 checksums and the module inventory.
+- Artifact: `SynThink-5.10-beryllium-build-diagnostics`, artifact ID `16939935772`. It contains the generated kernel config, Beryllium DTB, module inventory/count, source commit and build log. The artifact ZIP itself passed `unzip -t`.
+- Exact kernel source commit: `8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
+- `modules.count=0` and `modules.list` is empty. This is valid: selected drivers are built-in, and the CI verifier now correctly accepts an empty module inventory. It also means no loadable modules were produced by this build.
+- The artifact config confirms `CONFIG_ZRAM=y`, `CONFIG_ZRAM_WRITEBACK=y`, `CONFIG_BLK_DEV_LOOP=y`, UFSHCD/Qualcomm UFS/UFS crypto, NT36XXX, MSM DRM, BinderFS, ashmem, SELinux and fscrypt inline crypto.
+- This run predates the later BFQ group scheduling, the NT36672A binding patch and the final scheduler/driver checks. It is a real green compile baseline, not the final device-compatibility build.
+
+### Current full-baseline candidate
+
+- Run #134, ID `49667222675`: https://github.com/synarwars/SynThink-5.10/actions/runs/49667222675
+- This run is triggered from the newer script/patch revision. It includes the Beryllium NT36672A binding patch, BFQ group I/O support, UFS crypto checks, ZRAM backing support and Android init prerequisites.
+- At the last status check it was still installing host dependencies; compile and final verification had not started. Do not call this run passed until all job steps finish successfully.
+- The NT36672A patch is deliberately only an OF/DTS binding correction. Vendor NVT firmware/config handling and FocalTech support remain separate port tasks; see [TOUCHSCREEN_PORT_PLAN.md](TOUCHSCREEN_PORT_PLAN.md).
