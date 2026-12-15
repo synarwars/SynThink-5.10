@@ -69,3 +69,19 @@ No EROFS, dynamic-partition expansion, thermal tuning, CPU/GPU tuning or flashab
 The user supplied `arrowos.zip` directly in chat. Its SHA-256 is `679d3f6f860628d770bc15411174af0baebaf7922aa0c9a2f3a02ce7848da77d`, size 34,681,579 bytes, and ZIP integrity test passed. It contains six entries: two boot images, three transfer lists and vbmeta. It is not the 1.16 GB `source-romarrow13.zip` release asset; it matches the previously identified 34.68 MB `arrowos.zip` release asset by digest.
 
 The full findings are in [UPLOAD_AUDIT.md](UPLOAD_AUDIT.md). Key result: `boot.img` ramdisk `fstab.qcom` declares system, system_ext and vendor as ext4 first-stage mounts. Both boot images contain Linux 4.9.337. `boot-4.9-gua.img` carries a Beryllium P2 v2.1 DTB; `boot.img` carries a generic SDM845 QRD DTB. The archive does not include system/vendor block data, images, vendor modules or firmware. Therefore actual partition contents, module ABI and runtime ext4 are still unverified.
+
+
+## Automated download and audit workflow
+
+The repository now contains a manual workflow: [Download and audit ArrowOS ROM release](../../.github/workflows/rom-release-audit.yml).
+
+To run it:
+1. Open the SynThink-5.10 repository on GitHub.
+2. Select **Actions** → **Download and audit ArrowOS ROM release**.
+3. Select **Run workflow** on branch `work/full-source-bootstrap`.
+4. Keep the default tag `Arrosos13` and asset `source-romarrow13.zip`, unless auditing another asset.
+5. Wait for the workflow to finish. Download the original ZIP from artifact `Arrosos13-ROM-source-Arrosos13` (7-day retention) and the audit report from `Arrosos13-ROM-audit-Arrosos13` (30-day retention).
+
+The audit script is `tools/audit_rom_release.py`. It verifies release asset size and SHA-256 (when GitHub provides the digest), tests ZIP CRC integrity, lists all members and reads the first boot-header page from boot-image candidates without extracting or modifying the ROM. The original release asset remains unchanged.
+
+The first Actions execution has not yet been validated. Do not mark the 1.16 GB release ZIP inspected until the workflow run completes successfully and its audit report is reviewed. This workflow is separate from the earlier 34.68 MB `arrowos.zip` that the user attached in chat.
