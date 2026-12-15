@@ -134,3 +134,27 @@ Direct comparison of `arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts` and 
 - Akedore NEO Linux 5.4.302 remains pinned at `435c610eeec8938f69134a63e7723fdb9c8fe6ed` as an intermediate API reference.
 - The current 5.10 source lacks KGSL, MSM VIDC and the legacy camera_v2 tree. This is now an explicit port blocker, not something that can be solved by enabling DRM_MSM or generic CAMSS alone.
 - Next implementation stage: extract exact 4.9 driver dependencies and device-tree contracts from Aozora/ROM; map them against the 5.10 APIs; begin with one isolated driver family at a time. Do not enable incomplete camera/GPU paths or claim Android HAL support until their build and runtime contracts pass.
+
+
+## Build #157 closed successfully; next framework begins
+
+Updated: 2026-12-16 UTC
+
+- Build #157 (run ID `49668790538`) is now **completed / success**, not queued or in progress. Its full job log confirms every step completed, including configure/compile, output checks, FDT header validation, SHA256 verification and artifact upload.
+- Exact kernel source revision recorded in the job: `8675b51ec28a3feafed4e230dd9f62f11b3d8903` on `beryllium-android-5.10`.
+- The verified output is AArch64 `vmlinux` and one MP v2.1 DTB (87,818 bytes). The modules target completed with zero .ko files. This means the current config builds its selected drivers in-kernel; it does not mean all ROM-required drivers are present.
+- Run #157's green result supersedes the prior notes that asked to wait for its completion. The older failed/cancelled runs remain historical and should not be counted as current blockers.
+- ROM audit #48 (run ID `49669703894`) also completed successfully and uploaded artifact `16940603745`. Its system_ext scan found zero graphics binaries in the searched paths. Keep the KGSL requirement grounded in the vendor-side ROM audit and vendor ueventd contracts; do not infer that the ROM uses DRM from an empty system_ext scan.
+- The consolidated implementation and test state is in [SYSTEM_BRINGUP_MATRIX.md](SYSTEM_BRINGUP_MATRIX.md).
+
+### Next implementation order (do not skip gates)
+
+1. Capture the five ArrowOS golden Beryllium FDTs and their semantic properties/hashes in an auditable artifact.
+2. Port the v2/v2.1 SoC, board, PMIC and pinctrl differences to the selected upstream-style 5.10 source; only then add and compile five board-specific DTB targets.
+3. Port the correct panel + touchscreen pair (Tianma/EBBG plus NVT/FTS) from the exact 4.9 reference, preserving regulators, GPIOs, firmware and suspend/resume.
+4. Start the KGSL/A6xx port as a separately reviewable driver family; DRM_MSM is not a replacement for the vendor KGSL ioctl ABI.
+5. Port camera_v2/Spectra and IPA/RMNET only after the required interconnect, clocks, IOMMU, firmware and device-tree dependencies are mapped.
+6. Integrate BakaSU v4.2.0-rc3 using Manual Hook for this non-GKI tree; do not choose Tracepoint based only on Linux 5.10 version. Keep SUSFS separate and off until its non-GKI backport is independently reviewed.
+7. Validate Magisk ramdisk preservation and then physical boot/runtime behavior; keep Image.gz and packaging deferred.
+
+No physical boot or subsystem runtime success is claimed by Build #157.
