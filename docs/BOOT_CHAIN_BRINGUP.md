@@ -205,3 +205,8 @@ No KGSL code has been ported into the pinned 5.10.3 tree yet. Next gate is resol
 ## A630 ZAP loader path
 
 The 5.4 donor's `subsystem_get(name)` call is used to load `a630_zap.mdt`. The pinned 5.10.3 tree already exposes QCOM MDT loading and SCM PAS auth/shutdown, so the preferred port is the 5.10.251 generic KGSL MDT/PAS loader pattern plus a measured reserved-memory DT region. This can avoid importing the full MSM SSR/PIL framework, but only after the MDT load span and PAS flow are validated.
+
+
+## GPU firmware loader and platform providers
+
+Provider audit [run 49642399799](https://github.com/synarwars/SynThink-5.10/actions/runs/49642399799) confirms target MDT loader and SCM PAS auth/shutdown APIs are present, while MSM QMP mailbox and Qualcomm clock helper APIs are absent. Use the MDT/PAS ZAP loader adaptation only after the measured reserved-memory region is added. Port the actual MSM QMP controller for GMU; do not substitute the separate AOSS QMP driver.
