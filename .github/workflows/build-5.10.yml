@@ -22,7 +22,7 @@ on:
 permissions:
   contents: read
 
-# Keep independent CI runs alive until compile and post-build verification finish.
+# CI gate checks only symbols that exist in this Linux 5.10 source and the audited ArrowOS contract.
 
 concurrency:
   group: synthink-510-${{ github.ref }}
