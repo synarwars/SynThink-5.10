@@ -4,12 +4,13 @@ set -Eeuo pipefail
 KERNEL_DIR="${KERNEL_DIR:-$PWD/kernel}"
 OUT_DIR="${OUT_DIR:-$KERNEL_DIR/out}"
 TOOLCHAIN_DIR="${TOOLCHAIN_DIR:-$HOME/toolchains/neutron-clang}"
+TOOLCHAIN_BIN="${TOOLCHAIN_BIN:-$TOOLCHAIN_DIR/bin}"
 JOBS="${JOBS:-$(nproc)}"
 
 test -s "$KERNEL_DIR/Makefile"
-test -x "$TOOLCHAIN_DIR/bin/clang"
-test -x "$TOOLCHAIN_DIR/bin/ld.lld"
-export PATH="$TOOLCHAIN_DIR/bin:$PATH"
+test -x "$TOOLCHAIN_BIN/clang"
+test -x "$TOOLCHAIN_BIN/ld.lld"
+export PATH="$TOOLCHAIN_BIN:$PATH"
 
 cd "$KERNEL_DIR"
 test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
