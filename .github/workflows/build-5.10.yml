@@ -52,12 +52,11 @@ jobs:
         run: |
           set -euo pipefail
           TOOLCHAIN_DIR="$TOOLCHAIN_DIR" NEUTRON_CLANG_TAG="$NEUTRON_CLANG_TAG" bash .github/scripts/prepare-neutron-clang.sh
-          echo "$TOOLCHAIN_DIR/bin" >> "$GITHUB_PATH"
           {
             echo "## Toolchain"
             echo "- Neutron Clang release: $NEUTRON_CLANG_TAG"
-            "$TOOLCHAIN_DIR/bin/clang" --version | head -n 1
-            "$TOOLCHAIN_DIR/bin/ld.lld" --version
+            "$TOOLCHAIN_BIN/clang" --version | head -n 1
+            "$TOOLCHAIN_BIN/ld.lld" --version
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout POCO F1 Linux 5.10 source
