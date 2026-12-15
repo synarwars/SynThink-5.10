@@ -32,6 +32,12 @@ fixdep crash. It does **not** prove that Clang itself is defective or that
 kernel source is defective. The exact compile command and compiler invocation
 must be captured before choosing a fix.
 
+## Latest CI diagnosis — Build #24 and source audit #20
+
+Both workflows checked commit `fb7070b8699d4da0a7ba87a4e81ba27f35f8c856` and failed for the same patch-format defect. Source audit #20 (`49615098797`, job `152794781823`) passed source completeness and AnyKernel3 checks, then `patch --dry-run` rejected the KVM patch as malformed at its second hunk header. Build #24 (`49615098669`, job `152794798121`) installed the toolchain and reached the build script, but patch application stopped before `beryllium_defconfig` and before ARM64 compilation. This is not a linker regression; the relocation patch never reached the assembler/linker.
+
+The patch hunk counts have now been rewritten as two minimal, independently counted hunks, preserving the upstream instruction changes and leaving the pinned kernel submodule untouched. The correction is committed separately; its source-audit dry-run and a fresh full build are the next gates. No build artifact or boot success is claimed from Build #24.
+
 ## Current investigation
 
 Build #18 (`8733819d4b876c9cee89411961d7c1f7ed6f4689`) provided the missing
@@ -144,3 +150,8 @@ Build #20: https://github.com/synarwars/SynThink-5.10/actions/runs/49611808730\n
 - **Boot passed** means the kernel was actually booted on the specified POCO F1
   and ROM, with logs and basic hardware/mount validation.
 - These are different gates; never report one as another.
+
+
+## Next boot-compatibility stage — system ext4
+
+Do not add EROFS, dynamic-partition assumptions, LMK/MGLRU, NTSYNC or extra tuning before the clean baseline image exists. After a successful `Image.gz` + beryllium DTB build, collect the exact target ROM's boot image, ramdisk, fstab and vendor module set. Verify ext4 support and mount dependencies from first-stage init, then package a test image with a documented recovery path. Physical boot, system mount and basic hardware checks on the POCO F1 are required before marking BOOT PASS.
