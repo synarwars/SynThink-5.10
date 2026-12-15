@@ -55,3 +55,10 @@ The archived kernel.config also confirms the ext4 journal and common Android fil
 - CONFIG_CRYPTO_AES=y, CONFIG_CRYPTO_XTS=y, CONFIG_CRYPTO_SHA256=y, CONFIG_CRYPTO_SHA512=y
 
 These are only the options present in the generated config. The required device-mapper targets and crypto algorithms must still be matched against the chosen ROM's active fstab, first-stage init and partition metadata. Do not infer dynamic-partition support from the presence of device mapper alone.
+
+
+## Structural completeness gate
+
+Before changing the authoritative defconfig or resuming image generation, use [docs/KERNEL_STRUCTURE_COMPLETENESS.md](../docs/KERNEL_STRUCTURE_COMPLETENESS.md) as the subsystem acceptance matrix. The source CI now checks selected boot-critical source paths, required defconfig options and key Beryllium/SDM845 DTS declarations. This is only a static presence check; runtime probe, fstab/firmware and physical-board validation remain separate gates.
+
+Do not enable new options merely to make the inventory green. Every config change must be traced to a concrete Arrosos13 boot or hardware dependency and validated in an isolated build.
