@@ -148,7 +148,7 @@ def inspect_vendor_firmware(image, internal_path, temp_dir):
     data=output.read_bytes()
     result["size"]=len(data)
     result["sha256"]=hashlib.sha256(data).hexdigest()
-    if internal_path.endswith(".mdt"):
+    if internal_path.endswith((".mdt",".elf")):
         header=subprocess.run(["readelf","-h",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         program=subprocess.run(["readelf","-lW",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         loads=[]
