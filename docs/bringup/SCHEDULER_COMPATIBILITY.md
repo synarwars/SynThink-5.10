@@ -8,10 +8,10 @@ The audited ArrowOS system image includes `hw-init.rc`, and the vendor image inc
 
 Observed controls:
 - `/dev/cpuctl` groups and `cpu.uclamp.min` / `cpu.uclamp.latency_sensitive`.
-- `/dev/stune` groups and `schedtune.boost` / `schedtune.prefer_idle`.
+- `hw-init.rc` contains conditional writes to `/dev/stune` and `schedtune.boost` / `schedtune.prefer_idle`, but the ROM's `cgroups.json` does not define a `stune` mount.
 - Scheduler sysctls including `sched_tunable_scaling`, `sched_latency_ns`, `sched_wakeup_granularity_ns`, and `sched_child_runs_first`.
 
-The current Linux 5.10 Beryllium defconfig enables `CONFIG_UCLAMP_TASK=y`, `CONFIG_UCLAMP_TASK_GROUP=y`, `CONFIG_SCHEDSTATS=y`, and Energy Model. It does not expose the legacy `/dev/stune` controller. UCLAMP is not a one-to-one replacement for schedtune's boost and prefer-idle behavior.
+The current Linux 5.10 Beryllium defconfig enables `CONFIG_UCLAMP_TASK=y`, `CONFIG_UCLAMP_TASK_GROUP=y`, `CONFIG_SCHEDSTATS=y`, and Energy Model. The active CPU cgroup path uses `cpu.uclamp.min` and `cpu.uclamp.latency_sensitive`. Do not backport legacy schedtune solely because stale writes exist; first verify whether any init service actually mounts or uses `/dev/stune` at runtime.
 
 The ROM also writes scheduler sysctls. In this 5.10 branch, `kernel/sysctl.c` places `sched_latency_ns`, `sched_wakeup_granularity_ns`, and `sched_tunable_scaling` behind `CONFIG_SCHED_DEBUG`; `sched_child_runs_first` is unconditional. The build framework now enables `CONFIG_DEBUG_KERNEL` and `CONFIG_SCHED_DEBUG`, and CI verifies them together with `BLK_CGROUP`, `CGROUP_SCHED`, `CPUSETS`, `CGROUP_CPUACCT`, `CGROUP_FREEZER`, UCLAMP and scheduler stats. `CONFIG_SCHED_DEBUG` Kconfig describes the runtime overhead as minimal.
 
@@ -34,7 +34,7 @@ The 4.9 implementation is not a drop-in file copy for 5.10. Linux 5.10 changed s
 
 1. Finish a green 5.10 base build first; keep scheduler modifications out of the baseline while the core configuration gate is pending.
 2. Diff the pinned 4.9 implementation against the exact 5.10 scheduler APIs and cgroup v1 registration.
-3. Port the smallest required interface first: create the expected `/dev/stune` cgroup and support `schedtune.boost` and `schedtune.prefer_idle` with safe task attach/detach and cleanup.
+3. Only port `/dev/stune` if a runtime audit proves it is mounted and consumed. If needed, port the smallest required interface: `schedtune.boost` and `schedtune.prefer_idle` with safe task attach/detach and cleanup.
 4. Reconcile boost semantics with 5.10 PELT and UCLAMP rather than applying a second independent utilization boost that double-counts task demand.
 5. Port CPU placement/prefer-idle behavior only where its scheduler invariants are preserved; validate hotplug, migration, enqueue/dequeue, fork/exit and cgroup attach/detach paths.
 6. Check whether all scheduler sysctls written by `hw-init.rc` exist in the resolved 5.10 config. Enable `CONFIG_SCHED_DEBUG` only if required by the actual sysctl table and safe for the target build.
@@ -49,7 +49,7 @@ The 4.9 implementation is not a drop-in file copy for 5.10. Linux 5.10 changed s
 ## Current status
 
 - UCLAMP: enabled in defconfig.
-- Legacy schedtune cgroup: missing in current 5.10 source.
+- Legacy schedtune cgroup: missing in current 5.10 source; the ROM cgroups.json does not mount it, so no port is currently justified without runtime evidence.
 - Scheduler sysctl compatibility: requires resolved-config and runtime verification.
 - Port implementation: not started; intentionally staged after a green base build.
 
