@@ -142,6 +142,20 @@ The 5.10 DTS selects Tianma NT36672A and the build config gates the Tianma DRM p
 - POCO F1 internal storage is UFS 2.1, confirmed by Xiaomi's specification and the ROM boot path `androidboot.boot_devices=soc/1d84000.ufshc`. MMC/SDHCI remains for removable microSD, not primary `/data`. The ZRAM backing loop file lives under `/data/per_boot` on UFS. Keep the writeback interface for fs_mgr and test runtime I/O latency/endurance on device.
 
 
+
+## Per-board touch, panel and firmware audit — run #23
+
+Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/49665453146 (all audit steps succeeded).
+
+- All five Beryllium DTB variants contain both I2C touch nodes: Novatek at address `0x62` (`novatek,NVT-ts`, status `ok`) and FocalTech at `0x38` (`focaltech,focal`, status defaults to enabled).
+- The raw DTB properties are more detailed than the first JSON inventory showed. Novatek includes `novatek,reset-gpio`, `novatek,reset-tddi`, `novatek,irq-gpio`, `vddio-supply`, `lab-supply`, `ibb-supply`, active/suspend pinctrl states, and two configuration children selecting `novatek_nt36672_e10_hw01.fw` or `...hw02.fw` by vendor/hardware revision. FocalTech includes `focaltech,reset-gpio`, `focaltech,irq-gpio`, 10-point touch, 1080x2246 coordinates, project `e10`, lockdown address `0x1fa0`, cutoff-power and the same three supply rails/pinctrl states.
+- The Beryllium 4.9 reference Novatek driver matches `novatek,NVT-ts` and consumes those vendor-specific reset/IRQ/regulator/config/firmware properties. The current 5.10 patch only adds the `novatek,nt36672a` OF alias and changes the selected DTS string. It does **not** yet port the full Beryllium power/reset/pinctrl/firmware behavior. Do not mark NVT operational yet.
+- The Beryllium 4.9 FocalTech driver matches `focaltech,focal` and consumes the exact DT properties listed above. It is a multi-file vendor driver with firmware/gesture/ESD/power and suspend/resume code; its early-suspend and Xiaomi-specific hooks need a deliberate Linux 5.10 port. The generic EDT FT5x06 driver is not a substitute.
+- The five Beryllium DTBs describe four panel variants: Tianma NT36672A video (1080x2246), Tianma RM69299 command (1080x2248), EBBG FT8716 video (1080x2160), and EBBG FT8719 video (1080x2246). The 5.10 DTS currently selects Tianma NT36672A only. EBBG display paths and Tianma command-mode RM69299 remain unimplemented. The ROM's MDSS multi-panel descriptor database includes all four; panel selection still needs to be resolved from actual hardware/MDSS behavior, not guessed from the presence of descriptors.
+- Vendor EXT4 contains 17 firmware files under `/firmware`: Adreno 630 GMU/SQE/ZAP, IPA, camera ICP and TAS2559 DSP firmware. The vendor module scan still finds zero `.ko` files in checked paths.
+- The fstab's `/vendor/firmware_mnt`, `/vendor/bt_firmware`, `/vendor/dsp` and `/mnt/vendor/persist` are separate `modem`, `bluetooth`, `dsp` and `persist` partitions, not payloads inside the nine-entry ROM ZIP. Preserve these device firmware partitions; the next audit now hashes the 17 vendor-image firmware blobs. Runtime modem/BT/DSP firmware compatibility remains to be tested.
+
+
 ## Next engineering stages
 
 1. Obtain one non-cancelled green CI run from the latest source/framework revision, including Kconfig dependency checks, `vmlinux`, modules target, DTB, ELF/FDT validation and checksums.
