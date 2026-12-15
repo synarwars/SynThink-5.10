@@ -104,6 +104,13 @@ jobs:
                   lines += ["",f"### {name}","",body.rstrip()]
           for p in r["partitions"]:
               lines += ["",f"## Partition: {p['name']}","", "### Reconstruction", "",f"- Header write blocks: {p['reconstruction']['header_write_blocks']}" ,f"- Image blocks: {p['reconstruction']['image_blocks']}",f"- Image bytes: {p['reconstruction']['image_bytes']}",f"- New data bytes written: {p['reconstruction']['new_data_bytes_written']}",f"- Commands: {p['reconstruction']['command_counts']}","", "### Filesystem probe","",p['blkid'] or "No filesystem signature detected","", "### Filesystem root listing","",p['root_listing'][:8000],"", "### /etc listing","",p['etc_listing'][:8000],"", "### /etc/fstab.qcom","",p['etc_fstab_qcom'][:12000]]
+              lines += ["", "### Module directory inventory", ""]
+              for path,listing in p.get("module_inventory",{}).items():
+                  lines += [f"#### {path}", "", listing or "(empty or not present)", ""]
+              if p.get("vendor_abi_files"):
+                  lines += ["### Vendor ABI and firmware paths", ""]
+                  for path,content in p["vendor_abi_files"].items():
+                      lines += [f"#### {path}", "", content or "(empty or not present)", ""]
           lines += ["","## Notes",""]+[f"- {x}" for x in r["notes"]]
           open("audit/BOOT_PARTITION_AUDIT.md","w").write("\n".join(lines)+"\n")
           PY
