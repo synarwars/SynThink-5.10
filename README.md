@@ -81,6 +81,10 @@ A successful compile does not prove that the kernel boots or that all phone hard
 
 - Beryllium NT36672A touchscreen compatible correction: `patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch`. The build script applies and verifies this patch before configuration/build. It is not yet CI- or hardware-validated.
 
+## Root compatibility plan
+
+Magisk boot-ramdisk preservation, AVB checks, and the legacy non-GKI KernelSU integration constraints are tracked in [docs/ROOT_COMPATIBILITY.md](docs/ROOT_COMPATIBILITY.md). No root implementation or runtime validation is claimed yet.
+
 ## Touchscreen and panel backport plan
 
 The two-variant Tianma/Novatek and EBBG/FocalTech driver, DTS, panel power-sequencing and validation plan is tracked in [docs/TOUCHSCREEN_BACKPORT_PLAN.md](docs/TOUCHSCREEN_BACKPORT_PLAN.md). This is a source port plan; EBBG/FT8719 is not yet implemented or validated in the selected 5.10 branch.
