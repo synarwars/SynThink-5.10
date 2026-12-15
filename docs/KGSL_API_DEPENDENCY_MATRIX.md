@@ -63,3 +63,10 @@ Keep Build #26 unchanged as baseline. Preserve ext4 first-stage mounts. Do not f
 ## ZAP loader adaptation opportunity
 
 The Arrosos13 vendor image contains `a630_zap.mdt` and its `.b00`, `.b01`, `.b02` segments. The pinned 5.10.3 target exposes `qcom_mdt_get_size`, `qcom_mdt_load`, `qcom_scm_pas_auth_and_reset` and `qcom_scm_pas_shutdown`. The 5.10.251 KGSL reference's generic `kgsl_zap_shader_load` demonstrates the MDT/PAS path and can replace the 5.4 donor's `subsystem_get` call. A reserved-memory region must be added to the Beryllium DTB; its size must be derived from the audited MDT program headers, not guessed. This avoids a blind import of `MSM_SUBSYSTEM_RESTART` / `subsys-pil-tz` solely for ZAP loading.
+
+
+## Platform provider audit result — 2026-12-15
+
+The pinned provider audit [run 49642399799](https://github.com/synarwars/SynThink-5.10/actions/runs/49642399799), artifact `16928282591`, confirms the target 5.10.3 tree already has the MDT loader and SCM PAS APIs (`qcom_mdt_get_size`, `qcom_mdt_load`, `qcom_scm_pas_auth_and_reset`, `qcom_scm_pas_shutdown`). This supports replacing the donor's `subsystem_get()` ZAP loader without importing the full SSR/PIL framework, subject to reserved-memory validation.
+
+The target does **not** have the A6xx GMU's MSM QMP mailbox controller (`drivers/mailbox/msm_qmp.c`, `include/linux/mailbox/qmp.h`) or Qualcomm clock helper API (`include/linux/clk/qcom.h`, `qcom_clk_set_flags`, `qcom_clk_get_voltage`, `qcom_clk_dump`, `qcom_clk_bulk_dump`). It also lacks the donor secure-buffer provider (`hyp_assign_table`, `msm_secure_vmid_to_string`). Existing `qcom_aoss.c` is a separate AOSS QMP path and is not a substitute for the MSM QMP mailbox controller.
