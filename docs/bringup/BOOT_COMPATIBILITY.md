@@ -36,7 +36,7 @@ The build script checks these groups before compiling. CI must verify the resolv
 | Encryption / verified boot | dm-verity, AVB integration, dm-crypt, default-key, fscrypt, inline crypto |
 | USB / input | DWC3, configfs, Type-C, input event devices |
 | Display | MSM DRM, SDM GPUCC, Tianma NT36672A panel path |
-| Memory / thermal | swap, zram, zsmalloc, PSI, cgroups/memcg, CPU frequency, thermal |
+| Memory / thermal | swap, zram, zsmalloc, ZRAM writeback interface, PSI, cgroups/memcg, CPU frequency, thermal |\n| Scheduler / I/O cgroups | CPUSETS, CGROUP_SCHED, CPUACCT, freezer, UCLAMP, scheduler stats/debug sysctls, blkio cgroup, BFQ and BFQ group scheduling |
 | Touch prerequisites | I2C/QUP, QCOM GPI DMA, SDM845 pinctrl, regulator LAB/IBB, Novatek NT36XXX |
 
 ### ZRAM backing-device requirement
