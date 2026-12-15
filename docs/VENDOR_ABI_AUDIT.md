@@ -88,3 +88,6 @@ The expanded scan inspected the parent mountpoints as well as `lib/modules` path
 Conclusion limited to the audited release payload: **no external kernel module set was found in the standard module/DLKM locations**. This points toward a built-in-driver model for the shipped 4.9 ROM, but it does not prove there are no `.ko` files hidden at non-standard paths. The 5.10 bring-up should keep required storage, thermal and platform drivers built-in initially; do not create or assume a 4.9 module ABI dependency.
 
 The vendor build fingerprint confirms the ROM's firmware baseline is MIUI V12.0.3.0.QEJMIXM. The V12.0.3.0 firmware ZIP is release-matched; V12.0.1.0 is an older alternative and should not be selected for this ROM unless separate evidence requires it.
+
+
+The pinned 5.10 source versus 4.9/5.4 KGSL references and the safe porting sequence are documented in [KGSL_BACKPORT_PLAN.md](KGSL_BACKPORT_PLAN.md).
