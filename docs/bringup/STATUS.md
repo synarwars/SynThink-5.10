@@ -966,7 +966,7 @@ The CI result is a successful **build baseline**, not a bootable/release-ready k
 
 ## Verified baseline update — Build #157 and ROM audit #48
 
-Updated: 2026-12-16 UTC
+Updated: 2026-12-15 UTC
 
 - [x] Build #157 passed completely: https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538
 - Build commit: `5d9c3819fad84bc1d0f5694ffc769d22d2185f7f`.
@@ -983,7 +983,7 @@ Updated: 2026-12-16 UTC
 The consolidated per-subsystem implementation and acceptance status is now tracked in [SYSTEM_BRINGUP_MATRIX.md](SYSTEM_BRINGUP_MATRIX.md). This section supersedes earlier historical notes that Build #157 was still running or that no post-fix green build existed.
 
 
-## Continued verification update — 2026-12-16 UTC
+## Continued verification update — 2026-12-15 UTC
 
 ### CI runs after the baseline
 
