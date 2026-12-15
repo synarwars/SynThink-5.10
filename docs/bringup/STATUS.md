@@ -270,6 +270,15 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 - Full subsystem mapping and port order: docs/bringup/VENDOR_HAL_DRIVER_MATRIX.md.
 
 
+
+## Reproducible DTB and firmware audit #32
+
+- Audit #32: https://github.com/synarwars/SynThink-5.10/actions/runs/49666292466 — completed successfully.
+- The workflow decompiles all 17 appended FDTs with `dtc` and stores the Novatek/FocalTech node blocks in the artifact. The five Beryllium variants consistently expose Novatek `novatek,NVT-ts` at I2C 0x62 and FocalTech `focaltech,focal` at I2C 0x38, with vendor-specific reset, IRQ, regulator, pinctrl and firmware-selection properties.
+- Vendor firmware inventory contains 17 files and 17 SHA-256 entries. The separate modem and Bluetooth VFAT partitions are not in the ROM ZIP and must be preserved from the device.
+- This audit validates the ROM inputs and their hashes; it does not prove the corresponding 5.10 drivers load or work.
+
+
 ## Latest CI and feature-parity checkpoint — 2026-12-15 22:51 UTC
 
 ### Verified green core build #83
