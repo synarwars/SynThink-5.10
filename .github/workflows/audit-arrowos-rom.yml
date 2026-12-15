@@ -90,31 +90,21 @@ jobs:
             modinfo -F vermagic "$module" >> rom-audit/report/vendor-audit/module-vermagic.txt 2>&1 || echo "unreadable" >> rom-audit/report/vendor-audit/module-vermagic.txt
           done < rom-audit/report/vendor-audit/modules.list
           echo "Vendor module count: $(wc -l < rom-audit/report/vendor-audit/modules.list)"
-          for path in /firmware /firmware_mnt /lib/firmware /etc/firmware /vendor/firmware /vendor/firmware_mnt /vendor/etc/firmware /odm/firmware; do
+          for path in /firmware /firmware_mnt /bt_firmware /dsp /lib/firmware /etc/firmware /odm/firmware /odm/etc/firmware; do
             echo "### $path" >> rom-audit/report/vendor-audit/firmware-paths.txt
             debugfs -R "ls -l $path" rom-audit/work/vendor.img >> rom-audit/report/vendor-audit/firmware-paths.txt 2>&1 || true
           done
           mkdir -p rom-audit/work/vendor-firmware
-          for path in /firmware /firmware_mnt /lib/firmware /etc/firmware /vendor/firmware /vendor/firmware_mnt /vendor/etc/firmware /odm/firmware; do
+          for path in /firmware /firmware_mnt /bt_firmware /dsp /lib/firmware /etc/firmware /odm/firmware /odm/etc/firmware; do
             debugfs -R "rdump $path rom-audit/work/vendor-firmware" rom-audit/work/vendor.img >/dev/null 2>&1 || true
           done
           find rom-audit/work/vendor-firmware -type f -print | sort > rom-audit/report/vendor-audit/firmware-files.list
-          echo "Vendor-side firmware files: $(wc -l < rom-audit/report/vendor-audit/firmware-files.list)"
-          for path in /firmware /firmware_mnt /bt_firmware /dsp /lib/firmware /etc/firmware; do
-            echo "### $path" >> rom-audit/report/vendor-audit/firmware-paths.txt
-            debugfs -R "ls -l $path" rom-audit/work/vendor.img >> rom-audit/report/vendor-audit/firmware-paths.txt 2>&1 || true
-          done
-          mkdir -p rom-audit/work/vendor-firmware
-          for path in /firmware /firmware_mnt /bt_firmware /dsp /lib/firmware /etc/firmware; do
-            debugfs -R "rdump $path rom-audit/work/vendor-firmware" rom-audit/work/vendor.img >/dev/null 2>&1 || true
-          done
-          find rom-audit/work/vendor-firmware -type f -print | sort > rom-audit/report/vendor-audit/firmware-files.list
-          echo "Vendor firmware files: $(wc -l < rom-audit/report/vendor-audit/firmware-files.list)"
           : > rom-audit/report/vendor-audit/firmware-sha256.txt
           while IFS= read -r firmware; do
             [ -n "$firmware" ] || continue
             sha256sum "$firmware" >> rom-audit/report/vendor-audit/firmware-sha256.txt
           done < rom-audit/report/vendor-audit/firmware-files.list
+          echo "Vendor firmware files: $(wc -l < rom-audit/report/vendor-audit/firmware-files.list)"
           echo "Vendor firmware hashes: $(wc -l < rom-audit/report/vendor-audit/firmware-sha256.txt)"
           # Device-specific Android services and VINTF live in vendor.
           # Extract them separately from the generic system framework manifest.
@@ -158,7 +148,7 @@ jobs:
           fsck_status=$?
           set -e
           echo "e2fsck_exit=$fsck_status" >> rom-audit/report/system-audit/e2fsck.txt
-          for path in /etc/init /etc/vintf /etc/selinux /etc/security /etc/permissions /etc/prop.default /build.prop /bin/init /system_dlkm /system_dlkm/lib/modules /vendor_dlkm /vendor_dlkm/lib/modules /odm_dlkm /odm_dlkm/lib/modules; do
+          for path in /etc/init /etc/vintf /etc/selinux /etc/security /etc/permissions /etc/cgroups.json /etc/ueventd.rc /etc/prop.default /build.prop /bin/init /system_dlkm /system_dlkm/lib/modules /vendor_dlkm /vendor_dlkm/lib/modules /odm_dlkm /odm_dlkm/lib/modules; do
             echo "### $path" >> rom-audit/report/system-audit/boot-critical-paths.txt
             debugfs -R "ls -l $path" rom-audit/work/system.img >> rom-audit/report/system-audit/boot-critical-paths.txt 2>&1 || true
           done
@@ -177,6 +167,7 @@ jobs:
           done <<'FILES'
           /etc/init/hw/init.rc:hw-init.rc
           /etc/init/lmkd.rc:lmkd.rc
+          /etc/cgroups.json:cgroups.json
           /etc/init/llkd.rc:llkd.rc
           /etc/init/vold.rc:vold.rc
           /etc/init/wifi.rc:wifi.rc
