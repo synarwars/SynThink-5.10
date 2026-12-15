@@ -152,3 +152,6 @@ ROM Release Audit #8 ([run 49636666873](https://github.com/synarwars/SynThink-5.
 The vendor build fingerprint is `V12.0.3.0.QEJMIXM`, matching the V12.0.3.0 firmware ZIP exactly. This identifies the release-matched firmware candidate, not the currently installed firmware on the phone.
 
 The vendor image contains Adreno 630 firmware and proprietary Adreno EGL/GLES/Vulkan, gralloc and hwcomposer libraries. This strengthens the KGSL/SDE versus DRM/DPU compatibility concern. The kernel can still be tested for early boot independently, but full Android graphics/UI cannot be assumed to work.
+
+
+KGSL/SDE source references and isolated backport acceptance criteria are tracked in [KGSL_BACKPORT_PLAN.md](KGSL_BACKPORT_PLAN.md) and [references/gpu/README.md](../references/gpu/README.md).
