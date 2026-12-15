@@ -249,3 +249,29 @@ The refreshed audit now parses raw ELF32 MDT program-header flags to identify `Q
 ## SDM845 SDE/MDSS audit stage opened — 2026-12-15
 
 The Arrosos13 vendor ELF audit confirms the SDM845 HWC/gralloc/SDM user stack, while the ROM DTB advertises the Qualcomm SDE/MDSS binding. The pinned 5.10 baseline has upstream DRM/MSM DPU instead; no drop-in ABI equivalence is assumed. A separate static source/Kbuild/include audit is now wired into the KGSL reference workflow via `tools/audit_sde_reference.py`, with the SDE plan in `docs/SDE_BACKPORT_PLAN.md`. No SDE code has been imported or enabled. The ext4-first boot objective remains unchanged.
+
+
+## Engineering checkpoint — 2026-12-15 (ROM audit recovery and next gate)
+
+### ROM release audit recovery
+
+- Initial ROM Release Audit #1 ([run 49627652350](https://github.com/synarwars/SynThink-5.10/actions/runs/49627652350)) failed before download because the push-triggered workflow received empty `inputs.release_tag` and `inputs.asset_name`. The HTTP 404 was a workflow-input defaulting defect, not a bad ZIP or kernel failure.
+- Later ROM Release Audit #7 ([run 49636250968](https://github.com/synarwars/SynThink-5.10/actions/runs/49636250968)) completed successfully: release download, ZIP inventory/CRC verification, partition reconstruction, boot ramdisk inspection and artifact publication all passed.
+- ROM Release Audit #8 ([run 49636666873](https://github.com/synarwars/SynThink-5.10/actions/runs/49636666873)) also completed successfully, including the expanded module/DLKM inventory. Treat #1 as a superseded workflow failure; the later runs are the valid ROM audit evidence.
+
+### KGSL/SDE readiness boundary
+
+- The 64-bit KGSL UAPI comparison passes for 55 common ioctl numbers and 50 common structure sizes across ROM 4.9.337, Beryllium 5.4.302 and the 5.10.251 API reference. This is not a driver compile or 32-bit compat proof.
+- The ROM 4.9 compat table has seven handlers absent/null in the 5.4 donor: GPUOBJ_SET_INFO compat plus six sparse/GPU-sparse operations. Arrosos13 vendor GSL binaries contain corresponding legacy sparse interfaces. Do not omit these paths or claim full KGSL compatibility without resolving them.
+- The pinned target lacks the donor's MSM QMP mailbox provider and Qualcomm clock helper APIs. The donor's secure-buffer and legacy ION/DMA-BUF semantics also require real provider/API work; no fake-success stubs are acceptable.
+- The ROM uses Qualcomm SDE/MDSS userspace and `qcom,sde-kms`, while Build #26 uses upstream DRM/MSM DPU. SDE and KGSL remain separate workstreams; neither is a drop-in config-only change.
+- A stricter CI gate was added to `.github/workflows/kgsl-reference-audit.yml` in commit `fef1c9c2c30f5372d4fc5f6059e752e6bcee7ab8`. It requires the donor SDE Makefile/object and local-include closure to resolve while asserting the target baseline remains unchanged. The resulting CI run has not yet been verified in this checkpoint; do not mark the gate PASS until its job completes.
+
+### Next framework gate
+
+1. Verify the new KGSL/SDE reference workflow run and inspect its generated `SDE_REFERENCE_AUDIT.md` and JSON artifact.
+2. Classify every missing target SDE header and config export by exact include/call site and provider; do not bulk-copy the 227-file display tree.
+3. In parallel, resolve KGSL's required clock provider, MSM QMP controller/DT mapping, ROM ION semantics, secure-buffer provider, and the seven compat/sparse ioctl gaps.
+4. Only then begin isolated Stage B compile patches. Keep Build #26 immutable as the baseline and test each patch series independently.
+
+The first boot experiment remains ext4-first and kernel-only. Do not flash firmware or write system/vendor. Actual board revision and boot partition geometry are still unverified. Physical POCO F1 boot remains **NOT TESTED**.
