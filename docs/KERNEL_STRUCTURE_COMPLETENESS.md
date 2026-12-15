@@ -97,3 +97,18 @@ The source audit reads the pinned defconfig, so an omitted option is not automat
 - The ION probe confirms material 4.9-versus-5.4 layout/ioctl differences; memory integration remains BLOCKED until vendor call sites and compatibility semantics are mapped.
 - Boot compatibility audit #49653499413: PASS as a report-generation/check execution. Reserved-memory comparison output is included in the artifact; range-by-range acceptance remains a manual review gate.
 - Build #26 remains the immutable compile baseline; physical boot remains NOT TESTED.
+
+
+## Build #165 resolved-config evidence — 2026-12-15
+
+Build #165 ([run 49673989226](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226)) compiled the pinned Linux 5.10.3 tree and passed the workflow's config/output/FDT/checksum gates. The job log explicitly confirms the following resolved options as enabled: initramfs/gzip, devtmpfs, tmpfs, seccomp, tracing/kallsyms, DWC3, USB configfs, Type-C, EVDEV, I2C/QUP, QCOM GPI DMA, SDM845 pinctrl, QCOM LABIBB regulator, NT36XXX, Tianma NT36672A panel, thermal, CPUFreq, PSI, cgroups/memcg/cpuset, uclamp, QCOM LLCC/RPMh/GENI/SMEM/SMP2P. The generated DTB passed FDT bounds and MP v2.1 identity checks.
+
+Important limits:
+- The successful output contains zero loadable modules. The kernel build is currently built-in-only; this does not establish complete driver coverage.
+- NVT NT36XXX and the Tianma panel are confirmed in the generated config. FTS support is not confirmed by this evidence and remains a separate driver/board-variant audit.
+- CPUFreq/thermal config presence does not prove all eight cores, TSENS channels, battery sensors, charger, cooling trips or thermal-engine interfaces work.
+- DWC3/Type-C config presence does not prove QMP PHY, role switch, USB gadget, data transfer or charging behavior.
+- Camera, ISP, Venus, FastRPC, audio/DSP, Wi-Fi/BT and modem still require exact Arrosos13 firmware/service/provider closure.
+- No physical boot, display bring-up, suspend/resume or runtime hardware test has occurred.
+
+Next work is tracked in [ARROSOS13_BOOT_CRITICAL_CLOSURE.md](ARROSOS13_BOOT_CRITICAL_CLOSURE.md). Build #26 remains immutable; Image.gz remains deferred.
