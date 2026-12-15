@@ -161,10 +161,26 @@ jobs:
           assert r['techpack_display_makefile_present'] and r['techpack_display_msm_makefile_present'], 'Pinned SDE donor Makefiles missing'
           assert not r['unresolved_kbuild_objects'], 'SDE donor contains unresolved Kbuild objects'
           assert not dep['unresolved_local_includes'], 'SDE donor contains unresolved local includes'
+          assert r['sde_files'] == 227 and r['display_source_files'] == 141, 'Pinned Beryllium SDE inventory changed; re-audit donor'
+          assert r['resolved_kbuild_objects'] == 139 and r['unresolved_kbuild_objects'] == [], 'SDE Kbuild object closure changed'
+          assert r['sde_core_object_count'] == 52, 'SDE core object list changed; reclassify dependencies'
+          expected_missing={
+            'drm/drmP.h','drm/msm_drm_pp.h','drm/sde_drm.h',
+            'dt-bindings/clock/mdss-10nm-pll-clk.h','dt-bindings/clock/mdss-5nm-pll-clk.h',
+            'linux/clk/qcom.h','linux/haven/hh_irq_lend.h','linux/haven/hh_mem_notifier.h',
+            'linux/haven/hh_msgq.h','linux/haven/hh_rm_drv.h','linux/hdcp_qseecom.h',
+            'linux/incell.h','linux/msm_dma_iommu_mapping.h','linux/msm_ext_display.h',
+            'linux/msm_hdcp.h','linux/msm_ion.h','linux/qtee_shmbridge.h','linux/sde_io_util.h',
+            'linux/sde_rsc.h','linux/sde_vm_event.h','linux/soc/qcom/altmode-glink.h',
+            'linux/soc/qcom/fsa4480-i2c.h','linux/soc/qcom/spmi-pmic-arb.h',
+            'linux/usb/dwc3-msm.h','linux/usb/usbpd.h','media/mmm_color_fmt.h',
+            'media/msm_media_info.h','media/msm_sde_rotator.h','soc/qcom/minidump.h',
+            'soc/qcom/secure_buffer.h'
+          }
+          assert set(dep['missing_from_target']) == expected_missing, 'SDE missing-header set changed; update dependency classification'
           assert t['upstream_drm_msm_present'] and t['config_drm_msm'], 'Pinned target DRM/MSM baseline changed unexpectedly'
           assert not t['techpack_display_present'] and not t['config_drm_msm_sde'], 'SDE must remain unimported/disabled during Stage A'
-          print('PASS: donor SDE source/Kbuild closure is complete; target remains on unchanged DRM/MSM baseline.')
-          print('Missing target external headers (to classify before Stage B):', len(dep['missing_from_target']))
+          print('PASS: SDE donor source/Kbuild closure and exact 30-header dependency set validated; target baseline unchanged.')
           PY
       - name: Publish KGSL dependency comparison
         uses: actions/upload-artifact@v4
