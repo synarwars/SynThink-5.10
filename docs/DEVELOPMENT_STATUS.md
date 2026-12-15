@@ -326,3 +326,6 @@ The `boot-4.9-gua.img` ramdisk also has an `init.tuna.rc` line referencing an OM
 Next stage added transfer-list v4 reconstruction for the three Brotli `.new.dat.br` payloads. First run `49629645979` failed closed on a range exceeding the transfer list's declared total blocks. The script now reports the exact command/range instead of accepting out-of-bounds writes. No reconstructed partition or filesystem type is claimed until the next run passes byte-count and range validation.
 
 Current status: baseline kernel BUILD PASS (#26); source audit #49 PASS; release ZIP SHA-256/CRC PASS (#4); boot ramdisk/fstab extraction PASS (payload audit #3); system/system_ext/vendor declared ext4 first-stage mounts identified; partition image reconstruction PENDING; vendor ABI PENDING; physical POCO F1 BOOT NOT TESTED.
+
+
+Partition reconstruction diagnosis: run `49629921559` failed closed on the `erase` transfer-list command `erase 4,379706,753152,754177,773491`; those ranges describe stale blocks from the previous partition geometry and exceed the new system image's 393,672-block extent. The reconstruction code now ignores erase ranges (output image is pre-zeroed) while retaining strict bounds checks for `new` and `zero` commands. Re-run is pending. This is an audit-script semantic correction, not evidence of corrupted ROM payloads.
