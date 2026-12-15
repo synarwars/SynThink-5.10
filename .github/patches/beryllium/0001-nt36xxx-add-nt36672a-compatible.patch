@@ -1,37 +1,25 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 Subject: [PATCH] input: touchscreen: beryllium: bind NT36XXX to NT36672A
 
-The Beryllium device-tree source already documents that the Novatek
-controller should use the NT36672A compatible. Add that OF match while
-retaining the NT36525 binding for other boards using this driver.
-
-This is an OF match correction only. Vendor firmware/configuration,
-regulator sequencing and FocalTech compatibility remain separate
-bring-up items and are not claimed to be solved by this patch.
+The Beryllium device-tree source documents the Novatek controller as
+NT36672A. Add its OF match while retaining the NT36525 alias for other
+boards using this driver. This does not claim that regulator sequencing,
+firmware or the FocalTech controller are already ported.
 
 ---
+ drivers/input/touchscreen/nt36xxx.c              | 1 +
  arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts | 2 +-
- drivers/input/touchscreen/nt36xxx.c                  | 1 +
  2 files changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt36xxx.c
 --- a/drivers/input/touchscreen/nt36xxx.c
 +++ b/drivers/input/touchscreen/nt36xxx.c
-@@ -869,5 +869,6 @@ static const struct of_device_id nt36xxx_of_match[] = {
+@@ -870,1 +870,2 @@
  	{ .compatible = "novatek,nt36525" },
 +	{ .compatible = "novatek,nt36672a" },
- 	{ }
- };
- MODULE_DEVICE_TABLE(of, nt36xxx_of_match);
 diff --git a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 --- a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 +++ b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-@@ -277,7 +277,7 @@
-         touchscreen: novatek@62 {
+@@ -278,1 +278,1 @@
 -                compatible = "novatek,nt36525"; /* Should be novatek,nt36672A instead #TODO */
 +                compatible = "novatek,nt36672a";
-                 reg = <0x62>;
-                 vdd-supply = <&vreg_l14a_1p88>;
-                 interrupt-parent = <&tlmm>;
-                 interrupts = <31 IRQ_TYPE_EDGE_RISING>;
-                 reset-gpio = <&tlmm 32 0x00 /* GPIO_ACTIVE_HIGH */ >;
