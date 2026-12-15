@@ -185,3 +185,8 @@ The generated dependency matrix `docs/KGSL_DEPENDENCY_MATRIX.md` also records th
 - arter97 5.10.251: 133 KGSL files and A630 core/device definitions, but the audited Makefile includes no A6xx objects; it builds the Gen7 object set instead. It has 15 target-missing headers. Therefore its A630 table/source presence is not proof that its A6xx implementation is compiled or directly reusable for Beryllium.
 - Correct donor decision: Akedore-neo 5.4.302 is the actual Beryllium A630 KGSL implementation base and includes SDE/DTS. arter97 5.10.251 is limited to same-major API/header patterns and selected code comparison; do not call it a ready A630 build donor.
 - Both reports are static inventories only. Neither donor has been merged or compiled against the target 5.10.3 tree.
+
+
+## ZAP firmware loading without bulk SSR import
+
+Source inspection confirms the 5.4.302 A6xx path uses `subsystem_get(name)` to load the ZAP shader. The 5.10.251 generic KGSL core has a `kgsl_zap_shader_load` implementation using `qcom_mdt_get_size`, `qcom_mdt_load`, `qcom_scm_pas_auth_and_reset` and PAS shutdown. The pinned 5.10.3 target already provides the MDT loader and SCM PAS auth/shutdown APIs. The ROM vendor partition contains `a630_zap.mdt` and its `.b00/.b01/.b02` segments. Preferred approach: adapt the generic MDT/PAS loader, add a properly sized reserved-memory region to the Beryllium DTS, then remove the SSR/PIL dependency from KGSL only after verifying no other SSR calls remain. The MDT load span is being measured by the ROM audit; do not guess the reserved size.
