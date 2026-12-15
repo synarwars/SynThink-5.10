@@ -496,3 +496,13 @@ The ROM audit's first pass is successful. The host-tool and KVM linker blockers 
 - System root includes `/system_dlkm`, `/vendor_dlkm` and `/odm_dlkm` mount points. The previous vendor image audit found no vendor `.ko` files; system DLKM module contents need a direct recursive module scan before concluding the full ROM has no loadable modules.
 - Android userspace contains `lmkd.rc` and `llkd.rc`, plus VINTF manifests/matrices and platform SELinux CIL/file contexts. This confirms userspace LMKD is present; it argues against blindly adding Simple LMK as a replacement before checking how the ROM's LMKD communicates with kernel memory pressure and whether a kernel LMK path already exists.
 - Audit #15 now captures the actual `init.rc`, `lmkd.rc`, `llkd.rc`, VINTF manifest, device compatibility matrix and selected SELinux policy files, plus system/vendor/odm DLKM directory listings. It is running: https://github.com/synarwars/SynThink-5.10/actions/runs/49664569765.
+
+
+## Current baseline extension — MMC encryption and touch prerequisites — 2026-12-15
+
+- The ArrowOS `/data` fstab entries use `fileencryption=ice`. The 5.10 Beryllium tree's `sdhci-msm.c` exposes its MMC crypto-engine hooks under `CONFIG_MMC_CRYPTO`; the defconfig had `CONFIG_BLK_INLINE_ENCRYPTION=y` but did not explicitly enable `CONFIG_MMC_CRYPTO`.
+- Build script now enables and verifies `CONFIG_MMC_CRYPTO=y`, `CONFIG_MMC_BLOCK=y`, and the Qualcomm SDHCI/eMMC path (`MMC`, `MMC_SDHCI`, `MMC_SDHCI_PLTFM`, `MMC_SDHCI_MSM`). This is required to preserve the ROM's encrypted userdata path; generic fscrypt flags alone do not prove the MMC inline crypto hook is enabled.
+- The script/CI also gates `CONFIG_BLK_DEV_LOOP=y` for Android 13 fs_mgr's `/data/per_boot/zram_swap` loop-backed file, plus ZRAM/ZSMALLOC/writeback interface and compression backends.
+- Touchscreen/display prerequisite checks now include I2C/QUP, QCOM GPI DMA, SDM845 pinctrl, QCOM LAB/IBB regulator support, Novatek NT36XXX, and the Tianma NT36672A panel. These are configuration gates only; actual touch/panel driver compatible strings, power sequencing and board-specific DTS selection still need source integration and hardware validation.
+- Build validation after these additions: run #95 (Actions ID `49664914337`) is queued/pending. No result is claimed yet.
+- Source references: `drivers/mmc/core/Kconfig` (`MMC_CRYPTO` depends on `BLK_INLINE_ENCRYPTION`) and `drivers/mmc/host/sdhci-msm.c` (Qualcomm SDHCI crypto hooks) in https://github.com/pundiramit/linux/tree/beryllium-android-5.10 .
