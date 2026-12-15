@@ -62,3 +62,10 @@ If direct asset retrieval remains unavailable, provide the ZIP as a conversation
 - Physical boot: NOT TESTED.
 
 No EROFS, dynamic-partition expansion, thermal tuning, CPU/GPU tuning or flashable ROM-specific package is authorized by release metadata alone. Keep the boot objective first.
+
+
+## Follow-up: user-uploaded `arrowos.zip` inspected
+
+The user supplied `arrowos.zip` directly in chat. Its SHA-256 is `679d3f6f860628d770bc15411174af0baebaf7922aa0c9a2f3a02ce7848da77d`, size 34,681,579 bytes, and ZIP integrity test passed. It contains six entries: two boot images, three transfer lists and vbmeta. It is not the 1.16 GB `source-romarrow13.zip` release asset; it matches the previously identified 34.68 MB `arrowos.zip` release asset by digest.
+
+The full findings are in [UPLOAD_AUDIT.md](UPLOAD_AUDIT.md). Key result: `boot.img` ramdisk `fstab.qcom` declares system, system_ext and vendor as ext4 first-stage mounts. Both boot images contain Linux 4.9.337. `boot-4.9-gua.img` carries a Beryllium P2 v2.1 DTB; `boot.img` carries a generic SDM845 QRD DTB. The archive does not include system/vendor block data, images, vendor modules or firmware. Therefore actual partition contents, module ABI and runtime ext4 are still unverified.
