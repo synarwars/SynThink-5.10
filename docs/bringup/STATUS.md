@@ -1178,3 +1178,10 @@ Added `patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch` and wir
 Reserved-memory arithmetic was also corrected in the audit: the vendor `removed_region` is `0x85fc0000 + 0x4b40000`; current 5.10 split AOP/CMD-DB/SMEM/TZ spans sum to the same total. This fixes an audit-text typo, not a kernel code change.
 
 Main Actions runs #167–#169 were triggered by successive patch/script commits. Their final conclusions must be checked individually; only a completed green run containing the XBL patch application and DTB verification can close this gate. No Image.gz is built, and no physical boot is claimed.
+
+
+### XBL patch path correction
+
+The first XBL build-script revision referenced `.github/patches/beryllium`, while the new patch was committed under the repository-root `patches/beryllium` directory. This path mismatch was caught before claiming success and corrected in main commit `6af10b2f56df5d29d79aea16f34b6841f979d646` to use `$SCRIPT_DIR/../../patches/beryllium`.
+
+Runs #167–#169 were cancelled as successive commits superseded them. Main Build #170 (run `49677326785`) is queued on the corrected commit. Its compile and DTB result is still pending. Do not count the earlier cancelled runs as validation.
