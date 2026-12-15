@@ -27,6 +27,16 @@ Bring up the device-specific Linux 5.10 kernel on POCO F1 (beryllium) with the A
 - Enabling the interface does not itself force writeback of pages; Android userspace controls that policy. No automatic writeback tuning is added until runtime I/O and flash-wear measurements are available.
 - Detailed audit and references: [ZRAM-WRITEBACK-AUDIT.md](ZRAM-WRITEBACK-AUDIT.md).
 
+
+## Latest aligned-config build result — Run #102
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49665048132
+- Compile step 6 completed successfully: `vmlinux`, modules target and Beryllium DTB were built. No compiler/linker failure was reported.
+- Step 7 failed only because CI required `CONFIG_MMC_CRYPTO=y`.
+- Inspection of the exact Linux 5.10 source Kconfig confirmed that this source tree has no `MMC_CRYPTO` symbol in `drivers/mmc/core/Kconfig`, `drivers/mmc/Kconfig` or `drivers/mmc/host/Kconfig`. It is not the correct crypto option for this UFS device.
+- Removed the nonexistent `MMC_CRYPTO` enable/check from the build script and workflow. The correct UFS inline-crypto path remains `CONFIG_SCSI_UFS_CRYPTO`, `CONFIG_BLK_INLINE_ENCRYPTION`, `CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK`, and `CONFIG_FS_ENCRYPTION_INLINE_CRYPT`.
+- The corrected workflow needs another non-cancelled run to confirm that the complete CI gate is green. The previous run's successful compile is not a physical boot test.
+
 ## Source config audit
 The source branch `pundiramit/linux:beryllium-android-5.10` defconfig has these relevant options enabled:
 - UFS: `CONFIG_SCSI_UFSHCD=y`, `CONFIG_SCSI_UFS_QCOM=y`, UFS platform and crypto support.
