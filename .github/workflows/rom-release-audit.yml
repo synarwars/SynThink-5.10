@@ -119,7 +119,8 @@ jobs:
                                 "- Size: "+str(binary.get("size","n/a")),
                                 "- SHA-256: "+binary.get("sha256","n/a"),
                                 "- Needed libraries: "+", ".join(binary.get("needed_libraries",[])),
-                                "- Interface strings: "+", ".join(binary.get("interface_strings",[])),
+                                "- Device interface strings: "+", ".join(binary.get("device_interface_strings",[])),
+                                "- Display stack strings: "+", ".join(binary.get("display_interface_strings",[])),
                                 ""]
               if p.get("vendor_firmware_abi"):
                   lines += ["### Adreno firmware payload audit", ""]
