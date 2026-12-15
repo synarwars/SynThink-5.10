@@ -1,0 +1,25 @@
+# SynThink 5.10 bring-up documentation
+
+Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 Android 13 userspace and partition layout whose supplied boot image uses Linux 4.9.337.
+
+## Current engineering notes
+
+- [Main bring-up status](STATUS.md)
+- [Next-stage audit and CI state](NEXT-STAGE-AUDIT.md)
+- [ZRAM writeback and ArrowOS backing-device contract](ZRAM-WRITEBACK-AUDIT.md)
+- [UFS, ICE and userdata encryption](STORAGE-ENCRYPTION-AUDIT.md)
+- [Touchscreen and display findings](NEXT-STAGE-AUDIT.md#touchdisplayboard-work-remaining)
+- [Camera stack compatibility gap](CAMERA-STACK-AUDIT.md)
+- [Memory reclaim, MGLRU and Simple LMK](MEMORY-PERFORMANCE-AUDIT.md)
+
+## Required release gates
+
+1. Clean CI build: `vmlinux`, modules, Beryllium DTB, config checks and SHA256 verification.
+2. Board-specific DTB selection and bootloader/boot-header compatibility.
+3. UFS + ICE + EXT4/F2FS + fscrypt + dm-verity/AVB mount validation.
+4. Display/DRM and touchscreen FTS/NVT probe, IRQ, regulator, reset and suspend/resume tests.
+5. Audio, Wi-Fi, Bluetooth, USB, sensors, modem, camera and fingerprint validation.
+6. Magisk ramdisk and KernelSU root integration tests.
+7. Memory-pressure, ZRAM writeback, thermal and sustained-I/O tests.
+
+Compilation is not physical boot validation. No boot success may be claimed until the kernel has been tested on the target POCO F1. `Image.gz` and flashable packaging remain deferred.
