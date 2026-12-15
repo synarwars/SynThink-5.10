@@ -479,3 +479,20 @@ The ROM audit's first pass is successful. The host-tool and KVM linker blockers 
 - Writeback capability is compiled in for ROM compatibility; no automatic writeback policy is enabled. Because Beryllium uses eMMC, runtime writeback must be measured and bounded before enabling it to avoid flash wear and latency spikes.
 - Android 13 fs_mgr reference: https://android.googlesource.com/platform/system/core/%2B/refs/heads/android13-qpr3-s8-release/fs_mgr/fs_mgr.cpp .
 
+
+
+## ZRAM backing-device contract confirmed — 2026-12-15 22:35 UTC
+
+- The actual ArrowOS boot ramdisk audit log records `/dev/block/zram0` with `zramsize=3221225472,max_comp_streams=8,zram_backingdev_size=512M`.
+- Android 13 `system/core/fs_mgr/fs_mgr.cpp` implements `zram_backingdev_size` by creating `/data/per_boot/zram_swap`, allocating a loop device, setting loop block size/direct-I/O and writing that loop device to `/sys/block/zram0/backing_dev`. This is the reason the kernel must expose ZRAM writeback and loop support. Reference: https://android.googlesource.com/platform/system/core/%2B/refs/heads/android13-qpr3-s8-release/fs_mgr/fs_mgr.cpp.
+- The Beryllium defconfig already has `CONFIG_BLK_DEV_LOOP=y`, `CONFIG_MMC=y`, `CONFIG_MMC_SDHCI=y`, `CONFIG_MMC_SDHCI_PLTFM=y`, and `CONFIG_MMC_SDHCI_MSM=y`; these provide the loop and SDHCI/eMMC path needed by this ROM. `CONFIG_CRYPTO_LZ4=y` is already present; ZRAM's Kconfig selects LZO, while the crypto LZ4 option is a separate backend capability.
+- Current build framework therefore correctly enables `CONFIG_ZRAM_WRITEBACK=y` as interface support, while leaving runtime writeback policy to Android fs_mgr/userspace. This does not automatically start swapping pages to backing storage by itself.
+- Build run #54 (`49664002371`) failed because its commit's script removed the enable operation but still required `CONFIG_ZRAM_WRITEBACK=y`. Later commits re-aligned the script and workflow; runs #73–#80 are validating the corrected configuration. None is yet a completed green kernel build at this update.
+
+## System partition audit #14 — 2026-12-15
+
+- Audit run: https://github.com/synarwars/SynThink-5.10/actions/runs/49664120324 — all workflow steps completed successfully.
+- Reconstructed system EXT4 image: 3 GiB; `e2fsck -fn` exit 0. Vendor EXT4 also remains clean (previous audit).
+- System root includes `/system_dlkm`, `/vendor_dlkm` and `/odm_dlkm` mount points. The previous vendor image audit found no vendor `.ko` files; system DLKM module contents need a direct recursive module scan before concluding the full ROM has no loadable modules.
+- Android userspace contains `lmkd.rc` and `llkd.rc`, plus VINTF manifests/matrices and platform SELinux CIL/file contexts. This confirms userspace LMKD is present; it argues against blindly adding Simple LMK as a replacement before checking how the ROM's LMKD communicates with kernel memory pressure and whether a kernel LMK path already exists.
+- Audit #15 now captures the actual `init.rc`, `lmkd.rc`, `llkd.rc`, VINTF manifest, device compatibility matrix and selected SELinux policy files, plus system/vendor/odm DLKM directory listings. It is running: https://github.com/synarwars/SynThink-5.10/actions/runs/49664569765.
