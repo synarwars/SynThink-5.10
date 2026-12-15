@@ -180,3 +180,13 @@ The active single-board build path now calls `.github/scripts/verify-beryllium-d
 This closes a gap between having a validator in the repository and actually running it for the baseline DTB. It does **not** close the five-board port: `.github/scripts/verify-beryllium-dtb-matrix.sh` is still reserved for the stage when all five independently ported DTBs exist. The current build must not be described as a five-DTB build.
 
 The identity check is only one layer. The later five-DTB gate must also verify board-specific reserved-memory, PMIC/thermal supplies, pinctrl, UFS/ICE, USB PHY, display panel, touchscreen regulator/GPIO/IRQ/firmware properties and selected peripheral nodes against the ArrowOS golden FDTs. A successful identity check alone cannot prove safe boot.
+
+
+## DTB identity validator added — 2026-12-15
+
+- Added `.github/scripts/verify-beryllium-dtb.sh`, a reusable FDT identity gate for all five board/MSM tuples.
+- The script checks root model, root compatible, `qcom,board-id` and `qcom,msm-id` using `fdtget`. Expected MSM IDs are expressed as decimal cells for the host utility.
+- The current build script invokes the validator for `mp-v2.1` only, because the other four target DTBs have not yet been ported. The other variant cases are prepared for later use but are not yet executed by CI.
+- The build workflow now installs `device-tree-compiler` to provide `fdtget`.
+- Latest full build including the validator and the additional TSENS/CPUFreq hardware gates: [Build #164](https://github.com/synarwars/SynThink-5.10/actions/runs/49671857413). At the time of this update, host dependencies passed and pinned toolchain installation was in progress; no validator pass is claimed yet.
+- This identity check complements the FDT structure/size check. It does not compare reserved-memory, PMIC/pinctrl, panel/touch properties to the ROM goldens and does not establish hardware boot compatibility.
