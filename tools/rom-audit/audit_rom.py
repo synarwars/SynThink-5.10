@@ -143,6 +143,72 @@ def parse_fdt_root(blob: bytes):
     return result
 
 
+
+def parse_fdt_device_nodes(blob: bytes):
+    """Summarize Beryllium touchscreen and panel nodes in an appended DTB."""
+    if len(blob) < 40 or blob[:4] != bytes((0xD0, 0x0D, 0xFE, 0xED)):
+        return []
+    total, off_struct, off_strings, off_rsv, version, last_comp, boot_cpu, size_strings, size_struct = struct.unpack_from(">9I", blob, 4)
+    if total > len(blob) or off_struct + size_struct > total or off_strings + size_strings > total:
+        return []
+    structure = blob[off_struct:off_struct + size_struct]
+    strings = blob[off_strings:off_strings + size_strings]
+    wanted = {
+        "compatible", "status", "reg", "interrupts", "interrupts-extended",
+        "reset-gpios", "irq-gpio", "vddio-supply", "lab-supply", "ibb-supply",
+        "pinctrl-names", "touchscreen-size-x", "touchscreen-size-y", "panel",
+    }
+    stack = []
+    nodes = []
+    pos = 0
+
+    def decode(value: bytes):
+        if value.endswith(bytes((0,))) and all(byte == 0 or 32 <= byte < 127 for byte in value):
+            return [item.decode("ascii", errors="replace") for item in value.rstrip(bytes((0,))).split(bytes((0,)))]
+        if len(value) % 4 == 0:
+            return list(struct.unpack(">" + "I" * (len(value) // 4), value))
+        return value.hex()
+
+    while pos + 4 <= len(structure):
+        token = struct.unpack_from(">I", structure, pos)[0]
+        pos += 4
+        if token == 1:
+            end = structure.find(bytes((0,)), pos)
+            if end < 0:
+                break
+            name = structure[pos:end].decode("utf-8", errors="replace")
+            pos = align(end + 1, 4)
+            stack.append({"name": name, "properties": {}})
+        elif token == 2:
+            if stack:
+                node = stack.pop()
+                path = "/" + "/".join(item["name"] for item in stack + [node] if item["name"])
+                if any(key in path.lower() for key in ("novatek@62", "focaltech@38", "display_panel", "panel@")):
+                    nodes.append({"path": path, "properties": node["properties"]})
+        elif token == 3:
+            if pos + 8 > len(structure):
+                break
+            length, name_offset = struct.unpack_from(">II", structure, pos)
+            pos += 8
+            value = structure[pos:pos + length]
+            pos = align(pos + length, 4)
+            if not stack or name_offset >= len(strings):
+                continue
+            end = strings.find(bytes((0,)), name_offset)
+            if end < 0:
+                continue
+            key = strings[name_offset:end].decode("ascii", errors="replace")
+            if key in wanted:
+                stack[-1]["properties"][key] = decode(value)
+        elif token == 4:
+            continue
+        elif token == 9:
+            break
+        else:
+            break
+    return nodes
+
+
 def scan_appended_dtbs(tail: bytes):
     found = []
     pos = 0
@@ -177,6 +243,7 @@ def scan_appended_dtbs(tail: bytes):
             "beryllium_marker": b"beryllium" in blob.lower(),
             "board_strings": labels[:12],
             "root_properties": parse_fdt_root(blob),
+            "device_nodes": parse_fdt_device_nodes(blob),
         })
         pos += total
     return found
