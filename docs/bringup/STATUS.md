@@ -422,3 +422,12 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 - Identified payloads include Adreno 630 GMU/SQE/ZAP (`a630_*`), IPA firmware (`ipa_fws.*`), camera ICP (`CAMERA_ICP.elf`), audio amplifier DSP (`tas2559_uCDSP.bin`) and the `bu64748gwz.prog` actuator/program payload. Keep the corresponding GPU/GMU, IPA, camera, audio and firmware-loader/remoteproc dependencies intact.
 - `/firmware_mnt`, `/bt_firmware` and `/dsp` are mount points in the vendor image. The ROM fstab maps `/vendor/firmware_mnt` to the separate `modem` VFAT partition, `/vendor/bt_firmware` to the separate `bluetooth` VFAT partition, and `/vendor/dsp` to the separate `dsp` EXT4 partition. Those partition images are not included in the supplied ZIP, so Wi-Fi/BT/modem/DSP payload inventories still require device-side partition extraction.
 - System image firmware scan remains empty; vendor `/firmware` is the source of the 17 audited blobs. Do not remove firmware-class support or change firmware search paths during the 5.10 port.
+
+
+## Latest CI checkpoint — 2026-12-15 22:47 UTC
+
+- Kernel build #102 (`49665048132`) has passed runner setup, host dependencies, Neutron Clang installation and source checkout. Its `vmlinux/modules/dtbs` compile step is still running. The latest available log tail shows ongoing AArch64 object compilation and Beryllium DTB generation with warnings but no fatal error at that snapshot. This is not yet a completed build and has not passed final config/artifact verification.
+- The corrected current UFS 2.1/ICE build gate is queued as build #121 (`49665753152`): https://github.com/synarwars/SynThink-5.10/actions/runs/49665753152. It is the validation run to watch after the latest config changes; do not count cancelled runs as success.
+- ROM audit #20 (`49664875869`) completed successfully: no loadable modules were found in the scanned system/vendor DLKM paths. Firmware audit #25 (`49665747315`) completed successfully and hashes 17 vendor firmware/program payloads. Panel/DTB audit #23 (`49665453146`) completed successfully and inventories five Beryllium DTBs, both touchscreen nodes and four panel descriptions.
+- The next code integration gates remain: port/validate all four ROM panel variants and the matching Novatek/FocalTech drivers; preserve UFS ICE and firmware-loader paths; resolve legacy `/dev/stune` schedtune compatibility; then validate LMKD/PSI, Magisk/KernelSU and runtime suspend/performance behavior.
+- `Image.gz` and flashable packaging remain deferred. A successful compile is not a physical boot test.
