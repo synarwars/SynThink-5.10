@@ -778,3 +778,12 @@ A local synthetic fixture test exposed one more issue before the next kernel run
 - The audit now extracts embedded IKCONFIG from both kernels: official `boot.img` config is 143,446 bytes (SHA256 `8f211835f6b8bc8b6c6140e5e96f9659670fba0ace1fe53709146844b68c6e23`); GUA config is 139,787 bytes (SHA256 `8974e8870cfce44b4ec971e281b6e81d6b0b76a56f05fdceab5a667c55f540b1`). The GUA banner says 4.9.337-SynThink while its embedded config header says 4.9.230; use official boot.img config as the primary reference.
 - Detailed feature-by-feature gaps are recorded in [REFERENCE-KERNEL-4.9.md](REFERENCE-KERNEL-4.9.md). Critical missing 5.10 components include KGSL, legacy WALT/SchedTune, FTS, Spectra camera and QCA CLD/WCN3990 support. These are not fixed by the current compile-only NT36672A OF alias.
 - Build #151 (`49668267558`) passed the patch-format preflight and is installing host dependencies. It has not reached source checkout or kernel compilation yet: https://github.com/synarwars/SynThink-5.10/actions/runs/49668267558. The exact-replacement heredoc was corrected and the NT36672A patch also passed a local `git apply --check` smoke test against the exact source lines. The next decisive gate is actual application in the CI source checkout, followed by compile and final verification.
+
+
+## Current candidate after context-safe patch — 2026-12-15 22:56 UTC
+
+- Build #155: https://github.com/synarwars/SynThink-5.10/actions/runs/49668538969
+- Source framework commit: `ba29b254d5b2db6b46fd90877315add32498e33c`.
+- The workflow's `git apply --numstat` patch-format check passed. Host dependency installation is in progress; the actual kernel source `git apply --check` has not run yet.
+- This is the first candidate with the context-bearing patch plus the corrected Git-based application script. The earlier #146 and #152 runs use older snapshots and do not validate this candidate.
+- Continue to treat the base kernel as unbuilt until the actual patch application, defconfig gates, vmlinux/modules/DTB compile and final checksum/ELF/FDT verification all pass.
