@@ -22,6 +22,8 @@ on:
 permissions:
   contents: read
 
+# Keep independent CI runs alive until compile and post-build verification finish.
+
 concurrency:
   group: synthink-510-${{ github.ref }}
   cancel-in-progress: true
