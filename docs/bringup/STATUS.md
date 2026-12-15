@@ -427,3 +427,13 @@ The ROM audit's first pass is successful. The host-tool and KVM linker blockers 
 - Kernel source Kconfig describes `CONFIG_ZRAM_WRITEBACK` as optional support for writing idle/incompressible zram pages to backing storage. Merely enabling the kernel option does not initiate writeback; userspace must explicitly request it.
 - Decision: keep `CONFIG_ZRAM_WRITEBACK=y` for compatibility with the ROM fstab setup, but do not enable automatic writeback policy. Runtime writes on eMMC must remain disabled until measured and bounded to protect flash endurance and foreground I/O latency.
 - References: Android 13 fs_mgr implementation: https://android.googlesource.com/platform/system/core/%2B/refs/heads/android13-qpr3-s8-release/fs_mgr/fs_mgr.cpp ; Linux 5.10 ZRAM Kconfig: https://android.googlesource.com/kernel/common/+/f0dfe8feacd3b0d00193a971710f673396d49bba/drivers/block/zram/Kconfig ; Linux ZRAM docs: https://kernel.org/doc/html/v5.10/admin-guide/blockdev/zram.html .
+
+
+## eMMC, loop and ZRAM backing prerequisites — 2026-12-15
+
+- The ArrowOS fstab uses `/dev/block/zram0` with `zramsize=3221225472`, `max_comp_streams=8` and `zram_backingdev_size=512M`.
+- Android 13 fs_mgr's `PrepareZramBackingDevice()` creates `/data/per_boot/zram_swap`, attaches a loop device, then writes its path to `/sys/block/zram0/backing_dev`. This confirms that the kernel needs both `CONFIG_BLK_DEV_LOOP=y` and `CONFIG_ZRAM_WRITEBACK=y` for the full fstab backing-device path.
+- The POCO F1 Beryllium defconfig enables `CONFIG_MMC`, `CONFIG_MMC_SDHCI`, `CONFIG_MMC_SDHCI_PLTFM` and `CONFIG_MMC_SDHCI_MSM`. This is the actual SDHCI/eMMC host path used by the device. The source defconfig also has UFS drivers, but their presence is not proof that the device uses UFS.
+- The build script and CI now explicitly gate loop and SDHCI/eMMC options in addition to ZRAM, ZSMALLOC, compression backends and storage/encryption options.
+- Writeback capability is compiled in for ROM compatibility; no automatic writeback policy is enabled. Because Beryllium uses eMMC, runtime writeback must be measured and bounded before enabling it to avoid flash wear and latency spikes.
+- Android 13 fs_mgr reference: https://android.googlesource.com/platform/system/core/%2B/refs/heads/android13-qpr3-s8-release/fs_mgr/fs_mgr.cpp .
