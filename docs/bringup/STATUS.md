@@ -405,3 +405,11 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 - The extracted ArrowOS `hw-init.rc` creates `/dev/blkio` and `/dev/blkio/background`, then writes `blkio.weight`, `blkio.bfq.weight` and `blkio.group_idle`. It also sets `cpu.uclamp.min`, `cpu.uclamp.latency_sensitive`, `schedtune.boost` and `schedtune.prefer_idle` for NNAPI/camera groups.
 - This means the kernel needs Android cgroup interfaces plus BFQ group scheduling, not just a generic I/O scheduler. The current build script explicitly enables `CONFIG_BLK_CGROUP=y`, `CONFIG_IOSCHED_BFQ=y`, and `CONFIG_BFQ_GROUP_IOSCHED=y`, and verifies the corresponding symbols. It also checks cpuset/cgroup scheduler/uclamp/PSI/memcg features.
 - This is a compatibility requirement for Android init and a relevant stutter/latency baseline. It does not prove BFQ is the best runtime scheduler for all workloads; keep runtime scheduler policy measurable and configurable after first boot.
+
+
+## Vendor firmware inventory — audit #25
+
+- Audit run #25 (`49665747315`) completed successfully and produced SHA256 hashes for 17 firmware/program files under the vendor image's `/firmware` tree.
+- Identified payloads include Adreno 630 GMU/SQE/ZAP (`a630_*`), IPA firmware (`ipa_fws.*`), camera ICP (`CAMERA_ICP.elf`), audio amplifier DSP (`tas2559_uCDSP.bin`) and the `bu64748gwz.prog` actuator/program payload. Keep the corresponding GPU/GMU, IPA, camera, audio and firmware-loader/remoteproc dependencies intact.
+- `/firmware_mnt`, `/bt_firmware` and `/dsp` are mount points in the vendor image. The ROM fstab maps `/vendor/firmware_mnt` to the separate `modem` VFAT partition, `/vendor/bt_firmware` to the separate `bluetooth` VFAT partition, and `/vendor/dsp` to the separate `dsp` EXT4 partition. Those partition images are not included in the supplied ZIP, so Wi-Fi/BT/modem/DSP payload inventories still require device-side partition extraction.
+- System image firmware scan remains empty; vendor `/firmware` is the source of the 17 audited blobs. Do not remove firmware-class support or change firmware search paths during the 5.10 port.
