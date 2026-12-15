@@ -341,6 +341,14 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 - system_ext contains QTI telephony framework JARs, DPM, IMS service libraries, WFD service, init rc files, VINTF manifest, permissions and system_ext SELinux policy/context files. No system_ext kernel modules or firmware files were found.
 - Combined with the earlier system/vendor audit, the supplied ROM ZIP has no loadable kernel modules in system, system_ext or vendor DLKM paths. Preserve the UFS/ICE, SELinux, Binder, QMI/IMS and VINTF dependencies in the 5.10 port.
 
+
+## Build #151 live checkpoint — 2026-12-15
+
+- Run #151 (49668267558) is now in the configure/compile step. Steps 1–6 (runner, framework checkout, patch-format preflight, host dependencies, Neutron Clang and 5.10 source checkout) all completed successfully.
+- Run #150 (49668265610) failed before Kconfig because the intermediate Python replacement heredoc lacked its closing `PY`; this is a build-script syntax failure, not a compiler failure. The current script uses the corrected canonical `git apply --check` / `git apply` path.
+- The build still needs to finish step 7 and pass step 8 output/config/checksum verification. No `vmlinux`/DTB result is claimed for #151 yet.
+- ROM audit #46 (49668271675) completed successfully, including system_ext reconstruction and clean EXT4 check.
+
 ## Explicitly deferred
 
 - `Image.gz` generation.
