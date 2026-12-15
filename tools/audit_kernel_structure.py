@@ -48,14 +48,14 @@ config_results = {x: active(x) for x in required_config}
 board_text = board.read_text(errors="replace")
 soc_text = soc.read_text(errors="replace")
 board_tokens = [
-    "compatible = \"xiaomi,beryllium\"", "qcom,board-id", "qcom,msm-id",
+    "compatible = \"xiaomi,beryllium\"", "qcom,sdm845", "qcom,board-id", "qcom,msm-id",
     "reserved-memory", "tz_mem", "adsp_mem", "wlan_msa_mem", "mpss_region",
     "venus_mem", "cdsp_mem", "mba_region", "slpi_mem", "spss_mem", "rmtfs_mem",
     "&apps_smmu", "&ufs_mem_hc", "&ufs_mem_phy", "&gpu", "&usb_1",
     "&wifi", "touchscreen:", "&sound", "&pm8998_gpio", "&apps_rsc",
 ]
 soc_tokens = [
-    "compatible = \"qcom,sdm845\"", "cpus {", "CPU0: cpu@0", "CPU7: cpu@700",
+    "cpus {", "CPU0: cpu@0", "CPU7: cpu@700",
     "idle-states", "operating-points-v2", "reserved-memory", "gpu: gpu@",
     "apps_smmu:", "ufs_mem_hc:", "ufs_mem_phy:", "usb_1:",
 ]
