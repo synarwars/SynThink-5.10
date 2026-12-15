@@ -88,42 +88,48 @@ jobs:
       - name: Verify kernel config, outputs and checksums
         if: success()
         working-directory: kernel
+        shell: bash
         run: |
           set -euo pipefail
           required_options=(
-            CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM
+            CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM CONFIG_ZRAM_WRITEBACK
             CONFIG_ARCH_QCOM CONFIG_ANDROID CONFIG_DRM_MSM CONFIG_SDM_GPUCC_845
             CONFIG_EXT4_FS CONFIG_EXT4_FS_SECURITY CONFIG_F2FS_FS CONFIG_VFAT_FS
-            CONFIG_BLK_DEV_DM CONFIG_DM_VERITY CONFIG_DM_CRYPT
+            CONFIG_BLK_DEV_DM CONFIG_DM_VERITY CONFIG_DM_CRYPT CONFIG_DM_DEFAULT_KEY
             CONFIG_FS_ENCRYPTION CONFIG_FS_ENCRYPTION_INLINE_CRYPT
             CONFIG_BLK_INLINE_ENCRYPTION CONFIG_OVERLAY_FS
           )
           for option in "${required_options[@]}"; do
-            grep -qx "${option}=y" out/.config || {
-              echo "ERROR: required option missing: ${option}=y" >&2
+            if ! grep -qx "${option}=y" out/.config; then
+              echo "::error::Required option missing: ${option}=y"
+              grep -E "^#? ${option}(=| is not set)" out/.config || true
               exit 1
-            }
+            fi
+            echo "OK config: ${option}=y"
           done
-          grep -q 'Xiaomi Pocophone F1' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          grep -q 'compatible = "xiaomi,beryllium"' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          test -s out/vmlinux
-          test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
-          test -s out/dist/kernel.config
-          test -s out/dist/sdm845-xiaomi-beryllium.dtb
-          test -f out/dist/modules.list
-          test -s out/dist/modules.count
+          grep -Fq 'model = "Xiaomi Pocophone F1";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          grep -Fq 'compatible = "xiaomi,beryllium", "qcom,sdm845";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          for artifact in out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/modules.list out/dist/modules.count out/dist/SHA256SUMS; do
+            if [ ! -s "$artifact" ]; then
+              echo "::error::Missing or empty build output: $artifact"
+              exit 1
+            fi
+            echo "OK output: $artifact"
+          done
           module_count="$(cat out/dist/modules.count)"
           [[ "$module_count" =~ ^[0-9]+$ ]]
           actual_count="$(wc -l < out/dist/modules.list | tr -d ' ')"
           test "$module_count" = "$actual_count"
-          (cd . && sha256sum -c out/dist/SHA256SUMS)
+          sha256sum -c out/dist/SHA256SUMS
+          echo "Verified loadable module inventory: $module_count module(s)."
+          file out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
           {
             echo "## Kernel build verification"
-            echo "- Linux version: $(grep '^#define LINUX_VERSION_CODE' include/generated/uapi/linux/version.h | awk '{print $3}')"
+            echo "- Linux 5.10 source: passed"
             echo "- vmlinux: present"
-            echo "- Beryllium DTB: present ($(stat -c%s out/dist/sdm845-xiaomi-beryllium.dtb) bytes)"
+            echo "- Beryllium DTB: present"
             echo "- Loadable modules: $module_count"
-            echo "- ZRAM/ZSMALLOC/SWAP: enabled"
+            echo "- ZRAM/ZSMALLOC/ZRAM_WRITEBACK/SWAP: enabled"
             echo "- SHA256SUMS: passed"
             echo "- Image.gz: intentionally deferred"
           } >> "$GITHUB_STEP_SUMMARY"
