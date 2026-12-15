@@ -112,3 +112,34 @@ Important limits:
 - No physical boot, display bring-up, suspend/resume or runtime hardware test has occurred.
 
 Next work is tracked in [ARROSOS13_BOOT_CRITICAL_CLOSURE.md](ARROSOS13_BOOT_CRITICAL_CLOSURE.md). Build #26 remains immutable; Image.gz remains deferred.
+
+
+## Latest compatibility closure checkpoint — 2026-12-15
+
+### Verified
+
+- Main Build #165 passed its complete vmlinux + Beryllium DTB + config/FDT/checksum workflow. It is a compile pass, not a physical boot.
+- Staging source audit #348 passed pinned source completeness, GPU/Android ABI inventory, AnyKernel3 template, script syntax and KVM patch dry-run.
+- The exact Arrosos13 MP v2.1 FDT candidate has MSM ID 321/0x20001 and board ID 69/0; Build #165 static identity matches. The physical handset's selected DTB is not confirmed.
+- The UFS/ext4 first-stage audit records built-in UFS host/QMP PHY/ICE/ext4/dm-verity config and DTS closure. Runtime UFS link, block discovery and ext4 mounts are not tested.
+- NVT NT36XXX source and defconfig selection exist; the driver chip table includes NT36672A.
+
+### Candidate patches / pending validation
+
+- Main has an NVT candidate patch adding novatek,nt36672a OF matching and updating the binding schema to accept both NT36525 and NT36672A. It does not match the ROM's separate novatek,NVT-ts compatible string and does not prove hardware ID/firmware behavior.
+- Main XBL candidate now follows the upstream Beryllium-specific method: delete the generic xbl_mem node only from the Beryllium DTS and add a 2 MiB xbl-mem@85d00000 reservation. The shared sdm845.dtsi is unchanged.
+- A new lightweight main workflow, beryllium-patch-check.yml, fetches the exact pinned Linux 5.10.3 source and applies both patches, verifies binding/DTS entries, and asserts the generic SDM845 DTSI is unchanged. It does not compile a kernel.
+- Main build workflow is manual-only and pins source SHA 8675b51ec28a3feafed4e230dd9f62f11b3d8903. Current main build target remains vmlinux + modules + DTBs; Image.gz is deferred.
+- Main builds #177–#180 were started before the latest device-specific XBL patch revision. Their results cannot close the revised XBL patch gate. New manual full build is required after the lightweight patch check passes.
+
+### Still blocked
+
+- Actual physical board revision / board ID and bootloader-selected appended DTB.
+- Full reserved-memory ownership, including XBL, removed_region, splash, ramoops, ramdump framebuffer and RMTFS.
+- FocalTech-compatible ROM node (focaltech,focal): generic EDT-FT5x06 source exists but is not enabled and its binding does not match; STMFTS is a different STMicroelectronics controller.
+- ROM vendor KGSL/SDE vs target DRM/DPU and legacy ION ABI.
+- Runtime display, GPU, touch, thermal, CPUFreq, camera, USB transfer/charging, audio, Wi-Fi/BT and suspend/resume.
+- BakaSU Manual Hook and Magisk integration/testing.
+- Physical boot on Arrosos13 Linux 4.9.337 vendor environment.
+
+**No Image.gz, repackaging, flashable ZIP, firmware write, system/vendor write or physical boot has been performed in this checkpoint.**
