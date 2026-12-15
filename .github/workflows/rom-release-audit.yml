@@ -131,6 +131,7 @@ jobs:
                                 "- Physical address span: "+str(firmware.get("physical_address_span","n/a")),
                                 "- Total segment memory: "+str(firmware.get("total_memsz","n/a")),
                                 "- Load segments: "+str(firmware.get("load_segments",[])),
+                                "- Program headers: "+firmware.get("program_headers",""),
                                 ""]
           lines += ["","## Notes",""]+[f"- {x}" for x in r["notes"]]
           open("audit/BOOT_PARTITION_AUDIT.md","w").write("\n".join(lines)+"\n")
