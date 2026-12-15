@@ -16,7 +16,7 @@ Reference inventory: 105 KGSL files (2,312,306 bytes), 227 SDE files (5,108,844 
 | `soc/qcom/minidump.h` | KGSL snapshot add/remove minidump region calls | OPTIONAL crash diagnostics; header provides inline fallback when `CONFIG_QCOM_MINIDUMP` is disabled. |
 | `soc/qcom/msm_performance.h` | `msm_perf_events_update` at GPU submit/queue/retire points | OPTIONAL performance telemetry; header supplies inline fallback when `CONFIG_MSM_PERFORMANCE` / QGKI support is disabled. |
 | `soc/qcom/secure_buffer.h` | `kgsl_sharedmem.c` calls `hyp_assign_table` under `CONFIG_QCOM_SECURE_BUFFER` | REQUIRED for protected/secure GPU buffers; if disabled, secure allocations must fail explicitly. Do not replace with a fake success stub. |
-| `soc/qcom/subsystem_restart.h` | Include in `adreno.c`; no referenced symbol at pinned donor commit | REMOVE unused include if verified again during port; do not import subsystem-restart framework just for this include. |
+| `soc/qcom/subsystem_restart.h` | `adreno.c` calls `subsystem_get(name)` to load the A630 ZAP shader | REAL dependency in the donor loader. Preferred adaptation: replace only this ZAP load path with the 5.10.251 `qcom_mdt_get_size` / `qcom_mdt_load` / `qcom_scm_pas_auth_and_reset` flow, then use target `qcom_scm_pas_shutdown` on unload. This avoids importing the full SSR/PIL stack if the MDT/PAS flow is verified. |
 | `uapi/linux/msm_ion.h` | KGSL DMA-BUF import checks `ION_FLAG_CACHED` and `ION_FLAG_CP_PIXEL` | REQUIRED legacy vendor DMA-BUF flag ABI; preserve exact bit values and include dependencies. |
 | `uapi/linux/msm_kgsl.h` | Included by KGSL core/UAPI wrappers; defines KGSL ioctl numbers and structures | REQUIRED userspace ABI; preserve ioctl numbers, struct sizes, alignment and compat behavior exactly. |
 
@@ -38,7 +38,7 @@ Keep Build #26 unchanged as baseline. Preserve ext4 first-stage mounts. Do not f
 - The 5.4.302 and 5.10.251 donor both carry the Qualcomm clock helper API. In the 5.4 donor, `drivers/clk/qcom/common.c` exports `qcom_clk_set_flags`; the pinned 5.10.3 target's `common.c` has no matching helper. The clock provider side must be ported and compiled with the KGSL code.
 - `linux/mailbox/qmp.h` is a packet structure used with the standard mailbox API; the A6xx GMU sends an AOP clock-domain state message through the device's mailbox channel.
 - `boot_stats.h`, `minidump.h`, and `msm_performance.h` each provide config-disabled inline fallbacks in the donor. Their features can stay disabled for the first minimal build while preserving the declared interface. Do not treat this as permission to stub required clock, mailbox, IOMMU or secure-memory functions.
-- The 5.4 donor's `subsystem_restart.h` include in `adreno.c` has no referenced symbol at the pinned commit; verify and drop that stale include instead of pulling in an unused subsystem-restart stack.
+- The 5.4 donor's `adreno.c` calls `subsystem_get(name)` to load `a630_zap.mdt`; this is a real use of the subsystem-restart/PIL path. The 5.10.251 generic KGSL code provides an alternative ZAP loader using `qcom_mdt_load` and `qcom_scm_pas_auth_and_reset`. The pinned 5.10.3 target already has the MDT loader and SCM auth/shutdown APIs, so port that loader pattern and reserve its required memory region rather than importing all of MSM SSR. This adaptation is not yet implemented.
 - The donor's `kgsl_iommu.c` includes `secure_buffer.h` but does not call a symbol from it in the inspected file; the active secure page assignment calls are in `kgsl_sharedmem.c` under `CONFIG_QCOM_SECURE_BUFFER`.
 
 ## Stage A classification result
@@ -58,3 +58,8 @@ Keep Build #26 unchanged as baseline. Preserve ext4 first-stage mounts. Do not f
 - arter97 5.10.251: 133 KGSL files and A630 core/device definitions, but the audited Makefile includes no A6xx objects; it builds the Gen7 object set instead. It has 15 target-missing headers. Therefore its A630 table/source presence is not proof that its A6xx implementation is compiled or directly reusable for Beryllium.
 - Correct donor decision: Akedore-neo 5.4.302 is the actual Beryllium A630 KGSL implementation base and includes SDE/DTS. arter97 5.10.251 is limited to same-major API/header patterns and selected code comparison; do not call it a ready A630 build donor.
 - Both reports are static inventories only. Neither donor has been merged or compiled against the target 5.10.3 tree.
+
+
+## ZAP loader adaptation opportunity
+
+The Arrosos13 vendor image contains `a630_zap.mdt` and its `.b00`, `.b01`, `.b02` segments. The pinned 5.10.3 target exposes `qcom_mdt_get_size`, `qcom_mdt_load`, `qcom_scm_pas_auth_and_reset` and `qcom_scm_pas_shutdown`. The 5.10.251 KGSL reference's generic `kgsl_zap_shader_load` demonstrates the MDT/PAS path and can replace the 5.4 donor's `subsystem_get` call. A reserved-memory region must be added to the Beryllium DTB; its size must be derived from the audited MDT program headers, not guessed. This avoids a blind import of `MSM_SUBSYSTEM_RESTART` / `subsys-pil-tz` solely for ZAP loading.
