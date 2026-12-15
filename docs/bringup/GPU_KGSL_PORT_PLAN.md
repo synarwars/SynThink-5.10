@@ -62,3 +62,10 @@ The reference Kconfig requires `ARCH_QCOM` and `QCOM_QFPROM`, selects `MSM_SUBSY
 7. On device, confirm /dev/kgsl-3d0 and expected sysfs nodes, then test SurfaceFlinger, hardware composer, OpenGL ES, Vulkan and sustained GPU load.
 
 Until these checks pass, mark GPU acceleration as unverified even if the panel and DRM DTB compile successfully.
+
+
+## Additional exact ArrowOS-era source reference — Aozora 4.9.337
+
+A second reference was inspected: [Kaiyaa77Ar/aozora_kernel_beryllium](https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium), branch `v10`, pinned commit `49ad7e7fe816d44bc99f6cacd21c142e79e04e66`. Its top-level Makefile identifies Linux 4.9.337, matching the kernel version embedded in the supplied ArrowOS 13 boot image. The tree contains the Qualcomm `drivers/gpu/msm` KGSL driver and Adreno A6xx/GMU implementation.
+
+Use this source for the exact legacy Beryllium KGSL userspace ABI, firmware names, power/clock/regulator/bus-vote behavior and vendor DT expectations. Use the pinned Linux 5.4.302 Akedore reference (`435c610eeec8938f69134a63e7723fdb9c8fe6ed`) to understand intermediate API evolution toward 5.10. Neither source is a drop-in 5.10 port. Before moving any KGSL file, compare its API use against 5.10 dma-buf/fence, IOMMU, devfreq, interconnect, runtime-PM, regulator, clock and thermal interfaces, then compile the driver in isolated stages.
