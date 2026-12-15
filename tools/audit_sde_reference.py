@@ -22,6 +22,9 @@ def tree_paths(prefix):
     return subprocess.check_output(["git","-C",str(reference),"ls-tree","-r","--name-only","HEAD",prefix],text=True).splitlines()
 
 paths=tree_paths("techpack/display")
+target_paths=set(subprocess.check_output(
+    ["git","-C",str(target),"ls-tree","-r","--name-only","HEAD"],text=True
+).splitlines())
 source_paths=[x for x in paths if Path(x).suffix in (".c",".S")]
 source_stems={Path(x).with_suffix("").as_posix() for x in source_paths}
 msm_make=read(reference/"techpack/display/msm/Makefile")
@@ -58,9 +61,16 @@ for rel in source_paths + [x for x in paths if Path(x).suffix==".h"]:
         if name.startswith(("linux/","uapi/","soc/","asm/","drm/","dt-bindings/","video/","media/","sound/","net/","crypto/")):
             header_users.setdefault(name,[]).append(f"{rel}:{no}")
         elif line.lstrip().startswith('#include "') and "/" in name:
-            candidates=[source.parent/name,reference/"techpack/display/msm"/name,reference/"techpack/display"/name,reference/"techpack/display/include"/name,reference/"techpack/display/hdcp"/name,reference/"techpack/display/rotator"/name,reference/"techpack/display"/name/name,reference/"include"/name]
-            if not any(x.is_file() for x in candidates):
-                local_missing.append({"include":name,"user":f"{rel}:{no}"})
+            candidate_paths=[
+                posixpath.normpath(posixpath.join(Path(rel).parent.as_posix(),name)),
+                posixpath.normpath(posixpath.join("techpack/display/msm",name)),
+                posixpath.normpath(posixpath.join("techpack/display",name)),
+                posixpath.normpath(posixpath.join("techpack/display/include",name)),
+                posixpath.normpath(posixpath.join("techpack/display/include/uapi/display",name)),
+                posixpath.normpath(posixpath.join("include",name)),
+            ]
+            if not any(x in set(paths) for x in candidate_paths):
+                local_missing.append({"include":name,"user":f"{rel}:{no}","searched_paths":candidate_paths})
 
 def has_header(name):
     if name.startswith("uapi/"):
@@ -71,7 +81,7 @@ def has_header(name):
         candidates=[target/"include"/name,target/"include/linux"/name[4:]]
     else:
         candidates=[target/"include"/name,target/"include/uapi"/name]
-    return any(x.is_file() for x in candidates)
+    return any(x.relative_to(target).as_posix() in target_paths for x in candidates)
 
 missing_headers=sorted(x for x in header_users if not has_header(x))
 config_exports=[line.strip() for line in sdm_config.splitlines() if line.strip().startswith("export CONFIG_")]
