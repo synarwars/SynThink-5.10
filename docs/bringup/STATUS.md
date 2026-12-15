@@ -1078,3 +1078,12 @@ No claim is made that all requested hardware/features are currently working. Thi
 - Completed green baselines remain #155 and #156. Judge the newest source changes by the latest completed run, not by an older green run.
 - Next gate: map v2/v2.1 SoC semantics, P0/P1/P2/MP board and pinctrl overlays, reserved-memory, PMIC and panel/touch contracts to the selected 5.10 bindings; then add all five Makefile targets and semantic ROM-golden comparisons.
 - No physical boot, bug-free, root, touch, display, GPU, camera, USB/charging or thermal runtime success is claimed. `Image.gz` and flash packaging remain deferred.
+
+
+## Compiled DTB identity gate — pending CI
+
+- Added reusable `.github/scripts/verify-beryllium-dtb.sh` with expected tuples for P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1.
+- Current build invokes only the MP v2.1 case and verifies model, root compatible, board-id and msm-id via `fdtget`. Four additional variants remain unbuilt because their actual board/SoC/pinctrl deltas are not ported.
+- Added `device-tree-compiler` to CI host dependencies to provide `fdtget`.
+- Latest combined validation is [Build #164](https://github.com/synarwars/SynThink-5.10/actions/runs/49671857413), which also adds required SDM845 TSENS and CPUFreq hardware config checks. At this checkpoint, dependency installation passed and pinned toolchain installation was running; no final result is claimed.
+- The complete expected five-tuple map and limitations are in [BERYLLIUM_DTB_MATRIX.md](BERYLLIUM_DTB_MATRIX.md).
