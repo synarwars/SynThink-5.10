@@ -5,6 +5,7 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 ## Current engineering notes
 
 - [Main bring-up status](STATUS.md)
+- [Legacy 4.9 GUA boot reference](REFERENCE-BOOT-4.9-GUA.md)
 - [Next-stage audit and CI state](NEXT-STAGE-AUDIT.md)
 - [ZRAM writeback and ArrowOS backing-device contract](ZRAM-WRITEBACK-AUDIT.md)
 - [UFS, ICE and userdata encryption](STORAGE-ENCRYPTION-AUDIT.md)
