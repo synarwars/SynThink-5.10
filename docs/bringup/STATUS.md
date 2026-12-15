@@ -1043,3 +1043,11 @@ No claim is made that all requested hardware/features are currently working. Thi
 - Added [BAKASU_5_10_HOOK_MAP.md](BAKASU_5_10_HOOK_MAP.md) with exact Linux 5.10.3 call sites for execve, faccessat, stat, fstat return handling and reboot.
 - Confirmed the tagged checker requirements against BakaSU v4.2.0-rc3. The current kernel source lacks the required markers; no KSU config has been enabled.
 - This is the next root-integration preparation stage only. Actual hooks remain deferred until the exact handler signatures, compat behavior and error-path semantics are reviewed and the base boot path is established.
+
+
+### DTB identity-check refinement — 2026-12-16
+
+- Build #159 (run `49671511631`, commit `fc20c59f6d31c8f3d2042e38808ce7c95b4d78cc`) is the next full build validation. It strengthens the inline FDT parser to check structure/string block bounds and assert the currently built MP v2.1 root identity tuple `board-id = <69 0>`, `msm-id = <321 0x20001>`. At the latest poll, source checkout was in progress; compilation and verifier results are still pending.
+- The separate five-tuple shell validator added in #158 checks P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1 **only when those five DTB files exist**. It is not wired as a passing CI gate yet, because four source targets have not been ported. The inline workflow parser in #159 still validates the single MP v2.1 DTB only.
+- Build #160 (run `49671658711`) was queued after a comment-only clarification in the build script. It should compile the same current source/config; the comment change does not integrate BakaSU or alter kernel behavior.
+
