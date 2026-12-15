@@ -351,6 +351,36 @@ A detailed subsystem-by-subsystem acceptance matrix, including ArrowOS fstab req
 - Touch/display, storage/encryption runtime, Magisk, KernelSU and physical boot remain unverified.
 - `Image.gz` and flashable packaging remain deferred.
 
+
+## Recheck #54 and system partition audit — 2026-12-15 22:40 UTC
+
+### Build run #54 — failed before compilation
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49664002371
+- Host compiler, toolchain installation, source checkout and Kconfig generation passed.
+- The build script stopped before compiling because `CONFIG_ZRAM_WRITEBACK=y` was not retained by `olddefconfig`; the exact log is `ERROR: required kernel option is not enabled: CONFIG_ZRAM_WRITEBACK=y`.
+- This is a configuration dependency/pruning failure, not a compiler or linker failure. The run produced no `vmlinux`, modules or DTB outputs.
+- Added explicit `scripts/config --state` logging for `MODULES`, `SWAP`, `BLOCK`, `SYSFS`, `MMU`, `CRYPTO`, `ZSMALLOC`, `ZRAM` and `ZRAM_WRITEBACK` immediately after `olddefconfig`. The next build must show the resolved states so the missing dependency can be corrected based on evidence.
+- ArrowOS Android 13 `fs_mgr` creates `/data/per_boot/zram_swap`, attaches a loop device and writes its path to `/sys/block/zram0/backing_dev`. Keep `CONFIG_ZRAM_WRITEBACK=y` if Kconfig dependencies allow it; enabling the interface does not itself start writeback. Actual writeback policy remains userspace-controlled and must be tested for eMMC wear and foreground I/O impact.
+
+### System partition audit — run #14 successful
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49664120324
+- System partition reconstruction completed; `e2fsck -fn` returned exit 0. Filesystem reports 3,589/193,536 files and 385,266/774,003 blocks used.
+- Reconstructed image is 3 GiB. The transfer-list header declares 393,672 blocks while `new` ranges extend to 786,432 blocks (delta 392,760). The image filesystem is internally clean, but this header/range discrepancy remains documented for forensic validation.
+- The system root contains `init`, `system_dlkm`, `vendor_dlkm`, `odm_dlkm`, `system_ext`, and `vendor` directories. The prior vendor partition scan found no kernel modules, but system-side DLKM paths have not yet been recursively audited; do not yet conclude that all drivers are built-in.
+- Boot-critical metadata extraction found Android init service definitions (`lmkd.rc`, `surfaceflinger.rc`, `vold.rc`, `wifi.rc`, etc.), VINTF compatibility matrices/manifests, and SELinux policy/context files. These confirm that boot validation must include Android init, vendor interfaces and SELinux policy compatibility, not just kernel compilation.
+- Android 13 ROM provides `lmkd` as a userspace service. Preserve PSI/memcg support and validate LMKD behavior before considering any kernel LMK replacement; do not introduce legacy Simple LMK in a way that conflicts with Android's userspace LMKD.
+
+### Next framework stage
+
+1. Resolve and verify the ZRAM Kconfig dependency states from the next Actions log; do not bypass the check or mark ZRAM ready prematurely.
+2. Extend the ROM audit to recursively inspect `/system/system_dlkm`, `/system/vendor_dlkm`, `/system/odm_dlkm` (and any root-level DLKM trees), including `.ko`, compressed modules, `modules.load`, `modules.dep`, `modules.alias`, vermagic and firmware dependencies.
+3. Compare the full system/vendor VINTF and init requirements against enabled kernel features and available 4.9 vendor drivers.
+4. Only after the base config passes, continue the NVT/FTS, panel, storage/ICE, KernelSU and boot/ramdisk compatibility work. `Image.gz` remains deferred.
+
+No physical-device boot or runtime tests have been performed. Build success, if achieved, remains compile-level evidence only.
+
 ## Explicitly deferred
 
 - `Image.gz` generation and flashable ZIP packaging.
