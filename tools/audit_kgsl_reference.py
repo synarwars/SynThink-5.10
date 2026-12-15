@@ -82,11 +82,23 @@ for source in all_files(driver_root):
         source_stems.add(source.relative_to(driver_root).with_suffix("").as_posix())
 missing_objects = []
 for obj in sorted(object_tokens):
-    stem = Path(obj[:-2]).as_posix()
-    if Path(stem).name in composite_targets:
+    # The regex capture already excludes the trailing ".o".
+    stem = Path(obj).as_posix()
+    if Path(stem).name in composite_targets or Path(stem).name in {"ccflags", "asflags", "ldflags", "obj"}:
         continue
     if stem not in source_stems:
-        missing_objects.append(obj)
+        missing_objects.append(obj + ".o")
+
+a6xx_source_files = sorted(
+    p.relative_to(driver_root).as_posix()
+    for p in all_files(driver_root)
+    if p.is_file() and "a6xx" in p.name.lower()
+)
+a6xx_kbuild_objects = sorted(
+    obj for obj in object_tokens
+    if "a6xx" in Path(obj).name.lower()
+)
+a630_source = read(driver_root / "adreno_a6xx.c")
 
 section = re.search(r"(?ms)^config QCOM_KGSL\s*\n(.*?)(?=^config |\Z)", kconfig)
 kgsl_dependencies = []
@@ -105,7 +117,11 @@ result = {
         "sde_bytes": sum(p.stat().st_size for p in sde_files),
         "qcom_kgsl_kconfig": "config QCOM_KGSL" in kconfig,
         "qcom_kgsl_dependencies": kgsl_dependencies,
-        "composite_kbuild_targets": sorted(composite_targets),
+        "composite_kbuild_targets": sorted(x for x in composite_targets if x not in {"ccflags", "obj"}),
+        "a6xx_source_files": a6xx_source_files,
+        "a6xx_kbuild_objects": a6xx_kbuild_objects,
+        "a6xx_kbuild_included": any(Path(x).name == "adreno_a6xx" for x in a6xx_kbuild_objects),
+        "adreno_a630_gpudev_present": "adreno_a630_gpudev" in a630_source,
         "board_dts_variants": board_dts,
     },
     "target": {
@@ -138,7 +154,10 @@ lines = [
     f"- Reference KGSL files: {len(kgsl_files)} ({result['reference']['kgsl_bytes']} bytes)",
     f"- Reference SDE files: {len(sde_files)} ({result['reference']['sde_bytes']} bytes)",
     f"- QCOM_KGSL Kconfig: {result['reference']['qcom_kgsl_kconfig']}",
-    f"- Kbuild composite targets: {', '.join(sorted(composite_targets))}",
+    f"- Kbuild composite targets: {', '.join(result['reference']['composite_kbuild_targets'])}",
+    f"- A6xx source files present: {len(a6xx_source_files)}",
+    f"- A6xx objects included in Kbuild: {', '.join(a6xx_kbuild_objects) or 'none'}",
+    f"- Adreno A630 GPU device symbol: {result['reference']['adreno_a630_gpudev_present']}",
     f"- Distinct kernel headers: {len(all_headers)}",
     f"- Headers absent from target: {len(missing_headers)}", "",
     "## QCOM_KGSL Kconfig dependencies", "",
