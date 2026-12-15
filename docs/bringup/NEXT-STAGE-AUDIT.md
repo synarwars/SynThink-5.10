@@ -1,0 +1,65 @@
+# SynThink 5.10 — next-stage audit
+Updated: 2026-12-15
+
+## Goal
+Bring up the device-specific Linux 5.10 kernel on POCO F1 (beryllium) with the ArrowOS 13 ROM environment currently using Linux 4.9.337. Compilation alone is not proof of boot compatibility. Keep Image.gz and flashable packaging deferred.
+
+## Verified CI result: Run #43
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49661218037
+- Job: 152960031819.
+- Compile step completed successfully and emitted vmlinux, the modules target, and the Beryllium DTB.
+- The workflow failed in its following verification step because it used `test -s out/dist/modules.list`. The inventory file existed but was empty; an empty inventory is valid when no driver is configured as a loadable module.
+- This is a post-build workflow verification failure, not a compiler or linker failure. The full workflow is not green.
+
+## Workflow fixes committed
+- `.github/workflows/build-5.10.yml` was rewritten to remove malformed duplicate YAML fragments and to use a single verification step and a single artifact upload.
+- The verification accepts a zero-byte `modules.list` only if the file exists and its separate numeric `modules.count` matches its line count.
+- CI now verifies `vmlinux`, Beryllium DTB, kernel config, required Android/Qualcomm/storage/encryption/ZRAM symbols, and SHA256SUMS.
+- `.github/scripts/build-beryllium.sh` now self-checks the inventory, count and checksums.
+- Workflow concurrency no longer cancels an in-progress build merely because another commit is pushed.
+- The push-triggered runs associated with the workflow repair were reported as cancelled before a job was provisioned. The corrected workflow has therefore not yet been validated by a non-cancelled run. A new successful run is still required.
+
+## ZRAM correction
+- The ROM fstab configures 3 GiB ZRAM swap and a 512 MiB backing device.
+- The build enables `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y` and `CONFIG_ZRAM=y` built-in.
+- A contradictory sequence that disabled and then re-enabled `CONFIG_ZRAM_WRITEBACK` was found and removed. Writeback remains disabled until the actual backing-device configuration and init lifecycle are proven. ZRAM swap does not require writeback.
+- The build script and workflow now verify the wider ROM-critical config set.
+
+## Source config audit
+The source branch `pundiramit/linux:beryllium-android-5.10` defconfig has these relevant options enabled:
+- UFS: `CONFIG_SCSI_UFSHCD=y`, `CONFIG_SCSI_UFS_QCOM=y`, UFS platform and crypto support.
+- Android: Binder IPC, BinderFS, Ashmem and SELinux.
+- Storage/security: EXT4, F2FS, FS encryption and inline crypto, dm-crypt, dm-default-key, dm-verity and AVB verity.
+- Platform: Qualcomm LLCC, RPMH, GENI SE, SMEM, SMP2P.
+- Display/input: MSM DRM, Tianma FHD NT36672A panel, input evdev and Novatek NT36XXX.
+- Connectivity/power: DWC3, USB configfs, Type-C, thermal, CPU frequency, PSI, cgroups and memcg.
+
+These are defconfig-level checks, not runtime proof that every device path works.
+
+## Critical Novatek mismatch
+Direct comparison of `arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts` and `drivers/input/touchscreen/nt36xxx.c` found:
+- DTS uses `compatible = "novatek,nt36525"`, with an inline TODO saying the real panel controller may be NT36672A.
+- DTS uses `vdd-supply` and singular `reset-gpio`.
+- Driver requests both `vdd` and `vio` regulators and obtains reset via GPIO descriptor consumer name `reset` (DT convention: `reset-gpios`).
+- OF table matches only `novatek,nt36525`, while its I2C ID table contains `NVT-ts`.
+- The current pair is not proven to probe. Do not simply add aliases or invent a VIO supply. Decode the actual ROM DTB regulator/reset properties and identify the real controller and board revision before editing DTS/driver.
+
+## Touch/display/board work remaining
+- ROM DTBs contain five Beryllium board variants: P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1. Current 5.10 DTS board ID selects MP v2.1 only. P0 v2 differs in SoC-compatible/workaround properties; do not duplicate a DTB blindly.
+- ROM DTB has Novatek `novatek,NVT-ts` and FocalTech `focaltech,focal` I2C nodes. Current 5.10 Novatek OF table and FocalTech driver coverage do not prove compatibility with those nodes.
+- Reference Beryllium 4.9 drivers are available in https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/drivers/input/touchscreen/focaltech_touch and https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/drivers/input/touchscreen/nt36xxx.
+- Tianma NT36672A panel is selected in the current 5.10 DTS, but DSI/panel reset, regulators, timing and board-specific sequencing still need validation.
+
+## Root and performance gates
+- KernelSU can be integrated manually into a custom/non-GKI kernel, but this source tree has not yet been integrated or tested. See https://kernelsu.org/guide/faq.html.
+- Magisk compatibility depends on preserving the ROM boot/ramdisk init and SELinux path. KernelSU root-only and Magisk can coexist in some setups, but their module mounting systems can conflict; test them separately and together before claiming combined module compatibility.
+- The current source tree does not expose MGLRU and does not contain the older Android LMK path. MGLRU/Simple LMK require explicit backports/ports.
+- No-stutter claims require physical-device tests for memory pressure, sustained I/O, thermal throttling and scheduling. A successful compile cannot prove them.
+
+## Required order
+1. Obtain a non-cancelled green build on the repaired workflow and verify artifacts.
+2. Decode exact ROM DTB properties and compare all five board variants.
+3. Port FocalTech and Novatek drivers with matching compatible strings, regulators, reset GPIO, IRQ, firmware and suspend/resume handling.
+4. Validate Tianma panel/DSI, GPU, UFS, audio, camera, sensors, Wi-Fi, Bluetooth, modem and USB.
+5. Integrate KernelSU and preserve/test Magisk ramdisk compatibility.
+6. Only after these gates pass, proceed to boot image packaging. Image.gz remains deferred.
