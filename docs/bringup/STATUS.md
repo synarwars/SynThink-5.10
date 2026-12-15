@@ -447,3 +447,12 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 - Build #121 (`49665753152`) did not run; it was cancelled by a later source/config push. It is not a validation result.
 - Build #127 (`49666289116`) is now pending and includes scheduler/cgroup compatibility checks for the ROM init contract. Build #102 (`49665048132`) remains in `vmlinux/modules/dtbs` compilation; the last accessible log tail was still compiling filesystem objects with no fatal error, but no final link or verification result is available yet.
 - ROM audit #32 (`49666292466`) is in progress, comparing both supplied boot images and their appended DTB sets. Its ROM checksum, image inventory and vendor reconstruction steps have passed; system partition inspection is still running.
+
+
+## Root / ramdisk compatibility baseline — 2026-12-15
+
+- Magisk is a boot/ramdisk userspace patch, not a kernel config switch. The baseline now explicitly enables/verifies `BLK_DEV_INITRD`, `RD_GZIP` (the supplied ROM ramdisk is gzip), `DEVTMPFS`, `TMPFS`, `OVERLAY_FS`, SELinux and seccomp prerequisites. This prepares the kernel side but does not replace testing the ROM's init/ramdisk and AVB chain.
+- POCO F1's 5.10 tree is a non-GKI vendor kernel. KernelSU's official non-GKI integration guide is archival and states v0.9.5 was the last version supporting non-GKI integration; it recommends `KPROBES`, `HAVE_KPROBES`, and `KPROBE_EVENTS`. The build script now enables/verifies those hooks and KALLSYMS, but does not yet integrate KernelSU source. Current KernelSU releases should not be assumed compatible with this non-GKI tree.
+- KernelSU v0.9.5 integration remains a separate stage after a clean base build and a proven device boot. We must test kprobe reliability before enabling KSU init hooks; an enabled config alone is not proof of working root.
+- Magisk and KernelSU can coexist only with care: KernelSU's module system conflicts with Magisk's magic mount when modules are enabled. Root strategy and module manager behavior need separate runtime validation.
+- References: KernelSU FAQ https://kernelsu.org/guide/faq.html and archived non-GKI integration guide https://kernelsu.org/guide/how-to-integrate-for-non-gki.html .
