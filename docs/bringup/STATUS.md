@@ -1058,3 +1058,12 @@ No claim is made that all requested hardware/features are currently working. Thi
 - Inspected the five board wrappers plus P0 board/pinctrl include chain. P0 includes substantial PMIC/pinctrl, camera, Bluetooth, fingerprint, regulators, display and board-peripheral data; P1/P2/MP inherit through separate board and pinctrl layers.
 - This confirms why changing only board/MSM IDs would be unsafe. These deltas are now recorded in BERYLLIUM_DTB_MATRIX.md; no additional board DTB is claimed built.
 - Next DTB implementation gate: map v2/v2.1 semantics to the selected 5.10 SDM845 bindings, then port common P0 board and per-revision pinctrl/board deltas. Keep the existing MP baseline intact until semantic comparisons pass.
+
+## Thermal/CPU/memory source audit — 2026-12-15
+
+- Found a concrete thermal gap: SDM845 DTSI defines TSENS0/TSENS1 and thermal zones, but the original Beryllium defconfig did not enable `QCOM_TSENS`.
+- Updated `.github/scripts/build-beryllium.sh` to enable and require `QCOM_TSENS`, `QCOM_QFPROM`, `THERMAL_OF`, user-space thermal governor, CPU thermal and devfreq thermal. Added source guards for the DTS TSENS nodes and thermal zones.
+- The defconfig already has `ARM_QCOM_CPUFREQ_HW`, and the shared DTSI assigns both CPU domains to `cpufreq_hw`; the build script now requires this symbol explicitly.
+- This change has **not yet passed CI**. Run the updated build and confirm `olddefconfig` retains the symbols before marking the thermal/CPU config gate complete.
+- Source scan found no MGLRU option in the selected branch's `mm/Kconfig`; MGLRU remains a backport task. Simple LMK is not integrated; keep Android userspace LMKD/PSI/memcg as the initial baseline. Charging and USB power-path driver binding still need a dedicated PMIC/DT audit.
+- Detailed findings and remaining checks: [THERMAL_CPU_MEMORY_AUDIT.md](THERMAL_CPU_MEMORY_AUDIT.md).
