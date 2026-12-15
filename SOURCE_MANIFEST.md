@@ -40,11 +40,11 @@ preservation, and recovery behavior on physical beryllium hardware.
 ## Build contract
 
 - `ARCH=arm64`
-- `LLVM=1`
+- `CC=clang`, `LD=ld.lld`, `LLVM_IAS=1`; host tools use GCC to avoid passing LLVM-only flags to host compilation.
 - `LLVM_IAS=1` (kept explicit; assembler compatibility must be checked by the build)
 - `CROSS_COMPILE=aarch64-linux-gnu-`
 - `CROSS_COMPILE_COMPAT=arm-linux-gnueabi-`
-- Historical full-image baseline: Build #26 produced `Image.gz` + DTB (separate, immutable baseline).\n- Current structural staging target: `vmlinux modules dtbs`; Image.gz is deliberately deferred.\n- Staging workflow is manual-dispatch only and its build script must not assert or copy Image.gz.
+- Historical full-image baseline: Build #26 produced `Image.gz` + DTB (separate, immutable baseline).\n- Current structural staging target: `vmlinux dtbs`; the current build script does not build modules or Image.gz.\n- Staging workflow is manual-dispatch only and its build script/workflow does not assert or copy Image.gz.
 - Build output is not considered boot-tested until a physical POCO F1 test passes.
 
 ## Source checkout
@@ -62,6 +62,9 @@ tracking a moving branch head.
 
 
 ## Latest verified compile checkpoint
+
+- Build #165 is the latest completed full compile validation of the main branch: `vmlinux` + Beryllium DTB, config, diagnostics and checksums all passed. It does not build `Image.gz` and is not a physical boot test.
+- Source audit #339 passed on the staging branch: pinned Linux 5.10.3 source completeness, GPU/Android ABI inventory, structure audit, AnyKernel3 source integrity, script syntax and patch dry-run.
 
 - Build #165: https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226
 - Kernel submodule commit: `8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
