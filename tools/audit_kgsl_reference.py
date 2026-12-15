@@ -24,12 +24,13 @@ for line in makefile.splitlines():
     m=re.search(r"\b([A-Za-z0-9_./+-]+)\.o\b",line)
     if m: objects.append(m.group(1)+".o")
 missing_objects=[]
+composites=set(re.findall(r"^([A-Za-z0-9_]+)-[ym]\s*=",makefile,re.M))
 for obj in sorted(set(objects)):
     base=obj[:-2]
-    if not ((ref/"drivers/gpu/msm"/(base+".c")).exists() or (ref/"drivers/gpu/msm"/(base+".o")).exists()):
-        # Composite object names are expected to be assembled from several C files.
-        if not any((ref/"drivers/gpu/msm"/(Path(base).name+".c")).exists() for _ in [0]):
-            missing_objects.append(obj)
+    if Path(base).name in composites:
+        continue
+    if not (ref/"drivers/gpu/msm"/(base+".c")).exists():
+        missing_objects.append(obj)
 headers=set()
 for f in kgsl:
     if f.suffix not in (".c",".h"): continue
@@ -40,7 +41,7 @@ for f in kgsl:
 missing_headers=[]
 for inc in sorted(headers):
     rel=inc[5:] if inc.startswith("uapi/") else inc
-    candidates=[target/"include"/rel,target/"include/uapi"/rel]
+    candidates=[target/"include"/rel,target/"include/uapi"/rel,target/"arch/arm64/include"/rel]
     if not any(x.exists() for x in candidates):
         missing_headers.append(inc)
 def version(root):
