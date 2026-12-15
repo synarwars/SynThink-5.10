@@ -91,3 +91,21 @@ The tagged files were inspected directly at commit `239e1e8871b8fcd51a6e5b3002e0
 - Although the source Kbuild labels Linux 5.10+ as GKI 2.0 by version-number heuristic, this device tree is still a **non-GKI device kernel**. Do not use the Tracepoint hook merely because the version is 5.10.
 
 The base build is now verified by SynThink Build #155. BakaSU remains a separate next-stage integration: no KSU source has been linked, no manual hook patch has been applied, and no BakaSU config or runtime result is claimed.
+
+
+## Updated decision after Build #155
+
+Build #155 proves the base Linux 5.10.3 tree compiles with the current configuration, but it does not include BakaSU. The log confirms the KProbe/Kallsyms prerequisites are enabled, not that BakaSU hooks are present or working.
+
+The official BakaSU documentation distinguishes GKI2 Tracepoint hook from Manual Hook for non-GKI kernels; the current BakaSU Kconfig also defaults its hook choice to Tracepoint. Therefore the SynThink non-GKI target must explicitly select Manual Hook after source integration and must not infer GKI2 eligibility from the 5.10 version number alone.
+
+Current hard blockers remain the missing manual-hook call sites listed above. The required next step is a source-level port of the pinned hook calls and their 32-bit compat paths, followed by BakaSU's own `manual_hook_check.mk` and a clean compile. Do not change the build script to turn on `CONFIG_KSU` yet.
+
+Build #155 also produced zero loadable modules. This is not itself a BakaSU failure (BakaSU is intended to be built into the kernel here), but it confirms that `CONFIG_MODULES=y` is not evidence that any root or device module has been built.
+
+Official references rechecked:
+- BakaSU release tag: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
+- BakaSU non-GKI build/manual integration: https://bakasu.org/guide/build
+- Tagged hook-mode Kconfig: https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/Kconfig
+
+Status remains: source pin audited; source not linked; manual hooks not ported; BakaSU not compiled; no runtime root validation.
