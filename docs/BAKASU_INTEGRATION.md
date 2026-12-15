@@ -78,3 +78,16 @@ Magisk and BakaSU are separate root mechanisms: Magisk patches/preserves the boo
 - Tagged source setup script: https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/setup.sh
 
 This document is a source-audit and implementation plan, not a claim that BakaSU is already integrated or working.
+
+
+## Exact v4.2.0-rc3 setup/Kbuild behavior verified
+
+The tagged files were inspected directly at commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`:
+
+- `kernel/setup.sh` clones the legacy `ReSukiSU/ReSukiSU` repository into a directory named `KernelSU`; with no argument it follows the moving `main` branch and runs `git pull`. It must not be used as-is for this Baka-SU/BakaSU project.
+- `kernel/Kbuild` requires the BakaSU kernel directory to retain Git metadata (it checks for the parent `.git` directory), so a detached copy of source files is not a valid integration. CI should clone the BakaSU repository at the pinned commit and link its `kernel/` directory while retaining the clone's `.git` metadata.
+- `kernel/Kconfig` defaults the hook choice to Tracepoint. This project must explicitly select `CONFIG_KSU_MANUAL_HOOK=y` and ensure `CONFIG_KSU_TRACEPOINT_HOOK` and `CONFIG_KSU_SUSFS` are unset.
+- `kernel/Kbuild` includes `tools/manual_hook_check.mk` for Manual Hook. The build must pass that exact upstream checker after the missing call sites are ported.
+- Although the source Kbuild labels Linux 5.10+ as GKI 2.0 by version-number heuristic, this device tree is still a **non-GKI device kernel**. Do not use the Tracepoint hook merely because the version is 5.10.
+
+The base build is now verified by SynThink Build #155. BakaSU remains a separate next-stage integration: no KSU source has been linked, no manual hook patch has been applied, and no BakaSU config or runtime result is claimed.
