@@ -707,7 +707,7 @@ A second exact line-count review caught an off-by-one in the canonical patch's d
 - Commit `ec0f7e0570757d4cd8dc8aefd09a911f7f7050f6` fixes the canonical `.github/patches/beryllium` patch header.
 - Commit `ecab7146b9b0bdc3cdc4a03aff29cdd81e49b14a` synchronizes the duplicate root-level patch.
 - Builds #138 and #140 started before this final hunk correction and do not validate the final patch. The first eligible build is a run triggered from commit `ecab7146b9b0bdc3cdc4a03aff29cdd81e49b14a` or later.
-- The build script's `patch --dry-run` remains the first acceptance gate. Do not proceed to Kconfig/compile conclusions until it passes.
+- The build script now uses `git apply --check` as the first acceptance gate, followed by `git apply`. Do not proceed to Kconfig/compile conclusions until it passes.
 
 
 ## BakaSU / ReSukiSU v4.2.0-rc3 root compatibility — 2026-12-15
