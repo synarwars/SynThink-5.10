@@ -92,3 +92,17 @@ Only after ext4 first-stage mount and a stable boot pass:
 Gate 0 is a build pass only. Gates 1–4 remain pending until a specific Linux
 4.9 ROM is identified and tested on physical POCO F1. The target is per-ROM
 compatibility, not a blanket claim for all ROMs.
+
+## Gate 0.1 — Generated ext4 baseline config audit
+
+The Build #26 artifact's generated kernel.config was inspected directly. The following relevant options are built in:
+
+- ext4/journal: CONFIG_EXT4_FS=y, CONFIG_JBD2=y, CONFIG_EXT4_FS_POSIX_ACL=y, CONFIG_EXT4_FS_SECURITY=y.
+- Android and block foundation: CONFIG_ANDROID=y, CONFIG_MMC=y, CONFIG_BLK_DEV_DM=y.
+- Configured device-mapper/verification pieces: CONFIG_DM_BUFIO=y, CONFIG_DM_CRYPT=y, CONFIG_DM_VERITY=y, CONFIG_DM_SNAPSHOT=y.
+- Filesystem encryption/verification and crypto: CONFIG_FS_ENCRYPTION=y, CONFIG_FS_VERITY=y, CONFIG_CRYPTO_AES=y, CONFIG_CRYPTO_XTS=y, CONFIG_CRYPTO_SHA256=y, CONFIG_CRYPTO_SHA512=y.
+- CONFIG_EROFS_FS is not set, as intended for the ext4-first baseline.
+
+This is a useful kernel-side baseline, but it does not prove that every possible logical-partition target, ROM fstab, LP metadata reader, vendor module, or first-stage init path is supported. In particular, CONFIG_BLK_DEV_DM=y is not a blanket dynamic-partition compatibility result.
+
+Next required input: one exact POCO F1 ROM ZIP/build (or its extracted boot.img, dtbo.img, vendor_boot.img if present, and vendor/system contents). Create a separate profile under roms/ only after its identity is known. Until then, keep Gate 1 as NOT STARTED and do not generate a flashable installer.
