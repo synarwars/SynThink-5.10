@@ -863,3 +863,31 @@ User explicitly requested DTBs for all POCO F1 Beryllium revisions, not only the
 - Run #83's older config had BPF_JIT disabled. The current build script explicitly enables and checks BPF, BPF_SYSCALL, BPF_JIT, HAVE_EBPF_JIT, CGROUP_BPF and NET_CLS_BPF; the workflow now verifies the same symbols.
 - Build #157 (Actions ID 49668790538) is the first current candidate with the BPF_JIT gate and latest touchscreen patch/script checks. Its compile step is in progress; the log currently shows normal kernel compilation with no kernel compiler errors (the only error-pattern lines are host ldd broken-pipe diagnostics). Final vmlinux/DTB/config/checksum verification is still pending.
 - Do not mark Android 13 BPF support complete until bpfloader starts and loads the ROM's BPF programs on the physical device.
+
+
+## Verified baseline checkpoint — Build #155
+
+Updated: 2026-12-15 UTC
+
+- Workflow: [Build #155](https://github.com/synarwars/SynThink-5.10/actions/runs/49668538969)
+- Run ID: `49668538969`
+- Commit: `ba29b254d5b2db6b46fd90877315add32498e33c`
+- Job ID: `152986111485`
+- Result: **success**; job completed all 10 build/verification steps.
+- Confirmed steps: patch-format preflight, host dependencies, pinned Neutron toolchain, source checkout, kernel configuration, `vmlinux` + modules target + current Beryllium DTB build, config/output/checksum verification, diagnostic collection and artifact upload.
+- This run verifies the current build-script path, including the context-safe NT36672A OF-match patch. It is the first successful run after the earlier patch-application failures in this sequence.
+- Scope limitation: it built the one existing `sdm845-xiaomi-beryllium.dtb` (MP v2.1 identity), not the five-revision matrix. It did not produce `Image.gz`, flash a boot image, or test hardware.
+
+### Corrected current gate state
+
+- [x] Expanded baseline compile + module target + current MP v2.1 DTB + output/checksum verification (Build #155).
+- [x] NT36672A OF-compatible patch application/build path passed in Build #155.
+- [ ] Port and compile P0 v2, P0 v2.1, P1 v2.1 and P2 v2.1 DTBs; retain MP v2.1 as its own target.
+- [ ] Complete semantic comparison against the five ROM golden FDTs.
+- [ ] Port EBBG/FT8719 driver, panel coupling and power sequencing; validate Tianma/NVT as well.
+- [ ] Port and compile BakaSU Manual Hook; source audit currently shows missing required hook call sites.
+- [ ] Validate Magisk ramdisk preservation and root modes separately.
+- [ ] Validate UFS/ICE, display, GPU/KGSL, camera, USB data/OTG, charging, thermal, CPU frequency/idle, memory pressure and suspend/resume.
+- [ ] Physical boot and soak testing on the target phone.
+
+Older run-state notes below are historical snapshots. Build #155 supersedes the prior statement that no successful current baseline build was available.
