@@ -114,8 +114,11 @@ for symbol in \
     exit 1
   fi
 done
-if ! grep -qx "CONFIG_ZRAM_WRITEBACK=y" "$OUT_DIR/.config"; then
+if grep -qx "CONFIG_ZRAM_WRITEBACK=y" "$OUT_DIR/.config"; then
   echo "ZRAM backing contract verified: loop + writeback interface enabled; no automatic writeback policy is applied."
+else
+  echo "ERROR: CONFIG_ZRAM_WRITEBACK=y is required for ArrowOS zram_backingdev_size support" >&2
+  exit 1
 fi
 
 echo "Resolved storage/root config:"
