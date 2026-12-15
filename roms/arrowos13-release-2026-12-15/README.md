@@ -115,3 +115,19 @@ The new payload audit stage extracts Android boot ramdisks and inventories trans
 Source Audit #49: run [49628484982](https://github.com/synarwars/SynThink-5.10/actions/runs/49628484982) — SUCCESS. This verifies pinned source and scripts, not ROM boot compatibility.
 
 Current gates: BASELINE KERNEL BUILD PASS; FULL ROM ZIP HASH/CRC PASS; BOOT RAMDISK + TRANSFER METADATA AUDIT IN PROGRESS; EXT4 IMAGE/PARTITION AUDIT PENDING; PHYSICAL POCO F1 BOOT NOT TESTED.
+
+
+## Boot ramdisk inspection — findings
+
+The boot/payload audit run `49629207909` completed successfully and produced artifact `16921812325`. Both boot images were parsed as Android boot header v1 with 4096-byte pages and gzip-compressed CPIO ramdisks. The extracted ramdisk files were reviewed directly.
+
+Both `boot.img` and `boot-4.9-gua.img` contain the same `fstab.qcom` declarations for first-stage ext4 mounts:
+- `/dev/block/by-name/system` mounted at `/system` as ext4, `ro,barrier=1,discard`, `wait,first_stage_mount`.
+- `/dev/block/by-name/cust` mounted at `/system_ext` as ext4, `ro,barrier=1,discard`, `wait,first_stage_mount`.
+- `/dev/block/by-name/vendor` mounted at `/vendor` as ext4, `ro,barrier=1,discard`, `wait,first_stage_mount`.
+
+The `boot-4.9-gua.img` ramdisk also contains an `init.tuna.rc` file with an unrelated legacy OMAP userdata mount line; do not use that line as a Beryllium partition mapping. The `fstab.qcom` block-device paths above are the relevant SDM845 entries. The fstab declares the expected mount configuration, but does not prove actual on-device partition identity, size or runtime mount success.
+
+Transfer lists are version 4. Headers report total block counts: system 393,672; system_ext 102,716; vendor 173,278. The first reconstruction attempt failed closed because one transfer-list range exceeded the declared total block count. The failure is being diagnosed with the exact offending command before any reconstructed image or filesystem claim is accepted. No raw partition image has been accepted yet.
+
+Current gates: release ZIP hash/CRC PASS; boot header and ramdisk extraction PASS; declared system/system_ext/vendor ext4 fstab PASS; partition payload reconstruction NOT YET PASS; filesystem superblock / vendor content / module ABI PENDING; physical boot NOT TESTED.
