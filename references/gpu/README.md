@@ -1,0 +1,54 @@
+# GPU / KGSL reference source pins
+
+These are comparison references only. They are not added as build submodules and are not copied into the pinned Linux 5.10 source automatically.
+
+## Current build source
+
+- Repository: https://github.com/pundiramit/linux
+- Pinned commit: `8675b51ec28a3feafed4e230dd9f62f11b3d8903`
+- Build target: Linux 5.10 / SDM845 Beryllium.
+- The pinned tree has the upstream `drivers/gpu/drm/msm` path. The corresponding `drivers/gpu/msm/Kconfig` path is absent at the pinned revision; the source audit workflow checks this directly.
+- Build #26 config enables `CONFIG_DRM_MSM=y`; KGSL is not assumed to be provided by DRM.
+
+## Beryllium Linux 4.9 reference
+
+- Repository: https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium
+- Branch: `v10`
+- Commit: `49ad7e7fe816d44bc99f6cacd21c142e79e04e66`
+- Kernel Makefile: Linux 4.9.337.
+- Has `drivers/gpu/msm/Kconfig` with `CONFIG_QCOM_KGSL` and matching Makefile objects.
+- Use as the existing ROM/vendor ABI baseline, not as a direct 5.10 source drop.
+
+## Closer Linux 5.x Beryllium reference
+
+- Repository: https://github.com/umrsrn1318/akedore-neo
+- Branch: `akedore-neo`
+- Commit: `435c610eeec8938f69134a63e7723fdb9c8fe6ed`
+- Kernel Makefile: Linux 5.4.302.
+- Has `drivers/gpu/msm/Kconfig` with `CONFIG_QCOM_KGSL`, `drivers/gpu/msm/Makefile`, and `include/uapi/linux/msm_kgsl.h`.
+- KGSL source reference file blobs at this commit:
+  - Kconfig: `fc01862f56413b358c18b1af7dfb1e212b0fe63c`.
+  - Makefile: `d989de99a6fb307e69128e040e0bf552117d8c86`.
+  - UAPI header: `88de6b324991558a2044b71e50d35d0246c6b17b`.
+  - `kgsl.c`: `ff7e3e5468ea41ac23d0005c733e90951154451f`.
+  - `kgsl_pwrctrl.c`: `2117d69c5e7d13755d9616b16371456816589e88`.
+- Includes Beryllium DTS variants for P0, P1, P2 and MP board revisions, plus SDE display DTS includes.
+- This is the best current local reference for a Linux 5.x KGSL/SDE implementation, but it is still Linux 5.4.302. API compatibility with the pinned 5.10 tree must be audited and compiled; no direct copy is approved.
+
+## Qualcomm KGSL upstream reference
+
+- Repository: https://github.com/qualcomm-linux/kgsl
+- Primary branch: `gfx-kernel.le.0.0`.
+- Its README describes KGSL as the Adreno GPU driver providing userspace OpenGL/compute/Vulkan support and GPU memory, command submission and power management. This source is useful for current design comparison, but its branch is not pinned as a Linux 5.10 Beryllium-compatible source.
+
+## Porting rules
+
+1. Keep the current pinned 5.10 source and Build #26 baseline unchanged.
+2. Do not replace DRM with KGSL or copy the complete 5.4 GPU/display tree in one patch.
+3. First compare Kconfig dependencies, UAPI, GMU/HFI, IOMMU/SMMU, interconnect, clocks, regulators, OPP/devfreq, firmware loading, thermal hooks and Android ioctl expectations.
+4. Port KGSL as a separate isolated patch set; build it before changing SDE/display or other peripherals.
+5. Verify the KGSL node and board-specific DTB against the actual device board ID.
+6. Keep a DRM-only build as a reference baseline; do not enable both drivers against the same GPU node unless the binding/ownership is explicitly designed.
+7. Do not proceed to LMK/MGLRU/NTSYNC/LZ4 performance work until the base Android boot and GPU/display path are understood.
+
+No reference kernel is merged, no firmware is flashed, and no physical boot has been performed.
