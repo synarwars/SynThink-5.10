@@ -97,3 +97,10 @@ The detailed Kbuild audit confirms that Akedore-neo 5.4.302 actually includes 11
 - arter97 5.10.251: 133 KGSL files and A630 core/device definitions, but the audited Makefile includes no A6xx objects; it builds the Gen7 object set instead. It has 15 target-missing headers. Therefore its A630 table/source presence is not proof that its A6xx implementation is compiled or directly reusable for Beryllium.
 - Correct donor decision: Akedore-neo 5.4.302 is the actual Beryllium A630 KGSL implementation base and includes SDE/DTS. arter97 5.10.251 is limited to same-major API/header patterns and selected code comparison; do not call it a ready A630 build donor.
 - Both reports are static inventories only. Neither donor has been merged or compiled against the target 5.10.3 tree.
+
+
+## Corrected active A630 Kbuild evidence — 2026-12-15
+
+The latest dual-donor audit [run 49640721362](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362), artifact `16927802345`, confirms that the Akedore-neo 5.4.302 Beryllium donor includes 11 A6xx-related Kbuild objects, including `adreno_a6xx`, and its A630 GPU device symbol is present. The arter97 5.10.251 donor contains A6xx-named files and an A630-related GPU-list entry, but the audit found no A6xx objects included by its KGSL Makefile. Do not treat the latter as a verified active A630 implementation at this pinned commit. It remains useful only as an API/source comparison reference until the compiled path is proven.
+
+Both donor Kbuild object inventories now report zero unresolved source objects. The 5.4.302 donor remains the selected Beryllium base; its 11 missing 5.10 headers must be classified and resolved individually before any import.
