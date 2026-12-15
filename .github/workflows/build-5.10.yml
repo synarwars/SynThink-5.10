@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 180
     env:
-      TOOLCHAIN_DIR: ${{ runner.temp }}/neutron-clang
+      TOOLCHAIN_DIR: ${{ github.workspace }}/.toolchains/neutron-clang
       NEUTRON_CLANG_TAG: ${{ inputs.neutron_clang_tag || '06092026' }}
       KERNEL_DIR: ${{ github.workspace }}/kernel
       OUT_DIR: ${{ github.workspace }}/kernel/out
