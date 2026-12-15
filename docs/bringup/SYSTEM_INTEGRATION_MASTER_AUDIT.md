@@ -96,3 +96,14 @@ This audit records known evidence and gaps. It does not claim the kernel is boot
 Build #157 (`49668790538`) is confirmed as a full successful kernel build, not a syntax-only run. Job `152987016851` completed all 12 steps, including kernel compile, BPF/BPF_JIT/CGROUP_BPF config assertions, current MP v2.1 DTB FDT identity/size checks, SHA256 verification and artifact upload. This is the latest confirmed green full build at this checkpoint. It still covers only MP v2.1 and has no physical boot or runtime evidence.
 
 Builds #155, #156 and #157 are green. The subsequent runs #158–#164 were in progress at the latest poll and remain pending until final conclusions are checked. The thermal/CPU source audit identified the missing `CONFIG_QCOM_TSENS` in the original defconfig and updated the build script to require TSENS, thermal framework dependencies and Qualcomm CPUFreq hardware; that change is pending its own CI run. See [THERMAL_CPU_MEMORY_AUDIT.md](THERMAL_CPU_MEMORY_AUDIT.md).
+
+## Thermal / CPU and DTB validation update — 2026-12-15
+
+- The source audit confirms SDM845 DTSI includes TSENS0/TSENS1, CPU/GPU/AOSS thermal zones and cpufreq_hw domains. Generic THERMAL config alone was insufficient because the original Beryllium defconfig omitted QCOM_TSENS.
+- The build framework now enables/requires QCOM_TSENS and explicitly requires ARM_QCOM_CPUFREQ_HW plus thermal framework dependencies. This change is pending full CI confirmation; it is not yet a runtime thermal result.
+- The current source's QCOM_TSENS Kconfig depends on QCOM_QFPROM and ARCH_QCOM/COMPILE_TEST; the Beryllium config already enables QCOM_QFPROM. CPUFreq HW is a separate ARM_QCOM_CPUFREQ_HW symbol and must be retained in the resolved config.
+- Build #155 remains the last confirmed green full compile baseline. Runs #161–#164 were in progress at the latest poll, including the reusable DTB identity checker, MP v2.1 FDT identity assertion, dtc installation and TSENS/CPUFreq config changes.
+- The next DTB stage remains the real board/SoC/pinctrl port. The five-variant identity script does not replace semantic comparison of reserved-memory, regulators, pinctrl, display and touch nodes.
+- Memory/stutter policy remains based on the ROM's Android lmkd + PSI + memcg + ZRAM contract. MGLRU, Simple LMK and schedtune are still open tasks; no performance claim is made.
+
+Image.gz remains deferred. Physical boot, runtime thermal behavior, charging, USB, camera, GPU/KGSL, touch and root remain unverified.
