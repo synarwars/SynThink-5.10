@@ -273,3 +273,19 @@ Important source findings are recorded in `roms/arrowos13-release-2026-12-15/UPL
 - Actual on-device partition mapping/runtime mounts, system/vendor contents, vendor modules, firmware and module ABI remain unavailable.
 
 This is enough to prioritize the ext4 first-stage mount path and boot header/ramdisk compatibility, but not enough to build a complete ROM-specific flashable package. Do not fabricate missing vendor or system data from transfer lists. Physical boot remains NOT TESTED.
+
+
+## ROM release download + audit workflow added — 2026-12-15
+
+A dedicated manual workflow is now available at `.github/workflows/rom-release-audit.yml`. Run it from GitHub Actions → **Download and audit ArrowOS ROM release** → Run workflow. Defaults target release tag `Arrosos13` and asset `source-romarrow13.zip`; both are editable inputs so the workflow can target a different release asset later.
+
+The workflow:
+1. Resolves the exact asset from the public GitHub Release API (it does not hardcode an asset ID or guess a URL).
+2. Downloads the release ZIP to the Actions runner and checks the downloaded byte count against release metadata.
+3. Runs `tools/audit_rom_release.py` to compare the downloaded SHA-256 against the release digest when GitHub provides one, test ZIP CRC integrity, inventory every member, and inspect Android boot header fields for boot-image candidates.
+4. Publishes the original downloaded ROM ZIP as a downloadable Actions artifact for 7 days (compression disabled to avoid wasting time on a pre-compressed ZIP).
+5. Publishes a machine-readable JSON and Markdown audit report plus release metadata for 30 days.
+
+This workflow does not alter the Release asset or commit the 1.16 GB ROM into Git. It downloads a fresh copy each run. ZIP integrity and boot header inspection are static evidence only; transfer lists are not partition images, ext4 mount and partition mapping still need actual image/device evidence, and physical boot is a separate gate.
+
+The source-audit workflow now syntax-checks the Python auditor and verifies that the ROM workflow exists. First execution is still required to prove runner download, digest check, ZIP CRC test and artifact upload work end-to-end.
