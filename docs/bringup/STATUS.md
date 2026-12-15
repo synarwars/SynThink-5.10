@@ -1131,3 +1131,12 @@ Next gate: complete the in-flight CI checks, then continue the real DTS/SoC/pinc
 - Added [ROM_GOLDEN_DTB_COMPARISON.md](ROM_GOLDEN_DTB_COMPARISON.md) using ROM audit #48 and Build #157 artifacts. The four v2.1 board FDTs differ only in root model/board identity; P0 v2 has three additional SoC properties. The current MP v2.1 build matches board/MSM IDs but has a critical reserved-memory mismatch, including XBL region placement/size and missing dynamic pools/ramoops/splash reservations.
 - Added [SDM845_REVISION_DRIVER_MATCH_AUDIT.md](SDM845_REVISION_DRIVER_MATCH_AUDIT.md). Selected 5.10 GCC, SPMI, TLMM, PDC and SMMU drivers do not all match the vendor v2/v2.1 compatibles or consume the P0 v2 properties. Port driver quirks only after checking the exact 4.9 implementation.
 - These findings supersede any assumption that a green single-DTB build is already boot-safe. Do not flash until the reserved-memory and driver-match gaps are resolved.
+
+
+## Charging/USB-PD vendor ABI audit — 2026-12-15 UTC
+
+- Compared the pinned Aozora Beryllium 4.9.337 source at `49ad7e7fe816d44bc99f6cacd21c142e79e04e66` with the selected 5.10 branch. The ROM-era defconfig selects `QPNP_FG_GEN3`, `QPNP_SMB2`, `QPNP_QNOVO`, `QPNP_USB_PDPHY`, QPNP ADC thermal support and QPNP regulators.
+- The selected 5.10 source tree has no `drivers/power/supply/qcom/` subtree and lacks the matching FG Gen3/SMB2/Qnovo/PMIC-voter/batterydata/smb-lib source family. Generic `qcom_smbb` is not an equivalent replacement for the actual SMB2 peripheral.
+- The generic DWC3, configfs and Type-C symbols already in the build do not prove the vendor USB-PD PHY, charger negotiation, battery BMS properties or OTG VBUS/VCONN regulator contract.
+- Recorded the source comparison and port requirements in [THERMAL_CPU_MEMORY_AUDIT.md](THERMAL_CPU_MEMORY_AUDIT.md), and corrected the master/subsystem matrices to name SMB2 (not SMB5) as the actual ROM target.
+- **Not implemented:** no charger/fuel-gauge source port, no QPNP USB-PD PHY port, no charge-current or battery-HAL runtime validation. This must be a coherent driver-family backport, not a config-only enablement.
