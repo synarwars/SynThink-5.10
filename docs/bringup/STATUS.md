@@ -227,6 +227,15 @@ The 5.10 DTS selects Tianma NT36672A and the build config gates the Tianma DRM p
 
 `Image.gz` remains deferred. No physical-device boot, encrypted `/data` mount, panel/touch test, root test or runtime stutter measurement has been completed.
 
+
+## Android scheduler and blkio config gate — 2026-12-15
+
+- ROM hw-init.rc writes scheduler sysctls sched_tunable_scaling, sched_latency_ns, sched_wakeup_granularity_ns and sched_child_runs_first. In this 5.10 branch, the first three are registered only with CONFIG_SCHED_DEBUG; sched_child_runs_first is unconditional. The build script now enables DEBUG_KERNEL and SCHED_DEBUG, and CI verifies both.
+- ROM hw-init.rc creates /dev/blkio/background and writes blkio.weight, blkio.bfq.weight and blkio.group_idle. The build script now enables and checks BLK_CGROUP, IOSCHED_BFQ and BFQ_GROUP_IOSCHED, plus CPUSETS, CGROUP_SCHED, CGROUP_FREEZER, CGROUP_CPUACCT, UCLAMP_TASK, UCLAMP_TASK_GROUP and SCHEDSTATS.
+- Legacy /dev/stune remains a separate gap: the 5.10 tree does not contain schedtune.c/cgroup support. UCLAMP and scheduler debug sysctls do not implement schedtune.boost/prefer_idle. The port plan is in docs/bringup/SCHEDULER_COMPATIBILITY.md; do not claim complete scheduler compatibility until it is implemented or a tested init adaptation is available.
+- Build runs #123 (49666088005) and #124 (49666113023) were cancelled before a job was provisioned; neither provides validation. Latest run #127, ID 49666289116, is pending: https://github.com/synarwars/SynThink-5.10/actions/runs/49666289116. Wait for its actual job and logs before calling the expanded baseline green.
+- The latest workflow summary now reports cgroups/uclamp/scheduler sysctl checks and keeps Image.gz deferred.
+
 ## Explicitly deferred
 
 - `Image.gz` generation.
