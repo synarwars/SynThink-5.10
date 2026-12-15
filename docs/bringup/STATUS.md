@@ -131,10 +131,21 @@ The 5.10 DTS selects Tianma NT36672A and the build config gates the Tianma DRM p
 - The current source branch does not expose the required MGLRU option in its current Kconfig; MGLRU would need a deliberate compatible backport.
 - Do not promise zero stutter from compile-time flags. Measure app launch/reload, memory pressure, thermal throttling, storage latency, sustained I/O and frame pacing on device.
 
+
+## Android init scheduler and ZRAM compatibility — audit #19
+
+- Audit #19 (`49664783173`) completed successfully. Its system-side module scan found 0 `.ko`, `.ko.xz`, `.ko.gz` or `.ko.zst` files in the inspected `system_dlkm`, `vendor_dlkm`, `odm_dlkm` and legacy system module paths. The earlier vendor partition scan also found 0 loadable modules. This strongly suggests the ROM's kernel drivers are built-in or supplied outside these scanned partition paths; it does not prove every driver is present in the 5.10 tree.
+- System-image firmware paths were empty because firmware belongs in the vendor image. A new vendor-side firmware inventory is queued in the updated audit workflow; do not claim firmware coverage complete until that artifact is checked.
+- The extracted ArrowOS `init.rc` explicitly creates memcg interfaces, exposes `memory.pressure_level` to system, starts userspace `lmkd`, and grants `system_server` access to `/sys/block/zram0/idle` and `/sys/block/zram0/writeback`. This confirms PSI/memcg and ZRAM writeback interfaces are part of the ROM contract. Keep `CONFIG_ZRAM_WRITEBACK=y`; it provides the interface but does not itself schedule page writes. Android system_server controls runtime policy.
+- The same init tree creates `/dev/stune` groups and writes `schedtune.boost` / `schedtune.prefer_idle`. The selected Linux 5.10 source has no legacy `kernel/sched/tune.c` or schedtune cgroup implementation. UCLAMP is enabled and now CI-gated (`CONFIG_UCLAMP_TASK`, `CONFIG_UCLAMP_TASK_GROUP`), but it is not a drop-in guarantee for the old `/dev/stune` ABI. Port schedtune carefully from the Beryllium 4.9 reference or provide a verified init fallback; do not claim scheduler compatibility yet.
+- Android init also uses CPU cgroups, cpusets, cgroup scheduling and uclamp. The build script and CI now explicitly gate `CONFIG_CPUSETS`, `CONFIG_CGROUP_SCHED`, `CONFIG_UCLAMP_TASK` and `CONFIG_UCLAMP_TASK_GROUP` alongside PSI/memcg.
+- POCO F1 internal storage is UFS 2.1, confirmed by Xiaomi's specification and the ROM boot path `androidboot.boot_devices=soc/1d84000.ufshc`. MMC/SDHCI remains for removable microSD, not primary `/data`. The ZRAM backing loop file lives under `/data/per_boot` on UFS. Keep the writeback interface for fs_mgr and test runtime I/O latency/endurance on device.
+
+
 ## Next engineering stages
 
 1. Obtain one non-cancelled green CI run from the latest source/framework revision, including Kconfig dependency checks, `vmlinux`, modules target, DTB, ELF/FDT validation and checksums.
-2. Review audit #19 for system/vendor/odm DLKM modules, vermagic, firmware and init memory/storage policy.
+2. Review the vendor firmware inventory from the next audit run; system-side DLKM audit #19 found no loadable modules, and the vendor-side scan also found none in its checked module paths.
 3. Match all five Beryllium DTB board variants and the actual device board ID; preserve variant-specific P0 behavior.
 4. Port and validate FocalTech/Novatek touch support and the Tianma display path.
 5. Validate UFS 2.1/loop/ZRAM backing, EXT4/F2FS, dm-verity/AVB, dm-crypt/default-key, ICE/fscrypt inline crypto, Binder/Ashmem, SELinux, USB, audio, Wi-Fi, Bluetooth, modem, camera and sensors.
