@@ -29,7 +29,7 @@ def exists(path): return (root/path).exists()
 def symbols(path):
     if not (root/path).exists(): return {}
     text=(root/path).read_text(errors="ignore")
-    return {x:bool(re.search(r"^"+re.escape(x)+r"=",text,re.M)) for x in ("CONFIG_DRM_MSM","CONFIG_MSM_KGSL","CONFIG_QCOM_KGSL")}
+    return {x:bool(re.search(r"^"+re.escape(x)+r"=",text,re.M)) for x in ("CONFIG_DRM_MSM","CONFIG_QCOM_KGSL")}
 result={
  "kernel_root":str(root),
  "directories":{"drivers/gpu/msm":exists("drivers/gpu/msm"),"drivers/gpu/drm/msm":exists("drivers/gpu/drm/msm")},
@@ -49,7 +49,7 @@ lines=["# Pinned kernel GPU ABI source audit","",
  f"- KGSL Kconfig symbols: {', '.join(result['kgsl_kconfig_symbols']) or 'none found'}",
  f"- KGSL UAPI headers: {', '.join(result['uapi_headers']) or 'none found'}",
  f"- beryllium_defconfig DRM_MSM: {result['beryllium_defconfig_symbols'].get('CONFIG_DRM_MSM')}",
- f"- beryllium_defconfig MSM_KGSL: {result['beryllium_defconfig_symbols'].get('CONFIG_MSM_KGSL')}",
+ f"- beryllium_defconfig QCOM_KGSL: {result['beryllium_defconfig_symbols'].get('CONFIG_QCOM_KGSL')}",
  "", "## KGSL source file matches",""]+["- "+x for x in result["kgsl_source_files"][:150]]
 lines += ["","## Makefile entries",""]+["- "+x for x in makefile_lines[:100]]
 lines += ["","## Assessment","",result["assessment"]]
