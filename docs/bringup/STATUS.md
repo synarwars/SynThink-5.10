@@ -156,6 +156,31 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 - KernelSU is not currently enabled or integrated in the source defconfig/build framework. It requires an explicit, source-compatible integration (or a compatible module path) and a separate build/runtime test. Do not advertise KernelSU support yet.
 - `CONFIG_MODULES=y` is enabled by the build script for future vendor/out-of-tree module support. That does not make Linux 4.9 vendor modules ABI-compatible with Linux 5.10.
 
+
+## Build verification update — 2026-12-15
+
+### Build run 49661218037 (run number 50)
+
+- The build step completed successfully. The build log confirms the final `vmlinux` link, module modpost/finalization, and the message `Kernel core, modules and beryllium DTB verified`.
+- The workflow failed only in its separate verification step. Inspecting the downloaded `kernel.config` showed `CONFIG_ZSMALLOC` was not set; the ROM-required ZRAM block device therefore was not enabled. This was not a compiler or linker failure.
+- The final verification step was also too opaque: a sequence of bare `grep` commands did not identify which requirement failed. It has been rewritten to report each missing config and each missing output explicitly, verify the module inventory count and checksums, and validate the device-tree strings using fixed-string matching.
+
+### ZRAM correction and new validation
+
+- Updated `.github/scripts/build-beryllium.sh` to enable and require `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_ZRAM=y` and `CONFIG_ZRAM_WRITEBACK=y` after `olddefconfig`.
+- Added explicit dependency checks for `CONFIG_BLOCK`, `CONFIG_SYSFS` and `CONFIG_CRYPTO`.
+- Rationale: ArrowOS fstab configures a 3 GiB zram device with a 512 MiB backing store. ZRAM writeback is a kernel option and must be present if the ROM's userspace intends to configure backing storage.
+- Reworked `.github/workflows/build-5.10.yml` verification. It now checks Android, Qualcomm, display, EXT4/F2FS/VFAT, dm-crypt/verity, fscrypt inline crypto, OverlayFS, ZRAM writeback, DTB identity, output files, module count and SHA256SUMS with explicit diagnostics.
+- New build validation run 49663896722 (run number 51): https://github.com/synarwars/SynThink-5.10/actions/runs/49663896722. Status was pending when this note was committed. No claim of ZRAM build success until this run completes.
+
+### Next source integration order
+
+1. Finish and verify the ZRAM baseline before touching optional performance features.
+2. Port the accepted upstream Beryllium touchscreen support in a controlled series: shared QUP/GPI-DMA and pinctrl prerequisites, then Novatek NT36672A for Tianma and FocalTech FT8719 for EBBG. Do not enable both touch drivers indiscriminately on one panel revision; use the matching DTB/panel variant.
+3. Validate display panel selection, regulators, reset GPIO, DSI lane/timing and backlight against the physical panel variant.
+4. Integrate a KernelSU version compatible with non-GKI kernels only after selecting and pinning the appropriate legacy implementation; current KernelSU documentation marks the old non-GKI integration guide as archived. Magisk remains a boot/ramdisk integration and is not a kernel config option.
+5. Add performance work (MGLRU/LMK or alternatives) only after a successful boot and memory-pressure measurements.
+
 ## Explicitly deferred
 
 - `Image.gz` generation and flashable ZIP packaging.
@@ -163,7 +188,7 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 
 ## Truth status
 
-The ROM audit's first pass is successful. The kernel build is still failing at the host-tool setup stage, and no physical-device boot has been tested. Do not flash an unverified image.
+The ROM audit's first pass is successful. The host-tool and KVM linker blockers are resolved: build run 49661218037 compiled and linked vmlinux, modules and the Beryllium DTB successfully. Its final verification failed because the generated config still had CONFIG_ZSMALLOC disabled (and therefore ZRAM was unavailable). The build framework now explicitly enables ZSMALLOC, ZRAM and ZRAM_WRITEBACK, and the verification workflow has been rewritten with per-option diagnostics. New validation run 49663896722 is pending. No physical-device boot has been tested. Do not flash an unverified image.
 
 
 ## Build #43 diagnosis and next baseline — 2026-12-15
