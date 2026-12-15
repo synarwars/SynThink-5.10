@@ -6,6 +6,7 @@ OUT_DIR="${OUT_DIR:-$KERNEL_DIR/out}"
 TOOLCHAIN_DIR="${TOOLCHAIN_DIR:-$HOME/toolchains/neutron-clang}"
 TOOLCHAIN_BIN="${TOOLCHAIN_BIN:-$TOOLCHAIN_DIR/bin}"
 JOBS="${JOBS:-$(nproc)}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 test -s "$KERNEL_DIR/Makefile"
 for tool in clang ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do
@@ -27,6 +28,24 @@ gcc -Wall -Werror "$HOST_TMP/host-test.c" -o "$HOST_TMP/host-test"
 echo "Host compiler sanity check passed: $(gcc -dumpfullversion)"
 
 cd "$KERNEL_DIR"
+
+# Apply the reviewed Beryllium NT36672A OF-match correction before Kconfig/build.
+# Keep the legacy nt36525 alias in the driver for compatibility with older DTS.
+PATCH_FILE="$SCRIPT_DIR/../../patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
+NVT_DRIVER="drivers/input/touchscreen/nt36xxx.c"
+BERYLLIUM_DTS="arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts"
+if grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER" &&
+   grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"; then
+  echo "Beryllium NT36672A compatible patch already present."
+else
+  grep -Fq '{ .compatible = "novatek,nt36525" }' "$NVT_DRIVER"
+  grep -Fq 'compatible = "novatek,nt36525"' "$BERYLLIUM_DTS"
+  command -v patch >/dev/null
+  patch --batch --forward -p1 < "$PATCH_FILE"
+fi
+grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"
+grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
+echo "Beryllium NT36672A driver/DTS compatible contract verified."
 test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
 test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
 test -s arch/arm64/configs/beryllium_defconfig
