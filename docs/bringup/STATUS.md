@@ -398,3 +398,10 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 - The selected 5.10 source has BLK_CGROUP and the BFQ scheduler implementation, but the Beryllium defconfig did not enable BFQ. The build script now enables and verifies CONFIG_BLK_CGROUP=y, CONFIG_IOSCHED_BFQ=y and CONFIG_BFQ_GROUP_IOSCHED=y so the vendor BFQ cgroup interface is compiled. This does not force BFQ as the active UFS scheduler; scheduler selection and runtime latency remain separate tests.
 - The same init tree creates /dev/stune groups and writes schedtune.boost and schedtune.prefer_idle. This 5.10 source has no legacy schedtune implementation. UCLAMP_TASK/UCLAMP_TASK_GROUP are enabled but are not a guaranteed ABI replacement. Keep this as an explicit performance compatibility gap; do not claim the ROM's scheduler tuning is fully supported.
 - The updated build workflow now checks the BFQ symbols. Existing build runs #78 and #81 were started before this BFQ change and cannot validate it. A fresh CI run is required for the BFQ-enabled baseline.
+
+
+## Block I/O and scheduler init contract — 2026-12-15
+
+- The extracted ArrowOS `hw-init.rc` creates `/dev/blkio` and `/dev/blkio/background`, then writes `blkio.weight`, `blkio.bfq.weight` and `blkio.group_idle`. It also sets `cpu.uclamp.min`, `cpu.uclamp.latency_sensitive`, `schedtune.boost` and `schedtune.prefer_idle` for NNAPI/camera groups.
+- This means the kernel needs Android cgroup interfaces plus BFQ group scheduling, not just a generic I/O scheduler. The current build script explicitly enables `CONFIG_BLK_CGROUP=y`, `CONFIG_IOSCHED_BFQ=y`, and `CONFIG_BFQ_GROUP_IOSCHED=y`, and verifies the corresponding symbols. It also checks cpuset/cgroup scheduler/uclamp/PSI/memcg features.
+- This is a compatibility requirement for Android init and a relevant stutter/latency baseline. It does not prove BFQ is the best runtime scheduler for all workloads; keep runtime scheduler policy measurable and configurable after first boot.
