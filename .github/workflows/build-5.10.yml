@@ -1,20 +1,13 @@
 name: Build SynThink Kernel 5.10 - POCO F1
 
+# Manual only: avoid duplicate expensive builds while source/ABI gates are being audited.
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/build-5.10.yml"
-      - ".github/patches/**"
-      - ".github/scripts/**"
-      - "patches/**"
-      - "packaging/anykernel3/**"
   workflow_dispatch:
     inputs:
       kernel_ref:
         description: "beryllium-android-5.10 source branch, tag, or commit"
         required: true
-        default: "beryllium-android-5.10"
+        default: "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
       neutron_clang_tag:
         description: "Pinned Neutron Clang release tag"
         required: true
@@ -74,8 +67,13 @@ jobs:
           KERNEL_REF: ${{ inputs.kernel_ref || 'beryllium-android-5.10' }}
         run: |
           set -euo pipefail
-          git clone --depth=1 --branch "$KERNEL_REF" https://github.com/pundiramit/linux.git kernel
+          mkdir -p kernel
+          git -C kernel init
+          git -C kernel remote add origin https://github.com/pundiramit/linux.git
+          git -C kernel fetch --depth=1 origin "$KERNEL_REF"
+          git -C kernel checkout --detach FETCH_HEAD
           cd kernel
+          test "$(git rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
           test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
           test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
           test -s arch/arm64/configs/beryllium_defconfig
