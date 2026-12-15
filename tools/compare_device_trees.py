@@ -48,7 +48,7 @@ def parse_tree(buf):
     return {"total_size":total,"version":version,"nodes":nodes,"node_count":len(nodes),
       "root_model":strings_prop("model"),"root_compatible":strings_prop("compatible"),
       "msm_id":cells("qcom,msm-id"),"board_id":cells("qcom,board-id"),
-      "compatible_counts":dict(comps),"root_address_cells":cells("#address-cells"),"root_size_cells":cells("#size-cells)}
+      "compatible_counts":dict(comps),"root_address_cells":cells("#address-cells"),"root_size_cells":cells("#size-cells")}
 
 def reserved_regions(tree):
     if not tree: return []
@@ -68,7 +68,7 @@ def reserved_regions(tree):
         if len(cells)%stride: 
             out.append({"path":path,"malformed_reg_cells":len(cells),"expected_stride":stride})
             continue
-        compat=[x for x in props.get("compatible",b"").decode("utf-8","replace").split("\\0") if x]
+        compat=[x for x in props.get("compatible",b"").decode("utf-8","replace").split("\0") if x]
         for n in range(0,len(cells),stride):
             addr=sum(cells[n+i] << (32*(ac-i-1)) for i in range(ac))
             size=sum(cells[n+ac+i] << (32*(sc-i-1)) for i in range(sc))
