@@ -105,3 +105,20 @@ References:
 7. Integrate KernelSU only after choosing a compatible non-GKI integration revision for this legacy 5.10 device tree. Magisk compatibility remains a boot-ramdisk/AVB/package validation, not a kernel config switch.
 
 No successful compile, touchscreen runtime, root runtime, or physical boot is claimed by this source inspection.
+
+## NT36672A binding correction added to build framework (2026-12-15)
+
+A small source patch is now tracked in this repository:
+
+- `patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch`
+- The patch adds `novatek,nt36672a` to the existing NT36xxx driver's OF match table while retaining the `novatek,nt36525` legacy match.
+- It changes the Beryllium DTS touchscreen compatible to `novatek,nt36672a`.
+- The selected driver's chip-ID table already contains an `NT36672A_IC` entry and memory map, so the alias makes the device-tree match explicit without removing existing compatibility.
+- `.github/scripts/build-beryllium.sh` now applies the patch idempotently (skips when both new entries already exist), checks the expected old source before applying, and verifies the resulting driver/DTS strings before proceeding.
+
+Important validation boundary: the patch has been committed and its source anchors were checked against the selected upstream branch. It has NOT yet been executed by GitHub Actions, compiled, or tested on hardware. The next CI run must confirm that the patch applies cleanly to the exact cloned revision and that the driver compiles.
+
+Current panel/touch scope remains incomplete:
+- Tianma + NT36XXX/NT36672A: source integration now has an explicit OF-compatible patch; still needs DTB build and device runtime testing.
+- EBBG + FT8719: still not integrated in this selected 5.10.3 source branch. Needs a real driver + panel + DTS/power-sequencing backport; no fake FTS Kconfig toggle has been added.
+
