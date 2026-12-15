@@ -81,3 +81,19 @@ Do not copy a donor driver wholesale. Compare Kconfig, Makefile/Kbuild, structur
 - KGSL/SDE source inventory: static audit PASS, integration BLOCKED.
 - ION compiled ABI probe: FAIL on initial attempt; corrected include paths committed; rerun pending.
 - Full structural completeness: IN PROGRESS.
+
+
+## Android 13 ACK reference gate
+
+The target tree is pinned at Linux 5.10.3. AOSP documents an Android 13 common-kernel branch named android13-5.10; its published 2026-07 maintenance release is Linux 5.10.257. This is a substantial Android-common/LTS delta that must be audited before calling the Android 13 kernel structure complete. Reference: https://source.android.com/docs/core/architecture/kernel/gki-android13-5_10-release-builds and https://source.android.com/docs/core/architecture/kernel/android-common.
+
+Use ACK as a comparison source for Android-specific core changes (Binder, ashmem/memfd compatibility, vendor hooks, cgroups/memcg, PSI/uclamp, security, crypto, fscrypt and device-mapper behavior). Do not blindly replace the current Beryllium source with ACK: the board drivers and Linux 4.9 vendor ABI still require device-specific integration. GKI KMI stability is tied to a specific Android release/kernel branch; it is not a compatibility guarantee for Arrosos13's Linux 4.9 vendor interfaces. The current project is a custom Beryllium kernel, not a certified GKI kernel.
+
+The source audit reads the pinned defconfig, so an omitted option is not automatically proof that Kconfig resolves it to disabled. Before final config acceptance, generate and inspect the resolved .config with the exact target tree and verify the Android-required defaults as well as explicit defconfig entries.
+
+## Updated evidence — 2026-12-15
+
+- KGSL/SDE audit #49654887737: PASS, including compiled ARM32/ARM64 legacy ION UAPI probe, KGSL compat-dispatch gate, Beryllium A630 Kbuild inventory and SDE dependency closure.
+- The ION probe confirms material 4.9-versus-5.4 layout/ioctl differences; memory integration remains BLOCKED until vendor call sites and compatibility semantics are mapped.
+- Boot compatibility audit #49653499413: PASS as a report-generation/check execution. Reserved-memory comparison output is included in the artifact; range-by-range acceptance remains a manual review gate.
+- Build #26 remains the immutable compile baseline; physical boot remains NOT TESTED.
