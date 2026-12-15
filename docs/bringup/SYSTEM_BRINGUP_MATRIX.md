@@ -1,0 +1,71 @@
+# SynThink 5.10 — complete device bring-up matrix
+
+Updated: 2026-12-16 UTC
+
+## Target
+
+POCO F1 (Beryllium / SDM845), Linux 5.10.3 device kernel, intended to boot with the ArrowOS 13 Android 13 userspace and vendor stack currently built around Linux 4.9.337. The compatibility target is the existing vendor ABI and boot contract, not a kernel-version string match.
+
+**Packaging policy:** do not generate `Image.gz`, boot.img or flashable ZIP until source structure, DTBs, driver ABI and boot tests pass.
+
+## Evidence levels
+
+- **CI verified:** the exact check passed in GitHub Actions; this is not a device runtime claim.
+- **Source audited:** compared against ROM image/config or pinned source; implementation may still be missing.
+- **Port required:** source/API/device-tree work remains.
+- **Device test required:** only real hardware can prove the behavior.
+
+## Current verified checkpoint
+
+- Build workflow #157: [run 49668790538](https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538), commit `5d9c3819fad84bc1d0f5694ffc769d22d2185f7f`, completed successfully.
+- Kernel source: `pundiramit/linux`, branch `beryllium-android-5.10`, source commit `8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
+- Verified outputs: AArch64 `vmlinux`, current MP v2.1 Beryllium DTB (87,818 bytes), resolved config, checksum manifest and diagnostic artifact.
+- Verified config includes UFS/QCOM crypto, EXT4/F2FS, dm-verity/AVB, Binder/BinderFS, SELinux, ZRAM/SWAP/ZSMALLOC/ZRAM_WRITEBACK interface, PSI/memcg/cgroups/uclamp, BPF JIT, DWC3/USB configfs/Type-C, thermal, CPUFreq, MSM DRM and the existing NT36xxx/Tianma NT36672A path.
+- `CONFIG_MODULES=y`, but the verified build produced **zero loadable .ko files**. The modules target succeeded; selected drivers are built into the kernel. This is not proof that all required vendor drivers exist.
+- `Image.gz` was not built. No boot image was flashed and no physical boot/runtime test was performed.
+- ROM audit #48 completed and uploaded an audit artifact. The system_ext graphics scan found zero graphics binaries in its searched directories; this does not establish a DRM ABI and does not replace the vendor-side KGSL evidence. The earlier full ROM audit remains the source for boot images, vendor, system and DTB inventory.
+
+## Subsystem status
+
+| Subsystem | Current evidence / implementation | Remaining blocker and acceptance test |
+|---|---|---|
+| Boot chain / vendor 4.9 compatibility | ROM boot images and embedded Linux 4.9.337 configs were audited; current 5.10 `vmlinux` builds. | Compare boot header, cmdline, ramdisk, AVB/verity, reserved memory and all vendor ABI. Test first-stage mount, SELinux enforcing, services, suspend/resume and reboot on device. |
+| DTB / board revisions | ROM contains five Beryllium identities; current build emits MP v2.1 only. | Port P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1 hardware deltas; compile and semantically compare each against ROM golden FDTs. |
+| Magisk | Initrd, gzip ramdisk, devtmpfs, tmpfs, overlayfs, seccomp and SELinux config gates pass. | Preserve the exact ROM ramdisk/boot metadata; test Magisk-patched boot and module mount lifecycle on device. No Magisk runtime pass yet. |
+| BakaSU / ReSukiSU | v4.2.0-rc3 tag pinned to `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`; Manual Hook is the appropriate non-GKI path. | No BakaSU source linked; Manual Hook call sites/checker and config are not integrated. Port after stable base boot, then test su grant/revoke, SELinux, app launch, input, suspend and reboot. |
+| Touch NVT | NT36672A OF-match correction applies and passed the base build. Existing NT36xxx driver/config is present. | ROM uses vendor `novatek,NVT-ts` contract, custom rails/GPIO/firmware. Port the full E10 driver behavior and validate IRQ, firmware, gestures, suspend/resume. |
+| Touch FTS | ROM DTB exposes FocalTech I2C 0x38 contract. | Dedicated Beryllium FT8716/FT8719 driver and exact power/reset/IRQ/config contract are not yet ported. |
+| Display / panel | Current MP v2.1 DTB builds with DRM_MSM and Tianma NT36672A panel config. | ROM contains RM69299, NT36672A, EBBG FT8716 and FT8719 alternatives. Identify actual panel, port correct DSI timings/reset/rails/backlight and validate both panel families. |
+| GPU / graphics | MSM DRM and SDM GPUCC config compile. ROM vendor audit expects KGSL nodes and Adreno 630 GMU/SQE/ZAP firmware. | Current selected source lacks Qualcomm KGSL ABI. Port coherent A6xx KGSL+GMU/IOMMU/clocks/regulators/interconnect/firmware/ioctl stack; do not mistake DRM_MSM for KGSL. Test gralloc/EGL/Vulkan/SurfaceFlinger. |
+| CPU / scheduling / stutter | CPUFreq, scheduler stats/debug, uclamp, cgroups, PSI, memcg and cpusets compile. | Legacy Android 4.9 schedtune ABI is absent/unverified; map exact ROM sysfs/cgroup contracts. Validate governor/thermal interaction, frame pacing, latency and sustained load on device. |
+| Memory / LMK / ZRAM | PSI/memcg/cgroups and ZRAM/SWAP/ZSMALLOC compile; ROM fstab's ZRAM backing interface is represented by ZRAM_WRITEBACK. | Validate fs_mgr backing_dev setup and flash wear. MGLRU and Simple LMK are not implemented; do not combine Simple LMK with Android LMKD until ownership and OOM policy are designed. Run memory-pressure/reclaim tests. |
+| Thermal / power | Generic thermal and CPUFreq config compile. | Audit DTS thermal zones, TSENS, PMIC thermal, charger/FG/SMB2, cooling maps and GPU throttling. No sustained thermal or charging tests yet. |
+| Camera | ROM requires Qualcomm camera_v2/Spectra and ICP firmware; legacy 4.9 reference is pinned. | Current 5.10 tree lacks the matching vendor camera_v2 stack. Port sensor/CCI/CSIPHY/CSID/VFE/ICP/CPP/JPEG/actuator/EEPROM/flash dependencies and exact HAL ABI. No camera support claim. |
+| USB / data transfer / OTG | DWC3, USB configfs and Type-C config gates pass. | Validate PHY, role-switch/extcon, gadget functions, MTP/PTP, ADB, host/OTG and suspend/resume on device. |
+| Charging / battery | Thermal and power framework basics exist. | Port/verify QPNP FG, SMB2 charger, USB PD/type-C, battery gauge, haptics and their DTS/IRQ/regulator dependencies against ROM. No charge current/thermal safety test yet. |
+| UFS / encryption / filesystems | UFS QCOM + UFS crypto, block inline crypto/fallback, fscrypt inline crypto, EXT4/F2FS/VFAT and dm-crypt/verity/AVB config gates pass. | Verify actual UFS link, ICE key programming, metadata encryption, userdata mount/decryption, recovery and data integrity on hardware. |
+| Camera-independent DSP/audio | FastRPC/Q6V5/SMEM/SMD and SDM845 audio config present. | Confirm DSP firmware mountpoints, audio routing, codec/amp calibration and vendor device nodes. |
+| Wi-Fi / Bluetooth / modem | ath10k, QRTR/SMD basics and networking config present. | Confirm WCN3990 firmware/board data, BT partition firmware, IPA/RMNET control/data ABI, modem partitions and real connectivity. |
+| Fingerprint / sensors | Generic input/IIO frameworks exist; ROM services reference Goodix/FPC. | Identify physical sensor SKU; port matching fingerprint and proximity/light/accelerometer/gyro drivers and DTS. |
+| Build reproducibility | Build #157 passes source checkout, patch validation, config, compile, output and SHA256 gates. | Add five-DTB compile/identity/semantic gates, driver-port compile matrix, config snapshots and runtime test evidence. |
+
+## Ordered implementation plan
+
+1. **Freeze and protect the green baseline.** Keep build #157 source/toolchain/config recorded. Avoid unrelated broad changes to the kernel base.
+2. **Finish board/DTB foundation.** Extract the five golden FDTs, port SoC-revision and pinctrl deltas, then compile and validate all five board tuples.
+3. **Close boot-critical storage and power contracts.** UFS/ICE, reserved memory, regulators, PMIC, thermal zones, USB PHY/role and charging.
+4. **Port the display/input pair as a coordinated unit.** Establish physical panel ID first; implement the correct DSI panel plus NVT or FTS controller and power sequence.
+5. **Port KGSL/Adreno 630.** This is a blocker for the existing vendor graphics stack and normal Android UI.
+6. **Port camera and modem/network vendor ABI.** Work from the pinned 4.9 source and ROM firmware/device-tree contracts.
+7. **Integrate root modes separately.** Preserve Magisk ramdisk first; then BakaSU Manual Hook. Test separately before any combined module-manager claim.
+8. **Performance and memory work.** Map schedtune, LMKD/LMK, reclaim, ZRAM and governor behavior; only add MGLRU/Simple LMK after the base memory policy is understood.
+9. **Physical validation.** Boot, logs, HAL/service checks, charging, USB transfer, camera, audio, radios, thermal soak, memory pressure and repeated suspend/resume/reboot.
+10. Only after these gates pass, revisit `Image.gz` and packaging.
+
+## Safety rules
+
+- Never flash a DTB selected only by board-id; use the full board-id + msm-id tuple.
+- Never bind DRM_MSM and KGSL to the same GPU hardware simultaneously.
+- Never enable both touchscreen alternatives or all panel alternatives by default.
+- Never enable BakaSU Tracepoint hook on this non-GKI device tree merely because the kernel version is 5.10; use the audited Manual Hook path.
+- Never claim boot, root, camera, GPU, touch, charging or no-stutter success from compile-time config alone.
