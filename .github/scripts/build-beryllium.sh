@@ -88,7 +88,7 @@ bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
 # Compile the interface for fs_mgr compatibility. Kernel config alone does not
 # schedule page writeback; userspace must request it. Do not enable an automatic policy.
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
-# Keep the MMC block layer built-in for early /data access on Beryllium.
+# Keep MMC/SDHCI built-in for the removable microSD path; internal /data uses UFS 2.1.
 bash scripts/config --file "$OUT_DIR/.config" --enable MMC_BLOCK
 # POCO F1 uses UFS 2.1; the storage inline-crypto path is SCSI UFS, not MMC crypto.
 make "${MAKE_ARGS[@]}" olddefconfig
@@ -110,7 +110,7 @@ for symbol in \
   ANDROID_BINDER_IPC ANDROID_BINDERFS ASHMEM SECURITY_SELINUX \
   USB_DWC3 USB_CONFIGFS TYPEC INPUT_EVDEV \
   I2C I2C_QUP QCOM_GPI_DMA PINCTRL_SDM845 REGULATOR_QCOM_LABIBB TOUCHSCREEN_NT36XXX \
-  DRM_PANEL_TIANMA_FHD_NT36672A THERMAL CPU_FREQ PSI CGROUPS MEMCG \
+  DRM_PANEL_TIANMA_FHD_NT36672A THERMAL CPU_FREQ PSI CGROUPS MEMCG CPUSETS CGROUP_SCHED UCLAMP_TASK UCLAMP_TASK_GROUP \
   QCOM_LLCC QCOM_RPMH QCOM_GENI_SE QCOM_SMEM QCOM_SMP2P \
   OVERLAY_FS; do
   if ! grep -qx "CONFIG_${symbol}=y" "$OUT_DIR/.config"; then
