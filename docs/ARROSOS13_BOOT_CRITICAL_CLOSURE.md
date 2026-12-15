@@ -139,3 +139,10 @@ Detailed findings are recorded in [TOUCHSCREEN_PANEL_AUDIT.md](TOUCHSCREEN_PANEL
 - Main branch has a CI-only XBL reservation candidate matching the selected ROM MP v2.1 FDT and an NVT NT36672A compatible/schema candidate. These are not accepted until patch-format validation, kernel/DTB build and a new reserved-memory/compatible audit pass.
 - Runs #173–#176 failed at the early patch-format step, not during kernel compilation. Corrected validation runs #177–#180 were pending at the latest check.
 - Main build workflow now uses manual dispatch and pins the exact Linux source SHA to avoid repeated builds and branch drift.
+
+
+## Device-specific XBL correction and fast patch gate — 2026-12-15
+
+- Revised the main XBL patch to the upstream Beryllium-specific method: delete the generic xbl_mem node only from sdm845-xiaomi-beryllium.dts and add the 0x85d00000 + 0x200000 node there. The shared sdm845.dtsi remains unchanged.
+- Added .github/workflows/beryllium-patch-check.yml on main. It fetches exact Linux 5.10.3 SHA, applies NVT + XBL patches, checks binding/DTS symbols, and asserts the generic SDM845 DTSI has no diff. This is a quick patch-validation gate, not a kernel compile or boot.
+- Main kernel build remains manual-only and Image.gz remains deferred. A new full compile using the revised device-specific XBL patch must be manually dispatched after the lightweight patch gate passes.
