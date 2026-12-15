@@ -437,3 +437,13 @@ The ROM audit's first pass is successful. The host-tool and KVM linker blockers 
 - The build script and CI now explicitly gate loop and SDHCI/eMMC options in addition to ZRAM, ZSMALLOC, compression backends and storage/encryption options.
 - Writeback capability is compiled in for ROM compatibility; no automatic writeback policy is enabled. Because Beryllium uses eMMC, runtime writeback must be measured and bounded before enabling it to avoid flash wear and latency spikes.
 - Android 13 fs_mgr reference: https://android.googlesource.com/platform/system/core/%2B/refs/heads/android13-qpr3-s8-release/fs_mgr/fs_mgr.cpp .
+
+
+## 2026-12-16 audit correction — ZRAM writeback
+
+- The latest workflow verification requires `CONFIG_ZRAM_WRITEBACK` to remain disabled until the ROM's backing block device and init lifecycle are validated.
+- A direct source audit found the build script still enabled `CONFIG_ZRAM_WRITEBACK` and required it to be built-in. This contradicted the workflow gate and the documented safe baseline.
+- Corrected `.github/scripts/build-beryllium.sh` in commit `df99f264668f69096f9e9d56077c76f467a12c42`: ZRAM, ZSMALLOC and SWAP remain enabled; ZRAM writeback is explicitly disabled and verified as not set.
+- This is a safety/configuration consistency fix, not proof that ZRAM runtime behavior works. The ROM fstab's 512 MiB backing-device declaration still needs its init/device path audited.
+- The correction triggers a fresh Actions build. Build #78 (run ID `49664479255`) was still in progress at the last check, at host dependency installation; it had not yet reached compilation.
+- Do not claim a successful build until the new run completes all compile, config, DTB and checksum verification steps.
