@@ -25,6 +25,7 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 - [Akedore NVT/FTS FT8719 and display reference](AKEDORE-TOUCH-DISPLAY-REFERENCE.md)
 - [Camera stack compatibility gap](CAMERA-STACK-AUDIT.md)
 - [Memory reclaim, MGLRU and Simple LMK](MEMORY-PERFORMANCE-AUDIT.md)
+- [SDM845 TSENS, PM8998 thermal ADC and CPUFreq HW audit](THERMAL_CPU_MEMORY_AUDIT.md)
 
 ## Required release gates
 
