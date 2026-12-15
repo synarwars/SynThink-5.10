@@ -52,7 +52,6 @@ jobs:
         run: |
           set -euo pipefail
           bash .github/scripts/prepare-neutron-clang.sh
-          # GITHUB_ENV only affects later steps; resolve the path again in this shell.
           CLANG_PATH="$(find -L "$TOOLCHAIN_DIR" -maxdepth 5 -type f -name clang -perm /111 -print -quit)"
           test -n "$CLANG_PATH"
           TOOLCHAIN_BIN="$(dirname "$CLANG_PATH")"
@@ -77,7 +76,6 @@ jobs:
           test -s arch/arm64/configs/beryllium_defconfig
           test -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           git rev-parse HEAD | tee ../source-commit.txt
-          # Backport upstream arm64 KVM fix for hyp_panic short-range relocations.
           git apply ../.github/patches/arm64-kvm-hyp-panic-range.patch
           git diff --check
           git diff -- arch/arm64/kvm/hyp/entry.S
@@ -87,32 +85,59 @@ jobs:
           set -euo pipefail
           bash .github/scripts/build-beryllium.sh 2>&1 | tee build.log
 
-      - name: Verify kernel config and device tree
+      - name: Verify kernel config, outputs and checksums
         if: success()
         working-directory: kernel
         run: |
           set -euo pipefail
-          for option in CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM CONFIG_ARCH_QCOM CONFIG_ANDROID CONFIG_DRM_MSM CONFIG_SDM_GPUCC_845 CONFIG_EXT4_FS CONFIG_EXT4_FS_SECURITY CONFIG_BLK_DEV_DM CONFIG_DM_VERITY CONFIG_DM_CRYPT CONFIG_OVERLAY_FS; do
-            grep -qx "${option}=y" out/.config
+          required_options=(
+            CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM
+            CONFIG_ARCH_QCOM CONFIG_ANDROID CONFIG_DRM_MSM CONFIG_SDM_GPUCC_845
+            CONFIG_EXT4_FS CONFIG_EXT4_FS_SECURITY CONFIG_F2FS_FS CONFIG_VFAT_FS
+            CONFIG_BLK_DEV_DM CONFIG_DM_VERITY CONFIG_DM_CRYPT
+            CONFIG_FS_ENCRYPTION CONFIG_FS_ENCRYPTION_INLINE_CRYPT
+            CONFIG_BLK_INLINE_ENCRYPTION CONFIG_OVERLAY_FS
+          )
+          for option in "${required_options[@]}"; do
+            grep -qx "${option}=y" out/.config || {
+              echo "ERROR: required option missing: ${option}=y" >&2
+              exit 1
+            }
           done
           grep -q 'Xiaomi Pocophone F1' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -q 'compatible = "xiaomi,beryllium"' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           test -s out/vmlinux
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
           test -s out/dist/kernel.config
+          test -s out/dist/sdm845-xiaomi-beryllium.dtb
           test -f out/dist/modules.list
           test -s out/dist/modules.count
-          grep -Eq '^[0-9]+$' out/dist/modules.count
+          module_count="$(cat out/dist/modules.count)"
+          [[ "$module_count" =~ ^[0-9]+$ ]]
+          actual_count="$(wc -l < out/dist/modules.list | tr -d ' ')"
+          test "$module_count" = "$actual_count"
+          (cd . && sha256sum -c out/dist/SHA256SUMS)
+          {
+            echo "## Kernel build verification"
+            echo "- Linux version: $(grep '^#define LINUX_VERSION_CODE' include/generated/uapi/linux/version.h | awk '{print $3}')"
+            echo "- vmlinux: present"
+            echo "- Beryllium DTB: present ($(stat -c%s out/dist/sdm845-xiaomi-beryllium.dtb) bytes)"
+            echo "- Loadable modules: $module_count"
+            echo "- ZRAM/ZSMALLOC/SWAP: enabled"
+            echo "- SHA256SUMS: passed"
+            echo "- Image.gz: intentionally deferred"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Collect diagnostic build outputs
         if: always()
         run: |
           set -euo pipefail
           mkdir -p dist
-          test ! -s source-commit.txt || cp source-commit.txt dist/
-          test ! -s build.log || cp build.log dist/
-          for file in kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/SHA256SUMS; do
-            if [ -s "$file" ]; then cp "$file" dist/; fi
+          for file in source-commit.txt build.log; do
+            if [ -f "$file" ]; then cp "$file" dist/; fi
+          done
+          for file in kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/SHA256SUMS; do
+            if [ -f "$file" ]; then cp "$file" dist/; fi
           done
 
       - name: Upload diagnostic outputs
