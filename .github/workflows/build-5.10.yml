@@ -88,7 +88,7 @@ jobs:
         run: |
           set -euo pipefail
           required_options=(
-            CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM CONFIG_ZRAM_WRITEBACK
+            CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM
             CONFIG_BLOCK CONFIG_SYSFS CONFIG_CRYPTO CONFIG_CRYPTO_LZO CONFIG_CRYPTO_LZ4
             CONFIG_ARCH_QCOM CONFIG_ANDROID CONFIG_DRM_MSM CONFIG_SDM_GPUCC_845
             CONFIG_EXT4_FS CONFIG_EXT4_FS_SECURITY CONFIG_F2FS_FS CONFIG_VFAT_FS
@@ -151,7 +151,7 @@ jobs:
             echo "- vmlinux: present"
             echo "- Beryllium DTB: present"
             echo "- Loadable modules: $module_count"
-            echo "- ZRAM/ZSMALLOC/ZRAM_WRITEBACK/SWAP: enabled; writeback remains userspace-controlled"
+            echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK: intentionally disabled pending backing-device validation; writeback remains userspace-controlled"
             echo "- SHA256SUMS: passed"
             echo "- Image.gz: intentionally deferred"
           } >> "$GITHUB_STEP_SUMMARY"
