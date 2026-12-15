@@ -1,0 +1,8 @@
+[submodule "kernel"]
+	path = kernel
+	url = https://github.com/pundiramit/linux.git
+	branch = beryllium-android-5.10
+[submodule "packaging/AnyKernel3"]
+	path = packaging/AnyKernel3
+	url = https://github.com/osm0sis/AnyKernel3.git
+	branch = master
