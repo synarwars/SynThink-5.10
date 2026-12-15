@@ -47,7 +47,8 @@ def parse_fdt(blob: bytes):
     root = {}
     nodes = []
     wanted = {
-        "compatible", "status", "reg", "interrupts", "interrupt-parent",
+        "model", "compatible", "qcom,board-id", "qcom,msm-id",
+        "status", "reg", "interrupts", "interrupt-parent",
         "vddio-supply", "lab-supply", "ibb-supply", "vdd-supply", "vio-supply",
         "novatek,reset-gpio", "novatek,irq-gpio", "novatek,fw-name",
         "novatek,tp-vendor", "novatek,hw-version", "novatek,vddio-reg-name",
