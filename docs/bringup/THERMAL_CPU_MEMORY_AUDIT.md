@@ -85,3 +85,33 @@ A second pass through the exact selected branch found a separate PMIC thermal pa
 | PM8998 PMIC temperature alarm + VADC | DTS source present; driver symbols not yet required by SynThink build; implementation gap. |
 | GPU thermal cooling integration | Incomplete until KGSL and its cooling-device interface are ported. |
 | Physical thermal safety | Not tested. |
+
+
+## ArrowOS 4.9 charger/fuel-gauge stack versus selected 5.10 tree
+
+The pinned Beryllium 4.9 reference (`Kaiyaa77Ar/aozora_kernel_beryllium`, commit `49ad7e7fe816d44bc99f6cacd21c142e79e04e66`) and its `beryllium_defconfig` show the actual ROM-era power stack:
+
+- `CONFIG_QPNP_FG_GEN3=y` — PMIC fuel gauge generation 3.
+- `CONFIG_QPNP_SMB2=y` — SMB2 charging peripheral; this is not SMB5.
+- `CONFIG_QPNP_QNOVO=y` — Qnovo charging support.
+- `CONFIG_QPNP_USB_PDPHY=y` — Qualcomm USB PD PHY path.
+- `CONFIG_THERMAL_QPNP=y`, `CONFIG_THERMAL_QPNP_ADC_TM=y`, `CONFIG_SENSORS_QPNP_ADC_VOLTAGE=y` — PMIC thermal/ADC paths.
+- `CONFIG_REGULATOR_QPNP=y` and `CONFIG_REGULATOR_QPNP_LABIBB=y` — PMIC regulator dependencies used by the device tree.
+
+The selected Linux 5.10 source tree has no `drivers/power/supply/qcom/` subtree and therefore lacks the matching `qpnp-fg-gen3.c`, `qpnp-smb2.c`, `smb-lib`, `pmic-voter`, battery-data and related vendor components. Its generic `qcom_smbb` driver is for a different Qualcomm charger peripheral and is **not** a substitute for the Beryllium SMB2/FG Gen3 stack. The tree does contain generic Type-C/DWC3 and a QCOM PMIC Type-C controller driver, but that alone does not recreate the 4.9 power-supply/BMS/USB-PD userspace contract.
+
+**Port required:** bring over the matching FG Gen3 + SMB2 + Qnovo family and its shared libraries/dependencies as a coherent, API-reviewed backport; include the correct PMIC ADC/thermal and regulator pieces; preserve the exact Beryllium DTB interrupt, SPMI peripheral, power-supply and USB-PD contracts. Do not enable SMB5 or a generic charger as a shortcut. Build each component and its Kconfig/Makefile dependencies before enabling it in the production defconfig.
+
+The 4.9 source inventory and defconfig are pinned here:
+- https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium/tree/49ad7e7fe816d44bc99f6cacd21c142e79e04e66/drivers/power/supply/qcom
+- https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium/blob/49ad7e7fe816d44bc99f6cacd21c142e79e04e66/arch/arm64/configs/beryllium_defconfig
+
+## Updated charging completion ledger
+
+| Item | Status |
+|---|---|
+| USB DWC3 / generic Type-C framework | Build config exists; data role, ADB/MTP/PTP/OTG and suspend/resume still require device tests. |
+| SMB2 charger + FG Gen3 | Present in pinned 4.9 reference; matching QPNP driver family absent from selected 5.10 tree; backport required. |
+| Qnovo + USB PD PHY | Enabled in pinned 4.9 defconfig; matching 5.10 vendor integration is not established. |
+| PMIC thermal/ADC/regulators | SDM845/PM8998 source nodes exist; TSENS is being gated; PM8998 temp-alarm/VADC and QPNP ADC thermal drivers still need explicit validation/backport. |
+| Charging and battery HAL | Not validated; requires power_supply names/properties, battery capacity/health/current/voltage, charger type, USB-PD negotiation and safety behavior to match the ROM. |
