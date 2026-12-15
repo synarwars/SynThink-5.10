@@ -158,3 +158,35 @@ Updated: 2026-12-15 UTC
 7. Validate Magisk ramdisk preservation and then physical boot/runtime behavior; keep Image.gz and packaging deferred.
 
 No physical boot or subsystem runtime success is claimed by Build #157.
+
+
+## Latest verified checkpoint — Build #165 (2026-12-15)
+
+Run [#165](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226) is **SUCCESS**. It proves the current pinned 5.10 source can produce an AArch64 `vmlinux` and the MP v2.1 Beryllium DTB with the current resolved config. The FDT validator now passes and reports board ID `(69,0)` and MSM ID `(321,131073)`. Artifact: [diagnostics #16942089491](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226/artifacts/16942089491).
+
+It does not prove that the user's physical board is MP v2.1, that the reserved-memory map matches the actual bootloader/ROM handoff, that vendor KGSL/SDE/ION interfaces work, or that the kernel boots ArrowOS. The run's zero loadable modules is consistent with a built-in-driver configuration, but the driver coverage audit remains independent.
+
+## Next engineering stage: boot-contract and board-revision gate
+
+Do this before optional tuning, root integration or broad feature backports:
+
+1. Identify the physical POCO F1 board ID/revision from a trusted stock DTB/boot image or device-side read-only data. The compiled DTB currently targets MP v2.1 only; do not flash it to P0/P1/P2 boards without matching evidence.
+2. Compare every reserved-memory node/range, size, alignment, no-map/reusable flag and phandle in the chosen stock 4.9 DTB against the generated 5.10 DTB. A parser success or matching board-id tuple is not enough.
+3. Compare the bootloader-provided FDT/DTB placement and appended-DTB selection behavior. Preserve Android boot header v1, ramdisk and ext4 first-stage mount expectations; no boot-image packaging yet.
+4. Complete the legacy ION ioctl and KGSL vendor call-site inventory. The audited ROM has 32-bit and 64-bit vendor graphics libraries; the previously measured ION ioctl layout/number differences and sparse KGSL ioctl references remain blockers. No fake ioctl success paths.
+5. Resolve the SDE/MDSS versus DRM/DPU ownership boundary. A display panel driver compiling is not equivalent to the ROM's HWC/SurfaceFlinger graphics stack working.
+6. Keep NVT/NT36672A and FTS/FT8719 as separate panel-specific paths. The current build gate proves only the NT36XXX/Tianma config path; FocalTech EBBG support is still a real driver + DTS + panel sequencing port.
+7. Only after these checks, start a dedicated compile-only BakaSU Manual Hook variant. The official v4.2.0-rc3 release remains pinned; do not enable root in the baseline config before the upstream checker and isolated build pass.
+
+## Explicit no-go gates
+
+- No Image.gz, boot.img, AnyKernel ZIP or flashing before board/DTB/reserved-memory and vendor ABI gates are reviewed.
+- No Linux 4.9 .ko modules may be assumed loadable in Linux 5.10.
+- No KGSL/ION compatibility stubs that report success without real memory ownership, cache synchronization, fence and lifetime semantics.
+- No "no stutter" performance claim before LMK/reclaim, PSI, zram, CPUFreq, GPU and thermal runtime tests.
+- No camera/USB charging support claim until the matching vendor-era driver stack and userspace contract are implemented and tested.
+- No Magisk/BakaSU runtime support claim from build-time config alone.
+
+## Actions result distinction
+
+The separate staging branch's older Run #166 failed after linking `vmlinux` only because that workflow revision still required `Image.gz`. The corrected staging branch now removes all Image.gz build/assert/artifact references and is manual-dispatch only; it awaits a new manual validation. Main Build #165 is independently green and already defers Image.gz.
