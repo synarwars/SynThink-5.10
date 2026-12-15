@@ -79,8 +79,6 @@ bash scripts/config --file "$OUT_DIR/.config" --enable MODULES
 bash scripts/config --file "$OUT_DIR/.config" --enable SWAP
 bash scripts/config --file "$OUT_DIR/.config" --enable ZSMALLOC
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
-# Keep writeback disabled until the exact ROM init/fstab backing-device
-# lifecycle and storage behavior have been verified on a running device.
 # ArrowOS fstab requests a 512 MiB ZRAM backing file. Build the sysfs
 # backing_dev interface, but leave writeback policy to Android userspace.
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
@@ -90,7 +88,7 @@ make "${MAKE_ARGS[@]}" olddefconfig
 for symbol in \
   MODULES SWAP ZSMALLOC ZRAM ZRAM_WRITEBACK ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
   EXT4_FS EXT4_FS_SECURITY F2FS_FS VFAT_FS \
-  BLOCK SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
+  BLOCK BLK_DEV_LOOP MMC MMC_SDHCI MMC_SDHCI_PLTFM MMC_SDHCI_MSM SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
   BLK_DEV_DM DM_VERITY DM_VERITY_AVB DM_CRYPT DM_DEFAULT_KEY \
   FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION \
   SCSI_UFSHCD SCSI_UFS_QCOM \
