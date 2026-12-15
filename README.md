@@ -79,7 +79,7 @@ A successful compile does not prove that the kernel boots or that all phone hard
 
 ## Detailed bring-up audit
 
-The current subsystem status, confirmed gaps, compatibility risks and next work items are tracked in [docs/BERYLLIUM_BRINGUP_AUDIT.md](docs/BERYLLIUM_BRINGUP_AUDIT.md). This audit distinguishes implemented configuration checks from runtime-verified functionality; no boot-safety claim is made before physical-device testing.
+The current subsystem status, source-level findings (upstream 5.10.3 baseline, Tianma/Novatek DTS state, missing EBBG/FT8719 integration, UFS path and remaining compatibility risks) are tracked in [docs/BERYLLIUM_BRINGUP_AUDIT.md](docs/BERYLLIUM_BRINGUP_AUDIT.md). This audit distinguishes source/config presence from successful builds and runtime-verified functionality.
 
 ## References
 
