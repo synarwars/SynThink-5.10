@@ -1,0 +1,92 @@
+name: Build SynThink Kernel 5.10 - POCO F1
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/build-5.10.yml"
+      - "README.md"
+  workflow_dispatch:
+    inputs:
+      kernel_ref:
+        description: "beryllium-5.10 source branch, tag, or commit"
+        required: true
+        default: "beryllium-5.10"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthink-510-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Linux 5.10 for beryllium
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential flex gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi libelf-dev libncurses-dev libssl-dev lld llvm clang python3
+
+      - name: Checkout POCO F1 Linux 5.10 source
+        env:
+          KERNEL_REF: ${{ inputs.kernel_ref || 'beryllium-5.10' }}
+        run: |
+          set -euo pipefail
+          git clone --depth=1 --branch "$KERNEL_REF" https://github.com/pundiramit/linux.git kernel
+          cd kernel
+          test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
+          test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
+          test -s arch/arm64/configs/beryllium_defconfig
+          test -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          git rev-parse HEAD | tee ../source-commit.txt
+
+      - name: Configure beryllium
+        working-directory: kernel
+        run: |
+          set -euo pipefail
+          make O=out ARCH=arm64 beryllium_defconfig
+          grep -q '^CONFIG_ARCH_QCOM=y$' out/.config
+          grep -q '^CONFIG_ANDROID=y$' out/.config
+          grep -q '^CONFIG_DRM_MSM=y$' out/.config
+          grep -q '^CONFIG_SDM_GPUCC_845=y$' out/.config
+
+      - name: Build Image.gz and beryllium DTB
+        working-directory: kernel
+        run: |
+          set -euo pipefail
+          make -j"$(nproc)" O=out ARCH=arm64 CC=clang LD=ld.lld LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- Image.gz dtbs
+          test -s out/arch/arm64/boot/Image.gz
+          test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
+          file out/arch/arm64/boot/Image.gz
+          file out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
+
+      - name: Verify built kernel version and device tree
+        working-directory: kernel
+        run: |
+          set -euo pipefail
+          scripts/extract-ikconfig out/arch/arm64/boot/Image.gz > out/kernel.config
+          grep -q '^CONFIG_ARCH_QCOM=y$' out/kernel.config
+          grep -q '^CONFIG_ANDROID=y$' out/kernel.config
+          grep -q 'Xiaomi Pocophone F1' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          grep -q 'compatible = "xiaomi,beryllium"' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+
+      - name: Collect testable build artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp kernel/out/arch/arm64/boot/Image.gz dist/
+          cp kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb dist/
+          cp source-commit.txt dist/
+          sha256sum dist/* | tee dist/SHA256SUMS
+
+      - name: Upload kernel image and DTB
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-5.10-beryllium-Image-DTB
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
