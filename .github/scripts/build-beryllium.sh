@@ -125,8 +125,9 @@ bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
 for option in BLK_DEV_INITRD RD_GZIP DEVTMPFS DEVTMPFS_MOUNT TMPFS TMPFS_XATTR TMPFS_POSIX_ACL OVERLAY_FS SECCOMP SECCOMP_FILTER; do
   bash scripts/config --file "$OUT_DIR/.config" --enable "$option"
 done
-# KernelSU v0.9.5 is the archived non-GKI integration target; enable its
-# kprobe prerequisites now, but do not integrate KSU until base boot is proven.
+# Keep kernel tracing/kprobe diagnostics available for later root/debug
+# evaluation. These options do NOT integrate KernelSU or BakaSU; BakaSU uses
+# the separately audited Manual Hook path and remains deferred until boot.
 for option in KPROBES KPROBE_EVENTS TRACING KALLSYMS KALLSYMS_ALL; do
   bash scripts/config --file "$OUT_DIR/.config" --enable "$option"
 done
