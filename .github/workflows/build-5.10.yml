@@ -109,13 +109,18 @@ jobs:
           done
           grep -Fq 'model = "Xiaomi Pocophone F1";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'compatible = "xiaomi,beryllium", "qcom,sdm845";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          for artifact in out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/modules.list out/dist/modules.count out/dist/SHA256SUMS; do
+          for artifact in out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/modules.count out/dist/SHA256SUMS; do
             if [ ! -s "$artifact" ]; then
               echo "::error::Missing or empty build output: $artifact"
               exit 1
             fi
             echo "OK output: $artifact"
           done
+          if [ ! -f out/dist/modules.list ]; then
+            echo "::error::Module inventory file is missing"
+            exit 1
+          fi
+          echo "OK output: out/dist/modules.list (may be empty when all selected drivers are built-in)"
           module_count="$(cat out/dist/modules.count)"
           [[ "$module_count" =~ ^[0-9]+$ ]]
           actual_count="$(wc -l < out/dist/modules.list | tr -d ' ')"
