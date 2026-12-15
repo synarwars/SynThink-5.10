@@ -385,3 +385,12 @@ New automated follow-up added:
 - `tools/audit_android_boot.py` now preserves the original boot filename in report output.
 
 Detailed results and next acceptance gates: [docs/BOOT_CHAIN_BRINGUP.md](BOOT_CHAIN_BRINGUP.md). The immediate objective remains Linux 5.10 boot on the existing Linux 4.9 POCO F1 ROM with ext4 first; no flashable image or physical boot PASS is claimed.
+
+
+## Semantic DTB comparison CI result — 2026-12-15
+
+Boot Compatibility Audit #2 ([run 49635867533](https://github.com/synarwars/SynThink-5.10/actions/runs/49635867533)) completed SUCCESS and published artifact `16923209307`. The comparison script matches Build #26's MSM ID/board ID to the ROM's Beryllium MP v2.1 FDT (board ID `0x45`) only. The user's actual device board revision is still unknown.
+
+The static comparison shows stock Android vendor KGSL/SDE compatibles versus Build #26 Adreno DRM/DPU compatibles; `CONFIG_DRM_MSM=y`, no `CONFIG_MSM_KGSL` config entry. UFS and TSENS compatible families overlap; the Build DTB's IPA node is disabled. Camera/VIDC/audio vendor interfaces remain unverified. This is a full Android userspace ABI gap to investigate, not a physical boot failure.
+
+Next stage is vendor module and ABI inventory. ROM Release Audit has been extended to inspect module directories, module load/dependency files, vendor build properties, VINTF, init and firmware paths. The rerun is in progress. Physical POCO F1 boot remains NOT TESTED; no flashable image has been created.
