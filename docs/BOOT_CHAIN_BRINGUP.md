@@ -76,7 +76,7 @@ Physical POCO F1 boot status remains **NOT TESTED** until the user confirms a su
 | ext4 declarations and reconstructed ext4 signatures | PASS |
 | Firmware ZIP and installer target audit | PASS |
 | Boot v1 headers, kernel/ramdisk offsets and appended FDT scan | PASS (static) |\n| Static board-ID and semantic DTB comparison | PASS (device revision confirmation pending) |
-| Vendor module/ABI inventory | PENDING |
+| Standard vendor module/DLKM path inventory | PASS (no module set found) |\n| Android graphics/vendor ABI compatibility | BLOCKED pending KGSL/DRM decision |
 | Physical boot partition geometry | PENDING |
 | Boot image repackaging and flashable test artifact | NOT STARTED |
 | Physical POCO F1 boot | NOT TESTED |
@@ -143,3 +143,12 @@ Boot Compatibility Audit #2: [run 49635867533](https://github.com/synarwars/SynT
 - UFS and TSENS compatible families overlap; IPA is present in the Build DTB but its node is disabled. Vendor camera and VIDC compatibles are not represented by equivalent build-tree compatibles in this comparison.
 
 This closes the static DTB scan but does not close Android vendor ABI, module compatibility, or physical boot. The next blocking work is vendor module/firmware inventory and driver/userspace ABI triage.
+
+
+## Vendor module and firmware baseline result — 2026-12-15
+
+ROM Release Audit #8 ([run 49636666873](https://github.com/synarwars/SynThink-5.10/actions/runs/49636666873), artifact `16923639525`) expanded the scan to the `/lib`, `/system_dlkm`, `/vendor_dlkm` and `/odm_dlkm` roots. No `.ko` module directory, `modules.load`, `modules.dep` or separate DLKM payload was found at the standard locations. The 4.9 ROM appears to rely on built-in drivers for these paths; the first 5.10 test should likewise keep essential drivers built-in rather than invent a module dependency.
+
+The vendor build fingerprint is `V12.0.3.0.QEJMIXM`, matching the V12.0.3.0 firmware ZIP exactly. This identifies the release-matched firmware candidate, not the currently installed firmware on the phone.
+
+The vendor image contains Adreno 630 firmware and proprietary Adreno EGL/GLES/Vulkan, gralloc and hwcomposer libraries. This strengthens the KGSL/SDE versus DRM/DPU compatibility concern. The kernel can still be tested for early boot independently, but full Android graphics/UI cannot be assumed to work.
