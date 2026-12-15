@@ -493,3 +493,11 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 - Build #83, run `49664636452`: configure completed and the compile step is actively compiling kernel objects. At the latest log inspection it had produced approximately 4.2 MB of build log, with 149 warnings and no kernel compiler errors; the only lines matching `error` were four host `ldd` broken-pipe diagnostics from toolchain inspection. This run predates later BFQ/UFS and final verifier changes, so it is useful compile evidence but not the current full-baseline pass.
 - Build #113, run `49665392444`: cancelled before useful build verification after subsequent repository updates.
 - Do not mark the current framework green until a non-cancelled run of the latest script/workflow passes Kconfig checks, `vmlinux`, modules target, DTB validation and artifact verification.
+
+
+## Vendor HAL / graphics ABI inventory — 2026-12-15
+
+- Vendor VINTF manifest declares HIDL graphics allocator 2.0, composer 2.3, mapper 2.1, plus vendor.display.color 1.2, display.config 2.0 and display.postproc 1.0. Vendor build.prop sets ro.hardware.egl=adreno and ro.hardware.vulkan=adreno.
+- The selected 5.10 source has DRM_MSM and the Tianma NT36672A DRM panel driver, but no drivers/gpu/msm KGSL tree. That is not proof of incompatibility by itself, but it means the Qualcomm Android graphics HAL ABI must be checked before claiming display/GPU support.
+- New audit run #29 extracts vendor init/VINTF/SELinux files and scans the vendor graphics HAL libraries for /dev/kgsl-3d0, /dev/dri, KGSL_IOC and DRM ioctl references. Until that result is available, the HWC/Adreno userspace-to-kernel interface remains an explicit blocker.
+- Vendor VINTF also declares camera provider 2.4, audio 6.0, Bluetooth HCI 1.0, GNSS 2.1, sensors 1.0, fingerprint 2.3, vibrator, Wi-Fi and power HALs. Generic kernel framework flags alone do not establish these hardware services; map each service to the actual Beryllium driver, DT node, firmware partition and userspace interface.
