@@ -586,7 +586,7 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 ### Cgroup/scheduler compatibility
 
 - `hw-init.rc` writes `blkio.weight`, `blkio.bfq.weight` and `blkio.group_idle`; the build script and CI now explicitly enable/check BFQ and BFQ group scheduling.
-- It also writes `/dev/stune/*/schedtune.boost` and `schedtune.prefer_idle`. The checked-out 5.10 source has UCLAMP task-group support but no `SCHED_TUNE` or `CGROUP_SCHEDTUNE` implementation. UCLAMP does not provide the legacy schedtune cgroup ABI. This is a scheduler compatibility gap; the complete Android common 5.10 schedtune implementation must be ported/reconciled before calling scheduler tuning complete.
+- It also writes `/dev/stune/*/schedtune.boost` and `schedtune.prefer_idle`. The checked-out 5.10 source has UCLAMP task-group support but no `SCHED_TUNE` or `CGROUP_SCHEDTUNE` implementation. UCLAMP does not provide the legacy schedtune cgroup ABI. This is an optional legacy tuning gap, not a proven boot blocker: ROM cgroups.json does not mount a schedtune controller and the 5.10 CPU cgroup supports UCLAMP. Check runtime init logs before deciding whether a full schedtune port is needed.
 - Detailed mapping and upstream references: [ANDROID_CGROUP_COMPAT.md](ANDROID_CGROUP_COMPAT.md).
 
 ### Current compile observation
