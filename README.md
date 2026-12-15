@@ -20,10 +20,11 @@ The workflow checks the source version, device defconfig and beryllium device tr
 ## Build framework
 
 - Compiler: Neutron Clang, pinned by default to release `06092026` through AntMan.
-- LLVM tools: Clang, LLD, LLVM AR/NM/OBJCOPY/OBJDUMP/STRIP.
+- Target LLVM tools: Clang, LLD, LLVM AR/NM/OBJCOPY/OBJDUMP/STRIP.
+- Host tools: Ubuntu runner GCC/G++ and GNU binutils for Kbuild utilities such as `scripts/basic/fixdep`.
 - Cross tools: AArch64 and ARM 32-bit cross compilers.
 - Build scripts: `.github/scripts/prepare-neutron-clang.sh` and `.github/scripts/build-beryllium.sh`.
-- Build flags: `ARCH=arm64 LLVM=1 LLVM_IAS=1`, with explicit `CC`, `LD`, `CROSS_COMPILE` and `CROSS_COMPILE_COMPAT`.
+- Build flags: `ARCH=arm64 LLVM=1 LLVM_IAS=1`, with explicit target `CC=clang`, `LD=ld.lld`, native `HOSTCC=gcc`, `HOSTCXX=g++`, `HOSTLD=ld`, `HOSTAR=ar`, `CROSS_COMPILE` and `CROSS_COMPILE_COMPAT`.
 - Default parallelism: 2 jobs in Actions to keep memory pressure predictable; can be overridden with `JOBS`.
 
 The first build gate compiles `vmlinux`, modules and DTBs. `Image.gz` is deliberately deferred until the kernel structure and compatibility checks are complete.
@@ -44,8 +45,10 @@ Before enabling a flashable ZIP, verify the actual boot partition path, recovery
 - [x] Add a pinned Neutron Clang/LLVM build toolchain.
 - [x] Separate toolchain preparation and kernel build scripts.
 - [x] Add an AnyKernel3 device-specific packaging scaffold.
-- [x] Identify and fix the workflow's same-step toolchain environment propagation failure.
-- [x] Replace the corrupted build script and defer `Image.gz` while compiling kernel core, modules and DTBs.
+- [x] Fix same-step toolchain environment propagation in GitHub Actions.
+- [x] Fix Kbuild host-tool compiler selection: keep Neutron Clang for ARM64 target code and use runner GCC/G++/GNU binutils for host utilities.
+- [x] Add a host compiler smoke test before Kbuild.
+- [x] Defer `Image.gz` while compiling kernel core, modules and DTBs.
 - [ ] Complete a successful kernel-core build with the pinned toolchain.
 - [ ] Audit the exact ArrowOS 13 boot image, vendor modules, fstab, firmware and partition/filesystem layout.
 - [ ] Compare the 5.10 device tree and boot requirements against the ROM's 4.9 baseline.
@@ -61,6 +64,7 @@ A successful compile does not prove that the kernel boots or that all phone hard
 - [SynThink 5.4 project](https://github.com/synarwars/SynThink-Kernel)
 - [SynThink 5.4 Test release](https://github.com/synarwars/SynThink-Kernel/releases/tag/Test)
 - [POCO F1 Linux 5.10 source branch](https://github.com/pundiramit/linux/tree/beryllium-android-5.10)
+- [Linux 5.10 Kbuild LLVM documentation](https://www.kernel.org/doc/html/v5.10/kbuild/llvm.html)
 - [Neutron Clang catalogue](https://github.com/Neutron-Toolchains/clang-build-catalogue)
 - [Neutron AntMan](https://github.com/Neutron-Toolchains/antman)
 - [AnyKernel3](https://github.com/osm0sis/AnyKernel3)
