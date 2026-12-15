@@ -12,7 +12,7 @@ known=("ion_allocation_data","ion_fd_data","ion_handle_data","ion_custom_data",
        "ion_heap_data","ion_heap_query","ion_prefetch_data","msm_ion_prefetch_data")
 def elf_section(path, wanted):
     data=Path(path).read_bytes()
-    if data[:4] != b"\\x7fELF" or data[5] != 1:
+    if data[:4] != b"\x7fELF" or data[5] != 1:
         raise ValueError("Expected little-endian ELF object")
     cls=data[4]
     if cls==2:
@@ -37,7 +37,7 @@ def elf_section(path, wanted):
     names=data[names_off:names_off+names_size]
     for i in range(shnum):
         name,offset,size=section(i)
-        end=names.find(b"\\0",name)
+        end=names.find(b"\0",name)
         section_name=names[name:end].decode("ascii","replace")
         if section_name==wanted:
             return data[offset:offset+size]
