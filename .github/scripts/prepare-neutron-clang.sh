@@ -9,10 +9,10 @@ ANTMAN_URL="https://raw.githubusercontent.com/Neutron-Toolchains/antman/$ANTMAN_
 mkdir -p "$TOOLCHAIN_DIR"
 cd "$TOOLCHAIN_DIR"
 
-if [[ ! -s ./antman ]]; then
-  curl --fail --location --retry 4 --retry-all-errors "$ANTMAN_URL" --output ./antman
-  chmod 0755 ./antman
-fi
+# Always fetch the immutable AntMan revision so cached files cannot silently
+# change the toolchain setup behavior.
+curl --fail --location --retry 4 --retry-all-errors "$ANTMAN_URL" --output ./antman
+chmod 0755 ./antman
 
 ./antman "-S=$NEUTRON_CLANG_TAG"
 # The selected Neutron build declares a newer host glibc than Ubuntu 22.04.
