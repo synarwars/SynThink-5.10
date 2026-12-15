@@ -480,3 +480,16 @@ The Beryllium 5.4 KGSL donor uses `subsystem_get(name)` to load the A630 ZAP sha
 ## Firmware baseline matched to ROM — 2026-12-15
 
 Firmware audit confirms the V12.0.3.0.QEJMIXM package matches the Arrosos13 vendor fingerprint exactly (`Xiaomi/beryllium/beryllium:10/.../V12.0.3.0.QEJMIXM:user/release-keys`). The second `moded.mi.8.firmware.zip` package targets older V12.0.1.0 and is not interchangeable. Installer scripts were statically inspected only; no flashing or execution occurred. The vendor partition separately contains A630 GMU/SQE/ZAP firmware required for KGSL. V12.0.3.0 is the firmware compatibility reference; actual device partition state must be checked before any firmware operation.
+
+
+## Compiled Arrosos13 Linux 4.9 KGSL UAPI layout audit — 2026-12-15
+
+The corrected compiled-layout audit [run 49643989278](https://github.com/synarwars/SynThink-5.10/actions/runs/49643989278), artifact `16927633569`, successfully compiled all three UAPI probes (ROM Linux 4.9.337, Beryllium donor 5.4.302, same-major reference 5.10.251).
+
+- ROM 4.9 → donor 5.4: all 55 common KGSL ioctl numeric values are unchanged; all 50 common ioctl-referenced structure sizes match.
+- ROM 4.9 → 5.10.251: same 55/55 ioctl values and 50/50 common structure sizes match.
+- Donor 5.4 → 5.10.251: 62/62 common ioctl values and 56/56 common structure sizes match.
+- This is a compiled 64-bit size/value check only, not a 32-bit compat or semantic-field-layout proof. The 4.9 legacy ION UAPI differs materially and must be preserved/audited separately.
+- The target 5.10.3 still lacks the vendor-facing KGSL and MSM ION UAPI headers. No driver or UAPI code has been imported yet.
+
+Detailed report: `docs/KGSL_ROM_4.9_UAPI_COMPATIBILITY.md`. CI gate added to require all three probes to compile and the ROM common ioctl/structure checks to remain unchanged before KGSL backport proceeds.
