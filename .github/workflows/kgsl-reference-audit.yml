@@ -17,8 +17,24 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Fetch pinned Linux 5.10 target source (sparse)
+        run: |
+          set -euo pipefail
+          git init kernel
+          git -C kernel remote add origin https://github.com/pundiramit/linux.git
+          git -C kernel fetch --filter=blob:none --depth 1 origin 8675b51ec28a3feafed4e230dd9f62f11b3d8903
+          git -C kernel sparse-checkout init --cone
+          git -C kernel sparse-checkout set \
+            drivers/gpu/msm \
+            drivers/gpu/drm/msm \
+            techpack/display/msm \
+            include/linux \
+            include/uapi/linux \
+            include/soc \
+            arch/arm64/configs \
+            arch/arm64/include/asm
+          git -C kernel checkout --detach FETCH_HEAD
+          test "$(git -C kernel rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
       - name: Fetch pinned Akedore-neo 5.4.302 reference (sparse)
         run: |
           set -euo pipefail
