@@ -39,6 +39,20 @@ Vendor ueventd and SELinux metadata reference these kernel-facing nodes:
 
 These are not optional decorations: vendor HALs and SELinux policy expect specific device nodes, permissions and sysfs paths. A kernel can compile and reach Android init while camera, fingerprint, sensors or charging silently fail if these interfaces are absent.
 
+## Additional Beryllium 4.9 driver references
+
+The pinned Beryllium 4.9 reference has candidate drivers corresponding to the ROM's expected nodes:
+- Synaptics fingerprint SPI: `drivers/input/fingerprint/synaptics/vfsspidrv.c` and `CONFIG_FINGERPRINT_SYNAPTICS4302`.
+- Goodix fingerprint: `drivers/input/fingerprint/goodix_ta/gf_spi.c` (creates `goodix_fp`).
+- FPC fingerprint: `drivers/input/fingerprint/fpc_tee/fpc1020_tee.c` and/or `drivers/misc/fpr_FingerprintCard/fpc1020_platform_tee.c`.
+- Qualcomm QBT1000: `drivers/soc/qcom/qbt1000.c`, `CONFIG_MSM_QBT1000`.
+- Charger / fuel gauge: `drivers/power/supply/qcom/qpnp-smb5.c`, `qpnp-fg-gen3.c`, and `CONFIG_QPNP_SMB5` / `CONFIG_QPNP_FG_GEN3`.
+- Haptics: `drivers/leds/leds-qpnp-haptics.c` and `CONFIG_LEDS_QPNP_HAPTICS`.
+
+Reference commit: https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f
+
+These files are reference candidates only. Before porting, inspect the actual Beryllium DTS/PMIC variant and determine which fingerprint sensor and charger IC are physically populated. Do not enable every alternative driver simply because its HAL library is present in vendor.
+
 ## Camera port reference
 
 The pinned Beryllium Linux 4.9 reference includes `drivers/media/platform/msm/camera_v2` with camera core, CCI, CSIPHY, CSID, ISP/VFE, CPP/post-processing, JPEG, sensor, actuator, EEPROM, OIS and flash components:
