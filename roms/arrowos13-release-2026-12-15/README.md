@@ -136,3 +136,12 @@ Current gates: release ZIP hash/CRC PASS; boot header and ramdisk extraction PAS
 ### Transfer-list reconstruction diagnosis — 2026-12-15
 
 The first partition reconstruction attempt failed on an `erase` command: `erase 4,379706,753152,754177,773491` while the new system image declares 393,672 blocks. This is an old-layout erase range and can legitimately refer to blocks beyond the new image geometry. Since the reconstruction output is pre-zeroed and erase commands carry no new payload bytes, the auditor now ignores erase ranges while strictly validating all `new` and `zero` ranges against the new image block count. This correction is being re-tested; no partition image is marked reconstructed until the exact byte count and filesystem probes pass.
+
+
+## GPU userspace and vendor ABI follow-up — 2026-12-15
+
+The ROM's Linux 4.9 KGSL UAPI has been compared against the Beryllium 5.4 donor: 55 common ioctl numbers and 50 common 64-bit structure sizes match. The donor nevertheless has six sparse GPU ioctl operations disabled in both native and compat dispatch, and one additional compat-only gap for GPUOBJ_SET_INFO. This must be reconciled against the ROM's actual vendor GPU libraries before deciding whether sparse support is needed.
+
+A refreshed release audit is being used to inventory vendor GPU/display ELF libraries, DT_NEEDED dependencies, device-interface strings, Adreno firmware hashes and MDT program headers. The audit is read-only; it does not execute or flash vendor binaries/firmware. It should help distinguish required KGSL/GMU paths from optional features, but strings alone do not prove runtime usage.
+
+No KGSL driver source has been imported into Linux 5.10.3 yet. The ext4 first-stage mount path remains unchanged, and physical POCO F1 boot remains NOT TESTED.
