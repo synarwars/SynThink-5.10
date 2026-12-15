@@ -186,6 +186,8 @@ with zipfile.ZipFile(a.zip) as z:
                 "/lib64/hw/hwcomposer.sdm845.so",
                 "/lib64/hw/gralloc.sdm845.so",
                 "/lib64/hw/vulkan.adreno.so",
+                "/lib64/libgsl.so",
+                "/lib64/libadreno_utils.so",
                 "/lib64/egl/libEGL_adreno.so",
                 "/lib64/egl/libGLESv1_CM_adreno.so",
                 "/lib64/egl/libGLESv2_adreno.so",
