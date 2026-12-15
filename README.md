@@ -82,6 +82,7 @@ The **Audit SynThink 5.10 full source tree** workflow checks:
 3. Complete AnyKernel3 installer files and pinned commit.
 4. Shell syntax of the build scripts.
 5. Source manifest consistency and submodule status.
+6. ROM release and firmware audit scripts, boot-image parsing, DTB comparison and GPU source ABI audit.
 
 This audit does not compile the kernel. The build workflow currently runs on
 selected staging-branch changes and can also be started with `workflow_dispatch`.
@@ -106,9 +107,7 @@ before a flashable release is approved.
 
 The target is to make the Linux 5.10 beryllium kernel bootable with POCO F1
 ROMs that currently ship a Linux 4.9 kernel. This is a compatibility target,
-not an assumption that every 4.9 ROM will work unchanged. Each ROM still needs
-validation of its vendor interface, ramdisk/first-stage init, fstab, DTB/DTBO,
-boot image format, and required vendor modules.
+not an assumption that every 4.9 ROM will work unchanged. Arrosos13 has now been statically audited: its boot ramdisks declare ext4 first-stage mounts for system, system_ext and vendor; its reconstructed system/vendor payloads are ext4. Its boot candidates use Android boot v1. See `docs/BOOT_CHAIN_BRINGUP.md` and `docs/VENDOR_ABI_AUDIT.md`. Each ROM still needs validation of its vendor interface, ramdisk/first-stage init, fstab, DTB/DTBO, boot image format, and required vendor modules.
 
 Filesystem and partition targets are tracked separately:
 
@@ -149,13 +148,13 @@ CI artifacts or ignored output directories, not committed binaries.
 
 - `.github/scripts/`: pinned toolchain setup and beryllium build/diagnostic scripts.
 - `patches/`: minimal, documented upstream backports applied to the pinned kernel at build time.
-- `.github/workflows/`: source completeness audit and kernel build workflows.
+- `.github/workflows/`: source completeness, ROM release, firmware and boot compatibility audit workflows plus kernel build workflow.
 - `kernel/`: complete Linux 5.10 source submodule; keep its commit pinned.
 - `packaging/AnyKernel3/`: complete upstream AnyKernel3 submodule.
 - `packaging/anykernel3/`: SynThink's beryllium-specific installer overlay and notes.
 - `config/`: configuration policy; the pinned beryllium defconfig remains authoritative.
-- `docs/`: development status, ROM Linux 4.9 compatibility plan and implementation roadmap.
-- `roms/`: per-ROM Linux 4.9 compatibility profiles and evidence templates.
+- `docs/`: development status, ROM Linux 4.9 compatibility, boot-chain bring-up, vendor ABI audit and SDM845 platform roadmap.
+- `roms/`: per-ROM Linux 4.9 compatibility profiles, Arrosos13 ROM evidence and POCO F1 firmware audit profile.
 - `tests/`: reproducible build, ext4 mount and physical-device validation records.
 
 Do not create empty feature directories or duplicate upstream source trees.
@@ -175,7 +174,11 @@ them as part of the project structure.
 - [x] Confirm Build #20 generated config retains `CONFIG_EXT4_FS=y` for the first system-filesystem baseline.
 - [x] Resolve KVM `hyp_panic` relocation at final link using the upstream arm64 assembly fix (Build #26).
 - [x] Produce and inspect Image.gz and beryllium DTB (Build #26 artifact; checksums verified).
-- [ ] Validate system ext4 boot on a specific POCO F1 ROM that currently ships Linux 4.9 (next stage; not yet tested).
+- [x] Audit Arrosos13 release ZIP and reconstruct system/system_ext/vendor payloads; all three identified as ext4.
+- [x] Audit both Arrosos13 POCO F1 firmware ZIPs (download, SHA-256, CRC and updater targets).
+- [x] Parse Arrosos13 boot v1 headers, extract ramdisks and compare appended Beryllium DTBs against Build #26 by MSM/board IDs.
+- [ ] Complete vendor module inventory and Android KGSL/SDE/DRM userspace ABI compatibility.
+- [ ] Validate system ext4 boot on a physical POCO F1 running the target Linux 4.9 ROM (not yet tested).
 - [ ] Validate AnyKernel3 boot image handling on device/recovery.
 - [ ] Boot-test on physical POCO F1 before claiming safe boot (not yet tested).
 - [ ] Port and validate additional kernel features individually.
@@ -206,6 +209,6 @@ this ROM-specific boot path is established.
 
 ## User-supplied ROM reference
 
-A candidate POCO F1 ROM reference has been recorded from [SynThink-5.15 — SourceArrow release](https://github.com/synarwars/SynThink-5.15/releases/tag/SourceArrow). The related project documentation identifies ArrowOS Extended Android 13 (22 June 2025) and a System-Ext recovery requirement. See [the per-ROM audit profile](roms/arrowos-extended-android13-2025-06-22/README.md).
+The active target is the [Arrosos13 release](https://github.com/synarwars/SynThink-5.10/releases/tag/Arrosos13), whose full `source-romarrow13.zip` asset has been downloaded and audited by CI. The smaller 34.7 MB user-uploaded `arrowos.zip` was also inspected; it is a separate evidence bundle and is not the full ROM payload. See [the Arrosos13 ROM profile](roms/arrowos13-release-2026-12-15/README.md), [firmware profile](roms/beryllium-firmware-Arrosos13/README.md), [boot-chain bring-up](docs/BOOT_CHAIN_BRINGUP.md), and [vendor ABI audit](docs/VENDOR_ABI_AUDIT.md).
 
-This is only a reference lead. The attached 34.7 MB `arrowos.zip` has not yet been inspected, and no boot image, fstab, system filesystem, partition map, DTBO or vendor module compatibility is inferred from the release metadata. The primary goal remains booting this Linux 5.10 kernel in the user's existing POCO F1 ROM environment currently using Linux 4.9, starting with system ext4.
+The verified ROM path uses ext4 first-stage mounts for system, system_ext and vendor. Build #26 compiles, and the static boot/DTB audit passes, but the 5.10 GPU/display driver path (DRM/DPU) differs from the ROM's Android KGSL/SDE interface. Vendor module inventory and actual device board revision still need confirmation. No flashable test image or physical boot success is claimed. The primary goal remains booting this Linux 5.10 kernel in the POCO F1 ROM environment currently using Linux 4.9, starting with system ext4.
