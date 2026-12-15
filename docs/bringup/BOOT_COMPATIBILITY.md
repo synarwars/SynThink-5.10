@@ -81,6 +81,15 @@ Upstream reference series:
 
 The ROM's five Beryllium FDTs carry four panel descriptors: Tianma NT36672A video (1080x2246), Tianma RM69299 command mode (1080x2248), EBBG FT8716 video (1080x2160), and EBBG FT8719 video (1080x2246). The Qualcomm MDSS multi-panel descriptor database contains all four, but the boot command line does not expose an obvious panel override and the audit cannot prove which one is selected at runtime. The current 5.10 DTS selects Tianma NT36672A only and one board ID (MP v2.1). Resolve the actual panel ID/MDSS selection before final DTS; verify DSI lanes/timings, reset sequence, LAB/IBB and IO regulators, panel-specific supply, backlight and suspend/resume for each target. Do not claim support for the other three panel variants from the presence of their ROM descriptors.
 
+## Camera stack
+
+- The current 5.10 Beryllium defconfig does not enable a Beryllium camera stack. The source tree has a generic Qualcomm CAMSS driver, but its Makefile in this branch builds VFE 4.1/4.7 objects and does not establish SDM845 VFE 480 compatibility. The Beryllium DTS source also lacks the complete camera/CSIPHY/CSID/VFE sensor graph needed by the ROM.
+- The pinned Linux 4.9 Beryllium reference contains the downstream `drivers/media/platform/msm/camera_v2` stack, including camera core, CCI, CSIPHY, CSID, ISP/VFE, CPP/post-processing, JPEG, sensor, actuator, EEPROM, OIS and flash support. This is a large vendor camera stack, not a simple config toggle.
+- Do not enable generic `VIDEO_QCOM_CAMSS` as a substitute without matching the SDM845 camera hardware, sensor nodes, clocks, regulators, CSI lanes, firmware and vendor camera HAL. Audit the vendor VINTF manifest and init services first, then port the exact required camera_v2 pieces and sensors.
+- Camera is not required to reach the Android boot animation, but it is a major feature gap for a complete ROM-compatible kernel. Keep it as a separate feature gate after base boot and display/touch validation.
+
+Reference implementation: https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/drivers/media/platform/msm/camera_v2
+
 ## Root and Android userspace compatibility
 
 - Magisk primarily patches the boot/ramdisk and init path. Compatibility depends on preserving the ROM's boot image layout, init scripts, SELinux policy and mount behavior. It is not a kernel defconfig switch.
