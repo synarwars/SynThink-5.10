@@ -342,3 +342,30 @@ Run `49630386001` executed the revised reconstruction script successfully for al
 All three decoded .new.dat byte counts match their new transfer ranges, and header write-block counts match new+zero ranges. The job conclusion is FAILURE only because the following report-generation step referenced the old key `total_blocks`; the transfer reconstruction and blkid operations had already completed. A corrected workflow run is underway to publish a complete artifact and report. These are reconstructed-image facts, not device partition geometry or physical mount proof.
 
 Current gates: release ZIP SHA/CRC PASS; both boot ramdisks and ext4 first-stage fstab inspected; system/system_ext/vendor payload reconstruction and ext4 signature detection PASS in job output; report/artifact publication re-run pending; actual partition-size fit and vendor ABI pending; physical POCO F1 boot NOT TESTED.
+
+
+## Latest verified state — firmware and ROM boot-chain evidence (2026-12-15)
+
+### CI results
+- Firmware audit #3: [run 49632485367](https://github.com/synarwars/SynThink-5.10/actions/runs/49632485367) — SUCCESS. Both Arrosos13 POCO F1 firmware ZIPs downloaded; size, GitHub SHA-256 and ZIP CRC checks passed; original ZIP and audit-report artifacts published.
+- Source audit #71: [run 49632495784](https://github.com/synarwars/SynThink-5.10/actions/runs/49632495784) — SUCCESS on commit `7b24108ffd5c1b0c7dd8efe0931aa10fb5cfc45b`.
+- ROM Release Audit #5: [run 49630401848](https://github.com/synarwars/SynThink-5.10/actions/runs/49630401848) — SUCCESS. It published the original ROM ZIP, boot/partition audit and report artifacts. All three reconstructed partition payloads were identified as ext4.
+- Build #26: [run 49617678203](https://github.com/synarwars/SynThink-5.10/actions/runs/49617678203) — SUCCESS; produced Image.gz and Beryllium DTB. This is compile success only, not boot success.
+
+### Firmware review
+The two firmware packages both guard for `beryllium`, but they are different firmware sets. The MIUI Global V12.0.3.0 package declares 16 write operations over 15 unique payloads. The moded MIUI V12.0.1.0 package declares 17 operations over 16 unique payloads and includes logo.img. All 15 payloads shared between packages have different SHA-256 hashes. Installer scripts were parsed as text; no installer was run and no firmware was flashed. See `roms/beryllium-firmware-Arrosos13/README.md`.
+
+### ROM boot-chain facts
+The full Arrosos13 release has two Android boot v1 images with 4096-byte pages and gzip CPIO ramdisks. Both ramdisks declare ext4 first-stage mounts:
+- system: `/dev/block/by-name/system` → `/system`.
+- system_ext: `/dev/block/by-name/cust` → `/system_ext`.
+- vendor: `/dev/block/by-name/vendor` → `/vendor`.
+
+Static reconstruction found ext4 payloads with extents system 3 GiB, system_ext 832 MiB, vendor 1 GiB. These extents are not physical partition sizes. Vendor contains `lib`, `lib64`, `odm_dlkm` and `vendor_dlkm` roots, but module files and ABI have not yet been fully inventoried.
+
+### Next blocking gate
+The next task is boot-image compatibility, not optional kernel features: compare the full release boot image's kernel/ramdisk/DTB offsets and Beryllium DTB with Build #26; inventory vendor .ko modules and ABI; determine boot partition geometry from device evidence; then create a reversible kernel-only test image. The workflow must preserve the ROM ramdisk/fstab and avoid touching system/vendor/firmware.
+
+Detailed gate and acceptance criteria: [docs/BOOT_CHAIN_BRINGUP.md](BOOT_CHAIN_BRINGUP.md).
+
+Current objective remains unchanged: **get this Linux 5.10 kernel to boot on the POCO F1 ROM environment currently shipping Linux 4.9, with the existing system ext4 path first.** Physical device boot remains NOT TESTED. No flashable package is claimed or authorized yet.
