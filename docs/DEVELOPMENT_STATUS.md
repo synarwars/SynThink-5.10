@@ -441,3 +441,8 @@ The dual-donor dependency report #2 and direct source inspection now classify th
 - Unused dependency: subsystem_restart.h is included by the pinned donor adreno.c but no symbol is referenced at that commit; verify and remove the stale include rather than importing an unused restart stack.
 
 Stage A static classification is complete. Provider/API verification remains open for clocks, QMP transport, ION/DMA-BUF, and secure-buffer assignment. Stage B source import and compile have NOT STARTED. Build #26 remains the immutable baseline; no firmware, system or vendor partitions are changed.
+
+
+## KGSL Kbuild validation — 2026-12-15
+
+Detailed audit [run 49640721362](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362), artifact `16927802345`, confirms Akedore-neo 5.4.302 actively builds 11 A6xx KGSL objects and has A630 support. arter97 5.10.251 contains A6xx source files and an A630 symbol but its active Kbuild excludes A6xx and builds Gen7; it is only a same-major core/API reference. Build #26 already has most basic KGSL framework dependencies enabled (QFPROM, MDT loader, interval tree, TRACE_GPU_MEM, ARM_SMMU, SYNC_FILE, ION and DEVFREQ), but lacks QCOM_KGSL and MSM_SUBSYSTEM_RESTART. The next code stage is a Beryllium 5.4 KGSL/A6xx port with explicit SSR integration.
