@@ -35,7 +35,7 @@ The five Beryllium DTBs (P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1) expose th
 ## Current 5.10 driver state
 
 - In-tree `drivers/input/touchscreen/nt36xxx.c` originally matched only `novatek,nt36525`; the Beryllium DTS itself had a TODO comment saying it should use `novatek,nt36672a`.
-- Patch `.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch` adds the NT36672A OF match and corrects the Beryllium DTS compatible. Its hunk counts have been corrected; the build script now runs `patch --dry-run` before application. Final CI validation is still pending.
+- Patch `.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch` adds the NT36672A OF match and corrects the Beryllium DTS compatible. Its hunk counts have been corrected; the build script now runs `git apply --check` before application. Final CI validation is still pending.
 - This is only an OF binding correction. The in-tree driver consumes optional `vdd`/`vio` supplies and a generic reset GPIO; it does not parse the ROM's `vddio/lab/ibb` rails, NVT config array, TP vendor/hardware versions or `novatek,fw-name` entries. Do not mark Novatek touch fully supported from this patch alone.
 - The current Beryllium DTS does not yet include the ROM's FocalTech node. No FocalTech driver matching `focaltech,focal` is enabled in the current 5.10 defconfig.
 
