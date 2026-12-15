@@ -233,3 +233,30 @@ Pinned-source inspection has now started for the next framework stage. The beryl
 Important open item: the inspected defconfig matching options did not show an explicit KGSL symbol; DRM_MSM must not be treated as automatically providing the Android vendor KGSL ABI. The GPU driver/userspace path must be audited against the exact ROM before selecting or porting anything. These are source-level findings only, not proof of runtime operation.
 
 See docs/SDM845_PLATFORM_FEATURE_AUDIT.md. Next technical task is to inspect generated Build #26 config and the complete pinned driver implementations, then compare their interfaces against the selected Linux 4.9 ROM. Do not add tuning or modify thermal trips yet.
+
+
+## New ROM source received — release Arrosos13 (2026-12-15)
+
+The user has now supplied a concrete source-ROM release in this repository:
+[Arrosos13](https://github.com/synarwars/SynThink-5.10/releases/tag/Arrosos13).
+
+GitHub release metadata was read directly:
+- Asset: `source-romarrow13.zip`
+- Asset ID: `886683222`
+- Size: 1,166,800,305 bytes
+- SHA-256 reported by GitHub: `fe4bc469ca706968d47273c42056d69520efd8e52b4fe9e3e1f34810f9852da1`
+- Release title: `rom arrow os`; tag: `Arrosos13`.
+
+The binary asset itself could not be downloaded/opened through the available inspection path in this session. Therefore archive integrity, ZIP contents, boot.img, DTBO, fstab, first-stage init, partition metadata, modules and system filesystem are **not inspected**. Do not infer any of those facts from release metadata. The dedicated profile is `roms/arrowos13-release-2026-12-15/README.md`.
+
+Source audit #28: run `49621562109`, commit `83474f08d4be83e2e25c2aae902a27b1de7f89bc` — SUCCESS. This checks repository source/docs and patch consistency; it does not inspect the 1.16 GB ROM ZIP or establish boot compatibility.
+
+### Immediate next engineering gate
+
+1. Obtain readable ZIP bytes (or a conversation attachment / extracted evidence bundle) and run ZIP integrity + central-directory listing before extraction.
+2. Identify the exact ROM build and verify that its running kernel is Linux 4.9.
+3. Inspect boot/ramdisk, fstab, first-stage init, DTB/DTBO, partition mapping, vendor modules and firmware.
+4. Confirm actual system filesystem and first-stage ext4 dependencies.
+5. Only after the ROM static audit, prepare a reversible boot-image test package.
+
+Preserve the primary objective: **Linux 5.10 must boot on the user's POCO F1 ROM environment currently using Linux 4.9; system ext4 is the first target.** The previous Build #26 remains BUILD PASS only; physical boot remains NOT TESTED. Do not advance to thermal/CPU/GPU tuning until this ROM/boot-chain gate and first boot path are understood.
