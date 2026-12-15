@@ -1,25 +1,36 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-KERNEL_DIR="${KERNEL_DIR:-$PWD/kernel}"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+KERNEL_DIR="${KERNEL_DIR:-$ROOT_DIR/kernel}"
 OUT_DIR="${OUT_DIR:-$KERNEL_DIR/out}"
-TOOLCHAIN_DIR="${TOOLCHAIN_DIR:-$HOME/toolchains/neutron-clang}"
-TOOLCHAIN_BIN="${TOOLCHAIN_BIN:-$TOOLCHAIN_DIR/bin}"
-JOBS="${JOBS:-$(nproc)}"
+TOOLCHAIN_BIN="${TOOLCHAIN_BIN:-}"
+JOBS="${JOBS:-2}"
 
-test -s "$KERNEL_DIR/Makefile"
-test -x "$TOOLCHAIN_BIN/clang"
-test -x "$TOOLCHAIN_BIN/ld.lld"
+fail() {
+  echo "ERROR: $*" >&2
+  exit 1
+}
+
+[[ -d "$KERNEL_DIR" ]] || fail "Kernel source directory missing: $KERNEL_DIR"
+[[ -s "$KERNEL_DIR/Makefile" ]] || fail "Kernel Makefile missing"
+[[ -n "$TOOLCHAIN_BIN" && -x "$TOOLCHAIN_BIN/clang" ]] || fail "Neutron Clang was not found in TOOLCHAIN_BIN"
+[[ -x "$TOOLCHAIN_BIN/ld.lld" ]] || fail "Neutron LLD was not found"
+command -v aarch64-linux-gnu-gcc >/dev/null 2>&1 || fail "AArch64 GCC cross compiler missing"
+command -v arm-linux-gnueabi-gcc >/dev/null 2>&1 || fail "ARM32 compat GCC cross compiler missing"
+
 export PATH="$TOOLCHAIN_BIN:$PATH"
 
 cd "$KERNEL_DIR"
-test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
-test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
-test -s arch/arm64/configs/beryllium_defconfig
-test -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+[[ "$(sed -n 's/^VERSION = //p' Makefile)" == "5" ]] || fail "Source is not Linux 5.x"
+[[ "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" == "10" ]] || fail "Source is not Linux 5.10"
+[[ -s arch/arm64/configs/beryllium_defconfig ]] || fail "beryllium_defconfig missing"
+[[ -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts ]] || fail "POCO F1 device tree missing"
+
+mkdir -p "$OUT_DIR"
 
 MAKE_ARGS=(
-  O="$OUT_DIR"
+  "O=$OUT_DIR"
   ARCH=arm64
   CC=clang
   LD=ld.lld
@@ -29,46 +40,25 @@ MAKE_ARGS=(
   CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
 )
 
+echo "== Configure beryllium_defconfig =="
 make "${MAKE_ARGS[@]}" beryllium_defconfig
-grep -q '^CONFIG_ARCH_QCOM=y$' "$OUT_DIR/.config"
-grep -q '^CONFIG_ANDROID=y$' "$OUT_DIR/.config"
-grep -q '^CONFIG_DRM_MSM=y
 
+grep -q '^CONFIG_ARCH_QCOM=y$' "$OUT_DIR/.config" || fail "CONFIG_ARCH_QCOM is not enabled"
+grep -q '^CONFIG_ANDROID=y$' "$OUT_DIR/.config" || fail "CONFIG_ANDROID is not enabled"
+grep -q '^CONFIG_IKCONFIG=y$' "$OUT_DIR/.config" || fail "CONFIG_IKCONFIG is required for post-build config audit"
+
+echo "== Build Image.gz and all device-tree blobs =="
 make -j"$JOBS" "${MAKE_ARGS[@]}" Image.gz dtbs
 
 IMAGE="$OUT_DIR/arch/arm64/boot/Image.gz"
 DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-test -s "$IMAGE"
-test -s "$DTB"
+[[ -s "$IMAGE" ]] || fail "Image.gz was not produced"
+[[ -s "$DTB" ]] || fail "POCO F1 DTB was not produced"
+
 mkdir -p "$OUT_DIR/dist"
 cp "$IMAGE" "$DTB" "$OUT_DIR/dist/"
 cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-sha256sum "$OUT_DIR/dist/"* > "$OUT_DIR/dist/SHA256SUMS"
-echo "Build outputs verified: $OUT_DIR/dist"
- "$OUT_DIR/.config"
-grep -q '^CONFIG_SDM_GPUCC_845=y
+sha256sum "$OUT_DIR/dist/Image.gz" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" > "$OUT_DIR/dist/SHA256SUMS"
 
-make -j"$JOBS" "${MAKE_ARGS[@]}" Image.gz dtbs
-
-IMAGE="$OUT_DIR/arch/arm64/boot/Image.gz"
-DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-test -s "$IMAGE"
-test -s "$DTB"
-mkdir -p "$OUT_DIR/dist"
-cp "$IMAGE" "$DTB" "$OUT_DIR/dist/"
-cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-sha256sum "$OUT_DIR/dist/"* > "$OUT_DIR/dist/SHA256SUMS"
-echo "Build outputs verified: $OUT_DIR/dist"
- "$OUT_DIR/.config"
-
-make -j"$JOBS" "${MAKE_ARGS[@]}" Image.gz dtbs
-
-IMAGE="$OUT_DIR/arch/arm64/boot/Image.gz"
-DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-test -s "$IMAGE"
-test -s "$DTB"
-mkdir -p "$OUT_DIR/dist"
-cp "$IMAGE" "$DTB" "$OUT_DIR/dist/"
-cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-sha256sum "$OUT_DIR/dist/"* > "$OUT_DIR/dist/SHA256SUMS"
-echo "Build outputs verified: $OUT_DIR/dist"
+echo "Image.gz and beryllium DTB verified:"
+ls -lh "$OUT_DIR/dist/"
