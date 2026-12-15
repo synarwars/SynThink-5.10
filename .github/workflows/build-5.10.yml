@@ -78,6 +78,10 @@ jobs:
           test -s arch/arm64/configs/beryllium_defconfig
           test -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           git rev-parse HEAD | tee ../source-commit.txt
+          # Backport upstream arm64 KVM fix for hyp_panic short-range relocations.
+          git apply ../.github/patches/arm64-kvm-hyp-panic-range.patch
+          git diff --check
+          git diff -- arch/arm64/kvm/hyp/entry.S
 
       - name: Configure and compile kernel core, modules and beryllium DTB (Image.gz deferred)
         run: |
