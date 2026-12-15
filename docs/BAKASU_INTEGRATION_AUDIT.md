@@ -35,7 +35,7 @@ References:
 
 ## Setup-script caution
 
-The upstream setup script in the tagged tree defaults to cloning the old `ReSukiSU/ReSukiSU` URL, pulls the moving default branch, and edits the target `drivers/Makefile` and `drivers/Kconfig` automatically. Do not run it unreviewed in this pinned source tree. Prefer a detached checkout of the exact verified tag commit and a reviewed, minimal Kconfig/Kbuild integration.
+The exact `kernel/setup.sh` fetched from the requested release commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb` defaults to cloning the old `ReSukiSU/ReSukiSU` URL, then performs `git pull` (moving branch state) before checkout and automatically edits the target `drivers/Makefile` and `drivers/Kconfig`. It must not be run unreviewed in this pinned source tree. Prefer a detached checkout of the exact verified BakaSU tag commit and a reviewed, minimal Kconfig/Kbuild integration.
 
 The pinned `beryllium_defconfig` currently contains no `CONFIG_KSU*` options. If/when the integration stage is approved, explicitly select Manual Hook and ensure the GKI2 tracepoint choice is off; audit each required hook site against this exact 5.10.3 tree rather than assuming the auto-hook options are safe.
 
@@ -46,8 +46,8 @@ The pinned `beryllium_defconfig` currently contains no `CONFIG_KSU*` options. If
 - [x] GKI2 tracepoint path excluded from the initial Beryllium integration plan.
 - [x] SUSFS separated from the base BakaSU integration.
 - [x] Resolve the exact v4.2.0-rc3 tag ref to commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`; do not substitute moving main.
-- [ ] Fetch and audit the exact tagged kernel-side source tree, setup script, hook patch files and all referenced symbols.
-- [ ] Audit BakaSU setup script, Kconfig, Kbuild, hook patch files and all referenced symbols against the pinned 5.10.3 source.
+- [x] Fetch the exact release-tag `kernel/setup.sh` and `kernel/Kconfig` at commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.\n- [ ] Audit the exact tagged kernel-side source tree, hook patch files, manual hook call sites and all referenced symbols.
+- [x] Inspect release Kconfig: its hook choice defaults to Tracepoint; the Beryllium config must explicitly choose Manual Hook.\n- [ ] Audit BakaSU Kconfig, Kbuild, hook patch files and all referenced symbols against the pinned 5.10.3 source.
 - [ ] Confirm existing KSU/KSU forks are absent or resolve conflicts before applying anything.
 - [ ] Compile-only integration with Manual Hook after the baseline kernel passes its build and boot gates.
 - [ ] Verify ARM64 kernel + ARM32 userspace behavior and manager UAPI/version handshake.
