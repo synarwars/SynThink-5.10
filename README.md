@@ -172,11 +172,11 @@ them as part of the project structure.
 - [x] Run and pass the source completeness audit on GitHub Actions (run #7; 70,770 tracked kernel files).
 - [x] Resolve host `fixdep` compiler flag failure; host GCC now builds utilities and config generation completes.
 - [x] Confirm Build #20 generated config retains `CONFIG_EXT4_FS=y` for the first system-filesystem baseline.
-- [ ] Resolve KVM `hyp_panic` relocation at final link using the upstream arm64 assembly fix.
-- [ ] Produce and inspect Image.gz and beryllium DTB.
-- [ ] Validate system ext4 boot on a specific POCO F1 ROM that currently ships Linux 4.9.
+- [x] Resolve KVM `hyp_panic` relocation at final link using the upstream arm64 assembly fix (Build #26).
+- [x] Produce and inspect Image.gz and beryllium DTB (Build #26 artifact; checksums verified).
+- [ ] Validate system ext4 boot on a specific POCO F1 ROM that currently ships Linux 4.9 (next stage; not yet tested).
 - [ ] Validate AnyKernel3 boot image handling on device/recovery.
-- [ ] Boot-test on physical POCO F1 before claiming safe boot.
+- [ ] Boot-test on physical POCO F1 before claiming safe boot (not yet tested).
 - [ ] Port and validate additional kernel features individually.
 
 ## References
@@ -186,3 +186,18 @@ them as part of the project structure.
 - Neutron Clang catalogue: https://github.com/Neutron-Toolchains/clang-build-catalogue
 - Neutron AntMan: https://github.com/Neutron-Toolchains/antman
 - AnyKernel3: https://github.com/osm0sis/AnyKernel3
+
+
+## Latest verified milestone — 2026-12-15
+
+- Source audit #23 passed: [run 49617678215](https://github.com/synarwars/SynThink-5.10/actions/runs/49617678215).
+- Linux 5.10 beryllium Build #26 passed: [run 49617678203](https://github.com/synarwars/SynThink-5.10/actions/runs/49617678203).
+- Commit: `26040e473efb18c7c635b990f8a4dfa6be2d9fac`.
+- Artifact ID `16917322539` contains Image.gz, beryllium DTB, generated config and build log. Checksums were verified.
+- Baseline has `CONFIG_EXT4_FS=y`; EROFS is intentionally disabled.
+
+**This is BUILD PASS, not BOOT PASS.** The next stage is to identify and audit
+an exact POCO F1 ROM/build that currently ships Linux 4.9, then validate its
+system-ext4 fstab, first-stage init, boot image/ramdisk, DTB/DTBO and vendor
+module requirements. Do not enable later filesystem or tuning features before
+this ROM-specific boot path is established.
