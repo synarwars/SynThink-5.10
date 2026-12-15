@@ -65,3 +65,10 @@ Current status:
 - Installer text/partition target audit: PASS (read-only).
 - Shared payload comparison: all shared images DIFFER.
 - Firmware flash or device validation: NOT PERFORMED.
+
+
+## Match against the Arrosos13 vendor image
+
+The reconstructed Arrosos13 vendor image's `/build.prop` reports `ro.vendor.build.fingerprint=Xiaomi/beryllium/beryllium:10/QKQ1.190828.002/V12.0.3.0.QEJMIXM:user/release-keys`. This exactly matches the MIUI Global V12.0.3.0 package's declared post-build fingerprint and is newer than the V12.0.1.0 target in `moded.mi.8.firmware.zip`.
+
+For this ROM release, V12.0.3.0 is therefore the **release-matched firmware candidate**. This is not permission to flash it: the device's currently installed firmware and anti-rollback/slot state are still unknown. Do not downgrade a device that is already on a newer or different compatible firmware, and do not flash the V12.0.1.0 package just because it is present in the release.
