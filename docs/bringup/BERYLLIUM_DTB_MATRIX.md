@@ -153,3 +153,22 @@ The SynThink build workflow now parses the flattened device-tree structure and v
 - `qcom,msm-id = <321 0x20001>`
 
 The parser validates FDT structure/string bounds and exact two-cell property values. This is an identity sanity gate for the current MP v2.1 DTB. It is not a substitute for the five-variant port, ROM-golden semantic comparison or hardware boot testing. The workflow change is commit `fc20c59f6d31c8f3d2042e38808ce7c95b4d78cc`; its Actions result is pending at the time of this note.
+
+## Newly verified SoC revision delta — downstream reference source
+
+Directly inspected the five downstream board wrappers and the SoC revision includes in Matheus-Garbelini/Kernel-Sphinx-Pocophone-F1:
+
+- sdm845-v2.dtsi is a 685-line SoC revision layer over sdm845.dtsi, not just an ID file. It changes the SDHC2 SDR104 workaround property, removes/redefines the PDC node and TLMM compatible, adds v2-specific memshare and GPU GX syscon nodes, changes the CPU clock compatible, and contains a large PCIe PHY sequence plus modem offset adjustments.
+- sdm845-v2.1.dtsi includes the v2 layer and adds v2.1 deltas: removes the SPMI AHB workaround property, changes GCC compatible to qcom,gcc-sdm845-v2.1, and removes qcom,no-asid-retention from apps SMMU.
+- P0 v2 and P0 v2.1 wrappers share the same P0 board and P0 pinctrl includes, but differ in the SoC include and MSM ID.
+- P1, P2 and MP wrappers use their corresponding board and pinctrl layers; board includes inherit P0→P1→P2→MP, and pinctrl layers also have a separate inheritance chain.
+- The P0 board DTSI includes a large set of downstream PMIC, pinctrl, Xiaomi common, camera sensor, Bluetooth, fingerprint, fixed regulator, display power and board-peripheral overlays. It is not safe to replace with a wrapper-only DTS.
+
+Reference files and pinned blob SHAs:
+- sdm845-v2.dtsi: fc82b147d9059b4e66975d34a84ac4578a2315a5
+- sdm845-v2.1.dtsi: b29827270c268f3400664e4672ecca0716334484
+- beryllium-p0.dtsi: 189fffcee3f41d694bbae7071abe452af498c18a
+- beryllium-p0-pinctrl.dtsi: 000a7868aa86afcb7d20dac9fd8d7c458d0079d0
+- P1/P2/MP board wrappers are inheritance includes, not independent full hardware descriptions.
+
+Porting consequence: the next DTB stage must first map the SoC v2/v2.1 semantics to the target 5.10 SDM845 bindings, then port board/pinctrl deltas. Do not copy the 685-line downstream SoC file verbatim: its vendor-only nodes, old binding shapes and address conventions need review against this target's upstream-style 5.10 DTSI. No new board DTS has been marked compiled by this source inspection.
