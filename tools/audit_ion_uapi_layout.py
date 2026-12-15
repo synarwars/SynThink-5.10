@@ -10,6 +10,39 @@ a=p.parse_args()
 roots={"rom_4_9":Path(a.rom),"beryllium_5_4":Path(a.beryllium),"target_5_10_3":Path(a.target)}
 known=("ion_allocation_data","ion_fd_data","ion_handle_data","ion_custom_data",
        "ion_heap_data","ion_heap_query","ion_prefetch_data","msm_ion_prefetch_data")
+def elf_section(path, wanted):
+    data=Path(path).read_bytes()
+    if data[:4] != b"\\x7fELF" or data[5] != 1:
+        raise ValueError("Expected little-endian ELF object")
+    cls=data[4]
+    if cls==2:
+        shoff=struct.unpack_from("<Q",data,40)[0]
+        shentsize,shnum,shstr=struct.unpack_from("<HHH",data,58)
+        def section(i):
+            off=shoff+i*shentsize
+            name=struct.unpack_from("<I",data,off)[0]
+            offset,size=struct.unpack_from("<QQ",data,off+24)
+            return name,offset,size
+    elif cls==1:
+        shoff=struct.unpack_from("<I",data,32)[0]
+        shentsize,shnum,shstr=struct.unpack_from("<HHH",data,46)
+        def section(i):
+            off=shoff+i*shentsize
+            name=struct.unpack_from("<I",data,off)[0]
+            offset,size=struct.unpack_from("<II",data,off+16)
+            return name,offset,size
+    else:
+        raise ValueError("Unsupported ELF class")
+    _,names_off,names_size=section(shstr)
+    names=data[names_off:names_off+names_size]
+    for i in range(shnum):
+        name,offset,size=section(i)
+        end=names.find(b"\\0",name)
+        section_name=names[name:end].decode("ascii","replace")
+        if section_name==wanted:
+            return data[offset:offset+size]
+    raise ValueError(f"ELF section {wanted} not found")
+
 def probe(root,arch):
     uapi=root/"include/uapi"; archname="arm" if arch=="arm32" else "arm64"
     archroot=root/"arch"/archname
@@ -50,10 +83,10 @@ def probe(root,arch):
         cmd += [str(src),"-o",str(obj)]
         r=subprocess.run(cmd,capture_output=True,text=True)
         if r.returncode: return {"available":False,"reason":"cross-compile failed","stderr":r.stderr[-5000:]}
-        r=subprocess.run(["llvm-objcopy","--dump-section",f".abi={sec}",str(obj)],capture_output=True,text=True)
-        if r.returncode: r=subprocess.run(["objcopy","--dump-section",f".abi={sec}",str(obj)],capture_output=True,text=True)
-        if r.returncode: return {"available":False,"reason":"objcopy failed","stderr":r.stderr[-3000:]}
-        data=sec.read_bytes()
+        try:
+            data=elf_section(obj,".abi")
+        except Exception as exc:
+            return {"available":False,"reason":"ELF section extraction failed","stderr":str(exc)}
     if len(data)%112: return {"available":False,"reason":"bad record section size"}
     values={}
     for off in range(0,len(data),112):
