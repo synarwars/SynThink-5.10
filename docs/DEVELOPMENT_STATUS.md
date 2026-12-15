@@ -668,3 +668,13 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Source manifest corrected to reflect the actual staging target `vmlinux dtbs` (not `modules`) and the actual host/target compiler split.
 - BakaSU audit formatting corrected; exact tag commit remains pinned at `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. No BakaSU kernel code is integrated.
 - No kernel source, defconfig, DTS, firmware or ROM partition was modified in this continuation. Image.gz, boot repacking and flashable ZIP remain deferred.
+
+
+## Latest cross-branch verification — 2026-12-15
+
+- Main Build #165 ([run 49673989226](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226)) completed successfully. It verified AArch64 `vmlinux`, the MP v2.1 Beryllium DTB/FDT identity, resolved config and checksums; the run uploaded diagnostics. This is compile/DTB verification, not a physical boot.
+- Main Build #165 reports zero loadable modules. Treat this as a built-in-driver model only for the selected config; it is not evidence that every vendor hardware driver is implemented.
+- Staging Run #166 ([run 49674140979](https://github.com/synarwars/SynThink-5.10/actions/runs/49674140979)) failed after `vmlinux` linked because that commit still asserted `Image.gz` existed. The user explicitly deferred Image.gz, so this was a stale workflow assertion, not a kernel compile failure.
+- The staging branch subsequently removed the `Image.gz` assertion and artifact logic, changed the target to `vmlinux dtbs`, and made the workflow manual-dispatch only. The current staging head has not yet been manually dispatched; its correction is pending validation.
+- Main and staging are separate branches with different workflow histories. Do not treat the staging Run #166 failure as a regression of main Build #165.
+- Next priority remains board revision + reserved-memory + bootloader DTB contract, followed by the ION/KGSL/SDE vendor ABI blockers. No boot image, flashable package, or physical boot has been validated.
