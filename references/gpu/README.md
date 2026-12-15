@@ -65,3 +65,15 @@ The relevant Android KGSL symbol in the reference kernels is `CONFIG_QCOM_KGSL` 
 ## CI reference inventory
 
 [KGSL/SDE Reference Audit #1](https://github.com/synarwars/SynThink-5.10/actions/runs/49638598947) passed. It inventories 105 KGSL source files and 227 SDE display source files in the pinned 5.4.302 reference, plus seven Beryllium board DTS/overlay variants. The pinned target is Linux 5.10.3 and has DRM MSM but no KGSL or techpack SDE directories. The dependency audit is being refined to account for ARM64-specific include paths and composite Kbuild objects before the final missing-header count is recorded.
+
+
+## Same-major Linux 5.10 Adreno 630 KGSL reference
+
+- Repository: https://github.com/arter97/android_kernel_nothing_sm8475
+- Pinned commit: `906ca150c6ae88737b629521205fa3c445238c99`.
+- Kernel version: Linux 5.10.251.
+- Contains `drivers/gpu/msm/Kconfig`, `Makefile`, `include/uapi/linux/msm_kgsl.h` and an A6xx KGSL implementation.
+- Its `adreno-gpulist.h` explicitly defines Adreno A630 core support and references the same firmware names found in the Arrosos13 vendor image: `a630_sqe.fw`, `a630_gmu.bin`, and `a630_zap`.
+- It is a newer SM8475 donor, not a Beryllium board tree; use it as a same-major KGSL/API reference, not as a ready-made SDM845 device implementation. It does not include the Beryllium SDE display tree.
+
+The working strategy is now split: use this Linux 5.10.251 source as the primary KGSL core/API donor, and Akedore-neo Linux 5.4.302 as the Beryllium-specific KGSL/SDE/DT reference. Both require dependency and API checks before import.
