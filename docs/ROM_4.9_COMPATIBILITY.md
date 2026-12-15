@@ -115,3 +115,12 @@ The user supplied the [SynThink-5.15 SourceArrow release](https://github.com/syn
 Profile: [roms/arrowos-extended-android13-2025-06-22/README.md](../roms/arrowos-extended-android13-2025-06-22/README.md).
 
 **Important limits:** the asset manifest has not been inspected, and the release README does not prove the active `/system` filesystem, block mapping, boot header, fstab, DTBO or vendor module ABI. System-Ext recovery requirement is not the same as proof that `/system` is ext4. Keep the first kernel target system ext4, but derive its actual mount path and dependencies from the exact ROM image/device. The reference project says its current ROM environment uses Linux 4.9; confirm the installed build and `uname -a` before assigning this profile as the definitive active-ROM target. No flashable package is authorized by this reference alone.
+
+
+## New candidate source ROM — Arrosos13 release
+
+On 2026-12-15 the user supplied [SynThink-5.10 release Arrosos13](https://github.com/synarwars/SynThink-5.10/releases/tag/Arrosos13) as the source ROM. GitHub metadata identifies `source-romarrow13.zip`, asset ID `886683222`, size 1,166,800,305 bytes, SHA-256 `fe4bc469ca706968d47273c42056d69520efd8e52b4fe9e3e1f34810f9852da1`. Detailed evidence is tracked in [roms/arrowos13-release-2026-12-15/README.md](../roms/arrowos13-release-2026-12-15/README.md).
+
+The ZIP itself has not yet been opened or integrity-tested. Release metadata alone cannot establish its contents or whether it is a complete installer. Consequently Gate 1 remains incomplete: exact ROM build/kernel, boot image and ramdisk, active fstab, first-stage init, DTB/DTBO, logical/physical partition mapping, vendor modules and actual system filesystem are all pending direct inspection.
+
+Do not mark system ext4 confirmed until image/fstab/device evidence proves it. Do not generate a ROM-specific flashable package or start optional thermal/CPU/GPU tuning based only on this release metadata. The first required outcome remains a Linux 5.10 boot on this Linux 4.9 ROM environment with system ext4 mounted, validated on the physical POCO F1.
