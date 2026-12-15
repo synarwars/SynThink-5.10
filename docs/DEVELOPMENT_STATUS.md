@@ -738,3 +738,11 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Revised the main XBL patch to the upstream Beryllium-specific method: delete the generic xbl_mem node only from sdm845-xiaomi-beryllium.dts and add the 0x85d00000 + 0x200000 node there. The shared sdm845.dtsi remains unchanged.
 - Added .github/workflows/beryllium-patch-check.yml on main. It fetches exact Linux 5.10.3 SHA, applies NVT + XBL patches, checks binding/DTS symbols, and asserts the generic SDM845 DTSI has no diff. This is a quick patch-validation gate, not a kernel compile or boot.
 - Main kernel build remains manual-only and Image.gz remains deferred. A new full compile using the revised device-specific XBL patch must be manually dispatched after the lightweight patch gate passes.
+
+
+## Latest device-specific patch gate — 2026-12-15
+
+- Main XBL patch was revised to delete the generic xbl_mem node only in the Beryllium DTS and add xbl-mem@85d00000 (2 MiB), leaving shared sdm845.dtsi unchanged. This follows the upstream Beryllium device-specific fix pattern.
+- Added main workflow beryllium-patch-check.yml. It fetches exact Linux 5.10.3 commit and applies the NVT and XBL patches, checks schema/OF/DTS content and confirms generic SDM845 DTSI unchanged. Run #1 is pending at this checkpoint.
+- Full kernel build is manual-only. Existing #177–#180 builds predate the latest device-specific XBL revision and cannot close it. The next full build must be manually dispatched after patch-check passes.
+- Main build source is now pinned by exact SHA 8675b51ec28a3feafed4e230dd9f62f11b3d8903; target is vmlinux + modules + DTBs; Image.gz remains deferred.
