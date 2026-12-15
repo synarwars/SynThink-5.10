@@ -1,5 +1,11 @@
 name: Download and audit ArrowOS ROM release
 on:
+  push:
+    branches: ["work/full-source-bootstrap"]
+    paths:
+      - ".github/workflows/rom-release-audit.yml"
+      - "tools/audit_rom_release.py"
+      - "roms/arrowos13-release-2026-12-15/**"
   workflow_dispatch:
     inputs:
       release_tag:
