@@ -541,3 +541,10 @@ The refreshed audit now parses raw ELF32 MDT program-header flags to identify `Q
 ## SDM845 SDE/MDSS audit stage opened — 2026-12-15
 
 The Arrosos13 vendor ELF audit confirms the SDM845 HWC/gralloc/SDM user stack, while the ROM DTB advertises the Qualcomm SDE/MDSS binding. The pinned 5.10 baseline has upstream DRM/MSM DPU instead; no drop-in ABI equivalence is assumed. A separate static source/Kbuild/include audit is now wired into the KGSL reference workflow via `tools/audit_sde_reference.py`, with the SDE plan in `docs/SDE_BACKPORT_PLAN.md`. No SDE code has been imported or enabled. The ext4-first boot objective remains unchanged.
+
+
+## SDE audit workflow trigger correction — 2026-12-15
+
+The KGSL/SDE reference audit workflow path filters previously contained a single quoted entry combining `tools/audit_kgsl_compat.py` and `tools/audit_sde_reference.py`. GitHub Actions treats that as one literal path, so edits to either individual script would not reliably trigger the audit. The filter is now split into separate paths and `docs/SDE_BACKPORT_PLAN.md` is included. Change committed as `53a9599758080f700950af152342f0d1e8fb1002`. Validation is pending in KGSL/SDE audit run #78 and source audit run #275.
+
+The latest completed KGSL/SDE audit #77 passed all existing static donor, provider, UAPI and compat checks. This remains an inventory/ABI audit only: no SDE or KGSL source has been imported or compiled into the target kernel. Linux 5.10 Image.gz build and physical POCO F1 boot are still not verified. Keep ext4 as the first-stage filesystem target and preserve the Arrosos13 Linux 4.9 userspace/vendor ABI.
