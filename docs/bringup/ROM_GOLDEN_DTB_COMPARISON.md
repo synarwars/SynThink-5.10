@@ -58,7 +58,7 @@ The ROM MP v2.1 FDT has explicit named regions and pool contracts. The build #15
 
 Examples:
 - ROM XBL: `0x85d00000 + 0x200000`. Build #157 has a generic `memory@85e00000` region of only `0x100000`; there is no exact XBL reservation match in the built FDT.
-- ROM `removed_region`: `0x85fc0000 + 0x4940000`. Build #157 splits this contiguous span into `0x85fc0000 + 0x20000`, cmd-db `0x85fe0000 + 0x20000`, `0x86000000 + 0x200000` and `0x86200000 + 0x4900000`. The combined span matches, but each subregion's purpose and references must be checked.
+- ROM `removed_region`: `0x85fc0000 + 0x4b40000`. Build #157 splits this contiguous span into `0x85fc0000 + 0x20000`, cmd-db `0x85fe0000 + 0x20000`, `0x86000000 + 0x200000` and `0x86200000 + 0x4900000`. The combined span matches, but each subregion's purpose and references must be checked.
 - ROM has `shared-dma-pool` for QSEE at `0x8ab00000 + 0x1400000`; build #157 has the same fixed range but lacks that compatible.
 - ROM marks camera, IPS firmware, IPA GSI, GPU, ADSP, WLAN firmware, modem, video, CDSP, MBA, SLPI and SPSS regions as `removed-dma-pool`; the build uses generic memory nodes for those ranges.
 - ROM has dynamic shared pools for ADSP (16 MiB), QSEE TA (16 MiB), secure SP (8 MiB), secure display (92 MiB), mem-dump (36 MiB) and default CMA (32 MiB). These dynamic pool definitions are absent from the build #157 FDT.
@@ -108,3 +108,17 @@ The current generated MP v2.1 DTB still passes only the root identity/FDT integr
 Next action is not to declare the DTB safe or package it. Build a semantic reserved-memory comparison gate from the five extracted ROM golden FDTs and the generated 5.10 DTB, with explicit checks for fixed ranges, region names, compatible strings, no-map/reusable flags, dynamic shared pools, ramoops, splash and CMA. Any differences must be resolved against the actual 5.10 consumers (QSEE/SCM, modem/ADSP, camera, GPU/GMU, secure display, video and diagnostics), not normalized away to make a script pass.
 
 The current one-DTB target is still MP v2.1 only. P0 v2 and the remaining board identities require their own SoC/board driver-match work before CI can accept them.
+
+
+## Reserved-memory arithmetic correction and XBL patch — 2026-12-15
+
+A source-to-source recheck against the pinned Aozora Beryllium Linux 4.9.337 `sdm845.dtsi` corrected two details in the earlier prose:
+
+- The vendor `removed_region` is `0x85fc0000 + 0x4b40000` (not `0x4940000`). The 5.10 split ranges are AOP `0x20000`, CMD-DB `0x20000`, SMEM `0x200000`, and the Beryllium override TZ region `0x4900000`; their total is exactly `0x4b40000`. The range boundary is therefore consistent. This does **not** prove all pool semantics/consumers are equivalent; keep checking `no-map`, shared/removed pool compatible strings and the dynamic pools separately.
+- The actual remaining fixed-range mismatch found in the pinned 5.10 base DTSI is XBL. Vendor 4.9 reserves `0x85d00000 + 0x200000`; unpatched 5.10 reserved only `0x85e00000 + 0x100000`. The hyp region ends at `0x85d00000`, so the correct vendor XBL range follows it without overlap.
+
+A focused patch has been added: `patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch`. The build script now applies it idempotently and asserts the exact resulting node/range. A synthetic `git apply --check` fixture passed. The next main Actions build must still prove it applies to the complete pinned source and the resulting DTB contains the exact XBL range. Until that build passes, the source correction is **pending CI**, not verified.
+
+Pinned references:
+- 4.9.337 Aozora source: https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium/blob/49ad7e7fe816d44bc99f6cacd21c142e79e04e66/arch/arm64/boot/dts/qcom/sdm845.dtsi
+- 5.10.3 source: https://github.com/pundiramit/linux/blob/8675b51ec28a3feafed4e230dd9f62f11b3d8903/arch/arm64/boot/dts/qcom/sdm845.dtsi
