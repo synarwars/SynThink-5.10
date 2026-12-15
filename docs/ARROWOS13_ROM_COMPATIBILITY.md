@@ -17,7 +17,7 @@ Audit date: 2026-12-15
 - `vbmeta.img` is 4096 bytes and has AVB0 magic.
 - ZIP has no standalone `dtbo.img`, `vendor_boot.img`, `system.img`, `vendor.img`, or super image. It contains `system.new.dat.br`, `system_ext.new.dat.br`, `vendor.new.dat.br` and transfer lists.
 - Ramdisk `fstab.qcom` has EXT4/F2FS alternatives for userdata with `fileencryption=ice`; system, system_ext and vendor are EXT4 first-stage mounts.
-- The boot image contains 17 appended DTBs. Five are Beryllium board variants: P2 v2.1, P1 v2.1, MP v2.1, P0 v2, and P0 v2.1. The rest are other SDM845 boards and must not be selected for this device.
+- The boot image contains 17 appended DTBs. Five are Beryllium board variants: P2 v2.1, P1 v2.1, MP v2.1, P0 v2, and P0 v2.1. The rest are other SDM845 boards and must not be selected for this device. The current 5.10 DTS board ID `<69 0>` maps to MP v2.1 only; it is not a universal DTB for P0/P1/P2 revisions. Preserve the distinct board IDs and validate the actual phone revision before selecting the DTB.
 
 ## Critical touchscreen and panel findings
 
