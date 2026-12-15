@@ -1,21 +1,12 @@
 name: Build SynThink Kernel 5.10 - POCO F1
 
+# Intentionally manual: source bootstrap and audit must be completed before
+# requesting a kernel build. A push must never start a build unexpectedly.
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/build-5.10.yml"
-      - ".github/scripts/**"
-      - "packaging/anykernel3/**"
-      - "README.md"
   workflow_dispatch:
     inputs:
-      kernel_ref:
-        description: "beryllium-android-5.10 source branch, tag, or commit"
-        required: true
-        default: "beryllium-android-5.10"
       neutron_clang_tag:
-        description: "Pinned Neutron Clang release tag"
+        description: "Pinned Neutron Clang release selector"
         required: true
         default: "06092026"
 
@@ -39,52 +30,73 @@ jobs:
       JOBS: "2"
 
     steps:
-      - name: Checkout SynThink build framework
+      - name: Checkout framework and pinned full source submodules
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Verify pinned source trees before toolchain setup
+        run: |
+          set -euo pipefail
+          test -s kernel/Makefile
+          test "$(git -C kernel rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
+          test "$(sed -n 's/^VERSION = //p' kernel/Makefile)" = "5"
+          test "$(sed -n 's/^PATCHLEVEL = //p' kernel/Makefile)" = "10"
+          test -s kernel/arch/arm64/configs/beryllium_defconfig
+          test -s kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          test -s packaging/AnyKernel3/anykernel.sh
+          test -s packaging/AnyKernel3/tools/ak3-core.sh
+          git submodule status --recursive | tee submodules.txt
+          git -C kernel rev-parse HEAD | tee source-commit.txt
 
       - name: Install host dependencies
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential curl flex git libelf-dev libncurses-dev libssl-dev python3 unzip zip zstd gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          sudo apt-get install -y \
+            bc bison build-essential curl flex git libelf-dev libncurses-dev \
+            libssl-dev python3 unzip zip zstd gcc-aarch64-linux-gnu \
+            gcc-arm-linux-gnueabi
 
-      - name: Install pinned Neutron Clang and bundled cross tools
+      - name: Install pinned Neutron Clang and LLVM
         run: |
           set -euo pipefail
-          TOOLCHAIN_DIR="$TOOLCHAIN_DIR" NEUTRON_CLANG_TAG="$NEUTRON_CLANG_TAG" bash .github/scripts/prepare-neutron-clang.sh
+          TOOLCHAIN_DIR="$TOOLCHAIN_DIR" \
+          NEUTRON_CLANG_TAG="$NEUTRON_CLANG_TAG" \
+            bash .github/scripts/prepare-neutron-clang.sh
+
+      - name: Report and verify compiler toolchain
+        run: |
+          set -euo pipefail
+          test -x "$TOOLCHAIN_BIN/clang"
+          test -x "$TOOLCHAIN_BIN/ld.lld"
+          clang --version
+          ld.lld --version
+          aarch64-linux-gnu-gcc --version | head -n 1
+          arm-linux-gnueabi-gcc --version | head -n 1
           {
-            echo "## Toolchain"
-            echo "- Neutron Clang release: $NEUTRON_CLANG_TAG"
-            "$TOOLCHAIN_BIN/clang" --version | head -n 1
-            "$TOOLCHAIN_BIN/ld.lld" --version
+            echo "## Pinned source and toolchain"
+            echo "- Kernel: pundiramit/linux @ 8675b51ec28a3feafed4e230dd9f62f11b3d8903"
+            echo "- AnyKernel3: osm0sis/AnyKernel3 @ 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
+            echo "- Neutron Clang selector: $NEUTRON_CLANG_TAG"
+            clang --version | head -n 1
+            ld.lld --version
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Checkout POCO F1 Linux 5.10 source
-        env:
-          KERNEL_REF: ${{ inputs.kernel_ref || 'beryllium-android-5.10' }}
-        run: |
-          set -euo pipefail
-          git clone --depth=1 --branch "$KERNEL_REF" https://github.com/pundiramit/linux.git kernel
-          cd kernel
-          test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
-          test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
-          test -s arch/arm64/configs/beryllium_defconfig
-          test -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          git rev-parse HEAD | tee ../source-commit.txt
 
       - name: Configure and build Image.gz plus beryllium DTB
         run: |
           set -euo pipefail
           bash .github/scripts/build-beryllium.sh 2>&1 | tee build.log
 
-      - name: Verify built kernel config and device tree
+      - name: Verify kernel configuration and device tree
         if: success()
         working-directory: kernel
         run: |
           set -euo pipefail
-          scripts/extract-ikconfig out/arch/arm64/boot/Image.gz > out/kernel.config
-          grep -q '^CONFIG_ARCH_QCOM=y$' out/kernel.config
-          grep -q '^CONFIG_ANDROID=y$' out/kernel.config
+          grep -q '^CONFIG_ARCH_QCOM=y$' out/.config
+          grep -q '^CONFIG_ANDROID=y$' out/.config
+          grep -q '^CONFIG_IKCONFIG=y$' out/.config
           grep -q 'Xiaomi Pocophone F1' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -q 'compatible = "xiaomi,beryllium"' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           test -s out/arch/arm64/boot/Image.gz
@@ -96,6 +108,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           test ! -s source-commit.txt || cp source-commit.txt dist/
+          test ! -s submodules.txt || cp submodules.txt dist/
           test ! -s build.log || cp build.log dist/
           if [ -s kernel/out/arch/arm64/boot/Image.gz ]; then
             cp kernel/out/arch/arm64/boot/Image.gz dist/
