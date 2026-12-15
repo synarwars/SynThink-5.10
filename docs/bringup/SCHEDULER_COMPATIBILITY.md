@@ -13,6 +13,8 @@ Observed controls:
 
 The current Linux 5.10 Beryllium defconfig enables `CONFIG_UCLAMP_TASK=y`, `CONFIG_UCLAMP_TASK_GROUP=y`, `CONFIG_SCHEDSTATS=y`, and Energy Model. It does not expose the legacy `/dev/stune` controller. UCLAMP is not a one-to-one replacement for schedtune's boost and prefer-idle behavior.
 
+The ROM also writes scheduler sysctls. In this 5.10 branch, `kernel/sysctl.c` places `sched_latency_ns`, `sched_wakeup_granularity_ns`, and `sched_tunable_scaling` behind `CONFIG_SCHED_DEBUG`; `sched_child_runs_first` is unconditional. The build framework now enables `CONFIG_DEBUG_KERNEL` and `CONFIG_SCHED_DEBUG`, and CI verifies them together with `BLK_CGROUP`, `CGROUP_SCHED`, `CPUSETS`, `CGROUP_CPUACCT`, `CGROUP_FREEZER`, UCLAMP and scheduler stats. `CONFIG_SCHED_DEBUG` Kconfig describes the runtime overhead as minimal.
+
 ## 4.9 reference inventory
 
 Pinned Beryllium reference: https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f
