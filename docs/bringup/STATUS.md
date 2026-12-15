@@ -381,6 +381,17 @@ A detailed subsystem-by-subsystem acceptance matrix, including ArrowOS fstab req
 
 No physical-device boot or runtime tests have been performed. Build success, if achieved, remains compile-level evidence only.
 
+
+## System partition audit results — 2026-12-15
+
+- Audit run #14 (`49664120324`) completed all stages, including reconstruction of the Android system EXT4 image and extraction/inventory of init, VINTF and SELinux metadata.
+- System filesystem check completed with `e2fsck_exit=0`: 3,589/193,536 files and 385,266/774,003 blocks used. This validates the reconstructed EXT4 filesystem structure, not Android boot compatibility.
+- The audit inventoried 91 files under init, VINTF and SELinux paths. The init tree includes `lmkd.rc`, `surfaceflinger.rc`, `vold.rc`, `wifi.rc`, `audioserver.rc` and the usual Android 13 service definitions. VINTF manifests and compatibility matrices and platform SELinux CIL/context files are present.
+- The system partition root includes `system_dlkm` and `vendor_dlkm` mount-point directories. The vendor partition audit found no modules, but this does not exclude modules under system-side DLKM paths. A follow-up audit now recursively inventories `system_dlkm`, `vendor_dlkm`, legacy module paths, vermagic and firmware paths.
+- The first system image reconstruction reports transfer-list header 393,672 blocks but reconstructs a 786,432-block (3 GiB) image from the declared `new` ranges; `e2fsck` reports a clean filesystem geometry. Keep the header/range discrepancy documented and do not silently normalize it.
+- Android 13 `lmkd.rc` is present, so memory management must be evaluated as Android userspace LMKD + PSI/memcg integration first. Do not blindly add legacy Simple LMK as a competing kernel killer. Confirm the actual service config and kernel pressure interfaces before choosing any LMK port.
+- New audit workflow consolidates system DLKM/module and firmware inspection and captures init references to LMKD, PSI, ZRAM, loop, swap and writeback. That follow-up audit is not yet complete.
+
 ## Explicitly deferred
 
 - `Image.gz` generation and flashable ZIP packaging.
@@ -446,7 +457,7 @@ The ROM audit's first pass is successful. The host-tool and KVM linker blockers 
 
 - Kernel core/linker and one Beryllium DTB compile: proven in #43.
 - ZRAM-enabled core build and full expanded configuration verification: not yet proven; #54/#64 are the validation gates.
-- ROM vendor EXT4 is clean; no vendor `.ko` files found in the prior audit. System init/VINTF/SELinux metadata audit: in progress in #14.
+- ROM vendor EXT4 is clean; no vendor `.ko` files found in the prior audit. System EXT4/init/VINTF/SELinux metadata audit #14: completed; EXT4 e2fsck exit 0 and 91 init/security/VINTF files were inventoried.
 - No boot image has been assembled; `Image.gz` remains deferred. No physical-device boot, touchscreen, display, storage, root, or runtime-stutter test has been performed. Do not flash an unverified kernel.
 
 
@@ -468,12 +479,3 @@ The ROM audit's first pass is successful. The host-tool and KVM linker blockers 
 - Writeback capability is compiled in for ROM compatibility; no automatic writeback policy is enabled. Because Beryllium uses eMMC, runtime writeback must be measured and bounded before enabling it to avoid flash wear and latency spikes.
 - Android 13 fs_mgr reference: https://android.googlesource.com/platform/system/core/%2B/refs/heads/android13-qpr3-s8-release/fs_mgr/fs_mgr.cpp .
 
-
-## 2026-12-16 audit correction — ZRAM writeback
-
-- The latest workflow verification requires `CONFIG_ZRAM_WRITEBACK` to remain disabled until the ROM's backing block device and init lifecycle are validated.
-- A direct source audit found the build script still enabled `CONFIG_ZRAM_WRITEBACK` and required it to be built-in. This contradicted the workflow gate and the documented safe baseline.
-- Corrected `.github/scripts/build-beryllium.sh` in commit `df99f264668f69096f9e9d56077c76f467a12c42`: ZRAM, ZSMALLOC and SWAP remain enabled; ZRAM writeback is explicitly disabled and verified as not set.
-- This is a safety/configuration consistency fix, not proof that ZRAM runtime behavior works. The ROM fstab's 512 MiB backing-device declaration still needs its init/device path audited.
-- The correction triggers a fresh Actions build. Build #78 (run ID `49664479255`) was still in progress at the last check, at host dependency installation; it had not yet reached compilation.
-- Do not claim a successful build until the new run completes all compile, config, DTB and checksum verification steps.
