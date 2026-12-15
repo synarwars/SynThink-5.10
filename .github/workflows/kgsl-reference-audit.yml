@@ -126,11 +126,19 @@ jobs:
           python3 - <<'PY'
           import json
           d=json.load(open('audit/kgsl/ION_UAPI_LAYOUT.json'))
+          required = ('ION_IOC_ALLOC','ION_IOC_FREE','ION_IOC_MAP','ION_IOC_SHARE','ION_IOC_IMPORT','ION_IOC_CUSTOM')
           for arch in ('arm32','arm64'):
             for root in ('rom_4_9','beryllium_5_4'):
-              assert d['probes'][arch][root]['available'], f'{arch} {root} ION probe must compile'
-          assert not d['probes']['arm32']['target_5_10_3']['available'] or 'msm_ion.h' not in d['probes']['arm32']['target_5_10_3'].get('reason',''), 'Unexpected target ION probe failure'
-          print('PASS: ROM and donor ION UAPI probes compile for ARM32/ARM64; target gaps remain explicit.')
+              probe=d['probes'][arch][root]
+              assert probe['available'], f'{arch} {root} ION probe must compile'
+              values=probe['values']
+              assert probe['macro_count'] >= len(required), f'{arch} {root} numeric ION macro probe is empty'
+              for name in required:
+                assert name in values, f'{arch} {root} missing required macro {name}'
+              for name in ('ion_allocation_data','ion_fd_data'):
+                assert f'SIZE {name}' in values, f'{arch} {root} missing struct layout {name}'
+          assert not __import__('pathlib').Path('kernel/include/uapi/linux/msm_ion.h').exists(), 'Target unexpectedly contains vendor msm_ion.h; review target ABI baseline'
+          print('PASS: ROM and donor ARM32/ARM64 ION probes contain required ioctl constants and allocation/fd layouts; target vendor UAPI gap remains explicit.')
           PY
       - name: Validate 32-bit KGSL compat dispatch coverage
         run: |
