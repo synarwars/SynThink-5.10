@@ -41,7 +41,6 @@ preservation, and recovery behavior on physical beryllium hardware.
 
 - `ARCH=arm64`
 - `CC=clang`, `LD=ld.lld`, `LLVM_IAS=1`; host tools use GCC to avoid passing LLVM-only flags to host compilation.
-- `LLVM_IAS=1` (kept explicit; assembler compatibility must be checked by the build)
 - `CROSS_COMPILE=aarch64-linux-gnu-`
 - `CROSS_COMPILE_COMPAT=arm-linux-gnueabi-`
 - Historical full-image baseline: Build #26 produced `Image.gz` + DTB (separate, immutable baseline).\n- Current structural staging target: `vmlinux dtbs`; the current build script does not build modules or Image.gz.\n- Staging workflow is manual-dispatch only and its build script/workflow does not assert or copy Image.gz.
