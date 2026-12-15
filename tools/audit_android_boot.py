@@ -93,7 +93,7 @@ def boot_info(name, raw, outdir):
             decompressed_kernel=gzip.decompress(kernel)
             fdts.extend(find_fdts(decompressed_kernel,"kernel-gzip-decompressed"))
         except Exception: pass
-    name_bytes=raw[48:64].split(b"\0",1)[0]
+    image_name=raw[48:64].split(b"\0",1)[0]
     cmdline=raw[64:576].split(b"\0",1)[0]
     extra=raw[608:1632].split(b"\0",1)[0] if version>=1 else b""
     return {"name":name,"valid":True,"header_version":version,"page_size":page,
