@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Compile 64-bit UAPI probes and compare KGSL ioctl numbers/struct sizes."""
+"""Compile freestanding 64-bit KGSL UAPI probes and compare ioctl/layout values."""
 import argparse
 import json
 import re
-import shlex
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -38,76 +38,81 @@ def ioctl_macros(text):
             parts.append(lines[i].strip())
         m = re.match(r"^\s*#\s*define\s+(IOCTL_KGSL_[A-Za-z0-9_]+)", parts[0])
         if m:
-            name = m.group(1)
             body = " ".join(x.rstrip("\\").strip() for x in parts)
-            types = sorted(set(re.findall(r"struct\s+(kgsl_[A-Za-z0-9_]+)", body)))
-            result[name] = types
+            result[m.group(1)] = sorted(set(re.findall(r"struct\s+(kgsl_[A-Za-z0-9_]+)", body)))
         i += 1
     return result
 
-def probe(root, label):
+def probe(root):
     header_dir = root / "include/uapi/linux"
     header = header_dir / "msm_kgsl.h"
     if not header.is_file():
         return {"available": False, "reason": "msm_kgsl.h is absent"}
-    text = read(header)
-    macros = ioctl_macros(text)
+    macros = ioctl_macros(read(header))
     types = sorted(set(t for values in macros.values() for t in values))
     c_lines = [
-        "#include <stdio.h>",
         "#include <linux/types.h>",
+        "typedef __u64 uint64_t;",
         "#include <linux/ioctl.h>",
         '#include "msm_kgsl.h"',
-        '#define ABI_IOCTL(x) printf("IOCTL %s %llu\\n", #x, (unsigned long long)(x))',
-        '#define ABI_STRUCT(x) printf("STRUCT %s %llu\\n", #x, (unsigned long long)sizeof(struct x))',
-        "int main(void) {",
+        "struct abi_record { unsigned long long kind; unsigned long long value; char name[96]; };",
+        "const struct abi_record abi_records[] __attribute__((used, section(\\".abi\\"), aligned(8))) = {",
     ]
     for name in sorted(macros):
-        c_lines += [f"#ifdef {name}", f"    ABI_IOCTL({name});"]
+        c_lines.append(f"#ifdef {name}")
+        c_lines.append(f'    {{ 1ULL, (unsigned long long)({name}), "{name}" }},')
         for typ in macros[name]:
-            c_lines.append(f"    ABI_STRUCT({typ});")
-        c_lines += ["#endif"]
-    c_lines += ["    return 0;", "}"]
-    with tempfile.TemporaryDirectory(prefix="kgsl-uapi-") as td:
+            c_lines.append(f'    {{ 2ULL, (unsigned long long)sizeof(struct {typ}), "STRUCT {typ}" }},')
+        c_lines.append("#endif")
+    c_lines += ["};", ""]
+    with tempfile.TemporaryDirectory(prefix="kgsl-uapi-layout-") as td:
         src = Path(td) / "probe.c"
-        exe = Path(td) / "probe"
-        src.write_text("\n".join(c_lines) + "\n")
+        obj = Path(td) / "probe.o"
+        section = Path(td) / "abi.bin"
+        src.write_text("\n".join(c_lines))
         includes = [
             root / "arch/arm64/include/uapi",
             root / "include/uapi",
             root / "include",
             header_dir,
         ]
-        cmd = ["cc", "-std=gnu11", "-D__user=", "-D__force=", "-D__iomem="]
+        cmd = ["cc", "-std=gnu11", "-ffreestanding", "-fno-pic", "-fno-pie",
+               "-D__user=", "-D__force=", "-D__iomem=", "-c"]
         for inc in includes:
             if inc.is_dir():
                 cmd += ["-I", str(inc)]
-        cmd += [str(src), "-o", str(exe)]
+        cmd += [str(src), "-o", str(obj)]
         build = subprocess.run(cmd, capture_output=True, text=True)
         if build.returncode:
-            return {"available": False, "reason": "compile failed", "command": shlex.join(cmd),
+            return {"available": False, "reason": "compile failed",
                     "stderr": build.stderr[-6000:], "ioctl_macro_count": len(macros)}
-        run = subprocess.run([str(exe)], capture_output=True, text=True)
-        if run.returncode:
-            return {"available": False, "reason": "probe execution failed",
-                    "stderr": run.stderr[-4000:]}
+        dump = subprocess.run(["objcopy", "--dump-section", f".abi={section}", str(obj)],
+                              capture_output=True, text=True)
+        if dump.returncode:
+            return {"available": False, "reason": "objcopy failed", "stderr": dump.stderr[-4000:]}
+        data = section.read_bytes()
+    record_size = 112
+    if len(data) % record_size:
+        return {"available": False, "reason": "unexpected ABI record section size",
+                "section_bytes": len(data)}
     ioctls, sizes = {}, {}
-    for line in run.stdout.splitlines():
-        parts = line.split()
-        if len(parts) == 3 and parts[0] == "IOCTL":
-            ioctls[parts[1]] = int(parts[2])
-        elif len(parts) == 3 and parts[0] == "STRUCT":
-            sizes[parts[1]] = int(parts[2])
+    for offset in range(0, len(data), record_size):
+        kind, value, raw_name = struct.unpack_from("<QQ96s", data, offset)
+        name = raw_name.split(b"\0", 1)[0].decode("ascii", "replace")
+        if kind == 1:
+            ioctls[name] = value
+        elif kind == 2:
+            sizes[name.removeprefix("STRUCT ")] = value
     return {
         "available": True,
-        "compiler": "host cc with ARM64 kernel UAPI include paths",
+        "compiler": "host 64-bit cc with ARM64 kernel UAPI headers",
         "ioctl_macro_count": len(macros),
         "ioctl_values": ioctls,
         "struct_sizes": sizes,
         "struct_types_probed": types,
     }
 
-probes = {label: probe(root, label) for label, root in roots.items()}
+probes = {label: probe(root) for label, root in roots.items()}
 
 def compare(left, right):
     a, b = probes[left], probes[right]
@@ -140,8 +145,8 @@ result = {
     "probes": probes,
     "comparisons": pairs,
     "limitations": [
-        "The probe uses the host 64-bit C ABI with ARM64 kernel UAPI headers; it is a useful 64-bit layout check, not an ARM32 compat proof.",
-        "It measures sizeof for structures referenced by KGSL ioctl macros and the actual compiled ioctl numeric values.",
+        "The probe uses host 64-bit C ABI with ARM64 UAPI headers; it is not an ARM32 compat proof.",
+        "It measures sizeof for structures referenced by KGSL ioctl macros and actual compiled ioctl numeric values.",
         "Field offsets, nested pointer semantics and runtime ioctl handling still require source review and 32-bit compat testing.",
         "No headers are copied and no kernel source is modified by this audit.",
     ],
@@ -150,11 +155,11 @@ out = Path(args.report)
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(json.dumps(result, indent=2) + "\n")
 lines = ["# KGSL UAPI compiled layout audit", "",
-         "The probe compiles each pinned UAPI header separately with host 64-bit cc and the source tree's ARM64 UAPI include paths.", ""]
+         "Freestanding probes compile each pinned KGSL UAPI header with host 64-bit cc and ARM64 UAPI include paths.", ""]
 for label, data in probes.items():
     lines += [f"## {label}", "", f"- Probe available: {data.get('available')}",
               f"- Reason: {data.get('reason', 'n/a')}",
-              f"- KGSL ioctl macros compiled: {data.get('ioctl_macro_count', 0)}",
+              f"- KGSL ioctl macros parsed: {data.get('ioctl_macro_count', 0)}",
               f"- Ioctl values emitted: {len(data.get('ioctl_values', {}))}",
               f"- Referenced struct sizes emitted: {len(data.get('struct_sizes', {}))}", ""]
 for item in pairs:
