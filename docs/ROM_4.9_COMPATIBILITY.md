@@ -142,3 +142,16 @@ The complete Arrosos13 release ZIP has now been downloaded and verified by ROM R
 The release also includes system/system_ext/vendor `.new.dat.br` payloads and version-4 transfer lists. A reconstruction audit is in progress. A key format correction is now applied: Android Recovery defines transfer-list header line 2 as the total number of blocks expected to be written, not the target image's block extent; target ranges determine image extent. Erase commands mark old/don't-care blocks and are not copied as new payload. The auditor now validates new/zero ranges, total write count, and decoded new-data byte count before probing filesystem metadata. See Android AOSP recovery implementation: https://android.googlesource.com/platform/bootable/recovery/+/2f6ed0524eabdad3daaa1c4ff08a4f7889696f1f/updater/blockimg.cpp.
 
 No filesystem-image reconstruction pass is claimed yet. Actual ext4 superblocks, filesystem sizes, vendor contents/modules, active device partition geometry and first-stage runtime behavior remain pending. Keep the first boot target on the existing ext4 fstab path. Do not enable EROFS or dynamic-partition changes from this evidence alone. Physical POCO F1 boot remains NOT TESTED.
+
+
+## Latest Arrosos13 evidence and boot-chain gate — 2026-12-15
+
+The full release audit is complete: [ROM Release Audit #5](https://github.com/synarwars/SynThink-5.10/actions/runs/49630401848) passed and published the reconstructed partition/boot audit. Both boot candidates use Android boot header v1, 4096-byte pages and gzip CPIO ramdisks. Both fstab files declare ext4 first-stage mounts for system, system_ext and vendor using physical by-name paths `system`, `cust` and `vendor`.
+
+The reconstructed static ext4 image extents are 3 GiB (system), 832 MiB (system_ext) and 1 GiB (vendor). These values do not establish the actual device partition table or free capacity. Vendor has `lib`, `lib64`, `odm_dlkm` and `vendor_dlkm` directories; a complete module/ABI inventory is still required.
+
+Firmware audit [#3](https://github.com/synarwars/SynThink-5.10/actions/runs/49632485367) passed for both firmware ZIPs. The V12.0.3.0 and V12.0.1.0 packages both target Beryllium but differ in every shared firmware payload hash. Do not combine or flash either until the current device firmware baseline, ROM requirement and slot behavior are established.
+
+The current Build #26 output is a successful `Image.gz` plus standalone Beryllium DTB, not a repacked Android boot image. The next gate is to compare the full release boot candidates' kernel/ramdisk/DTB placement and generated DTB compatibility, inventory vendor modules and ABI, and establish actual boot partition geometry. Only then may a reversible kernel-only test package be built.
+
+See [BOOT_CHAIN_BRINGUP.md](BOOT_CHAIN_BRINGUP.md) for the exact next-stage acceptance criteria. The first target remains the existing ext4 boot path; no EROFS/dynamic-partition redesign or optional feature integration should delay it. Physical POCO F1 boot is still NOT TESTED.
