@@ -175,3 +175,13 @@ The detailed dual audit [run 49640721362](https://github.com/synarwars/SynThink-
 Important correction: the 5.10.251 tree contains A630-related source and a `a630v1` GPU-list entry, but the audit finds no `adreno_a6xx` object in its KGSL Makefile. Therefore it is **not** verified as an active A630 A6xx Kbuild donor at this pinned commit. Treat it as an API/source comparison reference only until its actual A630 binding and compiled driver path are proven. The 5.4.302 Beryllium donor does include A6xx objects in Kbuild and is the correct device-specific base.
 
 The generated dependency matrix `docs/KGSL_DEPENDENCY_MATRIX.md` also records the Build #26 config gates and call-site triage. Remaining blockers before Stage B: validate target QCOM clock provider compatibility, identify the actual QMP mailbox controller/binding, compare ION import semantics and secure-buffer provider requirements. No KGSL source has been copied or compiled into the target yet.
+
+
+## KGSL Reference Audit #26 — A630 Kbuild suitability correction — 2026-12-15
+
+[Audit #26](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362) passed on commit 4f98305d3a2502677276912a7a98d63adfac9e00; artifact 16927802345.
+
+- Akedore-neo 5.4.302: 105 KGSL files, 227 SDE files, seven Beryllium DTS variants, 18 A6xx source files, A630 GPU device symbol present, and A6xx objects are included in its Kbuild composite. It has 11 target-missing headers and zero unresolved standalone Kbuild objects.
+- arter97 5.10.251: 133 KGSL files and A630 core/device definitions, but the audited Makefile includes no A6xx objects; it builds the Gen7 object set instead. It has 15 target-missing headers. Therefore its A630 table/source presence is not proof that its A6xx implementation is compiled or directly reusable for Beryllium.
+- Correct donor decision: Akedore-neo 5.4.302 is the actual Beryllium A630 KGSL implementation base and includes SDE/DTS. arter97 5.10.251 is limited to same-major API/header patterns and selected code comparison; do not call it a ready A630 build donor.
+- Both reports are static inventories only. Neither donor has been merged or compiled against the target 5.10.3 tree.
