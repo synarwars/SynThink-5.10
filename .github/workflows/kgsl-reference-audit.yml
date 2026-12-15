@@ -32,7 +32,7 @@ jobs:
           git -C kernel remote add origin https://github.com/pundiramit/linux.git
           git -C kernel fetch --filter=blob:none --depth 1 origin 8675b51ec28a3feafed4e230dd9f62f11b3d8903
           git -C kernel sparse-checkout init --cone
-          git -C kernel sparse-checkout set drivers/gpu/msm drivers/gpu/drm/msm techpack/display/msm drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware drivers/nvmem drivers/staging/android/ion include/linux include/uapi/linux include/soc arch/arm64/include/asm arch/arm64/configs
+          git -C kernel sparse-checkout set drivers/gpu/msm drivers/gpu/drm/msm techpack/display/msm include/drm drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware drivers/nvmem drivers/staging/android/ion include/linux include/uapi/linux include/soc arch/arm64/include/asm arch/arm64/configs
           git -C kernel checkout --detach FETCH_HEAD
           test "$(git -C kernel rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
       - name: Fetch Beryllium Linux 5.4.302 KGSL and SDE reference (sparse)
