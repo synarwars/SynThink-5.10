@@ -47,8 +47,9 @@ if grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER" &&
 else
   grep -Fq '{ .compatible = "novatek,nt36525" }' "$NVT_DRIVER"
   grep -Fq 'compatible = "novatek,nt36525"' "$BERYLLIUM_DTS"
-  command -v patch >/dev/null
-  patch --batch --forward -p1 < "$PATCH_FILE"
+  command -v git >/dev/null
+  git apply --check "$PATCH_FILE"
+  git apply "$PATCH_FILE"
 fi
 grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"
 grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
