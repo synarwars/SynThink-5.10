@@ -289,3 +289,16 @@ The workflow:
 This workflow does not alter the Release asset or commit the 1.16 GB ROM into Git. It downloads a fresh copy each run. ZIP integrity and boot header inspection are static evidence only; transfer lists are not partition images, ext4 mount and partition mapping still need actual image/device evidence, and physical boot is a separate gate.
 
 The source-audit workflow now syntax-checks the Python auditor and verifies that the ROM workflow exists. First execution is still required to prove runner download, digest check, ZIP CRC test and artifact upload work end-to-end.
+
+
+## ROM audit workflow correction — 2026-12-15
+
+ROM Release Audit #1 (run 49627652350, commit 13cdab2b2c88394750bacf66a8ca80c21791a6f4) failed at the initial release metadata request. The job log proves both `RELEASE_TAG` and `ASSET_NAME` were empty because this run was triggered by `push`; `workflow_dispatch` input defaults are not populated for push events. The empty release-tag API path returned HTTP 404. No ZIP download, integrity test or ROM inspection took place.
+
+Corrective change: the workflow now explicitly falls back to `Arrosos13` and `source-romarrow13.zip` when dispatch inputs are absent. It resolves the asset ID from release metadata and downloads via the GitHub Release Asset API with `Accept: application/octet-stream` and the Actions token. The branch push will trigger a new end-to-end attempt.
+
+Source Audit #45 (run 49627652144, commit 13cdab2b2c88394750bacf66a8ca80c21791a6f4) passed. The workflow correction is not yet considered validated until the new run downloads all 1,166,800,305 bytes, verifies the published SHA-256 and ZIP CRC, inspects members, and uploads both artifacts.
+
+The 34.68 MB user-uploaded `arrowos.zip` remains a separate limited evidence bundle: its boot ramdisk fstab declares ext4 first-stage mounts and its boot images are Linux 4.9.337, but it lacks system/vendor image payloads and vendor modules. It cannot substitute for the full release ZIP.
+
+Current gates: baseline kernel build PASS (Build #26); source audit PASS (#45); full release ZIP audit pending; system-ext4 partition/runtime validation pending; physical POCO F1 boot NOT TESTED. Keep all additional feature work behind the ROM boot-chain audit.
