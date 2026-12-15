@@ -131,6 +131,31 @@ jobs:
             fi
           done
           echo "Vendor init/VINTF/SELinux metadata files: $(wc -l < rom-audit/report/vendor-audit/vendor-boot-metadata-files.list)"
+          # Publish the actual vendor init/VINTF/SELinux files so service-to-driver
+          # mapping can be reviewed from the artifact rather than path names only.
+          for tree in init vintf selinux permissions; do
+            if [ -d "rom-audit/work/vendor-boot-metadata/$tree" ]; then
+              mkdir -p "rom-audit/report/vendor-audit/vendor-boot-metadata"
+              cp -a "rom-audit/work/vendor-boot-metadata/$tree" "rom-audit/report/vendor-audit/vendor-boot-metadata/"
+            fi
+          done
+          # Inventory graphics HAL binaries and look for their kernel device ABI.
+          for path in /lib64/hw /lib64/egl /lib/hw /lib/egl; do
+            echo "### $path" >> rom-audit/report/vendor-audit/graphics-paths.txt
+            debugfs -R "ls -l $path" rom-audit/work/vendor.img >> rom-audit/report/vendor-audit/graphics-paths.txt 2>&1 || true
+          done
+          mkdir -p rom-audit/work/vendor-graphics
+          for path in /lib64/hw /lib64/egl /lib/hw /lib/egl; do
+            debugfs -R "rdump $path rom-audit/work/vendor-graphics" rom-audit/work/vendor.img >/dev/null 2>&1 || true
+          done
+          find rom-audit/work/vendor-graphics -type f | grep -Ei '(composer|gralloc|egl|gles|vulkan|adreno|display)' | sort > rom-audit/report/vendor-audit/graphics-files.list || true
+          : > rom-audit/report/vendor-audit/graphics-kernel-abi.txt
+          while IFS= read -r binary; do
+            [ -s "$binary" ] || continue
+            strings "$binary" 2>/dev/null | grep -Ei '/dev/(kgsl|dri)|kgsl-3d0|msm_drm|DRM_IOCTL|KGSL_IOC' | sort -u | sed "s#^#$binary: #" >> rom-audit/report/vendor-audit/graphics-kernel-abi.txt || true
+          done < rom-audit/report/vendor-audit/graphics-files.list
+          echo "Graphics HAL candidates: $(wc -l < rom-audit/report/vendor-audit/graphics-files.list)"
+          echo "Graphics kernel ABI strings: $(wc -l < rom-audit/report/vendor-audit/graphics-kernel-abi.txt)"
           for path in /lib/hw /lib64/hw /lib/camera /lib64/camera /bin /etc/init /etc/vintf; do
             echo "### $path" >> rom-audit/report/vendor-audit/vendor-hal-paths.txt
             debugfs -R "ls -l $path" rom-audit/work/vendor.img >> rom-audit/report/vendor-audit/vendor-hal-paths.txt 2>&1 || true
