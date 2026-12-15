@@ -75,7 +75,7 @@ Physical POCO F1 boot status remains **NOT TESTED** until the user confirms a su
 | Arrosos13 release ZIP integrity and payload reconstruction | PASS |
 | ext4 declarations and reconstructed ext4 signatures | PASS |
 | Firmware ZIP and installer target audit | PASS |
-| Full release boot DTB/offset comparison | PENDING |
+| Boot v1 headers, kernel/ramdisk offsets and appended FDT scan | PASS (static) |\n| Board-ID and semantic DTB comparison | PENDING CI / device revision confirmation |
 | Vendor module/ABI inventory | PENDING |
 | Physical boot partition geometry | PENDING |
 | Boot image repackaging and flashable test artifact | NOT STARTED |
@@ -84,3 +84,49 @@ Physical POCO F1 boot status remains **NOT TESTED** until the user confirms a su
 ## Scope discipline
 
 Do not add EROFS, dynamic partition redesign, LMK, MGLRU, NTSYNC, LZ4 tuning, GPU driver replacement, thermal changes or overclocking to the first boot experiment. Keep the initial kernel as close as possible to the successful Build #26 baseline. The immediate success criterion is a safe boot with the ROM's existing ext4 first-stage mount path.
+
+
+## First boot-header and DTB scan — 2026-12-15
+
+Boot Compatibility Audit #1:
+- Run: [49634564809](https://github.com/synarwars/SynThink-5.10/actions/runs/49634564809) — SUCCESS.
+- Artifact: `Arrosos13-boot-compatibility-audit`, ID `16922953837`.
+- The workflow downloaded the exact Arrosos13 release ZIP and Build #26 diagnostics artifact, parsed both boot v1 images and extracted the original kernel/ramdisk regions.
+- `boot-4.9-gua.img`: kernel region 16,749,844 bytes; ramdisk 1,362,149 bytes; no second stage; original cmdline preserved in the report.
+- `boot.img`: kernel region 22,779,258 bytes; ramdisk 1,364,576 bytes; no second stage.
+- Build #26 `Image.gz`: 14,359,873 bytes; Build DTB: 87,814 bytes.
+- Image.gz plus the standalone Build DTB is smaller than either original kernel region. This is only a size comparison against the old kernel region, not proof of actual boot partition capacity or a valid repack.
+
+### Board-ID match and device-revision risk
+
+The `boot-4.9-gua.img` kernel region contains five concatenated Beryllium FDTs. Their board IDs are:
+- P2 v2.1: `0x3e`.
+- P1 v2.1: `0x3d`.
+- P0 v2: `0x3c`.
+- MP v2.1: `0x45`.
+- P0 v2.1: `0x3c`.
+
+Build #26 DTB reports:
+- `qcom,msm-id = [0x141, 0x20001]`.
+- `qcom,board-id = [0x45, 0x0]`.
+- Model: Xiaomi Pocophone F1; compatible: `xiaomi,beryllium`, `qcom,sdm845`.
+
+Therefore the current Build #26 board-id matches the ROM's **MP v2.1** FDT candidate, not the P2/P1/P0 candidates. The user's physical board ID has not been read. Do not assume this is the user's hardware revision; preserve multi-revision DTB support or obtain the actual device board ID before packaging.
+
+### Device-tree and Android vendor ABI mismatch
+
+The Build #26 DTB is 87,814 bytes and has 808 nodes. The stock Beryllium FDT candidates are about 446 KB and have 2,881 nodes. This is a significant source-family difference, not by itself proof that all extra nodes are required. A semantic comparison is being added to separate essential platform nodes from vendor-specific extensions.
+
+The ROM's stock DTB advertises Android vendor interfaces including `qcom,kgsl-3d0`, `qcom,sde-kms`, vendor camera/video/audio nodes and a legacy IPA binding. Build #26 advertises upstream `qcom,adreno` / `qcom,sdm845-dpu` DRM bindings; its generated config has `CONFIG_DRM_MSM=y` and no `CONFIG_MSM_KGSL` entry. These are not interchangeable Android GPU/display ABIs. A kernel can potentially reach early userspace without KGSL, but this evidence does not establish SurfaceFlinger, hardware rendering or full Android UI compatibility.
+
+The current 5.10 DTB also marks the upstream IPA node disabled, while the ROM's 4.9 DTB exposes the vendor IPA node. Camera, video and audio vendor ABI differences require separate checks. Do not try to fix these by blindly copying the entire 4.9 DTB into the 5.10 kernel.
+
+### Immediate next actions
+
+1. Complete the automated DTB semantic diff and validate the board-id match in CI.
+2. Inspect the exact 5.10 kernel's driver/Kconfig coverage against the ROM's KGSL/SDE/IPA/camera/video/audio interfaces.
+3. Extend the ROM vendor audit to enumerate module files, module load lists, firmware paths and build properties.
+4. Read the actual device's board ID and boot partition geometry before selecting a DTB or repacking.
+5. Keep the initial experiment kernel-only and reversible; no firmware flash, no system/vendor writes, no optional feature backports yet.
+
+The physical device boot remains **NOT TESTED**.
