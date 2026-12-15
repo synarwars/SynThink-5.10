@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] arm64: dts: qcom: beryllium: match XBL reservation
+
+Match the XBL carveout used by the Beryllium Linux 4.9.337 ROM DTB.
+The hyp region ends at 0x85d00000, and the vendor XBL reservation
+occupies the following 2 MiB through 0x85f00000.
+
+---
+ arch/arm64/boot/dts/qcom/sdm845.dtsi | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+--- a/arch/arm64/boot/dts/qcom/sdm845.dtsi
++++ b/arch/arm64/boot/dts/qcom/sdm845.dtsi
+@@ -86,7 +86,7 @@
+ 
+-		xbl_mem: memory@85e00000 {
+-			reg = <0 0x85e00000 0 0x100000>;
++		xbl_mem: memory@85d00000 {
++			reg = <0 0x85d00000 0 0x200000>;
+ 			no-map;
+ 		};
+ 
+--
+2.43.0
