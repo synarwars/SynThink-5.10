@@ -456,3 +456,12 @@ Detailed audit [run 49640721362](https://github.com/synarwars/SynThink-5.10/acti
 - arter97 5.10.251: 133 KGSL files and A630 core/device definitions, but the audited Makefile includes no A6xx objects; it builds the Gen7 object set instead. It has 15 target-missing headers. Therefore its A630 table/source presence is not proof that its A6xx implementation is compiled or directly reusable for Beryllium.
 - Correct donor decision: Akedore-neo 5.4.302 is the actual Beryllium A630 KGSL implementation base and includes SDE/DTS. arter97 5.10.251 is limited to same-major API/header patterns and selected code comparison; do not call it a ready A630 build donor.
 - Both reports are static inventories only. Neither donor has been merged or compiled against the target 5.10.3 tree.
+
+
+## Corrected KGSL dual-donor audit — 2026-12-15
+
+[Run 49640721362](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362) completed SUCCESS; artifact `16927802345`. The corrected Git-tree-backed Kbuild inventory reports zero unresolved source objects for both donors.
+
+Akedore-neo 5.4.302 has 105 KGSL files, 227 SDE files, seven Beryllium DTS variants, 18 A6xx source files and 11 A6xx Kbuild objects including `adreno_a6xx`; A630 device symbol is present. Its missing target header count is 11. arter97 5.10.251 has 133 KGSL files and 19 A6xx-named source files, but zero A6xx Kbuild objects at this pinned commit; its 15 missing headers make it a source/API comparison only, not a verified active A630 donor. Akedore remains the Beryllium base.
+
+The per-header triage is tracked in `docs/KGSL_DEPENDENCY_MATRIX.md`. Before Stage B, finish clock-provider API mapping, QMP controller/binding verification, ION import semantics and secure-buffer provider dependencies. No KGSL code has been imported or compiled. Build #26 remains the only baseline build PASS; physical boot remains NOT TESTED.
