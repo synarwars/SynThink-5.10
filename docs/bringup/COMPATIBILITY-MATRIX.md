@@ -34,20 +34,22 @@ Reference discussion: https://lists.openwall.net/linux-kernel/2024/10/08/111 and
 ### Novatek
 
 - ArrowOS ROM DTB node currently advertises `novatek,NVT-ts`.
-- The selected 5.10 `nt36xxx.c` OF match table advertises only `novatek,nt36525`, even though the driver has an NT36672A chip ID path.
-- The current driver requests generic `reset` GPIO and supplies `vdd` / `vio`. The ROM node uses vendor-specific reset properties and `vddio`, `lab`, `ibb` supplies.
-- Therefore adding `novatek,NVT-ts` to the OF table alone is unsafe. Port the proper Beryllium NT36672A integration or reconcile the DTB properties, power sequencing, firmware loading, IRQ polarity and suspend/resume behavior as one tested change.
+- The selected 5.10 `nt36xxx.c` OF match table advertises only `novatek,nt36525`, even though its chip-ID table includes an NT36672A family entry.
+- The current driver requests generic `reset` GPIO and supplies `vdd` / `vio`. The ROM node uses vendor-specific reset properties and `vddio`, `lab`, `ibb` supplies, with a vendor-specific NVT node at I2C address 0x62.
+- Current upstream Linux has a separate `novatek-nvt-ts.c` driver and binding for `novatek,nt36672a-ts`, used with a different DT representation and I2C address. This is a better reference for a modern device-tree port, but it is not a drop-in match for the ROM's legacy node.
+- Therefore adding `novatek,NVT-ts` to the old OF table alone is unsafe. Port the proper Beryllium NT36672A integration or reconcile the DTB properties, power sequencing, firmware loading, IRQ polarity and suspend/resume behavior as one tested change.
 
 ### FocalTech
 
 - ROM DTB advertises `focaltech,focal`; upstream POCO F1 EBBG support uses the FT8719 controller and a dedicated `focaltech,fts` binding.
-- The in-tree EDT FT5x06 driver is not a drop-in replacement for the vendor FT8719 controller.
-- Port and review the matching FT8719 driver, including regulators, reset/IRQ GPIOs, firmware, gesture wake, suspend/resume and panel coordinate range. Enable it only for the matching EBBG variant.
+- The 5.10 branch's `edt-ft5x06.c` does not contain FT8719 chip data or a `focaltech,ft8719` OF match, so it is not currently usable for this device.
+- Current upstream Linux has added FT8719 support to the EDT driver and a dedicated EBBG FT8719 panel driver. The safer port candidate is the upstream FT8719 support plus its matching binding/DT nodes, rather than blindly enabling the generic old 5.10 driver or importing an unrelated vendor FTS stack.
+- Upstream EBBG DT uses `focaltech,ft8719`, standard reset/IRQ GPIOs, `iovcc` / `vcc` supplies and a panel phandle. The ROM DT uses vendor-specific `focaltech,focal` properties. Reconcile the binding, supply rails, GPIO polarity, firmware/bootloader behavior, gesture wake, suspend/resume and coordinate range as a single controlled port. Enable only for the matching EBBG variant.
 
 ## Display and graphics
 
 - Keep MSM DRM, DSI host/PHY, MDSS/SDE, GPU/GMU, clocks, regulators, IOMMU, interconnect and backlight dependencies coherent.
-- Confirm actual panel vendor (Tianma vs EBBG) before selecting panel DTS and driver.
+- Confirm actual panel vendor (Tianma vs EBBG) before selecting panel DTS and driver. Current upstream has distinct Tianma NT36672A and EBBG FT8719 panel implementations; verify whether the 5.10 branch contains equivalent drivers before selecting the DTS.
 - Compare DSI lane count, mode timings, reset sequence, power rails, backlight and touch coordinate dimensions with the matching ROM DTB and physical device.
 - A successful DTB compile does not establish that the panel initializes or that touch coordinates are correct.
 
