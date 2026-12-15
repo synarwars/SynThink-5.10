@@ -79,19 +79,23 @@ bash scripts/config --file "$OUT_DIR/.config" --enable MODULES
 bash scripts/config --file "$OUT_DIR/.config" --enable SWAP
 bash scripts/config --file "$OUT_DIR/.config" --enable ZSMALLOC
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
-# Do not enable ZRAM writeback until Android init is proven to configure a valid backing partition.
+# Keep writeback disabled until Android init is proven to configure a valid
+# backing partition and its block-device lifecycle is verified on this ROM.
 bash scripts/config --file "$OUT_DIR/.config" --disable ZRAM_WRITEBACK
-# Optional zram writeback support; userspace must still configure a real backing device.
-bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
 make "${MAKE_ARGS[@]}" olddefconfig
 
 # Core Android + Qualcomm + ROM filesystem/encryption requirements.
 for symbol in \
-  MODULES SWAP ZSMALLOC ZRAM ZRAM_WRITEBACK ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
+  MODULES SWAP ZSMALLOC ZRAM ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
   EXT4_FS EXT4_FS_SECURITY F2FS_FS VFAT_FS \
   BLOCK SYSFS CRYPTO \
-  BLK_DEV_DM DM_VERITY DM_CRYPT DM_DEFAULT_KEY \
+  BLK_DEV_DM DM_VERITY DM_VERITY_AVB DM_CRYPT DM_DEFAULT_KEY \
   FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION \
+  SCSI_UFSHCD SCSI_UFS_QCOM \
+  ANDROID_BINDER_IPC ANDROID_BINDERFS ASHMEM SECURITY_SELINUX \
+  USB_DWC3 USB_CONFIGFS TYPEC INPUT_EVDEV \
+  DRM_PANEL_TIANMA_FHD_NT36672A THERMAL CPU_FREQ PSI CGROUPS MEMCG \
+  QCOM_LLCC QCOM_RPMH QCOM_GENI_SE QCOM_SMEM QCOM_SMP2P \
   OVERLAY_FS; do
   if ! grep -qx "CONFIG_${symbol}=y" "$OUT_DIR/.config"; then
     echo "ERROR: required kernel option is not enabled: CONFIG_${symbol}=y" >&2
