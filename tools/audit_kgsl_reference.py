@@ -70,8 +70,8 @@ all_headers = sorted(header_users)
 missing_headers = [h for h in all_headers if not target_has_header(h)]
 
 # Composite Kbuild targets (e.g. msm_kgsl-y) are not standalone source files.
-composite_targets = set(re.findall(r"^([A-Za-z0-9_]+)-(?:y|m|\\$\\(CONFIG_[A-Za-z0-9_]+\\))\\s*[:+]?=", makefile, re.M))
-object_tokens = set(re.findall(r"\\b([A-Za-z0-9_./+-]+)\\.o\\b", makefile))
+composite_targets = set(re.findall(r"^([A-Za-z0-9_]+)-(?:y|m|\$\(CONFIG_[A-Za-z0-9_]+\))\s*[:+]?=", makefile, re.M))
+object_tokens = set(re.findall(r"\b([A-Za-z0-9_./+-]+)\.o\b", makefile))
 # Build the source inventory from the actual sparse checkout once. Comparing
 # normalized relative stems avoids false negatives caused by path joining and
 # still supports nested Kbuild object paths.
