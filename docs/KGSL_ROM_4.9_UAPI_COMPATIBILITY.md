@@ -78,3 +78,10 @@ Pinned source inspection found a material 4.9-to-5.4/5.10 ION interface change:
 4. Keep the ION/KGSL memory-import integration blocked until legacy heap IDs, cached flags, CP flags, fd import/export and cache maintenance semantics are mapped to the actual 5.10 allocator implementation.
 
 This finding changes the port order: the KGSL UAPI pass is not a general vendor memory ABI pass. The first KGSL compile must not enable secure ION, legacy ION imports or secure buffer allocation until their ABI/provider path is implemented. No source files were changed by this audit and no partitions were written.
+
+
+## Compiled legacy ION ABI gate added — 2026-12-15
+
+A new CI probe, `tools/audit_ion_uapi_layout.py`, cross-compiles the available legacy ION UAPI declarations for ARM32 (armv7) and ARM64 (aarch64). It records available ION ioctl constants and structure sizes/member offsets from the pinned ROM 4.9, Beryllium 5.4 donor and target 5.10.3 headers. The workflow checks that the ROM and donor probes compile for both architecture ABIs and publishes the comparison report as an artifact.
+
+This is a measurement gate, not an ION compatibility implementation. It does not inspect proprietary vendor call sites, prove runtime ioctl semantics, or enable KGSL memory import. The target's missing `msm_ion.h` remains an explicit gap. A probe that cannot compile is a CI failure to diagnose, not evidence that the ABI matches. Keep secure ION/QTEE and legacy vendor allocation paths disabled until the exact ROM userspace contract and target allocator implementation are reconciled.
