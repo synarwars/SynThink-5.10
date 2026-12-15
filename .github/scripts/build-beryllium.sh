@@ -8,16 +8,18 @@ TOOLCHAIN_BIN="${TOOLCHAIN_BIN:-$TOOLCHAIN_DIR/bin}"
 JOBS="${JOBS:-$(nproc)}"
 
 test -s "$KERNEL_DIR/Makefile"
-test -x "$TOOLCHAIN_BIN/clang"
-test -x "$TOOLCHAIN_BIN/ld.lld"
-command -v gcc >/dev/null
-command -v g++ >/dev/null
-command -v ld >/dev/null
+for tool in clang ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do
+  test -x "$TOOLCHAIN_BIN/$tool"
+done
+for tool in gcc g++ ld ar; do
+  command -v "$tool" >/dev/null
+done
 export PATH="$TOOLCHAIN_BIN:$PATH"
 
-# Linux Kbuild's LLVM=1 also switches HOSTCC/HOSTCXX/HOSTLD to LLVM.
-# Keep the Android target compiler on Neutron Clang, but use the runner's
-# native GCC/binutils for host utilities such as scripts/basic/fixdep.
+# Linux 5.10 sets Clang-only HOSTLDFLAGS (-fuse-ld=lld --rtlib=compiler-rt)
+# whenever LLVM=1 is set. Do not use LLVM=1 here: select target LLVM tools
+# individually and keep native GCC/GNU binutils for host utilities.
+unset LLVM
 HOST_TMP="$(mktemp -d)"
 trap 'rm -rf "$HOST_TMP"' EXIT
 printf 'int main(void) { return 0; }\n' > "$HOST_TMP/host-test.c"
@@ -36,7 +38,12 @@ MAKE_ARGS=(
   ARCH=arm64
   CC=clang
   LD=ld.lld
-  LLVM=1
+  AR=llvm-ar
+  NM=llvm-nm
+  OBJCOPY=llvm-objcopy
+  OBJDUMP=llvm-objdump
+  READELF=llvm-readelf
+  STRIP=llvm-strip
   LLVM_IAS=1
   HOSTCC=gcc
   HOSTCXX=g++
@@ -44,6 +51,7 @@ MAKE_ARGS=(
   HOSTAR=ar
   CROSS_COMPILE=aarch64-linux-gnu-
   CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
+  V=1
 )
 
 make "${MAKE_ARGS[@]}" beryllium_defconfig
@@ -60,7 +68,7 @@ done
 
 # Build the kernel core, loadable modules and device trees first.
 # Image.gz is intentionally deferred until the kernel structure is validated.
-make -j"$JOBS" "${MAKE_ARGS[@]}" V=1 vmlinux modules dtbs
+make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux modules dtbs
 
 VMLINUX="$OUT_DIR/vmlinux"
 DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
