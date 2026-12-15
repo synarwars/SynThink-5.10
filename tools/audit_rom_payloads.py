@@ -224,6 +224,14 @@ with zipfile.ZipFile(a.zip) as z:
         vendor_firmware_abi=[]
         if part=="vendor":
             binary_paths=(
+                "/lib/hw/hwcomposer.sdm845.so",
+                "/lib/hw/gralloc.sdm845.so",
+                "/lib/hw/vulkan.adreno.so",
+                "/lib/libgsl.so",
+                "/lib/libadreno_utils.so",
+                "/lib/egl/libEGL_adreno.so",
+                "/lib/egl/libGLESv1_CM_adreno.so",
+                "/lib/egl/libGLESv2_adreno.so",
                 "/lib64/hw/hwcomposer.sdm845.so",
                 "/lib64/hw/gralloc.sdm845.so",
                 "/lib64/hw/vulkan.adreno.so",\n                "/lib64/libsdmcore.so",\n                "/lib64/libsdmutils.so",\n                "/lib64/libqservice.so",\n                "/lib64/libqdutils.so",\n                "/lib64/libdisplayconfig.qti.so",
