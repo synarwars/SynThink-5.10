@@ -79,6 +79,8 @@ bash scripts/config --file "$OUT_DIR/.config" --enable MODULES
 bash scripts/config --file "$OUT_DIR/.config" --enable SWAP
 bash scripts/config --file "$OUT_DIR/.config" --enable ZSMALLOC
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
+# Do not enable ZRAM writeback until Android init is proven to configure a valid backing partition.
+bash scripts/config --file "$OUT_DIR/.config" --disable ZRAM_WRITEBACK
 # Optional zram writeback support; userspace must still configure a real backing device.
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
 make "${MAKE_ARGS[@]}" olddefconfig
@@ -96,6 +98,10 @@ for symbol in \
     exit 1
   fi
 done
+grep -qx "# CONFIG_ZRAM_WRITEBACK is not set" "$OUT_DIR/.config" || {
+  echo "ERROR: ZRAM writeback must remain disabled until backing-device setup is verified" >&2
+  exit 1
+}
 
 # Build the kernel core, loadable modules and device trees first.
 # Image.gz is intentionally deferred until the kernel structure is validated.
