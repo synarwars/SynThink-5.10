@@ -78,7 +78,7 @@ def reconstruct(data_path, transfer_text, output_path):
             if cmd not in ("new","zero","erase"):
                 raise ValueError("unsupported transfer-list command: "+cmd)
             for start,end in ranges(arg):
-                if start<0 or end<start or end>total: raise ValueError("transfer range outside image")
+                if start<0 or end<start or end>total: raise ValueError(f"transfer range outside image: command={cmd}, start={start}, end={end}, total_blocks={total}, line={line!r}")
                 if cmd=="new":
                     dst.seek(start*BLOCK)
                     left=(end-start)*BLOCK
