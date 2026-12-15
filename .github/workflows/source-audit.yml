@@ -11,6 +11,7 @@ on:
       - "patches/**"
       - ".github/workflows/source-audit.yml"
       - ".github/workflows/rom-release-audit.yml"
+      - ".github/workflows/beryllium-firmware-audit.yml"
       - "tools/**"
       - "kernel"
       - "packaging/AnyKernel3"
@@ -90,6 +91,12 @@ jobs:
           test -s tests/README.md
           test -s tools/audit_rom_release.py
           python3 -m py_compile tools/audit_rom_release.py tools/audit_rom_payloads.py
+          test -s tools/audit_beryllium_firmware.py
+          python3 -m py_compile tools/audit_beryllium_firmware.py
+          test -s .github/workflows/beryllium-firmware-audit.yml
+          grep -q "workflow_dispatch" .github/workflows/beryllium-firmware-audit.yml
+          grep -q "POCO-F1-firmware-original-zips" .github/workflows/beryllium-firmware-audit.yml
+          test -s roms/beryllium-firmware-Arrosos13/README.md
           test -s tools/audit_rom_payloads.py
           test -s .github/workflows/rom-release-audit.yml
           grep -q "workflow_dispatch" .github/workflows/rom-release-audit.yml
