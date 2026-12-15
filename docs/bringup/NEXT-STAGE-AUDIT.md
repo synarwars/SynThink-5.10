@@ -31,7 +31,8 @@ Bring up the device-specific Linux 5.10 kernel on POCO F1 (beryllium) with the A
 ## Latest aligned-config build result — Run #102
 
 - Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49665048132
-- Compile step 6 completed successfully: `vmlinux`, modules target and Beryllium DTB were built. No compiler/linker failure was reported.
+- Compile step 6 completed successfully: final `LD vmlinux`, modules target and Beryllium DTB were built. The build script's own SHA256 checks all returned `OK`.
+- The uploaded artifact confirms `vmlinux` build gate passed, DTB size 87,814 bytes, `modules.count=0` (valid empty inventory; all selected drivers are built-in), and independent SHA256 recomputation matched the config, DTB, modules.list and modules.count.
 - Step 7 failed only because CI required `CONFIG_MMC_CRYPTO=y`.
 - Inspection of the exact Linux 5.10 source Kconfig confirmed that this source tree has no `MMC_CRYPTO` symbol in `drivers/mmc/core/Kconfig`, `drivers/mmc/Kconfig` or `drivers/mmc/host/Kconfig`. It is not the correct crypto option for this UFS device.
 - Removed the nonexistent `MMC_CRYPTO` enable/check from the build script and workflow. The correct UFS inline-crypto path remains `CONFIG_SCSI_UFS_CRYPTO`, `CONFIG_BLK_INLINE_ENCRYPTION`, `CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK`, and `CONFIG_FS_ENCRYPTION_INLINE_CRYPT`.
