@@ -44,7 +44,7 @@ for inc in sorted(headers):
     candidates=[target/"include"/rel,target/"include/uapi"/rel,target/"arch/arm64/include"/rel]
     if not any(x.exists() for x in candidates):
         missing_headers.append(inc)
-def version(root):
+kgsl_section=re.search(r"config QCOM_KGSL(.*?)(?=\\nconfig |\\Z)",kconfig,re.S)\nkgsl_dependencies=[line.strip() for line in kgsl_section.group(1).splitlines() if line.strip().startswith(("depends on ","select "))] if kgsl_section else []\n\ndef version(root):
     m=read(root/"Makefile")
     vals={}
     for key in ("VERSION","PATCHLEVEL","SUBLEVEL"):
@@ -54,13 +54,13 @@ def version(root):
 result={
  "reference":{"version":version(ref),"kgsl_files":len(kgsl),"kgsl_bytes":sum(x.stat().st_size for x in kgsl),
               "sde_files":len(sde),"sde_bytes":sum(x.stat().st_size for x in sde),
-              "qcom_kgsl_kconfig":"config QCOM_KGSL" in kconfig,
+              "qcom_kgsl_kconfig":"config QCOM_KGSL" in kconfig,\n              "qcom_kgsl_dependencies":kgsl_dependencies,
               "kgsl_makefile_entries":len(set(objects)),"board_dts_variants":board_dts},
  "target":{"version":version(target),"drivers_gpu_msm":(target/"drivers/gpu/msm").exists(),
            "drivers_gpu_drm_msm":(target/"drivers/gpu/drm/msm").exists(),
            "techpack_display_msm":(target/"techpack/display/msm").exists()},
  "dependency_probe":{"distinct_kernel_headers":len(headers),"missing_from_target":missing_headers[:250],
-                     "missing_header_count":len(missing_headers),"unresolved_makefile_objects":missing_objects[:100]},
+                     "missing_header_count":len(missing_headers),\n                     "missing_header_users":{h:sorted(set(header_users.get(h,[]))) for h in missing_headers},\n                     "unresolved_makefile_objects":missing_objects[:100]},
  "notes":[
   "This is a path/header inventory, not a source/API compatibility proof.",
   "The reference and target kernel versions are recorded above; API changes can still break compilation even when headers exist.",
