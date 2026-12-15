@@ -125,3 +125,22 @@ This is a source-structure audit, not a completed five-DTB port. Reference wrapp
 - https://github.com/pundiramit/linux/tree/beryllium-android-5.10/arch/arm64/boot/dts/qcom
 
 Additional upstream touchscreen/board reference: the Beryllium upstream series splits common, Tianma and EBBG descriptions and separately adds QUPv3/GPI-DMA/pinctrl dependencies. This supports keeping board-revision identity and panel/touch selection as separate but coordinated dimensions.
+
+
+## Build #155 baseline and DTB port gate — 2026-12-15
+
+Build #155 (run ID `49668538969`, commit `ba29b254d5b2db6b46fd90877315add32498e33c`) completed successfully. It generated only the existing `sdm845-xiaomi-beryllium.dtb`, which identifies MP v2.1, and validated the FDT header/size (87,818 bytes). The build produced zero loadable modules (`modules.count=0`); this means selected drivers were built-in, not that modular vendor-driver support has been validated.
+
+The source review confirms the current target DTS is a single combined MP v2.1 description with explicit reserved-memory regions and the existing upstream-style SDM845/PMIC include model. The downstream P0 board include is not merely a board-ID file: it pulls in vendor PMIC/pinctrl overlays, common board peripherals, camera sensor data, display supplies/panel wiring, fingerprint, WCN3990 Bluetooth and other board-level nodes. P1, P2 and MP inherit progressively from P0, but the selected 5.10 branch does not have the downstream SoC v2/v2.1 and vendor overlay include set.
+
+**Port decision:** do not synthesize five DTS files by changing only board/MSM IDs. First recover each revision's SoC and pinctrl delta, map those properties to the selected 5.10 bindings, and preserve the current device-specific reserved-memory/UFS/ICE definitions. Then add five targets to the qcom DTS Makefile and CI assertions for the exact board/MSM tuple plus critical properties. Keep the current MP v2.1 DTS as the reference baseline until each new variant is independently validated.
+
+| Variant | board-id | msm-id | Build status |
+|---|---:|---:|---|
+| P0 v2 | 60 | 0x20000 | Not ported / not built |
+| P0 v2.1 | 60 | 0x20001 | Not ported / not built |
+| P1 v2.1 | 61 | 0x20001 | Not ported / not built |
+| P2 v2.1 | 62 | 0x20001 | Not ported / not built |
+| MP v2.1 | 69 | 0x20001 | Current baseline built |
+
+Build #155 is a compile gate only; no variant has been boot-tested on hardware. The current DTB must not be treated as universal for all Beryllium revisions.
