@@ -66,7 +66,12 @@ The hardware is panel-dependent:
 
 The 5.10 tree already contains the NT36XXX driver, whose chip table includes NT36672A, but its OF match table currently names `novatek,nt36525`; the device DTS uses that binding with a legacy singular `reset-gpio` property. The ROM boot DTB identifies the Novatek node as `novatek,NVT-ts`. Before changing the binding, reconcile the ROM DT properties, current driver consumer names, reset polarity and regulator names. Do not merely add a compatible alias without validating probe and power sequencing.
 
-The current 5.10 tree does not have the Beryllium FocalTech FT8719 vendor driver enabled. The generic EDT FT5x06 driver does not list `focaltech,ft8719` as a supported OF compatible. Port the matching FT8719 driver or a reviewed upstream implementation, including IRQ, reset, regulators, panel sequencing, firmware behavior and suspend/resume. Keep Tianma and EBBG touchscreen nodes mutually exclusive in board-specific DTS.
+ROM DTB inspection found both controller nodes in each of the five Beryllium FDT variants (the other Qualcomm reference FDTs do not contain them):
+- Novatek node at I2C 0x62: compatible novatek,NVT-ts; vendor properties include vddio-supply, lab-supply, ibb-supply, novatek,reset-gpio (GPIO32, flags 0), novatek,irq-gpio (GPIO31, flags 0x2001), and active/suspend pinctrl states.
+- FocalTech node at I2C 0x38: compatible focaltech,focal; vendor properties include vddio-supply, lab-supply, ibb-supply, focaltech,reset-gpio (GPIO32, flags 1), focaltech,irq-gpio (GPIO31, flags 2), 10 touch points, and 1080x2246 display coordinates.
+These are vendor-specific properties, not the generic reset-gpios/regulator names consumed by mainline drivers. A correct port must translate power/reset/IRQ semantics and preserve the different reset polarities. An OF compatible alias alone is insufficient.
+
+The current 5.10 tree does not have the Beryllium FocalTech FT8719 driver enabled. The generic EDT FT5x06 driver does not list focaltech,focal or focaltech,ft8719 as supported OF compatibles. The generic EDT FT5x06 driver does not list `focaltech,ft8719` as a supported OF compatible. Port the matching FT8719 driver or a reviewed upstream implementation, including IRQ, reset, regulators, panel sequencing, firmware behavior and suspend/resume. Keep Tianma and EBBG touchscreen nodes mutually exclusive in board-specific DTS.
 
 Upstream reference series:
 - POCO F1 touchscreen DTS support (common QUPv3/GPI-DMA/pinctrl plus separate Tianma/EBBG nodes): https://lkml.iu.edu/hypermail/linux/kernel/2412.1/00169.html
