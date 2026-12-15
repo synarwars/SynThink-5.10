@@ -56,7 +56,7 @@ def probe(root):
         "#include <linux/ioctl.h>",
         '#include "msm_kgsl.h"',
         "struct abi_record { unsigned long long kind; unsigned long long value; char name[96]; };",
-        "const struct abi_record abi_records[] __attribute__((used, section(\\".abi\\"), aligned(8))) = {",
+        'const struct abi_record abi_records[] __attribute__((used, section(".abi"), aligned(8))) = {',
     ]
     for name in sorted(macros):
         c_lines.append(f"#ifdef {name}")
