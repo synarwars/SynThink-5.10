@@ -392,6 +392,15 @@ No physical-device boot or runtime tests have been performed. Build success, if 
 - Android 13 `lmkd.rc` is present, so memory management must be evaluated as Android userspace LMKD + PSI/memcg integration first. Do not blindly add legacy Simple LMK as a competing kernel killer. Confirm the actual service config and kernel pressure interfaces before choosing any LMK port.
 - New audit workflow consolidates system DLKM/module and firmware inspection and captures init references to LMKD, PSI, ZRAM, loop, swap and writeback. That follow-up audit is not yet complete.
 
+
+## Actions recheck — 2026-12-15 22:45 UTC
+
+- Build #54 (49664002371) failed at Kconfig validation: `CONFIG_ZRAM_WRITEBACK=y` was pruned by `olddefconfig`. No compile occurred in that run. The build framework now logs all dependency states after `olddefconfig`, continues compiling the required ZRAM/ZSMALLOC baseline to preserve diagnostics, and retains a strict post-build writeback check with state output. This does not count as a pass.
+- Build #87 (49664730709) was cancelled during host dependency installation; no source build was attempted.
+- Build #96 (49664935638) is queued/pending; it will provide the first full Kconfig-state and compile diagnostic after the above correction.
+- Audit #20 (49664875869) is queued/pending; it adds module load metadata checks to the system DLKM audit.
+- Successful audit #14 (49664120324) reconstructed system EXT4 and passed `e2fsck -fn`; system init/VINTF/SELinux files were extracted. Current expanded audit tooling also checks system-side module inventories, vermagic, firmware and module-load metadata. No device boot or runtime feature validation is claimed.
+
 ## Explicitly deferred
 
 - `Image.gz` generation and flashable ZIP packaging.
