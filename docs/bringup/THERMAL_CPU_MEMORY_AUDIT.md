@@ -57,3 +57,31 @@ Not yet integrated or validated:
 - [ ] Run device tests for throttling, memory pressure, charging, USB data/OTG and suspend/resume.
 
 No thermal, CPU, charging or memory-management runtime success is claimed by this document.
+
+
+## PM8998 thermal-sensor dependency audit — 2026-12-15
+
+A second pass through the exact selected branch found a separate PMIC thermal path that is not covered by enabling TSENS alone:
+
+- `pm8998.dtsi` defines a thermal zone whose sensor is `&pm8998_temp`.
+- `pm8998_temp` is a `qcom,spmi-temp-alarm` device and consumes the ADC5 die-temperature channel from the PM8998 `qcom,spmi-adc-rev2` node.
+- The selected source's `QCOM_SPMI_TEMP_ALARM` Kconfig requires `OF && SPMI && IIO` and selects `REGMAP_SPMI`. The `QCOM_SPMI_VADC` Kconfig driver is the SPMI PMIC VADC path. The Beryllium defconfig has `SPMI=y` and `IIO=y`, but these frameworks do not by themselves build either PMIC sensor driver.
+- The current SynThink build script now requires `QCOM_TSENS` and `ARM_QCOM_CPUFREQ_HW`, but its required-symbol list does not yet include `QCOM_SPMI_TEMP_ALARM` or `QCOM_SPMI_VADC`. The PM8998 thermal zone may therefore lack its provider even when the generic thermal and TSENS checks pass.
+- **Next config action:** after the active Actions queue finishes, enable and assert `CONFIG_QCOM_SPMI_TEMP_ALARM=y` and `CONFIG_QCOM_SPMI_VADC=y`, then confirm both compile and the PMIC thermal sensor registers. Do not alter thermal thresholds or cooling policy in the same change.
+
+### CPU/GPU thermal detail
+
+- The shared SDM845 DTSI binds CPU0–CPU3 to cpufreq hardware domain 0 and CPU4–CPU7 to domain 1.
+- CPU thermal zones contain passive trips and CPU cooling maps; GPU top/bottom zones reference TSENS sensors 11 and 12 and define hot trips.
+- The GPU cooling relationship is not considered complete because the selected 5.10 source still lacks the required vendor KGSL path. Do not claim GPU throttling is correct based only on the presence of GPU thermal sensor nodes.
+- Every board-specific DTB must preserve these inherited nodes and the PMIC sensor/ADC phandles. The five-variant DTS port must run the thermal node assertions in addition to board identity checks.
+
+## Revised thermal completion ledger
+
+| Item | Status |
+|---|---|
+| SDM845 TSENS0/TSENS1 and CPU/GPU thermal zones | Source audited; build script now requires QCOM_TSENS; latest CI still pending. |
+| Qualcomm CPUFreq HW two-domain bindings | Source audited; defconfig enabled and build script requires ARM_QCOM_CPUFREQ_HW; runtime pending. |
+| PM8998 PMIC temperature alarm + VADC | DTS source present; driver symbols not yet required by SynThink build; implementation gap. |
+| GPU thermal cooling integration | Incomplete until KGSL and its cooling-device interface are ported. |
+| Physical thermal safety | Not tested. |
