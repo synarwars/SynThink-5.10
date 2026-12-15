@@ -319,6 +319,38 @@ A detailed subsystem-by-subsystem acceptance matrix, including ArrowOS fstab req
 6. Integrate KernelSU for this non-GKI 5.10 tree, while separately verifying Magisk's boot/ramdisk and SELinux behavior. Neither root solution is yet proven on-device.
 7. Only after successful boot and hardware tests, evaluate MGLRU/LMK and performance tuning. Do not claim stutter-free behavior without device measurements.
 
+
+## Latest continuation — 2026-12-15 22:32 UTC
+
+### Build verification and queue state
+
+- Run #43 (`49661218037`) compiled and linked `vmlinux`, the modules target and the Beryllium DTB. Its final job failed because the workflow used `test -s` on a valid empty `modules.list`; inventory verification now checks file existence and reconciles it with numeric `modules.count`.
+- Runs #44–#53 were cancelled by newer pushes while workflow/script fixes were being made. These are not successful builds and must not be counted as passing gates.
+- Run #54 (`49664002371`) is the first non-cancelled build candidate with `cancel-in-progress: false`; it was installing the pinned toolchain when last inspected: https://github.com/synarwars/SynThink-5.10/actions/runs/49664002371
+- Run #58 (`49664078856`) failed before any job was created after an invalid workflow edit; YAML indentation was corrected in subsequent commits. Run #64 (`49664160313`) was queued to validate the corrected workflow: https://github.com/synarwars/SynThink-5.10/actions/runs/49664160313
+- The workflow now checks AArch64 ELF architecture and DTB FDT header/total size. These format checks do not prove a device boot.
+
+### ZRAM decision
+
+- Build script enables `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, and `CONFIG_ZRAM=y`.
+- Keep `CONFIG_ZRAM_WRITEBACK` disabled for now. The ROM's 512 MiB fstab/backing-size notation does not by itself prove which actual block device Android init assigns to `/sys/block/zram0/backing_dev`.
+- Build verification now requires writeback to remain unset until the system/init audit identifies a valid backing-device path. This avoids enabling an optional facility without a working userspace configuration.
+- Kernel documentation says userspace must configure `/sys/block/zramX/backing_dev`; a size parameter alone does not set it. Reference: https://cateee.net/lkddb/web-lkddb/ZRAM_WRITEBACK.html.
+
+### System partition audit and next integration
+
+- Audit run #14 (`49664120324`) is reconstructing the ArrowOS system EXT4 image and inspecting `/etc/init`, VINTF, SELinux and security metadata. Do not claim a result until it completes and its `e2fsck` and extracted-file reports are reviewed.
+- Upstream POCO F1 touch support is variant-specific: Novatek NT36672A for Tianma; FocalTech FT8719 for EBBG. Shared QUPv3/GPI-DMA and pinctrl prerequisites are required. Keep the two touch implementations tied to their respective panel variants rather than enabling both indiscriminately.
+- Magisk remains a ramdisk/init/SELinux compatibility gate. KernelSU needs a pinned legacy non-GKI integration compatible with this exact 5.10 tree; neither root path is runtime-tested yet.
+
+### Current truthful status
+
+- ROM archive/vendor audit: successful; system image/init audit: still running.
+- Kernel compilation: one prior compile stage succeeded, but no complete green workflow with the corrected config/integrity gates yet.
+- ZRAM core: configured for the next build; writeback deliberately deferred.
+- Touch/display, storage/encryption runtime, Magisk, KernelSU and physical boot remain unverified.
+- `Image.gz` and flashable packaging remain deferred.
+
 ## Explicitly deferred
 
 - `Image.gz` generation and flashable ZIP packaging.
@@ -326,7 +358,7 @@ A detailed subsystem-by-subsystem acceptance matrix, including ArrowOS fstab req
 
 ## Truth status
 
-The ROM audit's first pass is successful. The host-tool and KVM linker blockers are resolved: build run 49661218037 compiled and linked vmlinux, modules and the Beryllium DTB successfully. Its final verification failed because the generated config still had CONFIG_ZSMALLOC disabled (and therefore ZRAM was unavailable). The build framework now explicitly enables ZSMALLOC, ZRAM and ZRAM_WRITEBACK, and the verification workflow has been rewritten with per-option diagnostics. New validation run 49663896722 is pending. No physical-device boot has been tested. Do not flash an unverified image.
+The ROM audit's first pass is successful. The host-tool and KVM linker blockers are resolved: build run 49661218037 compiled and linked vmlinux, modules and the Beryllium DTB successfully. Its final verification failed because the generated config still had CONFIG_ZSMALLOC disabled (and therefore ZRAM was unavailable). The build framework enables ZSMALLOC and ZRAM as built-ins. ZRAM_WRITEBACK is deliberately disabled pending inspection of Android init and confirmation of a valid backing block device. The verification workflow has explicit per-option diagnostics. Build #54 (run 49664002371) was in progress at the last check; build #64 (run 49664160313) was queued. Verification was subsequently aligned with the safe writeback-disabled configuration; the corresponding Actions result is pending. No physical-device boot has been tested. Do not flash an unverified image.
 
 
 ## Build #43 diagnosis and next baseline — 2026-12-15
