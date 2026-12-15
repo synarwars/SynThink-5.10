@@ -7,14 +7,14 @@ kernel is Linux 4.9. The first target is a ROM whose system partition is ext4.
 This document is a per-ROM validation framework, not a blanket compatibility
 claim.
 
-## Gate 0 — Kernel build
+## Gate 0 — Kernel build — PASS (2026-12-15)
 
 Required evidence before device integration:
-- Pinned Linux 5.10 source and beryllium defconfig verified.
-- KVM relocation backport applies cleanly.
-- `beryllium_defconfig` completes with `CONFIG_EXT4_FS=y`.
-- `Image.gz` and `sdm845-xiaomi-beryllium.dtb` are generated and hashed.
-- No unverified tuning, filesystem, or memory-management feature is mixed in.
+- [x] Pinned Linux 5.10 source and beryllium defconfig verified.
+- [x] KVM relocation backport applies cleanly.
+- [x] `beryllium_defconfig` completes with `CONFIG_EXT4_FS=y`.
+- [x] `Image.gz` and `sdm845-xiaomi-beryllium.dtb` are generated and hashed.
+- [x] No unverified tuning, filesystem, or memory-management feature is mixed in.
 
 ## Gate 1 — Identify the target ROM
 
@@ -70,7 +70,7 @@ version and device tested.
 
 | ROM / build | Current kernel | system FS | Build | Boot | Evidence |
 |---|---|---|---|---|---|
-| Not selected | Linux 4.9 target | ext4 target | NOT TESTED | NOT TESTED | Awaiting ROM-specific image/fstab details |
+| Not selected | Linux 4.9 target | ext4 target | BUILD PASS (#26) | NOT TESTED | Awaiting exact ROM/build and boot/fstab evidence |
 
 ## Later stages
 
@@ -80,3 +80,15 @@ Only after ext4 first-stage mount and a stable boot pass:
 3. Validate each ROM independently.
 4. Add optional tuning/features only after kernel interfaces and thermal safety
    are validated.
+
+
+### Gate 0 CI record
+
+- Source audit #23: `49617678215` — SUCCESS.
+- Build #26: `49617678203` — SUCCESS, commit `26040e473efb18c7c635b990f8a4dfa6be2d9fac`.
+- Artifact ID: `16917322539`; Image.gz and beryllium DTB checksums verified.
+- Generated config confirms `CONFIG_EXT4_FS=y`; EROFS remains disabled.
+
+Gate 0 is a build pass only. Gates 1–4 remain pending until a specific Linux
+4.9 ROM is identified and tested on physical POCO F1. The target is per-ROM
+compatibility, not a blanket claim for all ROMs.
