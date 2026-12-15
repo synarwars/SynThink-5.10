@@ -85,3 +85,21 @@ This finding changes the port order: the KGSL UAPI pass is not a general vendor 
 A new CI probe, `tools/audit_ion_uapi_layout.py`, cross-compiles the available legacy ION UAPI declarations for ARM32 (armv7) and ARM64 (aarch64). It records available ION ioctl constants and structure sizes/member offsets from the pinned ROM 4.9, Beryllium 5.4 donor and target 5.10.3 headers. The workflow checks that the ROM and donor probes compile for both architecture ABIs and publishes the comparison report as an artifact.
 
 This is a measurement gate, not an ION compatibility implementation. It does not inspect proprietary vendor call sites, prove runtime ioctl semantics, or enable KGSL memory import. The target's missing `msm_ion.h` remains an explicit gap. A probe that cannot compile is a CI failure to diagnose, not evidence that the ABI matches. Keep secure ION/QTEE and legacy vendor allocation paths disabled until the exact ROM userspace contract and target allocator implementation are reconciled.
+
+
+## Compiled ARM32/ARM64 ION ABI comparison — CI PASS
+
+KGSL/SDE audit [run 49654887737](https://github.com/synarwars/SynThink-5.10/actions/runs/49654887737) completed successfully. The gate now requires the ROM's legacy ioctl set and the donor's newer ioctl set to be present separately, plus the relevant structures; it no longer incorrectly requires the 5.4 donor to expose obsolete 4.9 ioctl names.
+
+| Probe | ROM 4.9.337 | Beryllium donor 5.4.302 |
+|---|---:|---:|
+| ARM32 sizeof(ion_allocation_data) | 20 | 24 |
+| ARM64 sizeof(ion_allocation_data) | 32 | 24 |
+| ARM32 sizeof(ion_prefetch_data) | 16 | 24 |
+| ARM64 sizeof(ion_prefetch_data) | 32 | 24 |
+| ARM32 ION_IOC_ALLOC | 3222554880 | 3222817024 |
+| ARM64 ION_IOC_ALLOC | 3223341312 | 3222817024 |
+
+The ROM exposes legacy ION_IOC_FREE, MAP, SHARE, IMPORT, CUSTOM and SYNC, plus Qualcomm MSM cache/prefetch/drain ioctl operations. The 5.4 donor instead exposes ION_IOC_ALLOC, ION_IOC_HEAP_QUERY and ION_IOC_ABI_VERSION. The donor lacks the old ion_fd_data/ion_handle_data/ion_custom_data structures and the ROM's ION_FLAG_CACHED_NEEDS_SYNC semantics. The compiled comparison also records changed prefetch structure offsets and ioctl encodings.
+
+**Conclusion:** this is a confirmed ABI incompatibility, not a theoretical risk. The existing 4.9 vendor userspace cannot be pointed at the 5.4/5.10 generic ION UAPI without a compatibility implementation. Preserve the legacy ioctl numbers, structure layouts, heap IDs, cache maintenance and import/export semantics. Do not fake-success unsupported ioctls, and do not enable secure/QTEE paths until their real providers are implemented. This compile audit still does not prove proprietary vendor call-site behavior or runtime allocator correctness.
