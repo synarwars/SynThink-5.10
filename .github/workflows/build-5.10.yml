@@ -8,6 +8,7 @@ on:
       - ".github/scripts/**"
       - "packaging/anykernel3/**"
       - "README.md"
+      - "docs/**"
   workflow_dispatch:
     inputs:
       kernel_ref:
@@ -51,7 +52,13 @@ jobs:
       - name: Install pinned Neutron Clang and bundled cross tools
         run: |
           set -euo pipefail
-          TOOLCHAIN_DIR="$TOOLCHAIN_DIR" NEUTRON_CLANG_TAG="$NEUTRON_CLANG_TAG" bash .github/scripts/prepare-neutron-clang.sh
+          bash .github/scripts/prepare-neutron-clang.sh
+          # GITHUB_ENV only affects later steps; resolve the path again in this shell.
+          CLANG_PATH="$(find -L "$TOOLCHAIN_DIR" -maxdepth 5 -type f -name clang -perm /111 -print -quit)"
+          test -n "$CLANG_PATH"
+          TOOLCHAIN_BIN="$(dirname "$CLANG_PATH")"
+          test -x "$TOOLCHAIN_BIN/clang"
+          test -x "$TOOLCHAIN_BIN/ld.lld"
           {
             echo "## Toolchain"
             echo "- Neutron Clang release: $NEUTRON_CLANG_TAG"
@@ -72,23 +79,25 @@ jobs:
           test -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           git rev-parse HEAD | tee ../source-commit.txt
 
-      - name: Configure and build Image.gz plus beryllium DTB
+      - name: Configure and compile kernel core, modules and beryllium DTB (Image.gz deferred)
         run: |
           set -euo pipefail
           bash .github/scripts/build-beryllium.sh 2>&1 | tee build.log
 
-      - name: Verify built kernel config and device tree
+      - name: Verify kernel config and device tree
         if: success()
         working-directory: kernel
         run: |
           set -euo pipefail
-          scripts/extract-ikconfig out/arch/arm64/boot/Image.gz > out/kernel.config
-          grep -q '^CONFIG_ARCH_QCOM=y$' out/kernel.config
-          grep -q '^CONFIG_ANDROID=y$' out/kernel.config
+          for option in CONFIG_ARCH_QCOM CONFIG_ANDROID CONFIG_DRM_MSM CONFIG_SDM_GPUCC_845 CONFIG_EXT4_FS CONFIG_EXT4_FS_SECURITY CONFIG_BLK_DEV_DM CONFIG_DM_VERITY CONFIG_DM_CRYPT CONFIG_OVERLAY_FS; do
+            grep -qx "${option}=y" out/.config
+          done
           grep -q 'Xiaomi Pocophone F1' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -q 'compatible = "xiaomi,beryllium"' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          test -s out/arch/arm64/boot/Image.gz
+          test -s out/vmlinux
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
+          test -s out/dist/kernel.config
+          test -s out/dist/modules.list
 
       - name: Collect diagnostic build outputs
         if: always()
@@ -97,18 +106,9 @@ jobs:
           mkdir -p dist
           test ! -s source-commit.txt || cp source-commit.txt dist/
           test ! -s build.log || cp build.log dist/
-          if [ -s kernel/out/arch/arm64/boot/Image.gz ]; then
-            cp kernel/out/arch/arm64/boot/Image.gz dist/
-          fi
-          if [ -s kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb ]; then
-            cp kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb dist/
-          fi
-          if [ -s kernel/out/.config ]; then
-            cp kernel/out/.config dist/kernel.config
-          fi
-          if [ -s dist/Image.gz ] && [ -s dist/sdm845-xiaomi-beryllium.dtb ]; then
-            sha256sum dist/Image.gz dist/sdm845-xiaomi-beryllium.dtb > dist/SHA256SUMS
-          fi
+          for file in kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/SHA256SUMS; do
+            if [ -s "$file" ]; then cp "$file" dist/; fi
+          done
 
       - name: Upload diagnostic outputs
         if: always()
