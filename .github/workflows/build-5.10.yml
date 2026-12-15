@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           required_options=(
             CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM CONFIG_ZRAM_WRITEBACK
-            CONFIG_BLOCK CONFIG_BLK_DEV_LOOP CONFIG_MMC CONFIG_MMC_BLOCK CONFIG_MMC_SDHCI CONFIG_MMC_SDHCI_PLTFM CONFIG_MMC_SDHCI_MSM
+            CONFIG_BLOCK CONFIG_BLK_CGROUP CONFIG_IOSCHED_BFQ CONFIG_BFQ_GROUP_IOSCHED CONFIG_BLK_DEV_LOOP CONFIG_MMC CONFIG_MMC_BLOCK CONFIG_MMC_SDHCI CONFIG_MMC_SDHCI_PLTFM CONFIG_MMC_SDHCI_MSM
             CONFIG_SYSFS CONFIG_CRYPTO CONFIG_CRYPTO_LZO CONFIG_CRYPTO_LZ4
             CONFIG_ARCH_QCOM CONFIG_ANDROID CONFIG_DRM_MSM CONFIG_SDM_GPUCC_845
             CONFIG_EXT4_FS CONFIG_EXT4_FS_SECURITY CONFIG_F2FS_FS CONFIG_VFAT_FS
@@ -164,7 +164,7 @@ jobs:
             echo "- vmlinux: present"
             echo "- Beryllium DTB: present"
             echo "- Loadable modules: $module_count"
-            echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK interface: enabled for fs_mgr backing_dev; no automatic writeback policy"
+            echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK interface: enabled for fs_mgr backing_dev; BFQ blkio group support: enabled; no automatic ZRAM writeback policy"
             echo "- SHA256SUMS: passed"
             echo "- Image.gz: intentionally deferred"
           } >> "$GITHUB_STEP_SUMMARY"
