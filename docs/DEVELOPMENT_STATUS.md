@@ -1,6 +1,6 @@
 # SynThink 5.10 Development Status
 
-Last updated: 2026-12-15 (Build #18 diagnosis)
+Last updated: 2026-12-15 (Build #19 diagnosis)
 
 ## Primary objective
 
@@ -25,7 +25,7 @@ is ready for device testing.
 | #15 — 49600987980 | Failed | Workflow environment did not expose `TOOLCHAIN_BIN`; kernel configuration did not start. |
 | #16 — 49603889950 | Failed | `scripts/basic/fixdep` stage ended with SIGSEGV / exit 139. |
 | #17 — 49608592336 | Failed | Neutron Clang installation and a simple host executable probe passed, but make still failed at `HOSTCC scripts/basic/fixdep` with SIGSEGV / exit 139. |
-| #18 — 49609790743 | Failed | Verbose log captured the exact command: Neutron `clang` compiles `scripts/basic/fixdep.c`, then exits via SIGSEGV (139). Source checkout, compiler setup, and GCC cross-tool checks passed; kernel configuration did not complete. No Image.gz/DTB artifact was produced. |
+| #18 — 49609790743 | Failed | Verbose log captured Neutron Clang SIGSEGV while compiling host `fixdep`; no kernel configuration or image. |\n| #19 — 49610928058 | Failed | GCC successfully ran the host probe, but `LLVM=1` injected Clang-only `-fuse-ld=lld --rtlib=compiler-rt` flags into the GCC `fixdep` command. GCC rejected `--rtlib=compiler-rt`; defconfig did not complete. |
 
 Run #17 proves the generic host compiler probe is insufficient to isolate the
 fixdep crash. It does **not** prove that Clang itself is defective or that
@@ -54,6 +54,28 @@ Its CI result is pending; do not call it a fix until `fixdep`, defconfig,
 Image.gz, and the beryllium DTB all pass.
 
 Run #18: https://github.com/synarwars/SynThink-5.10/actions/runs/49609790743
+
+## Build #19 diagnosis and corrective change
+
+The exact failing command from run #19 was:
+
+```text
+gcc ... -fuse-ld=lld --rtlib=compiler-rt -o scripts/basic/fixdep ../scripts/basic/fixdep.c
+gcc: error: unrecognized command-line option '--rtlib=compiler-rt'
+```
+
+This proves the host compiler itself works. The problem is that global `LLVM=1`
+sets LLVM-specific host-tool defaults/flags even though `HOSTCC=gcc` overrides
+the compiler. The controlled correction removes global `LLVM=1`, retains
+`CC=clang`, `LD=ld.lld`, and `LLVM_IAS=1`, and explicitly selects the LLVM
+target utilities (AR/NM/OBJCOPY/OBJDUMP/READELF/STRIP). GCC remains the host
+compiler for host utilities.
+
+Correction commit: `176395216323fd0390e78c9d837194e903f6ba6a`.
+This is an experiment until the next Actions run confirms `fixdep`, defconfig,
+Image.gz and the beryllium DTB. No build or boot success is claimed yet.
+
+Run #19: https://github.com/synarwars/SynThink-5.10/actions/runs/49610928058
 
 ## Filesystem-first plan
 
