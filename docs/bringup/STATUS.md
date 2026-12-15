@@ -141,6 +141,13 @@ The 5.10 DTS selects Tianma NT36672A and the build config gates the Tianma DRM p
 6. Integrate KernelSU and test Magisk ramdisk compatibility.
 7. Only after a clean device boot, proceed with performance backports (MGLRU/LMK if still appropriate) and runtime tuning.
 
+
+### Root framework compatibility notes — 2026-12-15
+
+- Magisk support is a boot/ramdisk and Android init integration task, not a kernel `CONFIG_MAGISK` toggle. Preserve the ArrowOS v1 boot header, ramdisk contents, fstab, first-stage init and SELinux behavior; validate Magisk-patched boot image only after a known-good 5.10 kernel boot image exists.
+- The current `beryllium_defconfig` does not explicitly enable `CONFIG_KPROBES`. The official KernelSU non-GKI integration guide is archived and states that upstream non-GKI integration support ended at KernelSU v1.0; its documented last supported integration version is v0.9.5 and kprobe mode requires `CONFIG_KPROBES`, `CONFIG_HAVE_KPROBES` and `CONFIG_KPROBE_EVENTS`. Therefore do not blindly integrate the latest KernelSU mainline into this non-GKI POCO F1 kernel. Choose a pinned compatible implementation only after baseline boot, then test kprobe reliability or use a reviewed manual integration. See https://github.com/tiann/KernelSU/blob/main/website/docs/guide/how-to-integrate-for-non-gki.md and https://kernelsu.org/guide/faq.html.
+- KernelSU and Magisk must be tested separately and together only after init, SELinux, overlayfs and module loading are verified. Root compatibility is not proven by compiling `vmlinux`.
+
 ## Explicitly deferred
 
 - `Image.gz` generation.
