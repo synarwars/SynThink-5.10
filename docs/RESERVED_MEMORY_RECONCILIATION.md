@@ -87,3 +87,10 @@ The ROM selected FDT does not contain an exact matching reserved-memory entry in
 ## Candidate XBL correction on main — validation pending
 
 Main branch now contains a reversible CI-only patch candidate that changes the XBL reservation from 0x85e00000 + 0x100000 to 0x85d00000 + 0x200000, matching the selected Arrosos13 MP v2.1 FDT range. It is not yet accepted: the physical board ID and bootloader memory map remain unverified, and the remaining removed_region/splash/ramoops/ramdump/RMTFS differences are still open. The patch is applied in the build workspace and does not change the pinned kernel submodule. Main build runs #173–#176 failed at patch-format validation before compilation; corrected validation builds #177–#180 are pending.
+
+
+## Device-specific XBL patch revision — validation pending
+
+The XBL candidate on main was revised to match the upstream Beryllium-specific pattern: the Beryllium DTS deletes the generic xbl_mem node and adds a board-local xbl-mem@85d00000 reservation (2 MiB). The shared sdm845.dtsi is left unchanged, avoiding a global change to unrelated SDM845 devices.
+
+The lightweight main workflow beryllium-patch-check.yml now applies the NVT and XBL patches to the exact pinned Linux 5.10.3 source and checks that the generic SDM845 DTSI is unchanged. This checks patch applicability only, not compilation, DTB semantics, physical firmware ownership or boot. Full kernel builds are manual-dispatch only.
