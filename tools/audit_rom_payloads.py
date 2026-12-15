@@ -136,6 +136,41 @@ def inspect_vendor_binary(image, internal_path, temp_dir):
     result["dump_status"]="PASS"
     return result
 
+def inspect_vendor_firmware(image, internal_path, temp_dir):
+    output=Path(temp_dir)/(Path(internal_path).name+".fw")
+    proc=subprocess.run(["debugfs","-R",f"dump {internal_path} {output}",str(image)],
+                        text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    result={"path":internal_path}
+    if not output.is_file():
+        result["dump_status"]="not found or not a regular file"
+        result["debugfs_output"]=proc.stdout.strip()[:1000]
+        return result
+    data=output.read_bytes()
+    result["size"]=len(data)
+    result["sha256"]=hashlib.sha256(data).hexdigest()
+    if internal_path.endswith(".mdt"):
+        header=subprocess.run(["readelf","-h",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        program=subprocess.run(["readelf","-lW",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        loads=[]
+        for line in program.stdout.splitlines():
+            fields=line.split()
+            if len(fields)>=8 and fields[0]=="LOAD":
+                try:
+                    loads.append({"offset":int(fields[1],16),"vaddr":int(fields[2],16),
+                                  "paddr":int(fields[3],16),"filesz":int(fields[4],16),
+                                  "memsz":int(fields[5],16),"align":int(fields[-1],16)})
+                except ValueError:
+                    continue
+        if loads:
+            low=min(x["paddr"] for x in loads)
+            high=max(x["paddr"]+x["memsz"] for x in loads)
+            result["load_segments"]=loads
+            result["total_memsz"]=sum(x["memsz"] for x in loads)
+            result["physical_address_span"]=high-low
+        result["elf_header"]=header.stdout.strip()[:2000]
+    result["dump_status"]="PASS"
+    return result
+
 p=argparse.ArgumentParser()
 p.add_argument("--zip",required=True)
 p.add_argument("--out",required=True)
@@ -181,6 +216,7 @@ with zipfile.ZipFile(a.zip) as z:
                 command="ls -p "+path if path in ("/etc/init","/etc/init/hw","/lib","/vendor_dlkm","/odm_dlkm","/lib64/egl","/lib64/hw","/firmware","/firmware_mnt","/bt_firmware","/dsp") else "cat "+path
                 vendor_files[path]=debugfs(image,command)[:16000]
         vendor_binary_abi=[]
+        vendor_firmware_abi=[]
         if part=="vendor":
             binary_paths=(
                 "/lib64/hw/hwcomposer.sdm845.so",
@@ -192,13 +228,23 @@ with zipfile.ZipFile(a.zip) as z:
                 "/lib64/egl/libGLESv1_CM_adreno.so",
                 "/lib64/egl/libGLESv2_adreno.so",
             )
+            firmware_paths=(
+                "/firmware/a630_zap.mdt",
+                "/firmware/a630_zap.b00",
+                "/firmware/a630_zap.b01",
+                "/firmware/a630_zap.b02",
+                "/firmware/a630_gmu.bin",
+                "/firmware/a630_sqe.fw",
+            )
             with tempfile.TemporaryDirectory(prefix="vendor-abi-") as temp_dir:
                 for binary_path in binary_paths:
                     vendor_binary_abi.append(inspect_vendor_binary(image,binary_path,temp_dir))
+                for firmware_path in firmware_paths:
+                    vendor_firmware_abi.append(inspect_vendor_firmware(image,firmware_path,temp_dir))
         result["partitions"].append({"name":part,"reconstruction":rec,"blkid":fs,
             "debugfs_superblock":header[:6000],"root_listing":root[:12000],
             "etc_listing":etc[:12000],"etc_fstab_qcom":fstab[:20000],
-            "module_inventory":module_inventory,"vendor_abi_files":vendor_files,"vendor_binary_abi":vendor_binary_abi})
+            "module_inventory":module_inventory,"vendor_abi_files":vendor_files,"vendor_binary_abi":vendor_binary_abi,"vendor_firmware_abi":vendor_firmware_abi})
         data.unlink(missing_ok=True); compressed.unlink(missing_ok=True); image.unlink(missing_ok=True)
 result["notes"]=[
  "Partition payloads are reconstructed from Brotli-decoded new.dat streams and Android transfer-list v4 commands. Any unsupported command or byte-count mismatch fails the audit.",
