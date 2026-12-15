@@ -48,3 +48,13 @@ Keep Build #26 unchanged as baseline. Preserve ext4 first-stage mounts. Do not f
 - Optional first-build integrations with official config-disabled fallback: boot markers, minidump, MSM performance events.
 - Can be excluded from first minimal build: QTEE TZ governor (Kconfig/Makefile optional); unused subsystem-restart include.
 - Remaining work before Stage B: inspect the target clock-regmap provider API, identify the exact QMP mailbox controller implementation/binding, audit ION import semantics and secure-buffer provider dependencies, then implement a narrow patch series. No KGSL source is imported yet.
+
+
+## KGSL Reference Audit #26 — A630 Kbuild suitability correction — 2026-12-15
+
+[Audit #26](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362) passed on commit 4f98305d3a2502677276912a7a98d63adfac9e00; artifact 16927802345.
+
+- Akedore-neo 5.4.302: 105 KGSL files, 227 SDE files, seven Beryllium DTS variants, 18 A6xx source files, A630 GPU device symbol present, and A6xx objects are included in its Kbuild composite. It has 11 target-missing headers and zero unresolved standalone Kbuild objects.
+- arter97 5.10.251: 133 KGSL files and A630 core/device definitions, but the audited Makefile includes no A6xx objects; it builds the Gen7 object set instead. It has 15 target-missing headers. Therefore its A630 table/source presence is not proof that its A6xx implementation is compiled or directly reusable for Beryllium.
+- Correct donor decision: Akedore-neo 5.4.302 is the actual Beryllium A630 KGSL implementation base and includes SDE/DTS. arter97 5.10.251 is limited to same-major API/header patterns and selected code comparison; do not call it a ready A630 build donor.
+- Both reports are static inventories only. Neither donor has been merged or compiled against the target 5.10.3 tree.
