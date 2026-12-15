@@ -470,3 +470,8 @@ The per-header triage is tracked in `docs/KGSL_DEPENDENCY_MATRIX.md`. Before Sta
 ## ZAP loader dependency decision — 2026-12-15
 
 The Beryllium 5.4 KGSL donor uses `subsystem_get(name)` to load the A630 ZAP shader. Rather than bulk-porting MSM subsystem restart/PIL, the plan is to adapt the 5.10.251 generic KGSL MDT/PAS loader (`qcom_mdt_load` + `qcom_scm_pas_auth_and_reset` + target `qcom_scm_pas_shutdown`). Those APIs exist in the pinned 5.10.3 source; Arrosos13 vendor contains `a630_zap.mdt` and its segment files. A reserved-memory DT region must be sized from MDT program headers before the code is enabled. This is a planned adaptation, not yet implemented.
+
+
+## KGSL platform provider audit — 2026-12-15
+
+[Run 49642399799](https://github.com/synarwars/SynThink-5.10/actions/runs/49642399799) passed; artifact `16928282591`. The target 5.10.3 source already has QCOM MDT loading and SCM PAS auth/shutdown APIs, allowing a planned ZAP loader adaptation without importing full SSR/PIL. It still lacks MSM QMP mailbox, Qualcomm clock helper APIs and the donor secure-buffer provider. The next implementation remains an isolated A6xx KGSL port; SDE is separate.
