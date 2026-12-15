@@ -256,6 +256,39 @@ A detailed subsystem-by-subsystem acceptance matrix, including ArrowOS fstab req
 - Touchscreen, display, KernelSU/Magisk, storage and SELinux runtime compatibility remain unverified.
 - `Image.gz` and flashable packaging remain deferred.
 
+## Recheck and CI correction — 2026-12-15
+
+### Confirmed result from run 49661218037
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49661218037
+- The build/compile step (step 6) completed successfully. The log shows final LD vmlinux, module modpost/finalization, and the explicit success line: Kernel core, modules and beryllium DTB verified. Image.gz remains deferred.
+- The overall job failed at step 7 because the then-current workflow ran test -s out/dist/modules.list. The file existed but was empty because no selected target was built as a loadable module. This is not a compiler failure; newer verification checks file existence and validates numeric module count separately.
+- The run #43 artifact included vmlinux, kernel config, and the 87,814-byte Beryllium DTB. This is compile evidence only, not a boot image or evidence of a successful device boot.
+
+### Current ZRAM verification policy
+
+- Build script enables CONFIG_SWAP=y, CONFIG_ZSMALLOC=y, and CONFIG_ZRAM=y.
+- CONFIG_ZRAM_WRITEBACK remains deliberately disabled until ArrowOS init/fstab backing-device semantics and a suitable backing partition are proven.
+- CI correction commit 7c784c0f9003201eaed5595af9058c1f0447b4cd removed CONFIG_ZRAM_WRITEBACK=y from required options and instead verifies the symbol is explicitly disabled.
+- Earlier push-triggered attempts were cancelled before a full verification job completed. A fresh non-cancelled run for the latest correction is still required.
+
+### Immediate next engineering gates
+
+1. Obtain a non-cancelled green CI run with ZRAM, ZSMALLOC and SWAP enabled, writeback disabled, DTB identity and checksum checks passing.
+2. Resolve Beryllium board variants: current DTS board ID selects MP v2.1 only; ROM contains P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1.
+3. Port exact Beryllium touchscreen drivers after mapping physical panel: Novatek compatible novatek,NVT-ts; FocalTech compatible focaltech,focal. Match regulators, reset GPIO, IRQ, firmware and suspend/resume; do not alias compatibles without checking chip/protocol.
+4. Audit display/DSI, GPU, storage, Android init/SELinux/Binder. Linux 4.9 vendor modules cannot be reused as Linux 5.10 modules without rebuilding against the 5.10 ABI.
+5. Integrate a pinned legacy/non-GKI KernelSU implementation separately. Magisk compatibility is a boot/ramdisk/init/SELinux test, not a kernel config toggle.
+6. After first physical boot, add MGLRU/LMK or alternative memory tuning and run memory-pressure, thermal and I/O tests.
+
+### Current truth status
+
+- Kernel compile gate passed in run 49661218037 for vmlinux, modules target and DTB.
+- End-to-end CI verification is not yet confirmed green after modules-list and ZRAM policy corrections.
+- ROM vendor EXT4 audit passed; no vendor kernel module files were found in inspected vendor/DLKM paths.
+- Physical POCO F1 boot on ArrowOS 13 has not been tested.
+- Image.gz and flashable packaging remain deferred.
+
 ## Explicitly deferred
 
 - `Image.gz` generation and flashable ZIP packaging.
