@@ -17,13 +17,18 @@ OUT = pathlib.Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
 IMAGES = OUT / "images"
 META = OUT / "metadata"
+PARTITIONS = OUT / "partitions"
 IMAGES.mkdir(exist_ok=True)
 META.mkdir(exist_ok=True)
+PARTITIONS.mkdir(exist_ok=True)
 
-BOOT_NAMES = {"boot.img", "vendor_boot.img", "dtbo.img", "vbmeta.img",
+BOOT_NAMES = {"boot.img", "boot-4.9-gua.img", "vendor_boot.img", "dtbo.img", "vbmeta.img",
               "vbmeta_system.img", "vbmeta_vendor.img"}
 PARTITION_NAMES = {"super.img", "system.img", "vendor.img", "product.img",
-                   "odm.img", "payload.bin", "payload_properties.txt"}
+                   "odm.img", "payload.bin", "payload_properties.txt",
+                   "system.new.dat.br", "system.transfer.list",
+                   "system_ext.new.dat.br", "system_ext.transfer.list",
+                   "vendor.new.dat.br", "vendor.transfer.list"}
 
 
 def sha256(path: pathlib.Path) -> str:
@@ -196,6 +201,8 @@ with zipfile.ZipFile(ROM) as zf:
         target = None
         if base.lower() in BOOT_NAMES:
             target = IMAGES / base
+        elif base.lower().endswith(".new.dat.br") or base.lower().endswith(".transfer.list"):
+            target = PARTITIONS / base
         elif ("fstab" in base.lower() or
               low.endswith("meta-inf/com/android/metadata") or
               low.endswith("meta-inf/com/google/android/updater-script")):
@@ -227,6 +234,7 @@ report = {
     },
     "fstab_entries_in_zip": [n for n, _, _ in rows if "fstab" in pathlib.PurePosixPath(n).name.lower()],
     "extracted_files": extracted,
+    "partition_payloads": [{"name": p.name, "size": p.stat().st_size, "sha256": sha256(p)} for p in sorted(PARTITIONS.iterdir()) if p.is_file()],
     "boot_images": [],
     "ramdisk_fstab": [],
     "appended_dtbs": [],
@@ -327,6 +335,7 @@ print(json.dumps({
     "entry_count": report["entry_count"],
     "boot_critical_entries": report["boot_critical_entries"],
     "boot_images": report["boot_images"],
+    "partition_payloads": report["partition_payloads"],
     "ramdisk_fstab": report["ramdisk_fstab"],
     "appended_dtbs": report["appended_dtbs"],
 }, indent=2))
