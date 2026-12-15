@@ -123,3 +123,8 @@ The donor's `subsystem_get(name)` call loads the A630 ZAP firmware; it is not an
 - Target lacks `include/linux/clk/qcom.h` and donor helper implementations `qcom_clk_set_flags`, `qcom_clk_get_voltage`, `qcom_clk_dump` and `qcom_clk_bulk_dump`.
 - Target lacks the donor secure-buffer provider/header (`hyp_assign_table`, `msm_secure_vmid_to_string`). The target has `qcom_scm_assign_mem`, but not the donor's `qcom_scm_assign_mem_regions`; secure-buffer support needs a deliberate API adaptation, not a stub.
 - `qtee_shmbridge` is used by the Adreno TZ devfreq governor; keep that governor out of the first KGSL compile only if the generic governor path is explicitly selected and tested.
+
+
+## ROM GPU firmware confirmed
+
+The Arrosos13 vendor image contains `a630_gmu.bin` (32,768 bytes), `a630_sqe.fw` (31,980 bytes), `a630_zap.mdt` (6,684 bytes), `a630_zap.elf` (14,256 bytes), and ZAP segment files `.b00` (148 bytes), `.b01` (6,536 bytes), `.b02` (1,968 bytes). The separate V12.0.3.0 firmware ZIP matches the vendor build fingerprint; it is not the source of these KGSL firmware files. The MDT/ELF load span is being rechecked from full program headers before reserving memory.
