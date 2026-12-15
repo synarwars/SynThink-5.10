@@ -102,7 +102,7 @@ jobs:
           lines += ["","## Payloads",""]
           lines += [f"- {x['name']}: {x['compressed_size']} bytes; Brotli decode required" for x in r["payloads"]]
           lines += ["","## Notes",""]+[f"- {x}" for x in r["notes"]]
-          open("audit/BOOT_PAYLOAD_AUDIT.md","w").write("\\n".join(lines)+"\\n")
+          open("audit/BOOT_PAYLOAD_AUDIT.md","w").write("\n".join(lines)+"\n")
           PY
       - name: Publish boot and payload audit
         uses: actions/upload-artifact@v4
