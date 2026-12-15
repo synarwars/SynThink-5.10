@@ -475,3 +475,8 @@ The Beryllium 5.4 KGSL donor uses `subsystem_get(name)` to load the A630 ZAP sha
 ## KGSL platform provider audit — 2026-12-15
 
 [Run 49642399799](https://github.com/synarwars/SynThink-5.10/actions/runs/49642399799) passed; artifact `16928282591`. The target 5.10.3 source already has QCOM MDT loading and SCM PAS auth/shutdown APIs, allowing a planned ZAP loader adaptation without importing full SSR/PIL. It still lacks MSM QMP mailbox, Qualcomm clock helper APIs and the donor secure-buffer provider. The next implementation remains an isolated A6xx KGSL port; SDE is separate.
+
+
+## Firmware baseline matched to ROM — 2026-12-15
+
+Firmware audit confirms the V12.0.3.0.QEJMIXM package matches the Arrosos13 vendor fingerprint exactly (`Xiaomi/beryllium/beryllium:10/.../V12.0.3.0.QEJMIXM:user/release-keys`). The second `moded.mi.8.firmware.zip` package targets older V12.0.1.0 and is not interchangeable. Installer scripts were statically inspected only; no flashing or execution occurred. The vendor partition separately contains A630 GMU/SQE/ZAP firmware required for KGSL. V12.0.3.0 is the firmware compatibility reference; actual device partition state must be checked before any firmware operation.
