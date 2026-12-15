@@ -150,3 +150,22 @@ Status:
 - Magisk + BakaSU coexistence: NOT TESTED; initially plan Magisk ramdisk plus BakaSU root only, one module manager at a time.
 
 See [docs/BAKASU_INTEGRATION.md](BAKASU_INTEGRATION.md). References: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3 and https://bakasu.org/guide/build.
+
+
+### BakaSU manual-hook source audit (2026-12-15)
+
+A further source-level compatibility scan was performed against the exact BakaSU v4.2.0-rc3 `kernel/Kbuild` and `tools/manual_hook_check.mk`, then against the selected POCO F1 5.10 branch. This changes the integration assessment: BakaSU is not a link-only drop-in.
+
+The selected 5.10 branch has no BakaSU manual-hook markers in the required source files:
+- `fs/exec.c`: no `ksu_handle_execveat`.
+- `fs/open.c`: no `ksu_handle_faccessat`.
+- `fs/stat.c`: no `ksu_handle_stat`, `ksu_handle_newfstat_ret`, or `ksu_handle_fstat64_ret`.
+- `kernel/reboot.c`: no `ksu_handle_sys_reboot`.
+- `drivers/input/input.c`: no explicit BakaSU input hook; BakaSU's default input-handler path is intended to supply this automatically.
+- `security/security.c`: no obsolete `ksu_handle_rename` marker was found.
+
+The exact tagged Kbuild also rejects obsolete `ksu_vfs_read_hook` and `is_ksu_transition` markers. Neither was found in the scanned source. The build config already requires `CONFIG_KALLSYMS_ALL=y`, which avoids the tagged Kbuild's additional static-symbol export patch set.
+
+**New blocker:** port and review the required manual hook patches for execveat, faccessat, stat path/return handling and sys_reboot before enabling `CONFIG_KSU`. Validate compat 32-bit paths and call ordering. Then let BakaSU's own `manual_hook_check.mk` enforce the source contract in CI. Do not enable root Kconfig prematurely.
+
+See [docs/BAKASU_INTEGRATION.md](BAKASU_INTEGRATION.md) for the exact requirements and remaining gates.
