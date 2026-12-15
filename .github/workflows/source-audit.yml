@@ -102,6 +102,8 @@ jobs:
           test -s docs/SDM845_PLATFORM_FEATURE_AUDIT.md
           test -s docs/BOOT_CHAIN_BRINGUP.md
           test -s docs/VENDOR_ABI_AUDIT.md
+          test -s docs/KGSL_BACKPORT_PLAN.md
+          test -s references/gpu/README.md
           test -s roms/README.md
           test -s roms/arrowos-extended-android13-2025-06-22/README.md
           test -s roms/arrowos13-release-2026-12-15/README.md
