@@ -7,6 +7,7 @@ on:
       - "tools/audit_kgsl_reference.py"
       - "tools/audit_kgsl_platform_providers.py"
       - "tools/audit_kgsl_uapi.py"
+      - "tools/audit_kgsl_uapi_layout.py"
       - "docs/KGSL_DEPENDENCY_MATRIX.md"
       - "docs/KGSL_BACKPORT_PLAN.md"
       - "docs/KGSL_API_DEPENDENCY_MATRIX.md"
@@ -70,12 +71,14 @@ jobs:
       - name: Run KGSL source, UAPI and provider audits
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/audit_kgsl_reference.py tools/audit_kgsl_platform_providers.py tools/audit_kgsl_uapi.py
+          python3 -m py_compile tools/audit_kgsl_reference.py tools/audit_kgsl_platform_providers.py tools/audit_kgsl_uapi.py tools/audit_kgsl_uapi_layout.py
           python3 tools/audit_kgsl_reference.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.json
           python3 tools/audit_kgsl_reference.py --target kernel --reference reference-510 --report audit/kgsl/KGSL_510_A630_AUDIT.json
           python3 tools/audit_kgsl_uapi.py --rom reference-49 --beryllium reference-54 --same-major reference-510 --target kernel --report audit/kgsl/KGSL_UAPI_COMPATIBILITY.json
+          python3 tools/audit_kgsl_uapi_layout.py --rom reference-49 --beryllium reference-54 --same-major reference-510 --report audit/kgsl/KGSL_UAPI_LAYOUT.json
           python3 tools/audit_kgsl_platform_providers.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_PLATFORM_PROVIDER_AUDIT.json
           cat audit/kgsl/KGSL_UAPI_COMPATIBILITY.md >> "$GITHUB_STEP_SUMMARY"
+          cat audit/kgsl/KGSL_UAPI_LAYOUT.md >> "$GITHUB_STEP_SUMMARY"
           python3 - <<'PY'
           import json
           u=json.load(open('audit/kgsl/KGSL_UAPI_COMPATIBILITY.json'))
