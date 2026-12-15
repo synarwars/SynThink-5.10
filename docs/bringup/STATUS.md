@@ -613,7 +613,7 @@ Until these ports are present, the current build is only a 5.10 core/DTB build m
 
 ### Correction to build #80 status
 
-Build #80 (run 49664557062) completed compilation successfully but failed the final ELF architecture check due to the verifier's exact-space match. Its config intentionally had `CONFIG_ZRAM_WRITEBACK` disabled and it was built before the current UFS/BFQ/KernelSU prerequisite checks. It is a core compile milestone only, not the final ROM-compatible baseline. The corrected current build script explicitly enables and checks `CONFIG_ZRAM_WRITEBACK=y`, UFS crypto, BFQ groups and KPROBES/KALLSYMS.
+Build #80 (run 49664557062) completed compilation successfully but failed the final verifier at a stale assertion that expected `CONFIG_ZRAM_WRITEBACK` to be disabled. The diagnostic artifact proves the actual config had `CONFIG_ZRAM_WRITEBACK=y`; the verifier stopped before its later ELF/FDT checks. It predates the current UFS/BFQ/ramdisk/KernelSU prerequisite gates, so it is a core compile milestone, not the final ROM-compatible baseline.
 
 
 ## Corrected build #102 result and next validation — 2026-12-15 22:52 UTC
@@ -694,7 +694,7 @@ Run #83: https://github.com/synarwars/SynThink-5.10/actions/runs/49664636452
 
 ## Latest validation queue — 2026-12-15 22:50 UTC
 
-- Build #80 (49664557062): kernel compile, modules target and Beryllium DTB completed successfully. Final verifier failed on a brittle ELF `readelf` spacing match; no compile/link failure. Its config still had ZRAM writeback disabled, so it is not the final ArrowOS backing-device baseline.
+- Build #80 (49664557062): kernel compile, `vmlinux` link, modules target and Beryllium DTB completed successfully. Final verifier failed at the stale `CONFIG_ZRAM_WRITEBACK`-disabled assertion; the artifact config actually has `CONFIG_ZRAM_WRITEBACK=y`. No compiler/linker failure occurred. The run predates the final UFS/BFQ/ramdisk/KernelSU gates.
 - Build #130 (49666936547): stopped before Kconfig/compile because the NT36XXX patch's DTS hunk was malformed. The patch has been rewritten with minimal one-line hunks and passed local `patch --dry-run` against the exact source lines.
 - Build #134 (49667222675) and #135 (49667274231): active; #135 has completed host dependencies/toolchain and is checking out the 5.10 source. These are testing the corrected patch and latest config/verification flow. Do not call them successful until the final step completes.
 - Current build script enables and checks ZRAM writeback, loop backing, Qualcomm UFS host/crypto, BFQ blkio groups, Android cgroups/uclamp/PSI, overlayfs, and KernelSU kprobe/kallsyms prerequisites. This only validates prerequisites; KGSL and the Qualcomm vendor techpacks remain unported as documented above.
