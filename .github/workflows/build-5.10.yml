@@ -131,17 +131,17 @@ jobs:
           file out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
           readelf -h out/vmlinux | grep -Fq 'Machine:                           AArch64'
           python3 - out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb <<'PY'
-import pathlib
-import sys
+          import pathlib
+          import sys
 
-dtb = pathlib.Path(sys.argv[1]).read_bytes()
-if len(dtb) < 40 or dtb[:4] != bytes.fromhex("d00dfeed"):
-    raise SystemExit("Invalid or truncated flattened device tree")
-total = int.from_bytes(dtb[4:8], "big")
-if total != len(dtb):
-    raise SystemExit(f"DTB totalsize mismatch: header={total}, file={len(dtb)}")
-print(f"Verified FDT header and totalsize: {total} bytes")
-PY
+          dtb = pathlib.Path(sys.argv[1]).read_bytes()
+          if len(dtb) < 40 or dtb[:4] != bytes.fromhex("d00dfeed"):
+              raise SystemExit("Invalid or truncated flattened device tree")
+          total = int.from_bytes(dtb[4:8], "big")
+          if total != len(dtb):
+              raise SystemExit(f"DTB totalsize mismatch: header={total}, file={len(dtb)}")
+          print(f"Verified FDT header and totalsize: {total} bytes")
+          PY
           {
             echo "## Kernel build verification"
             echo "- Linux 5.10 source: passed"
