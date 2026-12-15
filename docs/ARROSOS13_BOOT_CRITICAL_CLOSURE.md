@@ -1,0 +1,104 @@
+# Arrosos13 boot-critical compatibility closure — next engineering gate
+
+Last updated: 2026-12-15
+
+## Goal and safety boundary
+
+Boot the pinned Beryllium Linux 5.10.3 kernel on the exact Arrosos13 Android 13 ROM whose existing boot/vendor environment is Linux 4.9. Preserve its ext4 first-stage mounts. Keep the Build #26 baseline immutable. This stage is audit and dependency closure only: do not modify ROM partitions, vendor firmware, or generate Image.gz/boot.img/flashable ZIP.
+
+## Latest build evidence
+
+- Build #165: [GitHub Actions run 49673989226](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226), SUCCESS.
+- Kernel source pin: `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903` (Linux 5.10.3).
+- Outputs: `vmlinux`, Beryllium DTB, generated config, modules inventory and SHA256 manifest.
+- FDT: board ID 0x45 / MP v2.1; MSM ID 0x141 / SDM845.
+- Loadable module inventory: zero. Treat as built-in-only output, not as proof of complete hardware support.
+- Build #165 did not generate Image.gz or boot package. Physical boot remains NOT TESTED.
+
+## Confirmed ROM-side evidence
+
+- Arrosos13 ramdisk fstab declares system, system_ext and vendor as ext4 first-stage mounts.
+- ROM vendor fingerprint identifies POCO F1 / beryllium and Android 13 vendor userspace based on a MIUI Android 10 vendor fingerprint.
+- Standard system/vendor DLKM/module paths were scanned; no external kernel module set was found in those standard locations.
+- ROM DTB advertises Qualcomm KGSL, SDE/MDSS and vendor DSI interfaces; Build #26/#165 baseline uses upstream DRM/MSM DPU. These are distinct ABIs.
+- ROM 4.9 legacy ION ABI differs from the newer donor UAPI in structure sizes and ioctl encodings. Existing KGSL audit also identifies one compat and six sparse ioctl gaps.
+
+## Gate matrix
+
+| Area | Current evidence | Status / required closure |
+|---|---|---|
+| Kernel compile | Build #165 full success | PASS (compile only) |
+| Source pin | Linux 5.10.3 exact commit | PINNED |
+| ext4 config | CONFIG_EXT4_FS=y in required config audit | CONFIGURED; runtime mount pending |
+| Arrosos13 fstab | ext4 first-stage declarations parsed | STATIC PASS; runtime pending |
+| Board identity | Build DTB MP v2.1 / ID 0x45 | Physical board ID UNKNOWN |
+| Reserved memory | Comparison report generated | RANGE REVIEW REQUIRED |
+| UFS/PHY/clocks | Source/config baseline exists | Probe and boot validation pending |
+| DRM/DPU vs KGSL/SDE | Interface mismatch confirmed | BLOCKED for Android graphics |
+| Legacy ION | ARM32/ARM64 ABI mismatch measured | BLOCKED; implementation required |
+| KGSL compat/sparse | Seven ROM-vs-donor gaps recorded | BLOCKED; handler/usage resolution required |
+| Touch NVT | NT36XXX config selected | CONFIGURED; physical probe pending |
+| Touch FTS | No successful FTS inclusion/probe evidence | NOT VERIFIED |
+| Tianma panel | NT36672A panel config selected | CONFIGURED; panel/DSI runtime pending |
+| Thermal/CPU | Thermal and CPUFreq config selected | CONFIGURED; sensor/trip tests pending |
+| USB/Type-C | DWC3 and Type-C options selected | CONFIGURED; role/transfer/charging tests pending |
+| Camera/media/audio | Source and firmware inventory only | ABI/dependency closure pending |
+| BakaSU | Exact release tag identified; no kernel code integrated | NOT INTEGRATED |
+| Magisk | No boot ramdisk test | NOT TESTED |
+| Image.gz | Explicitly deferred | NOT STARTED |
+| Physical boot | No device test evidence | NOT TESTED |
+
+## Next work packages (isolated, no bulk imports)
+
+### A. Board and reserved-memory reconciliation
+
+- Identify the physical board ID/revision from the handset or its original stock boot/DTB selection evidence.
+- Compare the exact Arrosos13 appended FDT selected by the bootloader with the generated Beryllium DTB.
+- Review all reserved-memory base/size/alignment pairs for TrustZone/QSEE, ADSP, CDSP, modem, WLAN, SLPI, MBA, Venus, SPSS, RMTFS and splash/framebuffer regions.
+- Check overlaps, no-map/reusable flags, CMA placement, firmware-loader expectations and bootloader-owned regions.
+- Do not change memory carveouts until exact range ownership is documented.
+
+### B. First-stage storage and Android core
+
+- Resolve UFS controller/PHY, clocks, resets, regulators, interconnect, SMMU and RPMh providers in Kconfig/Kbuild and DTS.
+- Confirm ext4, journal, crypto, fscrypt, dm-verity and required device-mapper targets in the generated config.
+- Audit Binder, ashmem/memfd, SELinux, namespaces, cgroups, PSI and init/vendor hooks against Arrosos13 expectations and Android 13 ACK delta.
+- Verify no required early driver is only a missing external 4.9 module.
+
+### C. Display, GPU and memory ABI
+
+- Keep DRM/DPU and KGSL/SDE as separate candidate paths; compare vendor HWC/gralloc ioctl and sysfs dependencies.
+- Finish KGSL native/compat/sparse ioctl analysis and provider closure (clocks, GMU, regulators, interconnect, SMMU, QMP/mailbox).
+- Implement or explicitly replace the legacy ION contract only with correct semantics and tests for both ARM32 and ARM64.
+- Do not enable secure/QTEE buffer paths without actual secure providers and firmware contract.
+
+### D. Touch and panel
+
+- Verify all supported Beryllium panel variants, including Tianma and any alternate panel, from the actual ROM DTB and panel IDs.
+- Verify NVT and FTS driver source, Kconfig, Kbuild, DT compatible, firmware, IRQ/reset GPIO, pinctrl and regulator dependencies.
+- Do not claim FTS support merely because a similarly named driver exists upstream.
+
+### E. Power, USB and multimedia
+
+- Verify TSENS sensors, PMIC thermal/ADC, cooling maps, battery/charger and thermal-engine interfaces.
+- Trace DWC3/QMP PHY, Type-C role switching, extcon, USB gadget, charging and USB data transfer.
+- Trace camera ICP/ISP, Venus/VIDC, FastRPC/CDSP, audio/ADSP, Wi-Fi/BT, modem and IPA firmware mount/init paths.
+- Each subsystem needs a built-in/config closure report and later device logs/function tests.
+
+### F. Root paths
+
+- BakaSU v4.2.0-rc3 is the requested downstream ReSukiSU lineage. Use non-GKI Manual Hook, not GKI2 tracepoint redirect, for this custom Beryllium kernel.
+- Audit exact release tree, hook sites and manager UAPI before a separate revertible patch series.
+- Magisk remains a separate ramdisk/boot-image integration test. Do not claim simultaneous root paths without independent validation.
+
+## Release gate
+
+Do not resume Image.gz, repackaging or flashable ZIP until packages A–F have explicit pass/blocker records, the physical board ID and reserved-memory ranges are reconciled, and the boot-image/partition rollback plan is verified. Even after these static gates, a first boot is an experimental physical-device test with the original boot image preserved.
+
+## References
+
+- [Pinned target kernel source](https://github.com/pundiramit/linux/tree/8675b51ec28a3feafed4e230dd9f62f11b3d8903)
+- [Arrosos13 ROM source release](https://github.com/synarwars/SynThink-5.10/releases/tag/Arrosos13)
+- [BakaSU v4.2.0-rc3](https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3)
+- [BakaSU non-GKI integration guide](https://bakasu.org/guide/build)
+- [AOSP Android common kernel documentation](https://source.android.com/docs/core/architecture/kernel/android-common)
