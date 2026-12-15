@@ -19,11 +19,13 @@ Bring up the device-specific Linux 5.10 kernel on POCO F1 (beryllium) with the A
 - Workflow concurrency no longer cancels an in-progress build merely because another commit is pushed.
 - The push-triggered runs associated with the workflow repair were reported as cancelled before a job was provisioned. The corrected workflow has therefore not yet been validated by a non-cancelled run. A new successful run is still required.
 
-## ZRAM correction
-- The ROM fstab configures 3 GiB ZRAM swap and a 512 MiB backing device.
-- The build enables `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y` and `CONFIG_ZRAM=y` built-in.
-- A contradictory sequence that disabled and then re-enabled `CONFIG_ZRAM_WRITEBACK` was found and removed. Writeback remains disabled until the actual backing-device configuration and init lifecycle are proven. ZRAM swap does not require writeback.
-- The build script and workflow now verify the wider ROM-critical config set.
+## ZRAM backing-device requirement
+
+- The exact extracted ArrowOS fstab entry is `/dev/block/zram0 none swap defaults zramsize=3221225472,max_comp_streams=8,zram_backingdev_size=512M`.
+- Android 13 QPR3 fs_mgr parses this flag, creates `/data/per_boot/zram_swap`, attaches a loop device and writes its path to `/sys/block/zram0/backing_dev`.
+- Linux 5.10 requires `CONFIG_ZRAM_WRITEBACK=y` for the backing_dev sysfs interface. The build script and CI now enable and require ZRAM_WRITEBACK together with ZRAM, ZSMALLOC and SWAP.
+- Enabling the interface does not itself force writeback of pages; Android userspace controls that policy. No automatic writeback tuning is added until runtime I/O and flash-wear measurements are available.
+- Detailed audit and references: [ZRAM-WRITEBACK-AUDIT.md](ZRAM-WRITEBACK-AUDIT.md).
 
 ## Source config audit
 The source branch `pundiramit/linux:beryllium-android-5.10` defconfig has these relevant options enabled:
