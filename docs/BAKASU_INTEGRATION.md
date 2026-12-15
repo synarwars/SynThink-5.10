@@ -226,3 +226,24 @@ Audited the actual files from `pundiramit/linux:beryllium-android-5.10` against 
 - This is an exact source audit only. No hook patch, BakaSU source link, KSU config or runtime root feature has been applied yet.
 
 Audit sources: [pinned v4.2.0-rc3 Manual Hook checker](https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/tools/manual_hook_check.mk), [Manual Hook integration reference](https://resukisu.org/guide/manual-integrate), [Build #157](https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538).
+
+
+## Base build revalidated before root integration — Build #165
+
+Run [#165](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226) completed successfully after the FDT parser correction. It compiled the current Linux 5.10.3 `vmlinux`, built and identity-checked the MP v2.1 Beryllium DTB, verified the resolved base config and uploaded diagnostics. This satisfies a clean compile baseline for a separately reviewable BakaSU compile experiment; it does **not** establish a bootable device baseline.
+
+The exact requested BakaSU release remains pinned to `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. Official project documentation still identifies Manual Hook as the non-GKI-compatible route and explicitly says non-GKI SUSFS requires a separate kernel-side backport. No source has been linked yet.
+
+### Current implementation gate
+
+- [x] Base kernel compile + current MP v2.1 DTB + config/output checks are green in Build #165.
+- [x] Exact BakaSU release commit and required Manual Hook checker/call-site scope documented.
+- [ ] Add BakaSU as a pinned build dependency at the exact commit (do not use the moving setup script).
+- [ ] Review the exact 5.10 call-site diffs for execveat, faccessat, stat/newfstat, compat fstat64 and reboot; preserve native/compat semantics.
+- [ ] Run the upstream `manual_hook_check.mk` without suppressing any check.
+- [ ] Build a separate CI-only BakaSU variant with `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, Tracepoint off and SUSFS off; do not change the baseline defconfig until the isolated variant passes.
+- [ ] Validate manager UAPI/version handshake, su grant/revoke, SELinux enforcing, input, suspend/resume and reboot on a physical POCO F1.
+- [ ] Validate Magisk ramdisk preservation separately against the ROM's boot header/ramdisk/AVB requirements. Do not claim Magisk runtime compatibility from a kernel compile.
+- [ ] Test coexistence only after both root paths work independently; keep module-manager conflicts isolated.
+
+**Decision:** BakaSU is now eligible for a dedicated compile-only integration branch, but it is not eligible for production enablement or a boot image. The device has not yet demonstrated that the 5.10 kernel can boot the target Linux 4.9 vendor ROM.
