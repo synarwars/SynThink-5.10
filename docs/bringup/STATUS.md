@@ -143,6 +143,13 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 - After the current KVM-link validation completes, the next base-config correction is to enable `ZSMALLOC`, `ZRAM` and `SWAP`, verify the symbols after `olddefconfig`, then rebuild before proceeding to device feature ports.
 - Do not add scheduler/LMK/MGLRU performance tweaks before this baseline is bootable and its memory-pressure behavior can be tested. A no-stutter claim requires runtime measurements, not just config flags.
 
+### Memory-pressure and stutter features
+
+- The defconfig already enables PSI, cgroups/memcg, CPU frequency and idle frameworks, Energy Model, thermal/devfreq support, F2FS compression and scheduler statistics.
+- The defconfig currently lacks ZRAM/ZSMALLOC despite the ROM fstab requiring ZRAM; this is the next base-config correction after the current link test.
+- The selected 5.10 source `mm/Kconfig` does not expose an MGLRU (`LRU_GEN`) option, and this source does not contain the older Android lowmemorykiller driver path. MGLRU and Simple LMK therefore require deliberate backports/ports, not just toggling defconfig symbols.
+- These performance features are staged after a clean base build and hardware boot. No tuning can guarantee zero stutter without runtime tests under memory pressure, thermal load and sustained I/O.
+
 ### Root implementation status
 
 - Magisk is principally applied to the boot/ramdisk userspace path; it still depends on a working boot image and intact init/SELinux flow.
