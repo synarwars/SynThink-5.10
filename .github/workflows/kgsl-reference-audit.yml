@@ -113,6 +113,26 @@ jobs:
           cat audit/kgsl/KGSL_PLATFORM_PROVIDER_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
           cat audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
           cat audit/kgsl/KGSL_510_A630_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate 32-bit KGSL compat dispatch coverage
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          d=json.load(open('audit/kgsl/KGSL_COMPAT_DISPATCH.json'))
+          assert d['target_config_compat'] is True, 'Target must retain CONFIG_COMPAT=y'
+          k=d['kgsl_compat']
+          expected={
+            'IOCTL_KGSL_GPUOBJ_SET_INFO', 'IOCTL_KGSL_SPARSE_PHYS_ALLOC',
+            'IOCTL_KGSL_SPARSE_PHYS_FREE', 'IOCTL_KGSL_SPARSE_VIRT_ALLOC',
+            'IOCTL_KGSL_SPARSE_VIRT_FREE', 'IOCTL_KGSL_SPARSE_BIND',
+            'IOCTL_KGSL_GPU_SPARSE_COMMAND'
+          }
+          assert set(k['rom_handlers_missing_or_null_in_donor']) == expected, 'Unexpected ROM 32-bit compat coverage delta; re-audit before porting'
+          a=d['adreno_compat']
+          assert a['common_count']==4 and not a['handler_changed'] and not a['rom_handlers_missing_or_null_in_donor'], 'Adreno compat handler mapping changed'
+          print('PASS: known 7 KGSL compat gaps and 4 Adreno compat handlers are explicitly detected.')
+          PY
+          cat audit/kgsl/KGSL_COMPAT_DISPATCH.md >> "$GITHUB_STEP_SUMMARY"
       - name: Validate Beryllium A630 Kbuild coverage and donor roles
         run: |
           set -euo pipefail
