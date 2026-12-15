@@ -642,3 +642,17 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Changed the staging compile target from `Image.gz dtbs` to `vmlinux dtbs`. The workflow now verifies and collects `vmlinux`, the Beryllium DTB, config and checksums only.
 - Removed stale Image.gz assertions and artifact-copy logic from the staging build script/workflow. This is a guard against accidentally producing or publishing Image.gz before the user's structural/ABI audit gate is accepted.
 - These are build-framework changes only. No kernel source, defconfig, DTS or driver code was modified. The staging workflow has not been manually dispatched or compile-verified after this edit.
+
+
+## Build #165 verified and next closure gate opened — 2026-12-15
+
+- Corrected the previous pending status: Build #165 [run 49673989226](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226) is **SUCCESS**; all 10 main steps completed, including toolchain, pinned source checkout, compile, config/output/FDT/checksum verification and artifact upload.
+- Exact source commit used by CI: `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903` (Linux 5.10.3).
+- Actual build command in the successful run: `vmlinux modules dtbs`. Verified Beryllium DTB size 87,818 bytes; board ID `(69,0)` = MP v2.1; MSM ID `(321,131073)`.
+- Resolved config checks passed for ext4, initramfs, Android, DWC3/Type-C, I2C/QUP, NT36XXX, Tianma NT36672A panel, thermal, CPUFreq, PSI/cgroups, LLCC/RPMh/GENI/SMEM/SMP2P and other required baseline symbols.
+- Module inventory: zero loadable modules. This means this output is built-in-only; it does not prove the full Arrosos13 hardware set is implemented or probes successfully.
+- The successful #165 run did not generate Image.gz, boot.img or flashable ZIP. Image.gz remains deferred. Build #26 remains a separate historical Image.gz baseline.
+- Added `docs/ARROSOS13_BOOT_CRITICAL_CLOSURE.md` with the next audit work packages: physical board ID + reserved memory; UFS/ext4/Android core; KGSL/SDE/ION; NVT/FTS/panel; thermal/CPU/USB/charging; camera/audio/connectivity; BakaSU and Magisk.
+- Important known blockers remain: physical board revision unknown; reserved-memory range acceptance pending; KGSL/SDE vendor ABI mismatch; legacy ION incompatibility; KGSL compat/sparse ioctl gaps; runtime probe and physical boot not tested.
+- BakaSU release tag is pinned to exact GitHub tag commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. The exact release kernel tree/hook sites still need auditing; no root code is integrated. Magisk is a separate ramdisk path.
+- Current stage is audit/closure only. No Image.gz, repackaging, flashable ZIP, firmware write or system/vendor write.
