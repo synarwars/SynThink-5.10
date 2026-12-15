@@ -28,7 +28,7 @@ The workflow checks the source version, device defconfig and beryllium device tr
 - `LLVM=1` is deliberately not set: Linux 5.10 adds Clang-only `-fuse-ld=lld --rtlib=compiler-rt` host-linker flags whenever that umbrella switch is enabled, even if HOSTCC is overridden.
 - Default parallelism: 2 jobs in Actions to keep memory pressure predictable; can be overridden with `JOBS`.
 
-The first build gate compiles `vmlinux`, modules and DTBs. `Image.gz` is deliberately deferred until the kernel structure and compatibility checks are complete.
+The first build gate compiles `vmlinux`, modules and DTBs. Run #83 is a verified baseline compile; later config/driver changes are being revalidated in run #151. `Image.gz` is deliberately deferred until the kernel structure and compatibility checks are complete.
 
 ## ROM baseline: ArrowOS 13
 
@@ -67,9 +67,9 @@ Before enabling a flashable ZIP, verify the actual boot partition path, recovery
 - [x] Remove `LLVM=1` umbrella switch and select LLVM target tools explicitly to avoid Clang-only host linker flags.
 - [x] Add host GCC smoke test and explicit host/target compiler separation.
 - [x] Audit ArrowOS 13 boot image, ramdisk fstab, AVB header and appended DTB table.
-- [ ] Complete a successful kernel-core build with the pinned toolchain.
+- [x] Complete baseline kernel-core build, modules target and Beryllium DTB with the pinned toolchain (run #83, all build/verification steps passed).\n- [ ] Re-run the expanded baseline with BFQ, scheduler/cgroup checks and NT36672A binding patch (run #151 currently in configure/compile; not yet verified).
 - [ ] Compare all appended ArrowOS Beryllium DTB variants against the Linux 5.10 device tree and board IDs.
-- [ ] Audit vendor modules, firmware, system filesystem, encryption/ICE and AVB chain.
+- [x] Audit system, system_ext and vendor EXT4 images, VINTF/init/SELinux metadata, vendor module paths and firmware inventories (ROM audit #46 passed).\n- [ ] Finish AVB/vbmeta behavior and firmware validation against the separate modem/Bluetooth firmware partitions.
 - [ ] Verify boot image layout, DTB handling, recovery installer and AVB behavior.
 - [ ] Validate boot on physical POCO F1 before claiming safe boot.
 - [ ] Validate display, touch, storage, encryption, modem, Wi-Fi, Bluetooth, audio, USB and sensors.
@@ -79,7 +79,7 @@ A successful compile does not prove that the kernel boots or that all phone hard
 
 ## Device-source patches
 
-- Beryllium NT36672A touchscreen OF-match correction: `.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch` (mirrored under `patches/beryllium/`). The workflow has passed patch-format parsing, but applying it to the source and compiling the kernel are still pending. This OF alias alone does not port the ROM's vendor regulator, pinctrl, firmware or FocalTech behavior.
+- Beryllium NT36672A touchscreen OF-match correction: `.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch` (mirrored under `patches/beryllium/`). The patch-format preflight has passed and the current run #151 is inside the configure/compile step after source checkout. Final application/build verification is pending. This OF alias alone does not port the ROM's vendor regulator, pinctrl, firmware or FocalTech behavior.
 
 ## Root compatibility plan
 
@@ -92,6 +92,16 @@ The two-variant Tianma/Novatek and EBBG/FocalTech driver, DTS, panel power-seque
 ## ArrowOS 13 ROM compatibility audit\n\nThe ROM extraction/audit workflow passed (run #33). The detailed report records the five Beryllium DTB variants, both legacy NVT/FocalTech touch nodes, four panel alternatives, GPU firmware, absence of separate vendor kernel modules in audited module paths, and the LMKD/zram/cgroup contract: [docs/ARROWOS13_ROM_COMPATIBILITY.md](docs/ARROWOS13_ROM_COMPATIBILITY.md).\n\n## Detailed bring-up audit
 
 The current subsystem status, source-level findings (upstream 5.10.3 baseline, Tianma/Novatek DTS state, missing EBBG/FT8719 integration, UFS path and remaining compatibility risks) are tracked in [docs/BERYLLIUM_BRINGUP_AUDIT.md](docs/BERYLLIUM_BRINGUP_AUDIT.md). This audit distinguishes source/config presence from successful builds and runtime-verified functionality.
+
+
+## Current engineering status and subsystem matrices
+
+- [Bring-up status and latest CI runs](docs/bringup/STATUS.md)
+- [Boot compatibility matrix](docs/bringup/BOOT_COMPATIBILITY.md)
+- [Vendor HAL ↔ kernel driver matrix](docs/bringup/VENDOR_HAL_DRIVER_MATRIX.md)
+- [Touchscreen/display port plan](docs/bringup/INPUT_DISPLAY_PORTING.md)
+- [Scheduler/UCLAMP compatibility plan](docs/bringup/SCHEDULER_COMPATIBILITY.md)
+- [Touchscreen source port details](docs/bringup/TOUCHSCREEN_PORT_PLAN.md)
 
 ## References
 
