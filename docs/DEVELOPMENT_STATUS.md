@@ -302,3 +302,16 @@ Source Audit #45 (run 49627652144, commit 13cdab2b2c88394750bacf66a8ca80c21791a6
 The 34.68 MB user-uploaded `arrowos.zip` remains a separate limited evidence bundle: its boot ramdisk fstab declares ext4 first-stage mounts and its boot images are Linux 4.9.337, but it lacks system/vendor image payloads and vendor modules. It cannot substitute for the full release ZIP.
 
 Current gates: baseline kernel build PASS (Build #26); source audit PASS (#45); full release ZIP audit pending; system-ext4 partition/runtime validation pending; physical POCO F1 boot NOT TESTED. Keep all additional feature work behind the ROM boot-chain audit.
+
+
+## Full Arrosos13 release archive downloaded and verified — 2026-12-15
+
+ROM Release Audit #4 (`49628484810`, commit `8a2ab79a2cf86eee66fe8791c0a89d947a8638f6`) completed successfully. The full 1,166,800,305-byte `source-romarrow13.zip` was downloaded by the workflow; its SHA-256 exactly matches the GitHub release digest (`fe4bc469ca706968d47273c42056d69520efd8e52b4fe9e3e1f34810f9852da1`) and the ZIP CRC test passed. The archive has nine entries: two boot images, three Brotli-compressed block payloads (system/system_ext/vendor), three transfer lists and vbmeta. Both boot candidates have Android boot magic and 4096-byte pages. The initial report records boot kernel/ramdisk sizes and confirms no standalone dtbo.img, system.img or vendor.img.
+
+Artifacts: original ROM ZIP ID `16922351438` (7-day retention); initial audit report ID `16922421435` (30-day retention). Source Audit #49 (`49628484982`) also passed on the same commit. These are workflow/source and archive-integrity successes, not ext4 compatibility or boot successes.
+
+A second audit stage has been added: `tools/audit_rom_payloads.py` parses boot header geometry, extracts boot ramdisks, identifies gzip/LZ4/Zstd compression, inventories CPIO paths when gzip, and counts transfer-list commands. The ROM workflow publishes this report and extracted ramdisk bytes. The source-audit workflow syntax-checks both ROM audit scripts.
+
+Important remaining gap: the three `.new.dat.br` payloads have not yet been decompressed/reconstructed into partition images, and the current ZIP does not expose a standalone DTBO. Need inspect actual ramdisk fstab/init, decode transfer payloads, determine ext4 image metadata and partition mapping, inspect vendor modules/firmware, then compare ABI against the pinned Linux 5.10 build. Do not add EROFS/dynamic partition assumptions or feature tuning before system-ext4 boot path is validated.
+
+Current gates: SOURCE AUDIT PASS (#49); BASELINE BUILD PASS (#26); FULL ROM ZIP DOWNLOAD/HASH/CRC PASS (#4); BOOT RAMDISK/TRANSFER COMMAND AUDIT ADDED AND RUN PENDING; SYSTEM EXT4 PARTITION/ABI AUDIT PENDING; PHYSICAL POCO F1 BOOT NOT TESTED.
