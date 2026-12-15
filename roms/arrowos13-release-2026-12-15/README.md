@@ -1,0 +1,64 @@
+# ArrowOS 13 source ROM — release Arrosos13
+
+Status: **ASSET IDENTIFIED — ARCHIVE CONTENTS NOT YET INSPECTED**
+
+## Release asset identity
+
+- Repository: https://github.com/synarwars/SynThink-5.10
+- Release: https://github.com/synarwars/SynThink-5.10/releases/tag/Arrosos13
+- Tag: `Arrosos13`
+- Release title: `rom arrow os`
+- Asset: `source-romarrow13.zip`
+- Asset ID: `886683222`
+- Asset size: `1,166,800,305` bytes
+- GitHub SHA-256: `fe4bc469ca706968d47273c42056d69520efd8e52b4fe9e3e1f34810f9852da1`
+- Direct asset: https://github.com/synarwars/SynThink-5.10/releases/download/Arrosos13/source-romarrow13.zip
+- Release published: 2026-12-15 19:18:35 UTC (metadata)
+- Current kernel version, exact ROM fingerprint/build identity and active device installation: **NOT CONFIRMED**.
+
+The release metadata proves that GitHub has an uploaded ZIP asset with this name, size and digest. It does not reveal the ZIP directory entries or prove that the file is a complete flashable ROM. Do not infer that it contains boot.img, vendor, fstab or partition metadata until the archive itself is read.
+
+## Project objective
+
+Use this source ROM as the first concrete evidence bundle for the SynThink 5.10 bring-up on POCO F1 / beryllium, while preserving the user's central requirement: boot Linux 5.10 in a ROM environment that currently uses Linux 4.9. The first filesystem target remains **system ext4**.
+
+Do not mark this ROM as the user's active installed build until its build identity and current `uname -a` are verified.
+
+## Required archive inspection
+
+Once the ZIP bytes are available to the inspection environment, first run a non-extracting archive listing and integrity test. Record:
+- ZIP central-directory listing, compression methods, file sizes and CRCs.
+- `boot.img`, `dtbo.img`, `vbmeta.img`, `vendor_boot.img` if present.
+- ROM updater scripts, payload metadata and partition image names.
+- Vendor/system image or extracted trees, `fstab*`, first-stage init rc files.
+- `modules.load*`, kernel modules, firmware and SELinux policy.
+- Logical-partition metadata / super image and actual system filesystem type.
+
+Then extract only required evidence into a controlled audit directory. Hash every extracted input and keep the original archive unchanged.
+
+## Current inspection limitation
+
+The release metadata is accessible, but the 1.16 GB binary asset has not been downloaded or opened in the current inspection environment. GitHub release metadata access is not the same as ZIP-content access. Therefore no archive listing, integrity test, image extraction, fstab finding, ext4 confirmation or boot-chain conclusion is claimed yet.
+
+If direct asset retrieval remains unavailable, provide the ZIP as a conversation attachment or provide a smaller evidence bundle containing the archive listing plus extracted boot image, DTBO, vendor fstab/init, partition metadata and modules inventory. Do not re-upload or replace the release asset solely to work around this limitation.
+
+## Boot and filesystem acceptance gates
+
+1. Verify ZIP integrity and archive manifest.
+2. Identify exact ROM build and confirm it is the intended Linux 4.9 target.
+3. Inspect boot header, ramdisk, cmdline/bootconfig, DTB/DTBO and vendor boot integration.
+4. Establish actual system partition mapping and filesystem type from image/fstab/device evidence; ext4 is the first target.
+5. Check first-stage mount dependencies and Linux 4.9 vendor module ABI requirements against Linux 5.10.
+6. Prepare packaging only after static audit and define a tested rollback path.
+7. Physical POCO F1 boot, Android userspace startup and proof of system mounted as ext4 are required for BOOT PASS.
+
+## Current status
+
+- Kernel source audit: PASS (run 49621562109, commit 83474f08d4be83e2e25c2aae902a27b1de7f89bc).
+- Baseline kernel build: PASS (Build #26, run 49617678203).
+- ROM release metadata: VERIFIED.
+- ZIP integrity and contents: NOT INSPECTED.
+- System ext4 / partition map: NOT VERIFIED.
+- Physical boot: NOT TESTED.
+
+No EROFS, dynamic-partition expansion, thermal tuning, CPU/GPU tuning or flashable ROM-specific package is authorized by release metadata alone. Keep the boot objective first.
