@@ -177,3 +177,21 @@ The base Linux 5.10 build is now green, so the BakaSU work can move from plannin
 - [ ] Magisk ramdisk preservation and Magisk module behavior have not been tested on device.
 
 References: [BakaSU compatibility and hook modes](https://github.com/Baka-SU/BakaSU), [official build/integration guide](https://bakasu.org/guide/build), [v4.2.0-rc3 release](https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3), [Build #157](https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538).
+
+
+## Official documentation recheck — 2026-12-16
+
+The official BakaSU project documentation and release page were rechecked:
+
+- The v4.2.0-rc3 release is a **pre-release** and points to commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`; keep the exact commit pinned rather than following `main`.
+- The project README states that Tracepoint Syscall Redirect is for GKI 2.0, while Manual Hook supports Linux 3.4 through 6.18. This POCO F1 target remains a non-GKI device kernel even though it uses Linux 5.10.
+- The official build guide requires a bootable base kernel first, then a manual non-GKI integration. It explicitly warns that SUSFS is no longer supported out-of-the-box for non-GKI kernels and requires a separately matched kernel-side backport.
+- The release's Kconfig defaults its hook choice to Tracepoint, so the SynThink defconfig must explicitly select Manual Hook if/when integration is performed. Do not rely on upstream defaults.
+
+Official source references:
+- Release: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
+- Project compatibility and hook-mode notes: https://github.com/Baka-SU/BakaSU
+- Official non-GKI build/manual integration guide: https://bakasu.org/guide/build
+- Tagged Kconfig: https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/Kconfig
+
+This recheck does not change the integration status: source is pinned/audited only; no BakaSU source is linked into the kernel, no Manual Hook call sites are patched, no BakaSU build has passed, and no device root test has been performed.
