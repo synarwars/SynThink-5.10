@@ -89,3 +89,10 @@ First preserve the ROM's native PSI + LMKD + memcg + zram + BFQ + UCLAMP contrac
 - Akedore NEO 5.4 intermediate reference: https://github.com/umrsrn1318/akedore-neo/tree/435c610eeec8938f69134a63e7723fdb9c8fe6ed
 
 This audit records known evidence and gaps. It does not claim the kernel is bootable, bug-free, feature-complete, or ready to flash.
+
+
+## Latest CI correction — 2026-12-16
+
+Build #157 (`49668790538`) is confirmed as a full successful kernel build, not a syntax-only run. Job `152987016851` completed all 12 steps, including kernel compile, BPF/BPF_JIT/CGROUP_BPF config assertions, current MP v2.1 DTB FDT identity/size checks, SHA256 verification and artifact upload. This is the latest confirmed green full build at this checkpoint. It still covers only MP v2.1 and has no physical boot or runtime evidence.
+
+Builds #155, #156 and #157 are green. The subsequent runs #158–#164 were in progress at the latest poll and remain pending until final conclusions are checked. The thermal/CPU source audit identified the missing `CONFIG_QCOM_TSENS` in the original defconfig and updated the build script to require TSENS, thermal framework dependencies and Qualcomm CPUFreq hardware; that change is pending its own CI run. See [THERMAL_CPU_MEMORY_AUDIT.md](THERMAL_CPU_MEMORY_AUDIT.md).
