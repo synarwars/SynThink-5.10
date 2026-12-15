@@ -5,6 +5,7 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 ## Current engineering notes
 
 - [Main bring-up status](STATUS.md)
+- [Whole-kernel integration master audit](SYSTEM_INTEGRATION_MASTER_AUDIT.md)
 - [Complete device/subsystem bring-up matrix](SYSTEM_BRINGUP_MATRIX.md)
 - [Beryllium five-variant DTB matrix and validation plan](BERYLLIUM_DTB_MATRIX.md)
 - [ArrowOS 13 ROM image/DTB/partition audit](../ARROWOS13_ROM_COMPATIBILITY.md)
