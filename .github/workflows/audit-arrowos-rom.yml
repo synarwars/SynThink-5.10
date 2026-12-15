@@ -11,6 +11,8 @@ on:
 permissions:
   contents: read
 
+# Audit both stock and SynThink 4.9 boot images against the 5.10 bring-up.
+
 concurrency:
   group: arrowos13-rom-audit
   cancel-in-progress: false
