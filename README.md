@@ -20,18 +20,35 @@ The workflow checks the source version, device defconfig and beryllium device tr
 ## Build framework
 
 - Compiler: Neutron Clang, pinned by default to release `06092026` through AntMan.
-- Target LLVM tools: Clang, LLD, LLVM AR/NM/OBJCOPY/OBJDUMP/STRIP.
-- Host tools: Ubuntu runner GCC/G++ and GNU binutils for Kbuild utilities such as `scripts/basic/fixdep`.
+- Target LLVM tools: Clang, LLD, LLVM AR/NM/OBJCOPY/OBJDUMP/READELF/STRIP.
+- Host tools: Ubuntu runner GCC/G++ and GNU ld/ar for Kbuild utilities such as `scripts/basic/fixdep`.
 - Cross tools: AArch64 and ARM 32-bit cross compilers.
 - Build scripts: `.github/scripts/prepare-neutron-clang.sh` and `.github/scripts/build-beryllium.sh`.
-- Build flags: `ARCH=arm64 LLVM=1 LLVM_IAS=1`, with explicit target `CC=clang`, `LD=ld.lld`, native `HOSTCC=gcc`, `HOSTCXX=g++`, `HOSTLD=ld`, `HOSTAR=ar`, `CROSS_COMPILE` and `CROSS_COMPILE_COMPAT`.
+- Build flags: explicit target `CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip LLVM_IAS=1`; native host `HOSTCC=gcc HOSTCXX=g++ HOSTLD=ld HOSTAR=ar`; and explicit `CROSS_COMPILE` / `CROSS_COMPILE_COMPAT`.
+- `LLVM=1` is deliberately not set: Linux 5.10 adds Clang-only `-fuse-ld=lld --rtlib=compiler-rt` host-linker flags whenever that umbrella switch is enabled, even if HOSTCC is overridden.
 - Default parallelism: 2 jobs in Actions to keep memory pressure predictable; can be overridden with `JOBS`.
 
 The first build gate compiles `vmlinux`, modules and DTBs. `Image.gz` is deliberately deferred until the kernel structure and compatibility checks are complete.
 
+## ROM baseline: ArrowOS 13
+
+The `Arrosos13` release asset `source-romarrow13.zip` has been downloaded and SHA-256 verified by the audit workflow. Current boot-image findings:
+
+- Android boot image v1, 4096-byte page size.
+- The embedded kernel identifies itself as Linux `4.9.337-Etude-Op.13-No.2-g7c7048d2`.
+- The ramdisk contains `fstab.qcom`.
+- System, system_ext and vendor are EXT4 first-stage mounts.
+- Userdata is configured for EXT4 or F2FS with file-based encryption (ICE).
+- Cache is EXT4 or F2FS; persist and DSP are EXT4; modem and Bluetooth firmware partitions are VFAT.
+- The kernel payload has multiple appended Qualcomm SDM845 DTBs, including Beryllium board variants.
+- `vbmeta.img` is present and begins with AVB0.
+- No standalone `dtbo.img` or `vendor_boot.img` was present at the ROM ZIP top level.
+
+These findings define the compatibility audit; they do not yet prove the Linux 5.10 DTB set, vendor drivers or AVB boot path are compatible. Inspect the generated ROM audit artifact for exact DTB board labels, fstab rows, image hashes and boot metadata.
+
 ## Storage and Android configuration gate
 
-The first defconfig gate requires Qualcomm SDM845, Android support, MSM DRM/GPU clock support, EXT4, EXT4 security, device mapper, dm-verity, dm-crypt and overlayfs. These are configuration checks only; they do not prove that the ROM's actual system partition layout, encryption scheme, AVB chain or mount flow is compatible.
+The first defconfig gate requires Qualcomm SDM845, Android support, MSM DRM/GPU clock support, EXT4, EXT4 security, device mapper, dm-verity, dm-crypt and overlayfs. The ROM audit additionally requires checking F2FS, VFAT, filesystem encryption/ICE, SELinux, Binder, ION/Ashmem, Qualcomm IPC, firmware and device-specific storage drivers. These are configuration checks only; they do not prove that the ROM's actual encryption, AVB chain or mount flow is compatible.
 
 ## AnyKernel3 packaging scaffold
 
@@ -46,12 +63,13 @@ Before enabling a flashable ZIP, verify the actual boot partition path, recovery
 - [x] Separate toolchain preparation and kernel build scripts.
 - [x] Add an AnyKernel3 device-specific packaging scaffold.
 - [x] Fix same-step toolchain environment propagation in GitHub Actions.
-- [x] Fix Kbuild host-tool compiler selection: keep Neutron Clang for ARM64 target code and use runner GCC/G++/GNU binutils for host utilities.
-- [x] Add a host compiler smoke test before Kbuild.
-- [x] Defer `Image.gz` while compiling kernel core, modules and DTBs.
+- [x] Diagnose host compiler crash in `scripts/basic/fixdep`.
+- [x] Remove `LLVM=1` umbrella switch and select LLVM target tools explicitly to avoid Clang-only host linker flags.
+- [x] Add host GCC smoke test and explicit host/target compiler separation.
+- [x] Audit ArrowOS 13 boot image, ramdisk fstab, AVB header and appended DTB table.
 - [ ] Complete a successful kernel-core build with the pinned toolchain.
-- [ ] Audit the exact ArrowOS 13 boot image, vendor modules, fstab, firmware and partition/filesystem layout.
-- [ ] Compare the 5.10 device tree and boot requirements against the ROM's 4.9 baseline.
+- [ ] Compare all appended ArrowOS Beryllium DTB variants against the Linux 5.10 device tree and board IDs.
+- [ ] Audit vendor modules, firmware, system filesystem, encryption/ICE and AVB chain.
 - [ ] Verify boot image layout, DTB handling, recovery installer and AVB behavior.
 - [ ] Validate boot on physical POCO F1 before claiming safe boot.
 - [ ] Validate display, touch, storage, encryption, modem, Wi-Fi, Bluetooth, audio, USB and sensors.
