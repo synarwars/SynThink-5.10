@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/kgsl-reference-audit.yml"
       - "tools/audit_kgsl_reference.py"
+      - "tools/audit_kgsl_platform_providers.py"
       - "tools/audit_kgsl_uapi.py"
       - "docs/KGSL_DEPENDENCY_MATRIX.md"
       - "docs/KGSL_BACKPORT_PLAN.md"
@@ -27,7 +28,7 @@ jobs:
           git -C kernel remote add origin https://github.com/pundiramit/linux.git
           git -C kernel fetch --filter=blob:none --depth 1 origin 8675b51ec28a3feafed4e230dd9f62f11b3d8903
           git -C kernel sparse-checkout init --cone
-          git -C kernel sparse-checkout set drivers/gpu/msm drivers/gpu/drm/msm techpack/display/msm include/linux include/uapi/linux include/soc arch/arm64/include/asm
+          git -C kernel sparse-checkout set drivers/gpu/msm drivers/gpu/drm/msm techpack/display/msm drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware include/linux include/uapi/linux include/soc arch/arm64/include/asm
           git -C kernel checkout --detach FETCH_HEAD
           test "$(git -C kernel rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
       - name: Fetch Beryllium Linux 5.4.302 KGSL and SDE reference (sparse)
@@ -37,7 +38,7 @@ jobs:
           git -C reference-54 remote add origin https://github.com/umrsrn1318/akedore-neo.git
           git -C reference-54 fetch --filter=blob:none --depth 1 origin 435c610eeec8938f69134a63e7723fdb9c8fe6ed
           git -C reference-54 sparse-checkout init --cone
-          git -C reference-54 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux techpack/display/msm arch/arm64/boot/dts/xiaomi/beryllium arch/arm64/boot/dts/qcom
+          git -C reference-54 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux include/soc drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware techpack/display/msm arch/arm64/boot/dts/xiaomi/beryllium arch/arm64/boot/dts/qcom
           git -C reference-54 checkout --detach FETCH_HEAD
           test "$(git -C reference-54 rev-parse HEAD)" = "435c610eeec8938f69134a63e7723fdb9c8fe6ed"
           grep -q '^PATCHLEVEL = 4$' reference-54/Makefile
@@ -49,7 +50,7 @@ jobs:
           git -C reference-510 remote add origin https://github.com/arter97/android_kernel_nothing_sm8475.git
           git -C reference-510 fetch --filter=blob:none --depth 1 origin 906ca150c6ae88737b629521205fa3c445238c99
           git -C reference-510 sparse-checkout init --cone
-          git -C reference-510 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux include/soc arch/arm64/include/asm
+          git -C reference-510 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux include/soc drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware arch/arm64/include/asm
           git -C reference-510 checkout --detach FETCH_HEAD
           test "$(git -C reference-510 rev-parse HEAD)" = "906ca150c6ae88737b629521205fa3c445238c99"
           grep -q '^PATCHLEVEL = 10$' reference-510/Makefile
@@ -87,6 +88,12 @@ jobs:
           assert n['reference']['a6xx_kbuild_included'] is False, 'Re-evaluate donor role: expected no A6xx objects in 5.10.251 Makefile'
           print('PASS: 5.4 Beryllium donor builds A6xx/A630; 5.10.251 is API reference only.')
           PY
+      - name: Audit KGSL platform providers and Android vendor APIs
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/audit_kgsl_platform_providers.py
+          python3 tools/audit_kgsl_platform_providers.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_PLATFORM_PROVIDER_AUDIT.json
+          cat audit/kgsl/KGSL_PLATFORM_PROVIDER_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
       - name: Publish KGSL dependency comparison
         uses: actions/upload-artifact@v4
         with:
