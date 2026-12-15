@@ -143,21 +143,21 @@ with zipfile.ZipFile(a.zip) as z:
         etc=debugfs(image,"ls -p /etc")
         fstab=debugfs(image,"cat /etc/fstab.qcom")
         module_paths=(
-            ["/lib/modules","/system_dlkm/lib/modules","/vendor_dlkm/lib/modules","/odm_dlkm/lib/modules"]
+            ["/lib","/lib/modules","/system_dlkm","/system_dlkm/lib/modules","/vendor_dlkm","/vendor_dlkm/lib/modules","/odm_dlkm","/odm_dlkm/lib/modules"]
             if part=="system" else
-            ["/lib/modules","/vendor_dlkm/lib/modules","/odm_dlkm/lib/modules","/modules"]
+            ["/lib","/lib/modules","/vendor_dlkm","/vendor_dlkm/lib/modules","/odm_dlkm","/odm_dlkm/lib/modules","/modules"]
             if part=="vendor" else
-            ["/lib/modules","/vendor_dlkm/lib/modules","/odm_dlkm/lib/modules"]
+            ["/lib","/lib/modules","/vendor_dlkm","/vendor_dlkm/lib/modules","/odm_dlkm","/odm_dlkm/lib/modules"]
         )
         module_inventory={path:debugfs(image,"ls -p "+path)[:12000] for path in module_paths}
         vendor_files={}
         if part=="vendor":
-            for path in ("/build.prop","/etc/vintf/manifest.xml","/etc/init","/etc/modules.load",
+            for path in ("/build.prop","/etc/vintf/manifest.xml","/etc/init","/etc/init/hw","/lib","/vendor_dlkm","/odm_dlkm","/etc/modules.load",
                          "/etc/modules.dep","/lib/modules/modules.load","/lib/modules/modules.dep",
                          "/vendor_dlkm/lib/modules/modules.load","/vendor_dlkm/lib/modules/modules.dep",
                          "/odm_dlkm/lib/modules/modules.load","/odm_dlkm/lib/modules/modules.dep",
                          "/lib64/egl","/lib64/hw","/firmware","/firmware_mnt","/bt_firmware","/dsp"):
-                command="ls -p "+path if path in ("/etc/init","/lib64/egl","/lib64/hw","/firmware","/firmware_mnt","/bt_firmware","/dsp") else "cat "+path
+                command="ls -p "+path if path in ("/etc/init","/etc/init/hw","/lib","/vendor_dlkm","/odm_dlkm","/lib64/egl","/lib64/hw","/firmware","/firmware_mnt","/bt_firmware","/dsp") else "cat "+path
                 vendor_files[path]=debugfs(image,command)[:16000]
         result["partitions"].append({"name":part,"reconstruction":rec,"blkid":fs,
             "debugfs_superblock":header[:6000],"root_listing":root[:12000],
