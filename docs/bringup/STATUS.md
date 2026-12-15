@@ -118,6 +118,29 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 - Corrected ROM/vendor audit: run 49660608708, pending final report.
 - `Image.gz` remains deferred.
 
+
+## Vendor and input/display compatibility findings — 2026-12-15
+
+### Vendor partition reconstruction (audit run 49660808426)
+
+- Corrected ROM audit completed successfully: https://github.com/synarwars/SynThink-5.10/actions/runs/49660808426
+- Vendor EXT4 root was readable with `debugfs`; the root contains `lib`, `odm_dlkm` and `vendor_dlkm` directories.
+- The transfer-list header reports 173,278 blocks, while the highest `new` range reaches 262,144 blocks. The reconstruction preserves the declared new-data ranges and reports this 88,866-block discrepancy rather than truncating data. Reconstructed image size is 1 GiB; this mismatch remains a forensic item to validate against filesystem geometry and transfer-list semantics.
+- The first module scan found zero `.ko` files in `/lib/modules`, `/vendor/lib/modules` and `/vendor_dlkm/lib/modules`; however, it did not recursively inspect the root-level `vendor_dlkm` and `odm_dlkm` trees. The audit workflow has now been extended to inspect and extract those trees. Do not conclude that the ROM has no vendor modules until that follow-up scan completes.
+
+### Touchscreen and display compatibility
+
+- The five Beryllium DTBs extracted from ArrowOS contain both active I2C nodes: `/soc/i2c@a98000/novatek@62` (`compatible = "novatek,NVT-ts"`, status `ok`) and `/soc/i2c@a98000/focaltech@38` (`compatible = "focaltech,focal"`).
+- The Linux 5.10 defconfig enables `CONFIG_TOUCHSCREEN_NT36XXX=y`, but the current driver OF table only matches `novatek,nt36525`; the ROM uses `novatek,NVT-ts`. The driver source includes NT36525 and NT36672A chip handling, but matching the compatible string alone is not enough: reset GPIO and regulator property names must also be reconciled before using this driver with the ROM DTB.
+- The current defconfig does not enable the vendor FocalTech driver. The in-tree generic EDT FT5x06 driver only matches its supported EDT/FT6236 compatibles, not `focaltech,focal`. Do not alias this compatible to the generic driver without confirming the actual controller and protocol. A proper Beryllium FocalTech driver port and its suspend/resume, IRQ, firmware and power paths need to be reviewed.
+- The defconfig enables the Tianma FHD NT36672A DRM panel driver. The ROM DTB includes a Tianma FHD NT36672A video panel node plus other panel descriptions. The selected panel node and panel-specific power/reset sequencing must be compared against the actual device panel before boot.
+
+### Root implementation status
+
+- Magisk is principally applied to the boot/ramdisk userspace path; it still depends on a working boot image and intact init/SELinux flow.
+- KernelSU is not currently enabled or integrated in the source defconfig/build framework. It requires an explicit, source-compatible integration (or a compatible module path) and a separate build/runtime test. Do not advertise KernelSU support yet.
+- `CONFIG_MODULES=y` is enabled by the build script for future vendor/out-of-tree module support. That does not make Linux 4.9 vendor modules ABI-compatible with Linux 5.10.
+
 ## Explicitly deferred
 
 - `Image.gz` generation and flashable ZIP packaging.
