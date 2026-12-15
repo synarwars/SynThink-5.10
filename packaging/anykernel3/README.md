@@ -1,23 +1,31 @@
-# SynThink 5.10 AnyKernel3 template
+# SynThink 5.10 AnyKernel3 device overlay
 
-This directory holds the device-specific installer template for POCO F1
-(beryllium). It is a packaging scaffold, not a release ZIP.
+This directory contains the POCO F1-specific installer configuration/reference.
+The complete upstream AnyKernel3 implementation is pinned separately at
+`packaging/AnyKernel3/` and includes the real installer core, update-binary,
+tools, and license.
 
-## Current policy
+## Device settings
 
-- The kernel image and DTB must be built and validated first.
-- Confirm the boot partition path against the target recovery/device before
-  enabling a release build.
-- Confirm whether the target ROM expects a separate DTB/DTBO and preserve all
-  existing boot ramdisk contents.
-- Do not use this template as a flashable release until those checks pass.
-- The installer intentionally performs only the AnyKernel3 boot dump/write
-  flow. No vendor, modem, firmware, or unrelated partition writes are allowed.
+- Device assertion: `beryllium`
+- Expected device class: A-only POCO F1
+- Candidate boot block path: `/dev/block/bootdevice/by-name/boot`
+- Install flow: AnyKernel3 `dump_boot` then `write_boot`
+- No vendor, modem, firmware, or unrelated partition writes.
 
-## Upstream
+## Release blockers
 
-AnyKernel3: https://github.com/osm0sis/AnyKernel3
+This overlay is not a flashable release. Before packaging, verify on the actual
+target recovery and phone:
 
-The build workflow should clone a pinned/reviewed AnyKernel3 revision and copy
-the verified kernel image into its root. Do not package the source template
-directory as a ZIP without running the installer validation.
+1. The resolved boot block path and permissions.
+2. Boot image header/version and page size.
+3. Whether the target ROM stores the DTB in the boot image or a separate
+   partition, and whether DTBO must remain untouched.
+4. Ramdisk preservation and compression behavior.
+5. Device assertion behavior on supported POCO F1 ROMs.
+6. Successful installation, recovery from abort, and first boot.
+
+Do not infer that the candidate block path is safe merely because the device
+codename matches. The AnyKernel3 source submodule is a template dependency,
+not permission to flash.
