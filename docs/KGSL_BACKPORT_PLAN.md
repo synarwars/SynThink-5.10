@@ -190,3 +190,8 @@ The generated dependency matrix `docs/KGSL_DEPENDENCY_MATRIX.md` also records th
 ## ZAP firmware loading without bulk SSR import
 
 Source inspection confirms the 5.4.302 A6xx path uses `subsystem_get(name)` to load the ZAP shader. The 5.10.251 generic KGSL core has a `kgsl_zap_shader_load` implementation using `qcom_mdt_get_size`, `qcom_mdt_load`, `qcom_scm_pas_auth_and_reset` and PAS shutdown. The pinned 5.10.3 target already provides the MDT loader and SCM PAS auth/shutdown APIs. The ROM vendor partition contains `a630_zap.mdt` and its `.b00/.b01/.b02` segments. Preferred approach: adapt the generic MDT/PAS loader, add a properly sized reserved-memory region to the Beryllium DTS, then remove the SSR/PIL dependency from KGSL only after verifying no other SSR calls remain. The MDT load span is being measured by the ROM audit; do not guess the reserved size.
+
+
+## Platform provider audit gates
+
+The provider audit [run 49642399799](https://github.com/synarwars/SynThink-5.10/actions/runs/49642399799) passed. The target already supplies MDT load and SCM PAS auth/shutdown APIs, so adapt the ZAP loader rather than importing the full SSR/PIL stack. Still required for A6xx: the donor MSM QMP mailbox controller and packet header, Qualcomm clock helper API, KGSL/ION UAPI, and a correct secure-buffer implementation. The target's AOSS QMP driver is not a substitute for MSM QMP. Do not stub secure-buffer operations.
