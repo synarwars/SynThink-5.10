@@ -57,24 +57,24 @@ grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
 grep -Fq '      - novatek,nt36672a' "$NVT_BINDING"
 echo "Beryllium NT36672A driver/DTS compatible contract verified."
 
-# Match the XBL reserved range from the pinned Beryllium Linux 4.9.337
-# vendor reference: 0x85d00000..0x85f00000 (2 MiB), immediately after hyp.
-SDM845_DTSI="arch/arm64/boot/dts/qcom/sdm845.dtsi"
+# Match the XBL reservation only in the Beryllium board DTS. The generic
+# SDM845 xbl_mem node remains unchanged for other devices.
 XBL_PATCH="$SCRIPT_DIR/../../patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
-if grep -Fq 'xbl_mem: memory@85d00000 {' "$SDM845_DTSI" &&
-   grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$SDM845_DTSI"; then
-  echo "Beryllium XBL reservation already matches vendor DTB."
+if grep -Fq '/delete-node/ &xbl_mem;' "$BERYLLIUM_DTS" &&
+   grep -Fq 'xbl-mem@85d00000 {' "$BERYLLIUM_DTS" &&
+   grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$BERYLLIUM_DTS"; then
+  echo "Beryllium device-specific XBL reservation already matches vendor DTB."
 else
-  grep -Fq 'xbl_mem: memory@85e00000 {' "$SDM845_DTSI"
-  grep -Fq 'reg = <0 0x85e00000 0 0x100000>;' "$SDM845_DTSI"
+  grep -Fq '/delete-node/ &rmtfs_mem;' "$BERYLLIUM_DTS"
+  grep -Fq 'tz_mem: memory@86200000 {' "$BERYLLIUM_DTS"
   test -s "$XBL_PATCH"
   git apply --check "$XBL_PATCH"
   git apply "$XBL_PATCH"
 fi
-grep -Fq 'xbl_mem: memory@85d00000 {' "$SDM845_DTSI"
-grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$SDM845_DTSI"
-! grep -Fq 'xbl_mem: memory@85e00000 {' "$SDM845_DTSI"
-echo "Beryllium XBL reservation contract verified."
+grep -Fq '/delete-node/ &xbl_mem;' "$BERYLLIUM_DTS"
+grep -Fq 'xbl-mem@85d00000 {' "$BERYLLIUM_DTS"
+grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$BERYLLIUM_DTS"
+echo "Beryllium device-specific XBL reservation contract verified."
 test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
 test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
 test -s arch/arm64/configs/beryllium_defconfig
