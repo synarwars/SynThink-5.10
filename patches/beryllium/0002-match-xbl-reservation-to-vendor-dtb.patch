@@ -11,7 +11,7 @@ occupies the following 2 MiB through 0x85f00000.
 
 --- a/arch/arm64/boot/dts/qcom/sdm845.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sdm845.dtsi
-@@ -3,8 +3,8 @@
+@@ -86,6 +86,6 @@
  			no-map;
  		};
  
