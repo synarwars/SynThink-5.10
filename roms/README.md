@@ -50,3 +50,8 @@ A dedicated profile is recorded at [roms/arrowos-extended-android13-2025-06-22/R
 The user supplied [release Arrosos13](https://github.com/synarwars/SynThink-5.10/releases/tag/Arrosos13) as the source ROM for the next compatibility audit. GitHub metadata identifies asset `source-romarrow13.zip` (1,166,800,305 bytes; SHA-256 `fe4bc469ca706968d47273c42056d69520efd8e52b4fe9e3e1f34810f9852da1`). See [the dedicated profile](arrowos13-release-2026-12-15/README.md).
 
 The asset metadata is confirmed, but the ZIP bytes and contents are not yet inspected. No claim is made about archive integrity, boot.img, fstab, DTBO, partition mapping, vendor modules or system filesystem. The source-audit workflow passing does not inspect release binaries. The next step is to obtain readable archive bytes, list and test the ZIP, then inspect boot-chain and ext4 dependencies. Preserve system ext4 as the first target and do not proceed to optional CPU/GPU/thermal tuning before this gate.
+
+
+## Automated release ZIP download and audit
+
+A manual workflow now downloads a selected asset from a GitHub Release, validates size and available SHA-256 digest, checks ZIP CRC integrity, inventories members and inspects Android boot header metadata. It then uploads the original ZIP as a downloadable Actions artifact (7-day retention) and the audit report (30-day retention). See [the Arrosos13 profile](arrowos13-release-2026-12-15/README.md) for instructions and limitations. The workflow defaults to tag `Arrosos13` and asset `source-romarrow13.zip`; it does not overwrite or modify the release asset.
