@@ -177,6 +177,35 @@ def inspect_vendor_firmware(image, internal_path, temp_dir):
                                   "memsz":int(fields[5],16),"align":int(fields[-1],16)})
                 except ValueError:
                     continue
+        # Parse raw ELF32 program headers because readelf's human-readable
+        # flags omit Qualcomm's QCOM_MDT_RELOCATABLE bit (BIT(27)).
+        if data[:4] == b"\x7fELF" and len(data) >= 52 and data[4] == 1:
+            endian = "<" if data[5] == 1 else ">" if data[5] == 2 else None
+            if endian:
+                phoff = struct.unpack_from(endian + "I", data, 28)[0]
+                phentsize = struct.unpack_from(endian + "H", data, 42)[0]
+                phnum = struct.unpack_from(endian + "H", data, 44)[0]
+                raw_loads = []
+                for index in range(phnum):
+                    off = phoff + index * phentsize
+                    if off + 32 > len(data) or phentsize < 32:
+                        break
+                    p_type, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_flags, p_align = struct.unpack_from(endian + "IIIIIIII", data, off)
+                    if p_type != 1 or not p_memsz or (p_flags & (7 << 24)) == (2 << 24):
+                        continue
+                    raw_loads.append({"index":index,"offset":p_offset,"vaddr":p_vaddr,
+                                      "paddr":p_paddr,"filesz":p_filesz,"memsz":p_memsz,
+                                      "flags":p_flags,"flags_hex":hex(p_flags),
+                                      "relocatable":bool(p_flags & (1 << 27)),"align":p_align})
+                if raw_loads:
+                    low=min(x["paddr"] for x in raw_loads)
+                    high=max(x["paddr"]+x["memsz"] for x in raw_loads)
+                    aligned_high=(high+4095)//4096*4096
+                    result["raw_load_segments"]=raw_loads
+                    result["qcom_mdt_min_address"]=low
+                    result["qcom_mdt_max_address_aligned"]=aligned_high
+                    result["qcom_mdt_get_size_bytes"]=aligned_high-low
+                    result["qcom_mdt_relocatable"]=any(x["relocatable"] for x in raw_loads)
         if loads:
             low=min(x["paddr"] for x in loads)
             high=max(x["paddr"]+x["memsz"] for x in loads)
