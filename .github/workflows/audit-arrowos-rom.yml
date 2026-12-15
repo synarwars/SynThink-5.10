@@ -144,6 +144,10 @@ jobs:
             printf '%s\t' "$module" >> rom-audit/report/system-audit/module-vermagic.txt
             modinfo -F vermagic "$module" >> rom-audit/report/system-audit/module-vermagic.txt 2>&1 || echo "unreadable" >> rom-audit/report/system-audit/module-vermagic.txt
           done < rom-audit/report/system-audit/modules.list
+          for path in /system_dlkm/etc/modules.load /system_dlkm/etc/modules.dep /system_dlkm/etc/modules.alias /lib/modules/modules.load /lib/modules/modules.dep /lib/modules/modules.alias; do
+            echo "### $path" >> rom-audit/report/system-audit/module-metadata-paths.txt
+            debugfs -R "cat $path" rom-audit/work/system.img >> rom-audit/report/system-audit/module-metadata-paths.txt 2>&1 || true
+          done
           for path in /lib/firmware /etc/firmware /vendor/firmware /odm/firmware; do
             echo "### $path" >> rom-audit/report/system-audit/firmware-paths.txt
             debugfs -R "ls -l $path" rom-audit/work/system.img >> rom-audit/report/system-audit/firmware-paths.txt 2>&1 || true
