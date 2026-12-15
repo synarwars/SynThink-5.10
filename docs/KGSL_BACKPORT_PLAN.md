@@ -273,3 +273,15 @@ The Arrosos13 Linux 4.9 vendor environment must retain its legacy ION userspace 
 The first ARM32/ARM64 ION probe run (KGSL/SDE workflow run `49651731157`) correctly failed closed: the ROM and donor cross-compiles returned non-zero, so no ABI comparison is accepted. The prior KGSL UAPI checks in that same run passed (55 common ioctl numbers and 50 common structure sizes). This failure is isolated to the new ION probe and is not a kernel build regression.
 
 The probe's first implementation did not expose compiler diagnostics in the job log. The script now emits captured compiler stderr, and the workflow fetches the full ARM architecture include trees rather than only UAPI subdirectories. Re-run and inspect the exact diagnostics before changing include paths or compiler flags. Do not weaken the ARM32/ARM64 assertions or infer ABI compatibility from a failed compile. The kernel source, defconfig and Build #26 artifact remain unchanged.
+
+
+## Compiled ION ABI result and integration hold — 2026-12-15
+
+The corrected ARM32/ARM64 probe passed in [KGSL/SDE run 49654887737](https://github.com/synarwars/SynThink-5.10/actions/runs/49654887737). It confirms the 4.9 ROM's legacy ION UAPI is not interchangeable with the 5.4 donor/5.10 target generic ION surface:
+
+- ion_allocation_data: ROM 20/32 bytes (ARM32/ARM64), donor 24/24 bytes.
+- ion_prefetch_data: ROM 16/32 bytes, donor 24/24 bytes.
+- ION_IOC_ALLOC differs on both architectures.
+- ROM-only legacy ioctls include FREE, MAP, SHARE, IMPORT, CUSTOM, SYNC and Qualcomm cache/prefetch/drain operations; donor exposes HEAP_QUERY and ABI_VERSION instead.
+
+This is a hard stop for KGSL memory import until actual libgsl/vendor ioctl call sites are mapped and the old ABI is implemented over a real allocator. Do not import donor ION UAPI as a replacement, do not return success from unsupported ioctls, and keep secure allocations disabled until QTEE/SCM providers are complete. The initial probe failures were audit-tool defects and are superseded by this successful, stricter run.
