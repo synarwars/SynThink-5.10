@@ -554,3 +554,14 @@ Until these ports are present, the current build is only a 5.10 core/DTB build m
 ### Correction to build #80 status
 
 Build #80 (run 49664557062) completed compilation successfully but failed the final ELF architecture check due to the verifier's exact-space match. Its config intentionally had `CONFIG_ZRAM_WRITEBACK` disabled and it was built before the current UFS/BFQ/KernelSU prerequisite checks. It is a core compile milestone only, not the final ROM-compatible baseline. The corrected current build script explicitly enables and checks `CONFIG_ZRAM_WRITEBACK=y`, UFS crypto, BFQ groups and KPROBES/KALLSYMS.
+
+
+## Corrected build #102 result and next validation — 2026-12-15 22:52 UTC
+
+- Run #102 (Actions ID 49665048132) completed the compile step successfully. The build log confirms the final vmlinux link, modules/modpost stage and DTB build completed. The diagnostic artifact contains the Beryllium DTB, kernel.config, checksums and an empty modules.list (0 loadable .ko; selected drivers are built-in).
+- Its overall job failed in the config verification step because the workflow required CONFIG_MMC_CRYPTO=y. That symbol is not defined in the checked-out beryllium-android-5.10 branch. The actual config artifact confirms CONFIG_SCSI_UFSHCD=y, CONFIG_SCSI_UFS_QCOM=y, CONFIG_SCSI_UFS_CRYPTO=y, CONFIG_BLK_INLINE_ENCRYPTION=y, CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK=y, CONFIG_FS_ENCRYPTION_INLINE_CRYPT=y and CONFIG_ZRAM_WRITEBACK=y.
+- Do not describe run #102 as a compiler failure. It is a compile-success / verification-failure result. The unsupported MMC_CRYPTO gate has since been removed; UFS crypto is the correct storage path for Beryllium.
+- The whitespace-sensitive readelf AArch64 check was also made robust (Machine:[[:space:]]+AArch64) so it cannot fail on harmless spacing differences.
+- Current build #130 (Actions ID 49666936547) has started after the MMC_CRYPTO and readelf corrections. It is still in host dependency setup at the latest check; source checkout and compilation have not yet been reached.
+- BFQ group scheduling was added to the current build script and workflow after run #102 started. Build #102 does not validate BFQ; build #130 is the first candidate with the BFQ config gates.
+- The SDM845 camera port plan is now tracked in docs/bringup/CAMERA-BACKPORT-PLAN.md. It documents why generic CAMSS does not provide the downstream SDM845 v170 MSM_CAMERA ABI.
