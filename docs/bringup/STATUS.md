@@ -1036,3 +1036,10 @@ No claim is made that all requested hardware/features are currently working. Thi
 - The new CI parser is pending its own Actions run; do not count it as passed until that run finishes green.
 - BakaSU v4.2.0-rc3 remains pinned and source-audited. Manual Hook is the selected mode for this non-GKI kernel, but source integration, missing hook ports, checker, compile and runtime tests remain open.
 - `Image.gz` remains deferred. No physical boot or bug-free claim is made.
+
+
+## BakaSU Manual Hook source map — 2026-12-15
+
+- Added [BAKASU_5_10_HOOK_MAP.md](BAKASU_5_10_HOOK_MAP.md) with exact Linux 5.10.3 call sites for execve, faccessat, stat, fstat return handling and reboot.
+- Confirmed the tagged checker requirements against BakaSU v4.2.0-rc3. The current kernel source lacks the required markers; no KSU config has been enabled.
+- This is the next root-integration preparation stage only. Actual hooks remain deferred until the exact handler signatures, compat behavior and error-path semantics are reviewed and the base boot path is established.
