@@ -1087,3 +1087,14 @@ No claim is made that all requested hardware/features are currently working. Thi
 - Added `device-tree-compiler` to CI host dependencies to provide `fdtget`.
 - Latest combined validation is [Build #164](https://github.com/synarwars/SynThink-5.10/actions/runs/49671857413), which also adds required SDM845 TSENS and CPUFreq hardware config checks. At this checkpoint, dependency installation passed and pinned toolchain installation was running; no final result is claimed.
 - The complete expected five-tuple map and limitations are in [BERYLLIUM_DTB_MATRIX.md](BERYLLIUM_DTB_MATRIX.md).
+
+## Consolidated CI poll — 2026-12-15
+
+- Build #155 (run 49668538969) remains the last confirmed green full compile baseline: all 12 steps passed. It compiled only the existing MP v2.1 DTB and produced zero loadable modules. Physical boot remains untested.
+- Build #161 (run 49671824061) adds the reusable five-variant DTB identity validator. Build #162 (run 49671837908) wires a single MP v2.1 identity check into the build script. Build #163 (run 49671855463) installs device-tree-compiler tools. Build #164 (run 49671857413) adds explicit TSENS and Qualcomm CPUFreq HW config checks.
+- At this poll, runs #161–#164 were still in progress; source checkout had not completed. Do not mark the validator or TSENS/CPU config changes passed until final Actions conclusions and resolved-config checks are green.
+- Source review independently confirms the target sdm845.dtsi contains two TSENS controllers, CPU/GPU/AOSS thermal zones and cpufreq_hw domains. QCOM_TSENS depends on QCOM_QFPROM and ARCH_QCOM; the target defconfig already provides QCOM_QFPROM. The updated build enables QCOM_TSENS and checks ARM_QCOM_CPUFREQ_HW, but compile/runtime confirmation is pending.
+- Memory/stutter remains conservative: preserve Android lmkd + PSI + memcg + cgroups + ZRAM. MGLRU is not present in this branch's mm/Kconfig scan; Simple LMK and schedtune are not integrated. Do not add a competing killer or claim stutter improvements without device benchmarks.
+- Five real board DTS variants remain unported. The five-tuple script is an identity checker only; no synthetic wrappers or MP hardware reuse are accepted as all-board support.
+
+Next gate: complete the in-flight CI checks, then continue the real DTS/SoC/pinctrl port and boot-critical UFS/ICE/reserved-memory audit. Image.gz remains deferred; no physical boot or bug-free claim is made.
