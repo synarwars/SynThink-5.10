@@ -47,11 +47,11 @@ POCO F1 (Beryllium / SDM845), Linux 5.10.3 device kernel, intended to boot with 
 | Camera-independent DSP/audio | FastRPC/Q6V5/SMEM/SMD and SDM845 audio config present. | Confirm DSP firmware mountpoints, audio routing, codec/amp calibration and vendor device nodes. |
 | Wi-Fi / Bluetooth / modem | ath10k, QRTR/SMD basics and networking config present. | Confirm WCN3990 firmware/board data, BT partition firmware, IPA/RMNET control/data ABI, modem partitions and real connectivity. |
 | Fingerprint / sensors | Generic input/IIO frameworks exist; ROM services reference Goodix/FPC. | Identify physical sensor SKU; port matching fingerprint and proximity/light/accelerometer/gyro drivers and DTS. |
-| Build reproducibility | Build #157 passes source checkout, patch validation, config, compile, output and SHA256 gates. | Add five-DTB compile/identity/semantic gates, driver-port compile matrix, config snapshots and runtime test evidence. |
+| Build reproducibility | Build #156 passes source checkout, patch validation, config, compile, output and SHA256 gates. Build #157 was syntax/preflight-only and is not a full kernel compile. | Add five-DTB compile/identity/semantic gates, driver-port compile matrix, config snapshots and runtime test evidence. |
 
 ## Ordered implementation plan
 
-1. **Freeze and protect the green baseline.** Keep build #157 source/toolchain/config recorded. Avoid unrelated broad changes to the kernel base.
+1. **Freeze and protect the green baseline.** Keep the verified Build #156/#155 source/toolchain/config baseline recorded; #157 is syntax-only. Avoid unrelated broad changes to the kernel base.
 2. **Finish board/DTB foundation.** Extract the five golden FDTs, port SoC-revision and pinctrl deltas, then compile and validate all five board tuples.
 3. **Close boot-critical storage and power contracts.** UFS/ICE, reserved memory, regulators, PMIC, thermal zones, USB PHY/role and charging.
 4. **Port the display/input pair as a coordinated unit.** Establish physical panel ID first; implement the correct DSI panel plus NVT or FTS controller and power sequence.
@@ -69,3 +69,13 @@ POCO F1 (Beryllium / SDM845), Linux 5.10.3 device kernel, intended to boot with 
 - Never enable both touchscreen alternatives or all panel alternatives by default.
 - Never enable BakaSU Tracepoint hook on this non-GKI device tree merely because the kernel version is 5.10; use the audited Manual Hook path.
 - Never claim boot, root, camera, GPU, touch, charging or no-stutter success from compile-time config alone.
+
+
+## CI and five-board identity-validator correction — 2026-12-16
+
+- Build #156 (run `49668557227`) is the latest confirmed full compile after the #155 baseline and completed all build, config, output and checksum steps successfully.
+- Build #157 (run `49668790538`) is a syntax/preflight-only run. It must not be described as a full kernel build.
+- Build #158 (run `49671448896`) is currently running the full build workflow; at the latest check, toolchain installation was in progress and kernel source checkout/compile had not started.
+- Commit `ae53ce71b4136a6d5ceb2d9ca12275715278b5ae` adds `.github/scripts/validate-beryllium-dtb-identities.sh`. It checks the exact five board/MSM identity tuples with `fdtget`, but it is an identity-only validator. It does not create the four missing DTBs, does not port hardware deltas, and is not yet evidence that all five DTBs compile. The current build target remains the MP v2.1 DTB only.
+- The validator must not be added as a required passing CI step until the five DTS targets exist. Once ported, invoke it after DTB compilation, then add semantic checks for reserved-memory, PMIC, regulators, pinctrl, panel and touch nodes.
+
