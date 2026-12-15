@@ -53,9 +53,7 @@ grep -q '^CONFIG_ARCH_QCOM=y$' "$OUT_DIR/.config" || fail "CONFIG_ARCH_QCOM is n
 grep -q '^CONFIG_ANDROID=y$' "$OUT_DIR/.config" || fail "CONFIG_ANDROID is not enabled"
 grep -q '^CONFIG_EXT4_FS=y$' "$OUT_DIR/.config" || fail "CONFIG_EXT4_FS is not enabled"
 make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux dtbs
-IMAGE="$OUT_DIR/arch/arm64/boot/Image.gz"
 DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-[[ -s "$IMAGE" ]] || fail "Image.gz was not produced"
 [[ -s "$DTB" ]] || fail "POCO F1 DTB was not produced"
 mkdir -p "$OUT_DIR/dist"
 cp "$OUT_DIR/vmlinux" "$DTB" "$OUT_DIR/dist/"
