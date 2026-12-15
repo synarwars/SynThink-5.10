@@ -147,3 +147,8 @@ This supersedes Build #155 as the latest green build checkpoint. It still compil
 ## BakaSU Manual Hook source map
 
 The exact v4.2.0-rc3 Manual Hook requirements have been mapped to the selected Linux 5.10.3 syscall paths. The map records required native/compat hooks and the remaining integration gates: [BakaSU 5.10 hook map](docs/bringup/BAKASU_5_10_HOOK_MAP.md). No BakaSU hook code is enabled yet.
+
+
+## Thermal, CPU and memory-management audit
+
+A source audit found that the shared SDM845 DTSI defines TSENS sensors and thermal zones, but the original Beryllium defconfig did not enable the Qualcomm TSENS driver. The build script now enables and checks TSENS and the Qualcomm CPUFreq hardware driver. This config change awaits the next CI run. MGLRU, LMKD/Simple LMK policy, schedtune, charger/battery interfaces and runtime thermal validation remain tracked in [thermal/CPU/memory audit](docs/bringup/THERMAL_CPU_MEMORY_AUDIT.md).
