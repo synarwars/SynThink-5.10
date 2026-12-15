@@ -678,3 +678,12 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - The staging branch subsequently removed the `Image.gz` assertion and artifact logic, changed the target to `vmlinux dtbs`, and made the workflow manual-dispatch only. The current staging head has not yet been manually dispatched; its correction is pending validation.
 - Main and staging are separate branches with different workflow histories. Do not treat the staging Run #166 failure as a regression of main Build #165.
 - Next priority remains board revision + reserved-memory + bootloader DTB contract, followed by the ION/KGSL/SDE vendor ABI blockers. No boot image, flashable package, or physical boot has been validated.
+
+
+## Next compatibility gate findings — reserved memory and touchscreen — 2026-12-15
+
+- Added `docs/RESERVED_MEMORY_RECONCILIATION.md` with exact ROM/Build #26 ranges from boot compatibility artifact 16933861045. Fourteen exact ranges match; the ROM XBL range starts 1 MiB earlier than Build #26's range; Build #26's split removed-region reservation extends 2 MiB beyond the ROM's removed_region. ROM-only splash/ramdump/ramoops and Build-only RMTFS require ownership review. Reserved-memory gate is BLOCKED; no DTS edits made.
+- Added `docs/TOUCHSCREEN_PANEL_AUDIT.md`. Pinned defconfig enables NVT NT36XXX, whose chip table includes NT36672A, but its OF match is novatek,nt36525 while ROM selected FDT advertises novatek,NVT-ts. The Beryllium DTS contains a TODO questioning the controller compatible.
+- ROM selected FDT also advertises focaltech,focal. Pinned source has generic EDT-FT5x06 support, but it is not selected in beryllium_defconfig and its binding does not match focaltech,focal. STMFTS is STMicroelectronics and must not be mistaken for FocalTech.
+- Actual physical board ID, panel ID and touch IC ID remain unknown. No panel, touchscreen, DTS, reserved-memory or kernel source changes were made.
+- Build #165 remains the verified compile checkpoint; no physical boot result exists. Image.gz and boot packaging remain deferred.
