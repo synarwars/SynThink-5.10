@@ -224,3 +224,12 @@ Next work remains ROM evidence first: inspect the archive manifest, identify the
 - Current status: BASELINE BUILD PASS; ROM IMAGE AUDIT INCOMPLETE; PHYSICAL BOOT NOT TESTED; CPU/THERMAL/GPU FEATURE AUDIT NOT YET COMPLETED AGAINST THE PINNED SUBMODULE AND GENERATED CONFIG.
 
 The ArrowOS release asset remains uninspected. Obtain the complete ROM ZIP or extracted boot.img, dtbo.img, vendor fstab/init files, vendor modules and partition metadata before assigning it as the confirmed active ROM target.
+
+
+## Platform source inspection update
+
+Pinned-source inspection has now started for the next framework stage. The beryllium defconfig selects CPU_FREQ/CPU_IDLE, generic thermal and CPU/devfreq thermal support, DRM_MSM, SDM_GPUCC_845 and Qualcomm interconnect support. The shared SDM845 DTS contains Kryo385 CPU OPP/idle definitions, TSENS sensors, CPU thermal zones/cooling maps, and the Adreno 630/GMU/GPU OPP description. The beryllium board DTS enables the GPU node.
+
+Important open item: the inspected defconfig matching options did not show an explicit KGSL symbol; DRM_MSM must not be treated as automatically providing the Android vendor KGSL ABI. The GPU driver/userspace path must be audited against the exact ROM before selecting or porting anything. These are source-level findings only, not proof of runtime operation.
+
+See docs/SDM845_PLATFORM_FEATURE_AUDIT.md. Next technical task is to inspect generated Build #26 config and the complete pinned driver implementations, then compare their interfaces against the selected Linux 4.9 ROM. Do not add tuning or modify thermal trips yet.
