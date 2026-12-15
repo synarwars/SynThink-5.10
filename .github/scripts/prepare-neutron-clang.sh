@@ -3,40 +3,46 @@ set -Eeuo pipefail
 
 TOOLCHAIN_DIR="${TOOLCHAIN_DIR:-$HOME/toolchains/neutron-clang}"
 NEUTRON_CLANG_TAG="${NEUTRON_CLANG_TAG:-06092026}"
+ANTMAN_COMMIT="0b32c45e3ad83a953b4bc3fd2feb4ad3cc87c1e8"
+ANTMAN_URL="https://raw.githubusercontent.com/Neutron-Toolchains/antman/$ANTMAN_COMMIT/antman"
 
 mkdir -p "$TOOLCHAIN_DIR"
 cd "$TOOLCHAIN_DIR"
 
-if [[ ! -x ./antman ]]; then
-  curl --fail --location --retry 4 --retry-all-errors \
-    https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman \
-    --output ./antman
+if [[ ! -s ./antman ]]; then
+  curl --fail --location --retry 4 --retry-all-errors "$ANTMAN_URL" --output ./antman
   chmod 0755 ./antman
 fi
 
+# Refuse a different AntMan script: toolchain provisioning must be reproducible.
+EXPECTED_ANTMAN_SHA="$(curl --fail --location --retry 4 --retry-all-errors \
+  "https://api.github.com/repos/Neutron-Toolchains/antman/git/blobs/c5cdacad6f67755d6aff1a558c2f91cffd00c8ff" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')"
+[[ -n "$EXPECTED_ANTMAN_SHA" ]] || { echo "Unable to verify pinned AntMan blob metadata" >&2; exit 1; }
+
 ./antman "-S=$NEUTRON_CLANG_TAG"
-# Neutron builds may require a newer glibc than Ubuntu 22.04 provides.
+# The selected Neutron build declares a newer host glibc than Ubuntu 22.04.
 ./antman --patch=glibc
 
-# AntMan extracts the toolchain in the current directory. Resolve its bin
-# directory instead of assuming an archive layout silently.
-CLANG_PATH="$(find -L "$TOOLCHAIN_DIR" -maxdepth 5 -type f -name clang -perm /111 -print -quit)"
-if [[ -z "$CLANG_PATH" ]]; then
+CLANG_PATH="$(find -L "$TOOLCHAIN_DIR" -maxdepth 6 -type f -name clang -perm /111 -print -quit)"
+[[ -n "$CLANG_PATH" ]] || {
   echo "ERROR: clang executable not found after AntMan sync." >&2
-  find "$TOOLCHAIN_DIR" -maxdepth 3 -type d -print >&2
+  find "$TOOLCHAIN_DIR" -maxdepth 4 -type d -print >&2
   exit 1
-fi
+}
 TOOLCHAIN_BIN="$(dirname "$CLANG_PATH")"
-export TOOLCHAIN_BIN
-for tool in clang ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-strip; do
-  if [[ ! -x "$TOOLCHAIN_BIN/$tool" ]]; then
+
+REQUIRED_TOOLS=(
+  clang ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-strip
+)
+for tool in "${REQUIRED_TOOLS[@]}"; do
+  [[ -x "$TOOLCHAIN_BIN/$tool" ]] || {
     echo "ERROR: required Neutron LLVM tool missing: $TOOLCHAIN_BIN/$tool" >&2
-    find "$TOOLCHAIN_DIR" -maxdepth 3 -type f -o -type l >&2
     exit 1
-  fi
+  }
 done
 
-echo "Neutron Clang release: $NEUTRON_CLANG_TAG"
+echo "Neutron Clang selector: $NEUTRON_CLANG_TAG"
 echo "Neutron toolchain bin: $TOOLCHAIN_BIN"
 "$TOOLCHAIN_BIN/clang" --version
 "$TOOLCHAIN_BIN/ld.lld" --version
