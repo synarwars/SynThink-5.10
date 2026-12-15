@@ -43,7 +43,9 @@ preservation, and recovery behavior on physical beryllium hardware.
 - `CC=clang`, `LD=ld.lld`, `LLVM_IAS=1`; host tools use GCC to avoid passing LLVM-only flags to host compilation.
 - `CROSS_COMPILE=aarch64-linux-gnu-`
 - `CROSS_COMPILE_COMPAT=arm-linux-gnueabi-`
-- Historical full-image baseline: Build #26 produced `Image.gz` + DTB (separate, immutable baseline).\n- Current structural staging target: `vmlinux dtbs`; the current build script does not build modules or Image.gz.\n- Staging workflow is manual-dispatch only and its build script/workflow does not assert or copy Image.gz.
+- Historical full-image baseline: Build #26 produced `Image.gz` + DTB (separate, immutable baseline).
+- Current structural staging target: `vmlinux dtbs`; the current build script does not build modules or Image.gz.
+- Staging workflow is manual-dispatch only and its build script/workflow does not assert or copy Image.gz.
 - Build output is not considered boot-tested until a physical POCO F1 test passes.
 
 ## Source checkout
