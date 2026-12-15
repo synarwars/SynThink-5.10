@@ -56,7 +56,7 @@ Reference discussion: https://lists.openwall.net/linux-kernel/2024/10/08/111 and
 ## Memory, performance and stability
 
 - ArrowOS fstab requests a 3 GiB ZRAM device and 512 MiB backing store.
-- Build gate requires `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, and `CONFIG_ZRAM=y` built-in, plus BLOCK/SYSFS/CRYPTO dependencies. `CONFIG_ZRAM_WRITEBACK` stays disabled until the ROM's init scripts and actual backing-device path are audited; the presence of a 512 MiB fstab parameter alone does not prove a valid block device is configured.
+- The exact ROM fstab requests `/dev/block/zram0` with `zramsize=3221225472`, `max_comp_streams=8`, and `zram_backingdev_size=512M`. Android 13 fs_mgr's `PrepareZramBackingDevice()` creates `/data/per_boot/zram_swap`, attaches it to a loop device, then writes that loop path to `/sys/block/zram0/backing_dev`. Therefore the kernel must provide built-in `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_ZRAM=y`, `CONFIG_ZRAM_WRITEBACK=y`, and `CONFIG_BLK_DEV_LOOP=y`, plus BLOCK/SYSFS/CRYPTO and the required compression backends. Enabling the interface does not automatically perform writeback; userspace controls idle/writeback operations. Protect eMMC endurance and foreground I/O latency with a conservative runtime policy.
 - Keep PSI, memcg/cgroups, CPUFreq/CPUIdle, thermal, devfreq and Energy Model dependencies. Avoid arbitrary scheduler, CPU boost or thermal changes before a stable baseline boot.
 - This source branch does not expose the MGLRU option expected by newer kernels, and it does not include the older Android in-kernel lowmemorykiller path. MGLRU/Simple-LMK work must be a deliberate compatible backport, not a guessed Kconfig toggle.
 - Validate stutter with repeatable app launch, multitasking, memory-pressure, sustained I/O and thermal tests. No zero-stutter claim is valid from compile-only evidence.
@@ -71,7 +71,7 @@ Reference discussion: https://lists.openwall.net/linux-kernel/2024/10/08/111 and
 
 1. Build `vmlinux`, all configured modules and all Beryllium DTBs; validate required config and checksums.
 2. Resolve the actual board ID and panel variant, then test the corresponding DTB selection.
-3. Verify storage and encryption prerequisites against ArrowOS fstab, including ZRAM setup; enable writeback only if init scripts configure a valid backing device and runtime tests pass.
+3. Verify storage and encryption prerequisites against ArrowOS fstab, including the fs_mgr-created loop backing device for ZRAM; keep automatic writeback policy disabled until runtime measurements justify it.
 4. Port and compile the correct touchscreen driver(s), display/panel support and all device-specific dependencies.
 5. Review boot header, ramdisk, init, SELinux, AVB/vbmeta and cmdline preservation.
 6. Package only after the above gates pass; perform a recoverable first boot and test storage, display, touch, radio, Wi-Fi, Bluetooth, audio, USB, sensors, root and suspend/resume.
