@@ -58,7 +58,7 @@ echo "Beryllium NT36672A driver/DTS compatible contract verified."
 # Match the XBL reserved range from the pinned Beryllium Linux 4.9.337
 # vendor reference: 0x85d00000..0x85f00000 (2 MiB), immediately after hyp.
 SDM845_DTSI="arch/arm64/boot/dts/qcom/sdm845.dtsi"
-XBL_PATCH="$SCRIPT_DIR/../patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
+XBL_PATCH="$SCRIPT_DIR/../../patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
 if grep -Fq 'xbl_mem: memory@85d00000 {' "$SDM845_DTSI" &&
    grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$SDM845_DTSI"; then
   echo "Beryllium XBL reservation already matches vendor DTB."
