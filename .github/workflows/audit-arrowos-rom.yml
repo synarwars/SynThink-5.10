@@ -82,6 +82,34 @@ jobs:
           done < rom-audit/report/vendor-audit/modules.list
           echo "Vendor module count: $(wc -l < rom-audit/report/vendor-audit/modules.list)"
 
+      - name: Reconstruct Android system EXT4 image and inspect boot-critical metadata
+        run: |
+          set -euo pipefail
+          mkdir -p rom-audit/work rom-audit/report/system-audit
+          test -s rom-audit/report/partitions/system.new.dat.br
+          test -s rom-audit/report/partitions/system.transfer.list
+          brotli --decompress --stdout rom-audit/report/partitions/system.new.dat.br > rom-audit/work/system.new.dat
+          python3 tools/rom-audit/sdat2img.py \
+            rom-audit/report/partitions/system.transfer.list \
+            rom-audit/work/system.new.dat \
+            rom-audit/work/system.img | tee rom-audit/report/system-audit/reconstruction.txt
+          debugfs -R 'ls -l /' rom-audit/work/system.img > rom-audit/report/system-audit/root-list.txt 2>&1
+          set +e
+          e2fsck -fn rom-audit/work/system.img > rom-audit/report/system-audit/e2fsck.txt 2>&1
+          fsck_status=$?
+          set -e
+          echo "e2fsck_exit=$fsck_status" >> rom-audit/report/system-audit/e2fsck.txt
+          for path in /etc/init /etc/vintf /etc/selinux /etc/security /etc/permissions /etc/prop.default /build.prop /bin/init; do
+            echo "### $path" >> rom-audit/report/system-audit/boot-critical-paths.txt
+            debugfs -R "ls -l $path" rom-audit/work/system.img >> rom-audit/report/system-audit/boot-critical-paths.txt 2>&1 || true
+          done
+          mkdir -p rom-audit/work/system-init
+          for path in /etc/init /etc/vintf /etc/selinux; do
+            debugfs -R "rdump $path rom-audit/work/system-init" rom-audit/work/system.img >/dev/null 2>&1 || true
+          done
+          find rom-audit/work/system-init -type f -print | sort > rom-audit/report/system-audit/extracted-files.list
+          echo "System init/security files extracted: $(wc -l < rom-audit/report/system-audit/extracted-files.list)"
+
       - name: Upload ROM and vendor audit report
         if: always()
         uses: actions/upload-artifact@v4
@@ -93,5 +121,6 @@ jobs:
             rom-audit/report/images/**
             rom-audit/report/metadata/**
             rom-audit/report/vendor-audit/**
+            rom-audit/report/system-audit/**
           if-no-files-found: warn
           retention-days: 7
