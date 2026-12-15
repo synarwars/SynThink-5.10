@@ -85,3 +85,18 @@ Do not substitute generic CAMSS without proving SDM845 VFE and sensor graph comp
 - **Akedore NEO Linux 5.4.302:** https://github.com/umrsrn1318/akedore-neo/tree/435c610eeec8938f69134a63e7723fdb9c8fe6ed — commit `435c610eeec8938f69134a63e7723fdb9c8fe6ed`. Use as an intermediate API backport reference between the vendor 4.9 tree and target 5.10.
 
 This source comparison confirms the selected 5.10 tree is missing major vendor-facing stacks (KGSL, MSM VIDC and legacy camera_v2) that exist in the 4.9 Beryllium reference. DRM MSM, generic V4L2 and CAMSS config symbols are not ABI replacements. KGSL, video codec and camera ports are major required work items before claiming full ArrowOS graphics/media feature parity.
+
+
+## Baseline build update — 2026-12-15
+
+Actions build #155 (`49668538969`) passed the current kernel-core build and output-verification path: `vmlinux`, modules target, existing MP v2.1 DTB and checksums. This changes the compile status only; no HAL row below should be upgraded to runtime-working based on compilation.
+
+Highest-risk vendor compatibility blockers remain:
+1. **GPU:** Adreno 630 Android vendor graphics expects the Qualcomm KGSL/GMU path; DRM MSM is not an ABI substitute.
+2. **Camera/media:** camera provider 2.4 expects MSM camera_v2 sensor/ISP/CCI interfaces; generic CAMSS is not a drop-in replacement. VIDC/codec interfaces also need audit.
+3. **Touch/display:** full Novatek NVT vendor properties and EBBG FT8719 driver/panel power sequencing are missing; current NT36672A OF fix is only a binding correction.
+4. **Power/charging:** identify the exact PMIC charger/fuel gauge and port matching driver/DTS/thermal limits before enabling charging claims.
+5. **Scheduler/memory:** preserve PSI, memcg, LMKD and ZRAM; old `/dev/stune` writes remain incompatible until schedtune or a proven init migration is supplied.
+6. **Security/root:** BakaSU Manual Hook call sites must be ported and pass its exact Kbuild checker; Magisk ramdisk and AVB installer behavior remain separate validation tasks.
+
+Continue to mark every subsystem as source-present, config-enabled, compiled, boot-tested or HAL-tested. Do not collapse these states into a single “supported” label.
