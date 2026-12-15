@@ -1,0 +1,62 @@
+# BakaSU v4.2.0-rc3 Manual Hook map for Linux 5.10.3
+
+Updated: 2026-12-15
+
+## Scope
+
+This document maps the exact Manual Hook requirements from BakaSU v4.2.0-rc3 to the selected `pundiramit/linux:beryllium-android-5.10` source. It is an audit artifact, not an applied patch or a claim of working root.
+
+Pinned BakaSU tag commit: `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+
+## Required source call sites
+
+| Hook | Linux 5.10.3 target | Required work |
+|---|---|---|
+| execve | `fs/exec.c`, `do_execveat_common()` (line 1855; native/compat wrappers at 2062/2083) | Add pre-exec and post-exec handlers around the common execution path; preserve filename lifetime and error paths. |
+| faccessat | `fs/open.c`, `do_faccessat()` (line 397; syscall wrapper at 469) | Port documented 4.19+ hook contract while preserving this kernel's `flags` parameter. |
+| stat path | `fs/stat.c`, `newfstatat()` (line 370) and `fstatat64()` (line 521) | Add `ksu_handle_stat()` with native and 32-bit compat behavior. |
+| stat return | `fs/stat.c`, `newfstat()` (line 383), `fstat64()` (line 510), compat `newfstat` (line 679) | Add return handlers without changing syscall errors or user-pointer semantics. |
+| reboot | `kernel/reboot.c`, `SYSCALL_DEFINE4(reboot, ...)` | Add `ksu_handle_sys_reboot()` before permission checks. The checker selects this file for kernels newer than 3.11; `kernel/sys.c` is not the target here. |
+
+## Exact checker requirements
+
+The tagged `kernel/tools/manual_hook_check.mk` checks for:
+
+- `ksu_handle_execveat` in `fs/exec.c`.
+- `ksu_handle_faccessat` in `fs/open.c`.
+- `ksu_handle_stat`, `ksu_handle_newfstat_ret` and `ksu_handle_fstat64_ret` in `fs/stat.c`.
+- `ksu_handle_sys_reboot` in `kernel/reboot.c` for this kernel version.
+- Absence of obsolete `ksu_vfs_read_hook` and `is_ksu_transition` markers.
+
+With the tagged Kconfig defaults, setuid and init.rc hooks use the LSM path, and input uses the input-handler route. These are conditional alternatives; do not duplicate them with manual call sites unless the default route is unsuitable and the Kconfig is changed deliberately. The official 3.14+ integration guide additionally requires the post-exec handler even though the checker grep only checks the pre-exec marker.
+
+## Current source findings
+
+The selected Linux 5.10.3 branch currently has none of the required markers in the files above. Its syscall layout matches the modern 3.14+ hook family described by BakaSU. The target `fs/exec.c` has a common `do_execveat_common()` path and separate native/compat syscall wrappers; the hook must cover both paths without double invocation. `fs/open.c` has `do_faccessat(dfd, filename, mode, flags)`. `fs/stat.c` has native and compat stat entry points. Reboot is implemented in `kernel/reboot.c`.
+
+## Safe implementation order
+
+1. Fetch the exact tagged BakaSU handler prototypes and manual integration reference; do not infer function signatures.
+2. Add declarations under `#ifdef CONFIG_KSU_MANUAL_HOOK` and place hooks at the exact semantic points in each syscall path.
+3. Preserve native and 32-bit compat behavior, return codes, filename references, pointer validation and reboot permission ordering.
+4. Run BakaSU's exact `manual_hook_check.mk` and `git diff --check`.
+5. Compile with the pinned BakaSU source and Manual Hook enabled; keep Tracepoint and SUSFS disabled.
+6. Test manager detection, grant/revoke, SELinux enforcing, init, app execution, input, reboot, suspend/resume and recovery rollback on physical Beryllium.
+
+Do not enable `CONFIG_KSU` before steps 1–5 pass. Do not integrate SUSFS in this initial non-GKI stage; BakaSU's current guide requires a separate kernel-side SUSFS backport for non-GKI.
+
+## References
+
+- BakaSU v4.2.0-rc3: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
+- BakaSU Manual Hook checker: https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/tools/manual_hook_check.mk
+- Official Manual Hook guide: https://bakasu.org/guide/manual-integrate
+- Selected kernel source: https://github.com/pundiramit/linux/tree/beryllium-android-5.10
+
+## Status
+
+- [x] Pin BakaSU v4.2.0-rc3 commit.
+- [x] Inspect the tagged hook checker and official integration guide.
+- [x] Map the required hooks to the exact Linux 5.10.3 syscall functions.
+- [ ] Apply the Manual Hook call-site patch series.
+- [ ] Pass the tagged checker and compile with BakaSU enabled.
+- [ ] Validate root and boot behavior on physical hardware.
