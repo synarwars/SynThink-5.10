@@ -85,6 +85,13 @@ bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
 make "${MAKE_ARGS[@]}" olddefconfig
 
+# Print resolved dependency states before enforcing the ZRAM contract. This
+# makes Kconfig dependency pruning visible in the Actions log.
+for symbol in MODULES SWAP BLOCK SYSFS MMU CRYPTO ZSMALLOC ZRAM ZRAM_WRITEBACK; do
+  printf "Kconfig state %-18s " "$symbol"
+  bash scripts/config --file "$OUT_DIR/.config" --state "$symbol"
+done
+
 # Core Android + Qualcomm + ROM filesystem/encryption requirements.
 for symbol in \
   MODULES SWAP ZSMALLOC ZRAM ZRAM_WRITEBACK ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
