@@ -165,6 +165,7 @@ jobs:
             echo "- Beryllium DTB: present"
             echo "- Loadable modules: $module_count"
             echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK interface: enabled for fs_mgr backing_dev; BFQ blkio group support: enabled; no automatic ZRAM writeback policy"
+            echo "- Android cgroups/uclamp/scheduler sysctl config: verified; legacy schedtune port remains a separate gate"
             echo "- SHA256SUMS: passed"
             echo "- Image.gz: intentionally deferred"
           } >> "$GITHUB_STEP_SUMMARY"
