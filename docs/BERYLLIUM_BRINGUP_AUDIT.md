@@ -186,3 +186,41 @@ New confirmed facts:
 - The NVT firmware names referenced by the DTB were not found in the audited `/firmware` listing. Their source/path remains a blocker to resolve.
 
 The ROM audit run passing is not a kernel build or boot test. The Linux 5.10 build run #129 is still pending at the latest check; no successful vmlinux/modules/DTB compile is claimed.
+
+
+## Corrected latest verification — Actions #155 (2026-12-15)
+
+The previous sections above contain historical statuses from earlier failed/cancelled runs. The latest baseline was rechecked directly:
+- Actions run `49668538969` / build #155, commit `ba29b254d5b2db6b46fd90877315add32498e33c`, completed with conclusion `success`.
+- All main job steps passed, including kernel source checkout, patch validation/application, toolchain, config, `vmlinux`, modules target, MP v2.1 DTB, artifact checks and checksums.
+- Update the status interpretation: core compile/output verification is now **PASS for the current baseline**, not “not verified”.
+- This pass still covers only the existing MP v2.1 DTB. It does not validate the other four board revisions, physical boot, panel/touch operation, KGSL, camera, VIDC, charging or root.
+
+### Newly verified downstream DTB source structure
+
+The five downstream board wrappers were inspected directly:
+- P0 v2 includes `sdm845-v2.dtsi`; P0 v2.1/P1/P2/MP include `sdm845-v2.1.dtsi`.
+- Board pinctrl and board-data includes differ by P0/P1/P2/MP.
+- Board data inheritance is P1 -> P0, P2 -> P1, MP -> P2.
+- The SoC v2/v2.1 includes change PDC/TLMM, CPU/GCC/camera/GPU/display clock and SMMU properties. A simple ID-only wrapper around the MP DTS is unsafe.
+
+Added `.github/scripts/verify-beryllium-dtb-matrix.sh` to check all five full identity tuples with `fdtget`. It is a validation harness and is not yet wired to CI because the four additional DTB sources have not been ported.
+
+### BakaSU root findings
+
+BakaSU v4.2.0-rc3 is pinned to commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. Official documentation supports Manual Hook for non-GKI kernels; Tracepoint is GKI2-only and SUSFS requires a separate manual backport. The tagged BakaSU Kbuild requires exact hook markers. Current selected 5.10 sources are missing required manual hook call sites in `fs/exec.c`, `fs/open.c`, `fs/stat.c` and `kernel/reboot.c`. Do not link/enable BakaSU until those are ported and its own checker passes. Magisk remains a separate ramdisk/boot-image integration and runtime test.
+
+### Updated blockers
+
+- Five-board DTS source port and semantic comparison with ArrowOS golden DTBs.
+- Full ROM NVT contract and EBBG FocalTech FT8719 driver/panel port.
+- KGSL/Adreno 630 GMU ABI and firmware compatibility.
+- MSM camera_v2, VIDC and sensor/media pipeline.
+- Legacy schedtune `/dev/stune` contract vs current UCLAMP.
+- SDM845 thermal zones, PMIC charging/fuel-gauge, battery and haptics.
+- USB role/PD, data transfer and charging validation.
+- Audio, Wi-Fi, Bluetooth, modem, fingerprint, GNSS, secure-world and DSP HAL interfaces.
+- Magisk ramdisk/AVB installer validation and BakaSU Manual Hook port.
+- Physical POCO F1 boot, recovery/rollback and sustained runtime testing.
+
+No claim of “bug-free” or safe boot is made until the physical device tests pass.
