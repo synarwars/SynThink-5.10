@@ -795,3 +795,12 @@ A local synthetic fixture test exposed one more issue before the next kernel run
 - The workflow's `git apply --numstat` patch-format check passed. Host dependency installation is in progress; the actual kernel source `git apply --check` has not run yet.
 - This is the first candidate with the context-bearing patch plus the corrected Git-based application script. The earlier #146 and #152 runs use older snapshots and do not validate this candidate.
 - Continue to treat the base kernel as unbuilt until the actual patch application, defconfig gates, vmlinux/modules/DTB compile and final checksum/ELF/FDT verification all pass.
+
+
+## GPU ABI blocker discovered from ArrowOS vendor ueventd
+
+- The ArrowOS vendor ueventd rules expect /dev/kgsl-3d0 and sysfs nodes under /sys/class/kgsl/kgsl-3d0. These are Qualcomm KGSL interfaces used by the vendor graphics/power stack.
+- The current pundiramit 5.10 source has DRM_MSM but no drivers/gpu/msm KGSL subtree or CONFIG_QCOM_KGSL. DRM_MSM compile success does not provide the KGSL ioctl/sysfs ABI. Do not claim hardware-accelerated graphics is supported.
+- Reference: the Linux 5.4.302 Qualcomm KGSL tree in umrsrn1318/akedore-neo (commit 435c610eeec8938f69134a63e7723fdb9c8fe6ed), plus the Beryllium Linux 4.9 tree in ethan-halsall/Simple-Kernel (commit 785c41b88bc46ca1aa4661d8a0ea678e4b42171f).
+- A coherent Adreno 630/A6xx KGSL port, with GMU, IOMMU, clocks, regulators, interconnect, firmware, power control and vendor ioctl ABI, is a major next framework. Do not bind both KGSL and DRM_MSM to the same hardware.
+- Detailed plan: [GPU_KGSL_PORT_PLAN.md](GPU_KGSL_PORT_PLAN.md).
