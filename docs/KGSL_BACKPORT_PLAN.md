@@ -94,3 +94,19 @@ No KGSL code has been copied, no kernel feature has been enabled from these refe
 - The first dependency scan found 12 absent headers; one (`asm/cacheflush.h`) is a path-resolution false positive because the audit did not yet check `arch/arm64/include/asm`. `msm_kgsl.o` was also incorrectly listed as an unresolved object even though it is a composite target. The audit script has been corrected and a rerun is pending.
 
 This confirms that the KGSL/SDE integration is a real source port, not a one-line config change. The next patch must be limited to the KGSL core and its required dependencies; SDE/display remains a separate stage. No code has been imported yet.
+
+
+## Newer same-major KGSL donor located
+
+A better donor for the KGSL core has been identified:
+- [arter97/android_kernel_nothing_sm8475](https://github.com/arter97/android_kernel_nothing_sm8475) @ `906ca150c6ae88737b629521205fa3c445238c99`.
+- Linux 5.10.251, with `CONFIG_QCOM_KGSL`, `drivers/gpu/msm` and `include/uapi/linux/msm_kgsl.h`.
+- Its A6xx GPU list explicitly contains Adreno A630 support and uses `a630_sqe.fw`, `a630_gmu.bin` and `a630_zap`, which match the Arrosos13 vendor firmware filenames.
+- It is an SM8475 donor, so it is not a Beryllium DTS or SDE donor. It is useful for KGSL's same-major 5.10 APIs and A630 implementation, but must be reconciled with SDM845 GMU/clock/interconnect/OPP/DT requirements.
+
+The donor roles are now separated:
+1. Linux 5.10.251 arter97: primary KGSL core/API/A630 reference.
+2. Linux 5.4.302 Akedore-neo: Beryllium-specific KGSL, SDE display and board DTS reference.
+3. Linux 4.9.337 Aozora: original ROM driver/DT ABI baseline.
+
+A dual-reference sparse CI audit is being added to compare both donors against the pinned Linux 5.10.3 target. No donor source is imported until the dependency report is complete.
