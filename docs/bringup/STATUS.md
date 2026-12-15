@@ -981,3 +981,48 @@ Updated: 2026-12-16 UTC
 - `Image.gz` remains intentionally deferred.
 
 The consolidated per-subsystem implementation and acceptance status is now tracked in [SYSTEM_BRINGUP_MATRIX.md](SYSTEM_BRINGUP_MATRIX.md). This section supersedes earlier historical notes that Build #157 was still running or that no post-fix green build existed.
+
+
+## Continued verification update — 2026-12-16 UTC
+
+### CI runs after the baseline
+
+- Build #156, run `49668557227`, commit `404f891e55f58f57db794159c7adca7142ed0155`: **SUCCESS**. All build steps completed, including source checkout, Kconfig, `vmlinux`/modules/DTB compilation, output verification, checksums and artifact upload. Its scope adds the Android 13 eBPF loader prerequisites; this is still the existing single MP v2.1 DTB baseline.
+- Build #157, run `49668790538`, commit `5d9c3819fad84bc1d0f5694ffc769d22d2185f7f`: **SUCCESS**, but this was a syntax/preflight-only workflow run. It is not a fresh full kernel compile.
+- Build #158, run `49671448896`, commit `ae53ce71b4136a6d5ceb2d9ca12275715278b5ae`: **IN PROGRESS at this update**. Patch-format validation passed; host dependency installation was still running. It has not yet reached toolchain install, kernel source checkout, compile or final output verification. Do not mark this run green until all build and verifier steps finish.
+
+### Root integration recheck — BakaSU v4.2.0-rc3
+
+- Official release page resolves v4.2.0-rc3 to signed commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. The official project describes Manual Hook as its non-GKI route (kernel 3.4–6.18), while Tracepoint Syscall Redirect is restricted to GKI 2.0. The 5.10 version number does not make this Beryllium tree GKI.
+- The official integration guide says non-GKI integration is manual and that SUSFS is not supported out-of-the-box for non-GKI; SUSFS must be separately backported. Keep SUSFS disabled for the initial bring-up.
+- BakaSU remains unintegrated. Missing call sites documented in `docs/BAKASU_INTEGRATION.md` must be ported and pass BakaSU's own Manual Hook checker before enabling `CONFIG_KSU`. No root grant, manager detection, SELinux, Magisk coexistence or runtime test has passed yet.
+- Magisk remains a boot/ramdisk compatibility gate, not a kernel config option. Preserve the ArrowOS boot header/ramdisk/fstab and test Magisk-patched boot separately after a known-good 5.10 boot image exists.
+
+### Current subsystem completion ledger
+
+| Subsystem | Implemented / verified now | Still open; no success claim |
+|---|---|---|
+| Kernel core | Linux 5.10.3 `vmlinux`, modules target, one MP v2.1 DTB and output hashes passed in #155/#156. | Physical boot, long-run stability, kernel ABI and all five board DTBs. |
+| Boot / ROM 4.9 environment | ArrowOS boot v1, ramdisk, fstab, AVB marker, partitions, UFS boot path and five Beryllium FDT identities audited. | Bootloader selection, AVB/vbmeta behavior, first-stage mounts, encryption and vendor HAL runtime on 5.10. |
+| DTB / board | MP v2.1 tuple is compiled and validated. | P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 source ports; real SoC/pinctrl/reserved-memory deltas; semantic golden comparison. |
+| Touch / display | NT36xxx build prerequisite and minimal NT36672A OF patch pass the current build path. | ROM's `novatek,NVT-ts` contract, firmware path, full regulator/reset/IRQ/pinctrl/suspend behavior; FocalTech `focaltech,focal`; RM69299 and EBBG FT8716/FT8719 panels. |
+| GPU / display acceleration | DRM/MSM and Tianma panel compile gates pass. | Adreno 630 KGSL/GMU vendor ABI, firmware names, power/frequency controls and Android graphics HAL. DRM_MSM is not a KGSL substitute. |
+| Memory / stutter | PSI, memcg, cgroups, UCLAMP, BPF/eBPF and ZRAM writeback interface config gates pass. | Legacy `/dev/stune` ABI, LMKD pressure behavior, MGLRU backport, reclaim tuning, frame pacing and real stutter benchmarks. No Simple LMK replacement enabled. |
+| Thermal / CPU | Generic thermal, CPUFreq and SDM845 platform prerequisites pass config checks. | DTS thermal zones/trips, TSENS/PMIC sensors, cooling maps, GPU thermal throttling, governors/idle and sustained thermal soak. |
+| Storage / filesystem | UFS QCOM/crypto, ICE/inline-crypto, EXT4/F2FS/VFAT, dm-crypt/verity and ZRAM loop/writeback prerequisites are gated. | Real UFS enumeration, key programming, userdata decrypt/mount, recovery, fsck/data-integrity and flash-wear tests. |
+| USB / charging | DWC3, configfs, Type-C, regulator and thermal framework prerequisites are present. | USB PHY/role switch, ADB/MTP/PTP/OTG transfer, charger/PD, battery gauge, charge current, cable negotiation and thermal safety. |
+| Camera | ROM camera_v2 topology and vendor firmware audited; 4.9 reference pinned. | Qualcomm MSM camera_v2/Spectra and sensor/CCI/CSIPHY/CSID/VFE/ICP/EEPROM/actuator/flash ABI port; preview/capture/video tests. |
+| Audio / radio / sensors | Core Qualcomm IPC/SMEM/GENI config gates and ROM firmware paths audited. | Audio DSP/codec routing, WCN3990 Wi-Fi/BT, IPA/RMNET/modem, fingerprint and sensor driver ABI/runtime. |
+| Root | Magisk ramdisk requirements and BakaSU tag/manual-hook source audited. | BakaSU source link, hook ports/checker, build/runtime; Magisk patched boot; coexistence/module-manager tests. |
+
+### Next engineering order (do not skip gates)
+
+1. Finish #158 and record its actual result/logs; if it fails, fix only the failing validator/build stage and rerun.
+2. Keep the existing MP v2.1 output as a known-good compile baseline; do not relabel it universal.
+3. Port and compile board-specific DTS layers only after SoC revision, pinctrl, PMIC and reserved-memory deltas are reconciled against the five ROM goldens.
+4. Close the boot-critical storage/boot path (UFS + ICE + fstab + AVB + reserved memory) before feature drivers.
+5. Port the correct panel/touch pair, then KGSL/GMU, thermal/power/charging, USB, camera and the remaining vendor ABI stack one subsystem at a time.
+6. Integrate BakaSU Manual Hook only after its source-level checker passes; preserve and separately test Magisk ramdisk compatibility.
+7. Run physical boot and subsystem tests with a recovery/fastboot rollback image. Only then optimize memory/scheduler/stutter and revisit `Image.gz` packaging.
+
+No claim is made that all requested hardware/features are currently working. This ledger records the exact gap between successful compile checks and the required physical-device validation.
