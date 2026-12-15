@@ -125,6 +125,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish downloaded ROM ZIP
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: Arrosos13-ROM-source-${{ inputs.release_tag || 'Arrosos13' }}
