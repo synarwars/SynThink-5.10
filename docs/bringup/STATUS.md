@@ -804,3 +804,11 @@ A local synthetic fixture test exposed one more issue before the next kernel run
 - Reference: the Linux 5.4.302 Qualcomm KGSL tree in umrsrn1318/akedore-neo (commit 435c610eeec8938f69134a63e7723fdb9c8fe6ed), plus the Beryllium Linux 4.9 tree in ethan-halsall/Simple-Kernel (commit 785c41b88bc46ca1aa4661d8a0ea678e4b42171f).
 - A coherent Adreno 630/A6xx KGSL port, with GMU, IOMMU, clocks, regulators, interconnect, firmware, power control and vendor ioctl ABI, is a major next framework. Do not bind both KGSL and DRM_MSM to the same hardware.
 - Detailed plan: [GPU_KGSL_PORT_PLAN.md](GPU_KGSL_PORT_PLAN.md).
+
+
+## Latest Actions state — 2026-12-15 23:00 UTC
+
+- Full ROM audit #43 (`49668037304`) is fully successful, including boot-image comparison, embedded IKCONFIG extraction, vendor/system/system_ext reconstruction and all three EXT4 integrity checks. Artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49668037304.
+- Build #151 (`49668267558`) remains in the configure/compile step. Host setup, patch-format preflight, toolchain install and source checkout have passed; final `vmlinux`, modules, DTB and checksum verification are still pending.
+- New validation work is running for the build-script syntax gate (#157, `49668790538`), Android 13 eBPF loader/JIT prerequisites (#156, `49668557227`), and NT36672A patch context (#155, `49668538969`). These are not green build results yet.
+- The current source still has major Android vendor ABI gaps listed in `REFERENCE-KERNEL-4.9.md`; the current NT36672A alias is only an OF binding correction, not a full touch port. KGSL, FTS, Spectra camera, QCA CLD/WCN3990 and legacy scheduler compatibility remain staged work.
