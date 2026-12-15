@@ -82,12 +82,13 @@ The **Audit SynThink 5.10 full source tree** workflow checks:
 4. Shell syntax of the build scripts.
 5. Source manifest consistency and submodule status.
 
-This audit does not compile the kernel. It is the gate before the build
-workflow is manually dispatched.
+This audit does not compile the kernel. The build workflow currently runs on
+selected staging-branch changes and can also be started with `workflow_dispatch`.
+A source audit passing is not evidence that compilation or boot testing passed.
 
 ## Build output stage (after source audit)
 
-The build workflow is manual only. It configures the pinned source with
+The build workflow configures the pinned source with
 `beryllium_defconfig` and targets:
 
 - `Image.gz`
@@ -99,6 +100,49 @@ The build workflow is manual only. It configures the pinned source with
 The workflow uploads diagnostics even if compilation fails. A successful
 compile is not proof of boot safety; physical POCO F1 testing is required
 before a flashable release is approved.
+
+## Android ROM and filesystem compatibility targets
+
+The target is to make the Linux 5.10 beryllium kernel bootable with POCO F1
+ROMs that currently ship a Linux 4.9 kernel. This is a compatibility target,
+not an assumption that every 4.9 ROM will work unchanged. Each ROM still needs
+validation of its vendor interface, ramdisk/first-stage init, fstab, DTB/DTBO,
+boot image format, and required vendor modules.
+
+Filesystem and partition targets are tracked separately:
+
+- ext4: currently enabled in the pinned beryllium defconfig.
+- EROFS: source support exists in this kernel tree, but it is not currently
+  enabled in the pinned defconfig; it must be enabled and tested.
+- Dynamic partitions: require the appropriate device-mapper targets and
+  Android first-stage mount/LP metadata integration; `CONFIG_BLK_DEV_DM` alone
+  is not sufficient proof.
+- F2FS: currently enabled in the pinned defconfig; retain and test it.
+
+After a clean baseline build, add and validate missing filesystem/device-mapper
+options as a separate config change. Do not combine that with unrelated
+performance tuning.
+
+## Feature integration sequence after baseline boot
+
+1. Complete and boot-test the baseline kernel.
+2. Enable and validate EROFS and the device-mapper targets required by the
+   intended dynamic-partition ROMs.
+3. Validate Android boot integration and ROM/vendor compatibility per ROM.
+4. Audit and integrate CPU frequency/idle, thermal framework and Qualcomm
+   thermal sensors, GPU/KGSL and devfreq support using the existing SDM845
+   drivers before adding tuning interfaces.
+5. Add optional userspace-facing controls/modules only after the kernel-side
+   interfaces are stable. Thermal safeguards and stock safety limits must be
+   preserved; no aggressive OC/UV defaults.
+
+## Directory policy
+
+Every project-owned directory must contain a functional source/configuration
+file or a README explaining its purpose and population process. Full upstream
+kernel and AnyKernel3 trees remain pinned recursive submodules; they are not
+replaced by empty placeholder directories. Generated build outputs belong in
+CI artifacts or ignored output directories, not committed binaries.
 
 ## Current completion gates
 
