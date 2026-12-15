@@ -180,6 +180,19 @@ with zipfile.ZipFile(a.zip) as z:
                          "/lib64/egl","/lib64/hw","/firmware","/firmware_mnt","/bt_firmware","/dsp"):
                 command="ls -p "+path if path in ("/etc/init","/etc/init/hw","/lib","/vendor_dlkm","/odm_dlkm","/lib64/egl","/lib64/hw","/firmware","/firmware_mnt","/bt_firmware","/dsp") else "cat "+path
                 vendor_files[path]=debugfs(image,command)[:16000]
+        vendor_binary_abi=[]
+        if part=="vendor":
+            binary_paths=(
+                "/lib64/hw/hwcomposer.sdm845.so",
+                "/lib64/hw/gralloc.sdm845.so",
+                "/lib64/hw/vulkan.adreno.so",
+                "/lib64/egl/libEGL_adreno.so",
+                "/lib64/egl/libGLESv1_CM_adreno.so",
+                "/lib64/egl/libGLESv2_adreno.so",
+            )
+            with tempfile.TemporaryDirectory(prefix="vendor-abi-") as temp_dir:
+                for binary_path in binary_paths:
+                    vendor_binary_abi.append(inspect_vendor_binary(image,binary_path,temp_dir))
         result["partitions"].append({"name":part,"reconstruction":rec,"blkid":fs,
             "debugfs_superblock":header[:6000],"root_listing":root[:12000],
             "etc_listing":etc[:12000],"etc_fstab_qcom":fstab[:20000],
