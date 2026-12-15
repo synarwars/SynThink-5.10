@@ -470,3 +470,26 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 - KernelSU v0.9.5 integration remains a separate stage after a clean base build and a proven device boot. We must test kprobe reliability before enabling KSU init hooks; an enabled config alone is not proof of working root.
 - Magisk and KernelSU can coexist only with care: KernelSU's module system conflicts with Magisk's magic mount when modules are enabled. Root strategy and module manager behavior need separate runtime validation.
 - References: KernelSU FAQ https://kernelsu.org/guide/faq.html and archived non-GKI integration guide https://kernelsu.org/guide/how-to-integrate-for-non-gki.html .
+
+
+## Latest verified audit and scheduler ABI update — 2026-12-15
+
+### System audit #20
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49664875869
+- System EXT4 reconstruction passed `e2fsck -fn` with exit 0.
+- System-side `system_dlkm`, `vendor_dlkm`, `odm_dlkm` and legacy module paths produced an empty `.ko` inventory. The vendor partition scan also found zero kernel modules in its DLKM/module paths. The current ROM package therefore provides no discovered vendor/system loadable kernel modules; critical device drivers need to be built into the 5.10 kernel or supplied by external partitions.
+- System image firmware scan returned zero firmware files. Vendor root has `firmware`, `firmware_mnt`, `bt_firmware` and `dsp` mountpoints; fstab maps modem and Bluetooth firmware to separate named partitions not included in the nine-file ROM ZIP. Firmware inventory from the vendor filesystem and those external partitions remains open.
+- The system init script requires PSI/memcg, cpusets, blkio/BFQ, schedtune, BinderFS and scheduler sysctl interfaces. Native Android `lmkd` is present; this is not a ROM that should receive a competing legacy kernel LMK without further evidence.
+
+### Cgroup/scheduler compatibility
+
+- `hw-init.rc` writes `blkio.weight`, `blkio.bfq.weight` and `blkio.group_idle`; the build script and CI now explicitly enable/check BFQ and BFQ group scheduling.
+- It also writes `/dev/stune/*/schedtune.boost` and `schedtune.prefer_idle`. The checked-out 5.10 source has UCLAMP task-group support but no `SCHED_TUNE` or `CGROUP_SCHEDTUNE` implementation. UCLAMP does not provide the legacy schedtune cgroup ABI. This is a scheduler compatibility gap; the complete Android common 5.10 schedtune implementation must be ported/reconciled before calling scheduler tuning complete.
+- Detailed mapping and upstream references: [ANDROID_CGROUP_COMPAT.md](ANDROID_CGROUP_COMPAT.md).
+
+### Current compile observation
+
+- Build #83, run `49664636452`: configure completed and the compile step is actively compiling kernel objects. At the latest log inspection it had produced approximately 4.2 MB of build log, with 149 warnings and no kernel compiler errors; the only lines matching `error` were four host `ldd` broken-pipe diagnostics from toolchain inspection. This run predates later BFQ/UFS and final verifier changes, so it is useful compile evidence but not the current full-baseline pass.
+- Build #113, run `49665392444`: cancelled before useful build verification after subsequent repository updates.
+- Do not mark the current framework green until a non-cancelled run of the latest script/workflow passes Kconfig checks, `vmlinux`, modules target, DTB validation and artifact verification.
