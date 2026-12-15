@@ -117,3 +117,8 @@ The current subsystem status, source-level findings (upstream 5.10.3 baseline, T
 - [Neutron Clang catalogue](https://github.com/Neutron-Toolchains/clang-build-catalogue)
 - [Neutron AntMan](https://github.com/Neutron-Toolchains/antman)
 - [AnyKernel3](https://github.com/osm0sis/AnyKernel3)
+
+
+## Legacy Beryllium driver references
+
+For the ArrowOS-era Linux 4.9.337 vendor ABI, the audit now pins [Aozora Beryllium v10](https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium/tree/49ad7e7fe816d44bc99f6cacd21c142e79e04e66) at commit `49ad7e7fe816d44bc99f6cacd21c142e79e04e66`. For intermediate Linux 5.4 API comparisons, [Akedore NEO](https://github.com/umrsrn1318/akedore-neo/tree/435c610eeec8938f69134a63e7723fdb9c8fe6ed) is pinned at `435c610eeec8938f69134a63e7723fdb9c8fe6ed`. These are porting references, not drop-in sources for Linux 5.10.
