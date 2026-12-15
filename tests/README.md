@@ -42,3 +42,20 @@ including device-mapper targets, LP metadata and Android first-stage init.
 - `BUILD PASS`: CI compiled and verified artifacts.
 - `BOOT PASS`: actual device/ROM boot and required checks passed.
 - `FAIL`: include the failing run/log and exact stage.
+
+
+## Latest CI evidence — 2026-12-15
+
+- Source audit #23: PASS — run `49617678215`.
+- Linux 5.10 beryllium build #26: BUILD PASS — run `49617678203`.
+- Commit: `26040e473efb18c7c635b990f8a4dfa6be2d9fac`.
+- Artifact ID: `16917322539`; includes Image.gz, beryllium DTB, generated
+  kernel.config, build log, source/submodule records and SHA256SUMS.
+- Checksums in the artifact were independently verified. Generated config has
+  `CONFIG_EXT4_FS=y`; EROFS remains disabled.
+- Device boot and system ext4 mount: NOT TESTED. No physical boot evidence has
+  been recorded yet.
+
+The next test must name an exact POCO F1 ROM/build currently on Linux 4.9 and
+record its boot image, ramdisk, fstab, first-stage init, partition layout,
+DTB/DTBO and vendor module requirements before packaging a test boot image.
