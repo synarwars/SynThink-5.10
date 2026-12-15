@@ -66,3 +66,10 @@ No Magisk, KernelSU or BakaSU integration or runtime success is claimed yet.
 - BakaSU v4.2.0-rc3: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
 - BakaSU non-GKI build integration: https://bakasu.org/guide/build
 - Project-specific pin and validation gates: [docs/BAKASU_INTEGRATION.md](BAKASU_INTEGRATION.md)
+
+
+## Build #155 baseline completed; BakaSU remains next-stage work
+
+Build #155 is now green: the base 5.10.3 kernel, current MP v2.1 DTB and config/output/checksum gates completed successfully. This removes the previous prerequisite that the base compile must first be proven. It does not establish physical bootability or driver/vendor ABI completeness.
+
+The BakaSU v4.2.0-rc3 integration remains unimplemented. The correct initial hook mode for this device-specific non-GKI kernel is Manual Hook, not the GKI2 Tracepoint path. Before enabling `CONFIG_KSU`, port and pass the pinned BakaSU source's manual-hook checker for the missing syscall call sites, then compile and test root grant/revoke, SELinux, boot and suspend/resume. SUSFS remains separate and disabled. Magisk remains a boot-ramdisk installation path; preserve the ArrowOS boot metadata and test it separately from BakaSU. Do not combine their module managers without explicit compatibility testing.
