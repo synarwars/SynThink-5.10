@@ -195,3 +195,16 @@ Source inspection confirms the 5.4.302 A6xx path uses `subsystem_get(name)` to l
 ## Platform provider audit gates
 
 The provider audit [run 49642399799](https://github.com/synarwars/SynThink-5.10/actions/runs/49642399799) passed. The target already supplies MDT load and SCM PAS auth/shutdown APIs, so adapt the ZAP loader rather than importing the full SSR/PIL stack. Still required for A6xx: the donor MSM QMP mailbox controller and packet header, Qualcomm clock helper API, KGSL/ION UAPI, and a correct secure-buffer implementation. The target's AOSS QMP driver is not a substitute for MSM QMP. Do not stub secure-buffer operations.
+
+
+## Compiled Arrosos13 Linux 4.9 KGSL UAPI layout audit — 2026-12-15
+
+The corrected compiled-layout audit [run 49643989278](https://github.com/synarwars/SynThink-5.10/actions/runs/49643989278), artifact `16927633569`, successfully compiled all three UAPI probes (ROM Linux 4.9.337, Beryllium donor 5.4.302, same-major reference 5.10.251).
+
+- ROM 4.9 → donor 5.4: all 55 common KGSL ioctl numeric values are unchanged; all 50 common ioctl-referenced structure sizes match.
+- ROM 4.9 → 5.10.251: same 55/55 ioctl values and 50/50 common structure sizes match.
+- Donor 5.4 → 5.10.251: 62/62 common ioctl values and 56/56 common structure sizes match.
+- This is a compiled 64-bit size/value check only, not a 32-bit compat or semantic-field-layout proof. The 4.9 legacy ION UAPI differs materially and must be preserved/audited separately.
+- The target 5.10.3 still lacks the vendor-facing KGSL and MSM ION UAPI headers. No driver or UAPI code has been imported yet.
+
+Detailed report: `docs/KGSL_ROM_4.9_UAPI_COMPATIBILITY.md`. CI gate added to require all three probes to compile and the ROM common ioctl/structure checks to remain unchanged before KGSL backport proceeds.
