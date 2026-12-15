@@ -156,3 +156,8 @@ The dual-donor dependency report #2 and direct source inspection now classify th
 - Unused dependency: subsystem_restart.h is included by the pinned donor adreno.c but no symbol is referenced at that commit; verify and remove the stale include rather than importing an unused restart stack.
 
 Stage A static classification is complete. Provider/API verification remains open for clocks, QMP transport, ION/DMA-BUF, and secure-buffer assignment. Stage B source import and compile have NOT STARTED. Build #26 remains the immutable baseline; no firmware, system or vendor partitions are changed.
+
+
+## Kbuild verification correction — 2026-12-15
+
+The detailed dual audit [run 49640721362](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362), artifact `16927802345`, confirms that the 5.4.302 Beryllium donor links 11 A6xx objects in its KGSL composite. The 5.10.251 arter97 donor has 19 A6xx source files and an A630 symbol, but **zero A6xx objects in its active Kbuild**; it builds Gen7. Therefore only the 5.4.302 Beryllium tree is currently a verified active A630/KGSL donor. Keep 5.10.251 as a core/API comparison only.
