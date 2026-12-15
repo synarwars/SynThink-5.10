@@ -52,8 +52,8 @@ jobs:
               raise SystemExit("Expected exactly one matching release asset")
           a=found[0]
           with open("audit/asset.env","w") as f:
-              f.write("ASSET_SIZE="+str(a["size"])+"\\n")
-              f.write("ASSET_ID="+str(a["id"])+"\\n")
+              f.write("ASSET_SIZE="+str(a["size"])+"\n")
+              f.write("ASSET_ID="+str(a["id"])+"\n")
           print("Release:",d.get("html_url"),"asset:",a["name"],"id:",a["id"],"bytes:",a["size"],"digest:",a.get("digest"))
           PY
           source audit/asset.env
@@ -83,7 +83,7 @@ jobs:
           lines += [f"- {k}: {'YES' if v else 'NO'}" for k,v in r["presence"].items()]
           lines += ["","## Limitations",""]
           lines += [f"- {x}" for x in r["limitations"]]
-          open("audit/ROM_AUDIT.md","w").write("\\n".join(lines)+"\\n")
+          open("audit/ROM_AUDIT.md","w").write("\n".join(lines)+"\n")
           PY
       - name: Publish downloaded ROM ZIP
         uses: actions/upload-artifact@v4
