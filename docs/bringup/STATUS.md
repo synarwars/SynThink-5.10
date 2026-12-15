@@ -330,8 +330,16 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 - Build #142 (`49667899285`) passed the patch-format preflight but failed during source compilation because GNU `patch` misinterpreted the mail-format patch. The workflow now uses Git's `git apply --check`/ `git apply`; the patch was also corrected to include complete two-file unified-diff headers and accurate hunk counts.
 - Build #150 (`49668265610`): current retry. Patch-format preflight passed; host dependency installation is in progress. This run tests the corrected patch content and application method. No kernel compile result yet.
 - ROM audit #42 (`49667762572`) failed in the boot-image inventory parser with `TypeError: decode_fdt_value() takes 1 positional argument but 2 were given`. The decoder now accepts the property key so GPIO/supply cells can be decoded correctly, and a Python syntax preflight was added.
-- ROM audit #46 (`49668271675`): retry pending/running with the parser fix; system_ext reconstruction and framework inventory remain unverified until it completes.
+- ROM audit #46 (`49668271675`): all stages passed, including vendor, system and system_ext reconstruction. The system_ext image is 832 MiB and `e2fsck -fn` exited 0; its VINTF, init, permissions and SELinux policy inventory was extracted. No system_ext modules or firmware files were found.
 
+
+
+## System_ext audit #46 completed — 2026-12-15
+
+- Run #46: https://github.com/synarwars/SynThink-5.10/actions/runs/49668271675 — all 10 audit stages succeeded.
+- system_ext reconstructed to 872,415,232 bytes (832 MiB); e2fsck exit 0, 97,119 of 209,612 blocks used. The transfer-list header/range discrepancy is retained in the audit report and the reconstructed EXT4 filesystem geometry checks clean.
+- system_ext contains QTI telephony framework JARs, DPM, IMS service libraries, WFD service, init rc files, VINTF manifest, permissions and system_ext SELinux policy/context files. No system_ext kernel modules or firmware files were found.
+- Combined with the earlier system/vendor audit, the supplied ROM ZIP has no loadable kernel modules in system, system_ext or vendor DLKM paths. Preserve the UFS/ICE, SELinux, Binder, QMI/IMS and VINTF dependencies in the 5.10 port.
 
 ## Explicitly deferred
 
