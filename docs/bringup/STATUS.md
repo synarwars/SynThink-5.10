@@ -289,6 +289,36 @@ A detailed subsystem-by-subsystem acceptance matrix, including ArrowOS fstab req
 - Physical POCO F1 boot on ArrowOS 13 has not been tested.
 - Image.gz and flashable packaging remain deferred.
 
+
+## CI re-check and correction — 2026-12-15 (latest)
+
+### Exact diagnosis of build run 49661218037
+
+- The `Configure and compile kernel core, modules and beryllium DTB` step completed successfully. The log reaches the final `LD vmlinux`, creates `System.map`, runs module post-processing, and prints `Kernel core, modules and beryllium DTB verified. Image.gz remains deferred.`
+- The job then failed in the following verification step at `test -s out/dist/modules.list`. The file existed but was empty because this configuration produced no loadable `.ko` files. Empty is valid when the selected drivers are built-in; the check must be `test -f`, with the numeric module count cross-checked separately.
+- The current workflow already uses `test -f` and validates `modules.count` against the line count. This is a correction relative to the failed run's older workflow revision.
+- A further mismatch was found in the current workflow: it required `CONFIG_ZRAM_WRITEBACK=y`, while the build script intentionally disables `CONFIG_ZRAM_WRITEBACK` pending proof of a valid backing partition and init sequence. Removed this contradictory requirement and corrected the job summary in commit `7674a81fc8baddea049d232be123864bc4851207`.
+- The Linux 5.10 ZRAM documentation confirms writeback requires configuring `/sys/block/zramX/backing_dev` before setting the ZRAM disk size, and warns about flash wear. Therefore writeback remains disabled until the ROM's 512 MiB backing-device semantics and init sequence are proven. Reference: https://kernel.org/doc/html/v5.10/admin-guide/blockdev/zram.html.
+- The latest workflow run triggered by the correction must complete green before calling the baseline CI-verified. Earlier subsequent run 49664139637 was cancelled, not passed.
+
+### Build baseline state
+
+- KVM relocation patch: applied in the build workflow; full `vmlinux` link was reached successfully in run 49661218037.
+- `vmlinux`, modules target, and Beryllium DTB: compile stage passed in that run.
+- Final CI verification: failed in that run due to the obsolete empty-module-list check; current workflow now allows an empty inventory and checks consistency.
+- ZRAM baseline: `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_ZRAM=y`; `CONFIG_ZRAM_WRITEBACK` intentionally disabled.
+- `Image.gz`: still deferred.
+
+### Next kernel bring-up stages (not yet integrated)
+
+1. Obtain a fresh, non-cancelled green CI run for the current workflow and validate the generated `.config`, ELF architecture, DTB header/size, inventory and checksums.
+2. Validate actual ROM `/system` init/VINTF/SELinux extraction and compare early mount requirements against kernel config and device tree.
+3. Reconcile Beryllium board revisions and DTB selection, including P0-specific differences; do not ship only the MP DTB as universal.
+4. Port the matching Beryllium FocalTech and Novatek drivers with correct OF compatible strings, regulator/GPIO/pinctrl/IRQ/firmware and suspend/resume behavior. The current ROM DTB uses `focaltech,focal` and `novatek,NVT-ts`; existing 5.10 driver match tables are not yet aligned.
+5. Validate Tianma panel/DSI, GPU, storage/ICE, USB, audio, Wi-Fi/BT, modem, camera and sensors.
+6. Integrate KernelSU for this non-GKI 5.10 tree, while separately verifying Magisk's boot/ramdisk and SELinux behavior. Neither root solution is yet proven on-device.
+7. Only after successful boot and hardware tests, evaluate MGLRU/LMK and performance tuning. Do not claim stutter-free behavior without device measurements.
+
 ## Explicitly deferred
 
 - `Image.gz` generation and flashable ZIP packaging.
