@@ -46,6 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/rom-audit/audit_rom.py rom-audit/source-romarrow13.zip rom-audit/report
+          python3 tools/rom-audit/audit_boot_images.py rom-audit/report/images rom-audit/report/boot-images-comparison.json
           mkdir -p rom-audit/report/touchscreen-dts
           : > rom-audit/report/touchscreen-dts/nodes.txt
           for dtb in rom-audit/report/images/appended-dtb-*.dtb; do
@@ -221,6 +222,7 @@ jobs:
             rom-audit/report/rom-audit.json
             rom-audit/report/archive-inventory.tsv
             rom-audit/report/images/**
+            rom-audit/report/boot-images-comparison.json
             rom-audit/report/touchscreen-dts/**
             rom-audit/report/metadata/**
             rom-audit/report/vendor-audit/**
