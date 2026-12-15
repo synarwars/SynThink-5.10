@@ -32,7 +32,7 @@ These values were read from the generated Build #26 `kernel.config`, not inferre
 | `QCOM_MDT_LOADER` | not selected by this Kconfig | selected | y |
 | `INTERVAL_TREE` | not selected by this Kconfig | selected | y |
 
-Do not treat `QCOM_RPROC_COMMON` as a drop-in replacement for the 5.4 vendor `MSM_SUBSYSTEM_RESTART` API. The KGSL code's actual SSR calls must be adapted or the compatible restart service must be ported.
+The 5.4 donor uses `subsystem_get(name)` only for A630 ZAP shader loading in the inspected KGSL path. Do not treat `QCOM_RPROC_COMMON` as a drop-in replacement. Prefer the target's existing `qcom_mdt_load` + `qcom_scm_pas_auth_and_reset` + `qcom_scm_pas_shutdown` path, based on the 5.10.251 KGSL helper, and remove the SSR dependency only after the replacement is compiled and verified.
 
 ## Missing headers in the 5.4.302 Beryllium donor
 
@@ -107,3 +107,8 @@ Build #26 has `CONFIG_ION=y`, `CONFIG_QCOM_QFPROM=y`, `CONFIG_QCOM_MDT_LOADER=y`
 - arter97 5.10.251: 19 A6xx-named source files and an A630-related GPU-list entry, but zero A6xx Kbuild objects; 15 missing target headers. Its source presence alone does not prove that the A6xx code is built or is the active A630 path at this commit.
 
 This corrects the earlier shorthand that described the 5.10.251 repository as an active A630 donor. Use Akedore 5.4.302 as the Beryllium A6xx/KGSL source base; use arter97 5.10.251 only to compare APIs or implementation details after tracing the actual build path. The Stage A classifications above remain triage; provider compatibility and secure-buffer semantics still require source-level verification. No target KGSL code has been imported or compiled.
+
+
+## ZAP loading and SSR dependency
+
+The donor's `subsystem_get(name)` call loads the A630 ZAP firmware; it is not an arbitrary recovery call. The target 5.10.3 source has the MDT loader and SCM PAS auth/shutdown APIs, and the vendor image contains `a630_zap.mdt` plus its segments. The proposed adaptation is to port the 5.10.251 generic KGSL MDT/PAS loader pattern, add a reserved-memory region to the Beryllium DTS using the measured MDT load span, and then remove `MSM_SUBSYSTEM_RESTART` from KGSL Kconfig if no other SSR call remains. Do not disable the ZAP load or silently return success.
