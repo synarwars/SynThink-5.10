@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/boot-compatibility-audit.yml"
       - "tools/audit_android_boot.py"
+      - "tools/compare_device_trees.py"
   workflow_dispatch:
     inputs:
       release_tag:
@@ -96,6 +97,10 @@ jobs:
             --rom-zip "input/rom/${{ inputs.rom_asset || 'source-romarrow13.zip' }}" \
             --build-artifact input/build/build-diagnostics.zip \
             --out audit/boot-compatibility
+          python3 tools/compare_device_trees.py \
+            --rom-kernel audit/boot-compatibility/rom-boot/boot-4.9-gua.img.kernel.bin \
+            --build-artifact input/build/build-diagnostics.zip \
+            --out audit/boot-compatibility/dtb-compare
       - name: Publish boot compatibility evidence
         uses: actions/upload-artifact@v4
         with:
@@ -105,6 +110,7 @@ jobs:
             audit/boot-compatibility/boot-compatibility.json
             audit/boot-compatibility/rom-boot/*.kernel.bin
             audit/boot-compatibility/rom-boot/*.ramdisk.bin
+            audit/boot-compatibility/dtb-compare/*
             audit/release.json
           if-no-files-found: error
           retention-days: 30
