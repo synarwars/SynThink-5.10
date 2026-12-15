@@ -261,3 +261,8 @@ The pinned target 5.10.3 exports `qcom_scm_pas_auth_and_reset()` and `qcom_scm_p
 ## SDM845 SDE/MDSS audit stage opened — 2026-12-15
 
 The Arrosos13 vendor ELF audit confirms the SDM845 HWC/gralloc/SDM user stack, while the ROM DTB advertises the Qualcomm SDE/MDSS binding. The pinned 5.10 baseline has upstream DRM/MSM DPU instead; no drop-in ABI equivalence is assumed. A separate static source/Kbuild/include audit is now wired into the KGSL reference workflow via `tools/audit_sde_reference.py`, with the SDE plan in `docs/SDE_BACKPORT_PLAN.md`. No SDE code has been imported or enabled. The ext4-first boot objective remains unchanged.
+
+
+## Legacy ION ABI gate before KGSL memory integration
+
+The Arrosos13 Linux 4.9 vendor environment must retain its legacy ION userspace contract. Before importing KGSL memory paths, compile and compare ARM32 and ARM64 UAPI ioctl values, structure sizes and member offsets for the ROM, Beryllium donor and target. Then inventory actual vendor call sites and map heap IDs, cache flags, CP flags, fd import/export and cache maintenance to the target allocator. A passing header probe is necessary but not sufficient; no secure allocation or fake-success provider is allowed.
