@@ -178,6 +178,8 @@ def audit_boot(path: pathlib.Path):
     info["appended_dtb_bytes"] = len(tail)
 
     dtbs = []
+    dtb_dir = IMAGES / f"{path.stem}-dtbs"
+    dtb_dir.mkdir(parents=True, exist_ok=True)
     pos = 0
     while True:
         pos = tail.find(bytes((0xD0, 0x0D, 0xFE, 0xED)), pos)
@@ -190,8 +192,11 @@ def audit_boot(path: pathlib.Path):
         blob = tail[pos:pos + total]
         parsed = parse_fdt(blob)
         if parsed:
+            dtb_name = f"appended-dtb-{len(dtbs):02d}.dtb"
+            (dtb_dir / dtb_name).write_bytes(blob)
             dtbs.append({
                 "index": len(dtbs),
+                "file": f"{dtb_dir.name}/{dtb_name}",
                 "offset": pos,
                 "size": total,
                 "sha256": sha256(blob),
