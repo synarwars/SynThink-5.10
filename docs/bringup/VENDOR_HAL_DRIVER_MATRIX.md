@@ -77,3 +77,11 @@ Do not substitute generic CAMSS without proving SDM845 VFE and sensor graph comp
 - Audio, Bluetooth, Wi-Fi, USB and parts of display have matching 5.10 config prerequisites, but are not hardware-tested.
 - Camera, fingerprint, some sensors and battery/haptics are clear integration gaps.
 - No claim of full ArrowOS feature parity or bug-free boot is valid until each HAL has its kernel driver, DT/firmware path and runtime test.
+
+
+## Additional source references pinned for legacy vendor ABI
+
+- **Aozora Beryllium Linux 4.9.337:** https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium/tree/49ad7e7fe816d44bc99f6cacd21c142e79e04e66 — branch `v10`, commit `49ad7e7fe816d44bc99f6cacd21c142e79e04e66`. The top-level Makefile reports 4.9.337, matching the supplied ArrowOS boot kernel. It contains legacy KGSL/Adreno A6xx, MSM camera_v2, VIDC and FocalTech FT8719 driver trees. Use it as the primary vendor ABI/hardware behavior reference, not as a direct source copy.
+- **Akedore NEO Linux 5.4.302:** https://github.com/umrsrn1318/akedore-neo/tree/435c610eeec8938f69134a63e7723fdb9c8fe6ed — commit `435c610eeec8938f69134a63e7723fdb9c8fe6ed`. Use as an intermediate API backport reference between the vendor 4.9 tree and target 5.10.
+
+This source comparison confirms the selected 5.10 tree is missing major vendor-facing stacks (KGSL, MSM VIDC and legacy camera_v2) that exist in the 4.9 Beryllium reference. DRM MSM, generic V4L2 and CAMSS config symbols are not ABI replacements. KGSL, video codec and camera ports are major required work items before claiming full ArrowOS graphics/media feature parity.
