@@ -106,7 +106,7 @@ The ROM DTB contains active nodes for:
 - Novatek: `compatible = "novatek,NVT-ts"`
 - FocalTech: `compatible = "focaltech,focal"`
 
-The current 5.10 Novatek driver OF match table has not yet been reconciled with the ROM compatible and its regulator/reset/IRQ properties. The current generic EDT FT5x06 driver is not a safe substitute for the Beryllium vendor FocalTech protocol. Candidate Beryllium 4.9 driver reference: https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/drivers/input/touchscreen/focaltech_touch
+The build framework now applies a minimal Beryllium patch that adds `novatek,nt36672a` to the NT36xxx OF match table and changes the selected DTS node to that compatible. This fixes the known match-table mismatch at compile time, but does not prove successful probe or touch operation: the current DTS reset/regulator properties, actual panel variant, IRQ behavior, firmware and suspend/resume still require device validation. The current generic EDT FT5x06 driver is not a safe substitute for the Beryllium vendor FocalTech protocol. Candidate Beryllium 4.9 driver reference: https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/drivers/input/touchscreen/focaltech_touch
 
 Upstream POCO F1 touch support reference covers Novatek NT36672A for Tianma and FocalTech FT8719 for EBBG, including QUPv3/GPI-DMA/pinctrl dependencies:
 - https://lists.openwall.net/linux-kernel/2024/10/08/111
@@ -158,6 +158,13 @@ The 5.10 DTS selects Tianma NT36672A and the build config gates the Tianma DRM p
 - Magisk support is a boot/ramdisk and Android init integration task, not a kernel `CONFIG_MAGISK` toggle. Preserve the ArrowOS v1 boot header, ramdisk contents, fstab, first-stage init and SELinux behavior; validate Magisk-patched boot image only after a known-good 5.10 kernel boot image exists.
 - The current `beryllium_defconfig` does not explicitly enable `CONFIG_KPROBES`. The official KernelSU non-GKI integration guide is archived and states that upstream non-GKI integration support ended at KernelSU v1.0; its documented last supported integration version is v0.9.5 and kprobe mode requires `CONFIG_KPROBES`, `CONFIG_HAVE_KPROBES` and `CONFIG_KPROBE_EVENTS`. Therefore do not blindly integrate the latest KernelSU mainline into this non-GKI POCO F1 kernel. Choose a pinned compatible implementation only after baseline boot, then test kprobe reliability or use a reviewed manual integration. See https://github.com/tiann/KernelSU/blob/main/website/docs/guide/how-to-integrate-for-non-gki.md and https://kernelsu.org/guide/faq.html.
 - KernelSU and Magisk must be tested separately and together only after init, SELinux, overlayfs and module loading are verified. Root compatibility is not proven by compiling `vmlinux`.
+
+
+## Scheduler and touch integration follow-up
+
+- CI now requires the ROM-facing Android memory/scheduler interfaces already enabled in the defconfig: PSI, memcg, cpusets, cgroup scheduling, UCLAMP task and UCLAMP task groups.
+- The ROM's legacy `/dev/stune` interface remains absent from this Linux 5.10 source. UCLAMP covers newer CPU utilization clamping, but does not automatically satisfy legacy schedtune sysfs/cgroup writes. Porting schedtune from 4.9 is a separate, high-risk scheduler change and is deferred until the baseline boots; a compatible init fallback may be safer if vendor behavior permits.
+- The new NT36672A OF-match patch is only a binding correction. Before claiming touch support, compare the selected DTS's `reset-gpio`, `vdd-supply`, IRQ and pinctrl properties with the driver's gpiod/regulator expectations and the original ROM DTB. FocalTech FT8719 remains a separate driver port.
 
 ## Explicitly deferred
 
