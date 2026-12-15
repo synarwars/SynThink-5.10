@@ -1,0 +1,55 @@
+name: Audit ArrowOS 13 ROM for beryllium
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arrowos13-rom-audit
+  cancel-in-progress: false
+
+jobs:
+  audit-rom:
+    name: Download and inspect ArrowOS ROM archive
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout audit tooling
+        uses: actions/checkout@v4
+
+      - name: Install audit dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y python3 unzip file
+
+      - name: Download and verify ROM archive
+        env:
+          ROM_URL: https://github.com/synarwars/SynThink-5.10/releases/download/Arrosos13/source-romarrow13.zip
+          ROM_SHA256: fe4bc469ca706968d47273c42056d69520efd8e52b4fe9e3e1f34810f9852da1
+        run: |
+          set -euo pipefail
+          mkdir -p rom-audit
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 \
+            "$ROM_URL" --output rom-audit/source-romarrow13.zip
+          echo "$ROM_SHA256  rom-audit/source-romarrow13.zip" | sha256sum --check
+          du -h rom-audit/source-romarrow13.zip
+
+      - name: Inventory ROM and extract boot-critical metadata
+        run: |
+          set -euo pipefail
+          python3 tools/rom-audit/audit_rom.py rom-audit/source-romarrow13.zip rom-audit/report
+          find rom-audit/report -maxdepth 2 -type f -print -exec file {} \;
+
+      - name: Upload ROM audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArrowOS13-beryllium-ROM-audit
+          path: |
+            rom-audit/report/**
+            rom-audit/source-romarrow13.zip
+          if-no-files-found: warn
+          retention-days: 7
