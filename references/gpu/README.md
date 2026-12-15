@@ -60,3 +60,8 @@ Pinned-tree path verification at `8675b51ec28a3feafed4e230dd9f62f11b3d8903`:
 - `drivers/gpu/drm/msm/Makefile`: present, blob `340682cd0f320d83921799eaff3f716c7e08fc1a`.
 
 The relevant Android KGSL symbol in the reference kernels is `CONFIG_QCOM_KGSL` (not `CONFIG_MSM_KGSL`). The audit scripts and reports now use the correct symbol.
+
+
+## CI reference inventory
+
+[KGSL/SDE Reference Audit #1](https://github.com/synarwars/SynThink-5.10/actions/runs/49638598947) passed. It inventories 105 KGSL source files and 227 SDE display source files in the pinned 5.4.302 reference, plus seven Beryllium board DTS/overlay variants. The pinned target is Linux 5.10.3 and has DRM MSM but no KGSL or techpack SDE directories. The dependency audit is being refined to account for ARM64-specific include paths and composite Kbuild objects before the final missing-header count is recorded.
