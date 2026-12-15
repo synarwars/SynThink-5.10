@@ -42,3 +42,16 @@ configuration. Verified values:
 This is compile-time configuration evidence only. It does not establish that
 a particular ROM's first-stage init, fstab, logical partition layout or vendor
 modules are compatible. Keep system ext4 as the first device-boot target.
+
+### Generated config detail — Build #26
+
+The archived kernel.config also confirms the ext4 journal and common Android filesystem-encryption/verification prerequisites are built in:
+
+- CONFIG_JBD2=y
+- CONFIG_EXT4_FS_POSIX_ACL=y, CONFIG_EXT4_FS_SECURITY=y
+- CONFIG_FS_ENCRYPTION=y, CONFIG_FS_VERITY=y
+- CONFIG_DM_BUFIO=y, CONFIG_DM_CRYPT=y, CONFIG_DM_VERITY=y, CONFIG_DM_SNAPSHOT=y
+- CONFIG_MMC=y, CONFIG_BLK_DEV_LOOP=y
+- CONFIG_CRYPTO_AES=y, CONFIG_CRYPTO_XTS=y, CONFIG_CRYPTO_SHA256=y, CONFIG_CRYPTO_SHA512=y
+
+These are only the options present in the generated config. The required device-mapper targets and crypto algorithms must still be matched against the chosen ROM's active fstab, first-stage init and partition metadata. Do not infer dynamic-partition support from the presence of device mapper alone.
