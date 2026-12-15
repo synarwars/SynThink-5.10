@@ -52,7 +52,7 @@ def probe(root,arch):
     if not paths[0].is_file(): return {"available":False,"reason":"generic ion.h missing"}
     texts=[x.read_text(errors="ignore") for x in paths if x.is_file()]
     alltext="\n".join(texts)
-    macros=set(re.findall(r"^\s*#\s*define\s+((?:ION|MSM_ION)[A-Za-z0-9_]+)",alltext,re.M))
+    macros=set(re.findall(r"^\s*#\s*define\s+((?:ION|MSM_ION)[A-Za-z0-9_]+)(?!\s*\()",alltext,re.M))
     structs=[]
     for name in known:
         m=re.search(r"\bstruct\s+"+re.escape(name)+r"\s*\{([^}]+)\}",alltext,re.S)
