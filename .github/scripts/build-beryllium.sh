@@ -79,6 +79,8 @@ bash scripts/config --file "$OUT_DIR/.config" --enable MODULES
 bash scripts/config --file "$OUT_DIR/.config" --enable SWAP
 bash scripts/config --file "$OUT_DIR/.config" --enable ZSMALLOC
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
+# Optional zram writeback support; userspace must still configure a real backing device.
+bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
 make "${MAKE_ARGS[@]}" olddefconfig
 
 # Core Android + Qualcomm + ROM filesystem/encryption requirements.
