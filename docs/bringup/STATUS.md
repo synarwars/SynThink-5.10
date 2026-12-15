@@ -169,7 +169,7 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 
 - Updated `.github/scripts/build-beryllium.sh` to enable and require `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_ZRAM=y` and `CONFIG_ZRAM_WRITEBACK=y` after `olddefconfig`.
 - Added explicit dependency checks for `CONFIG_BLOCK`, `CONFIG_SYSFS` and `CONFIG_CRYPTO`.
-- Rationale: ArrowOS fstab configures a 3 GiB zram device with a 512 MiB backing store. ZRAM writeback is a kernel option and must be present if the ROM's userspace intends to configure backing storage.
+- Rationale: ArrowOS fstab configures a 3 GiB zram device with a 512 MiB backing store. The audited Android 13 `fstab.qcom` explicitly sets `zram_backingdev_size=512M`. Android 13 `fs_mgr` creates `/data/per_boot/zram_swap`, attaches a loop device and writes its path to `/sys/block/zram0/backing_dev`; that sysfs interface is provided by `CONFIG_ZRAM_WRITEBACK`.
 - Reworked `.github/workflows/build-5.10.yml` verification. It now checks Android, Qualcomm, display, EXT4/F2FS/VFAT, dm-crypt/verity, fscrypt inline crypto, OverlayFS, ZRAM writeback, DTB identity, output files, module count and SHA256SUMS with explicit diagnostics.
 - The first two validation attempts (runs 49663857273 and 49663896722) were cancelled by subsequent pushes while queued; neither produced a compile result. A fresh validation run 49664054592 (run number 57) was queued for the final script/workflow revisions: https://github.com/synarwars/SynThink-5.10/actions/runs/49664054592. It was pending at this update. No claim of ZRAM build success until this run completes.
 
@@ -375,7 +375,7 @@ The ROM audit's first pass is successful. The host-tool and KVM linker blockers 
 
 - ArrowOS fstab requests ZRAM swap; the audited ROM configuration therefore needs the kernel's ZRAM block device, not merely `CONFIG_SWAP` or an LZ4 decompressor.
 - Build script now explicitly enables and verifies `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, and `CONFIG_ZRAM=y`. ZRAM is built-in to avoid relying on a vendor module loader during early boot.
-- Linux 5.10 ZRAM Kconfig requires `BLOCK`, `SYSFS`, `ZSMALLOC`, and `CRYPTO`; `ZRAM_WRITEBACK` is a separate optional feature and is not enabled merely because the ROM fstab mentions a 512 MiB swap backing device. The runtime init/fstab semantics must be confirmed before enabling writeback.
+- Linux 5.10 ZRAM Kconfig requires `BLOCK`, `SYSFS`, `ZSMALLOC`, and `CRYPTO`; `CONFIG_ZRAM_WRITEBACK=y` is required for the fstab's 512 MiB backing-device setup to attach successfully. Enabling the interface does not itself start writeback; runtime userspace still controls whether pages are written back. On this device's eMMC storage, leave automatic/per-process writeback disabled unless explicitly tested with a conservative write budget.
 - The updated build is triggered by the build script/workflow commits. Do not mark this baseline complete until the new Actions run passes the config, DTB and artifact checks.
 
 ### Current scope and boot gate
@@ -418,3 +418,12 @@ The ROM audit's first pass is successful. The host-tool and KVM linker blockers 
 - ZRAM-enabled core build and full expanded configuration verification: not yet proven; #54/#64 are the validation gates.
 - ROM vendor EXT4 is clean; no vendor `.ko` files found in the prior audit. System init/VINTF/SELinux metadata audit: in progress in #14.
 - No boot image has been assembled; `Image.gz` remains deferred. No physical-device boot, touchscreen, display, storage, root, or runtime-stutter test has been performed. Do not flash an unverified kernel.
+
+
+### Confirmed ArrowOS ZRAM backing-device contract
+
+- Exact ROM fstab entry: `/dev/block/zram0 none swap defaults zramsize=3221225472,max_comp_streams=8,zram_backingdev_size=512M`.
+- Android 13 `fs_mgr` source (`android13-qpr3-s8-release`) implements `PrepareZramBackingDevice()`: creates `/data/per_boot/zram_swap`, allocates/attaches a loop device, then writes the loop path to `/sys/block/zram0/backing_dev`. The kernel's ZRAM writeback support exposes that backing-device interface.
+- Kernel source Kconfig describes `CONFIG_ZRAM_WRITEBACK` as optional support for writing idle/incompressible zram pages to backing storage. Merely enabling the kernel option does not initiate writeback; userspace must explicitly request it.
+- Decision: keep `CONFIG_ZRAM_WRITEBACK=y` for compatibility with the ROM fstab setup, but do not enable automatic writeback policy. Runtime writes on eMMC must remain disabled until measured and bounded to protect flash endurance and foreground I/O latency.
+- References: Android 13 fs_mgr implementation: https://android.googlesource.com/platform/system/core/%2B/refs/heads/android13-qpr3-s8-release/fs_mgr/fs_mgr.cpp ; Linux 5.10 ZRAM Kconfig: https://android.googlesource.com/kernel/common/+/f0dfe8feacd3b0d00193a971710f673396d49bba/drivers/block/zram/Kconfig ; Linux ZRAM docs: https://kernel.org/doc/html/v5.10/admin-guide/blockdev/zram.html .
