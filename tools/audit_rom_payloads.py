@@ -122,7 +122,7 @@ with zipfile.ZipFile(a.zip) as z:
         etc=debugfs(image,"ls -p /etc")
         fstab=debugfs(image,"cat /etc/fstab.qcom")
         result["partitions"].append({"name":part,"reconstruction":rec,"blkid":fs,"debugfs_superblock":header[:6000],"root_listing":root[:12000],"etc_listing":etc[:12000],"etc_fstab_qcom":fstab[:20000]})
-        data.unlink(missing_ok=True); compressed.unlink(missing_ok=True)
+        data.unlink(missing_ok=True); compressed.unlink(missing_ok=True); image.unlink(missing_ok=True)
 result["notes"]=[
  "Partition payloads are reconstructed from Brotli-decoded new.dat streams and Android transfer-list v4 commands. Any unsupported command or byte-count mismatch fails the audit.",
  "Filesystem identification and debugfs output are static image evidence; they do not prove the device partition map or first-stage mount succeeds.",
