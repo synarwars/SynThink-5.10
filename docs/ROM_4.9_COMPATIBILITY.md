@@ -164,3 +164,10 @@ Boot Compatibility Audit #1 ([run 49634564809](https://github.com/synarwars/SynT
 Build #26's DTB is much smaller (87,814 bytes, 808 nodes) than the stock vendor DTB (about 446 KB, 2,881 nodes). This requires semantic comparison; it is not a direct completeness percentage. More importantly, the stock vendor DTB advertises KGSL/SDE Android interfaces, while Build #26 uses Adreno DRM/DPU. The generated kernel config enables `CONFIG_DRM_MSM=y` but has no `CONFIG_QCOM_KGSL` entry. Do not assume Android vendor graphics HAL compatibility.
 
 The boot compatibility workflow is being extended with an automated compatible-string and board-ID comparison. The next gates are the full semantic DTB diff, vendor module/ABI inventory, actual device board ID and boot partition geometry. Keep the system ext4 first-stage paths unchanged. No boot image has been repacked or flashed.
+
+
+## Firmware baseline and GPU firmware inventory
+
+The Arrosos13 vendor image identifies itself as `Xiaomi/beryllium/beryllium:10/QKQ1.190828.002/V12.0.3.0.QEJMIXM:user/release-keys` while exposing Android 13 / SDK 33 vendor properties. The separately audited POCO F1 firmware package targeting V12.0.3.0.QEJMIXM is the matching baseline; the `moded.mi.8.firmware.zip` package targets older V12.0.1.0 and is not interchangeable.
+
+The vendor partition contains `/firmware/a630_gmu.bin`, `/firmware/a630_sqe.fw`, and `a630_zap.mdt` with `.b00`, `.b01`, `.b02` segments (plus `a630_zap.elf`). These are the GPU firmware files relevant to the KGSL/A6xx path; they are distinct from the separate bootloader/modem firmware ZIPs. All inspection was read-only.
