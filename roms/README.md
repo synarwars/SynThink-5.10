@@ -43,3 +43,10 @@ No target ROM profile exists yet because no exact ROM name/build or ROM image ha
 A ROM reference was supplied from [SynThink-5.15 release SourceArrow](https://github.com/synarwars/SynThink-5.15/releases/tag/SourceArrow). Its project README identifies ArrowOS Extended Android 13 for POCO F1, updated 22 June 2025, and records a System-Ext recovery requirement. GitHub lists an attached `arrowos.zip` asset of 34,681,579 bytes with SHA-256 `679d3f6f860628d770bc15411174af0baebaf7922aa0c9a2f3a02ce7848da77d`.
 
 A dedicated profile is recorded at [roms/arrowos-extended-android13-2025-06-22/README.md](arrowos-extended-android13-2025-06-22/README.md). The 34.7 MB asset's contents are not yet inspected; do not treat it as the complete ROM ZIP or infer boot.img/fstab/partition facts from the release label. Confirm the exact currently installed ROM and its Linux 4.9 kernel before treating this reference as the active target.
+
+
+## New source-ROM release — Arrosos13 (2026-12-15)
+
+The user supplied [release Arrosos13](https://github.com/synarwars/SynThink-5.10/releases/tag/Arrosos13) as the source ROM for the next compatibility audit. GitHub metadata identifies asset `source-romarrow13.zip` (1,166,800,305 bytes; SHA-256 `fe4bc469ca706968d47273c42056d69520efd8e52b4fe9e3e1f34810f9852da1`). See [the dedicated profile](arrowos13-release-2026-12-15/README.md).
+
+The asset metadata is confirmed, but the ZIP bytes and contents are not yet inspected. No claim is made about archive integrity, boot.img, fstab, DTBO, partition mapping, vendor modules or system filesystem. The source-audit workflow passing does not inspect release binaries. The next step is to obtain readable archive bytes, list and test the ZIP, then inspect boot-chain and ext4 dependencies. Preserve system ext4 as the first target and do not proceed to optional CPU/GPU/thermal tuning before this gate.
