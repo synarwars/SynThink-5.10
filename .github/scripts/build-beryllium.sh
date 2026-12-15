@@ -33,6 +33,7 @@ MAKE_ARGS=(
   "O=$OUT_DIR"
   ARCH=arm64
   CC=clang
+  HOSTCC=clang
   LD=ld.lld
   LLVM=1
   LLVM_IAS=1
@@ -40,7 +41,14 @@ MAKE_ARGS=(
   CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
 )
 
-echo "== Configure beryllium_defconfig =="
+echo "== Verify host compiler can execute generated binaries =="
+HOST_PROBE="$OUT_DIR/.host-compiler-probe"
+printf '#include <stdio.h>\nint main(void) { puts("host compiler ok"); return 0; }\n' > "$OUT_DIR/.host-compiler-probe.c"
+clang "$OUT_DIR/.host-compiler-probe.c" -o "$HOST_PROBE"
+"$HOST_PROBE"
+rm -f "$OUT_DIR/.host-compiler-probe.c" "$HOST_PROBE"
+
+echo "== Configure beryllium_defconfig with Neutron Clang as HOSTCC =="
 make "${MAKE_ARGS[@]}" beryllium_defconfig
 
 grep -q '^CONFIG_ARCH_QCOM=y$' "$OUT_DIR/.config" || fail "CONFIG_ARCH_QCOM is not enabled"
