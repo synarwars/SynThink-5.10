@@ -1,6 +1,6 @@
 # SynThink 5.10 — complete device bring-up matrix
 
-Updated: 2026-12-16 UTC
+Updated: 2026-12-15 UTC
 
 ## Target
 
