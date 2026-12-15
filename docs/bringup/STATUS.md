@@ -1051,3 +1051,10 @@ No claim is made that all requested hardware/features are currently working. Thi
 - The separate five-tuple shell validator added in #158 checks P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1 **only when those five DTB files exist**. It is not wired as a passing CI gate yet, because four source targets have not been ported. The inline workflow parser in #159 still validates the single MP v2.1 DTB only.
 - Build #160 (run `49671658711`) was queued after a comment-only clarification in the build script. It should compile the same current source/config; the comment change does not integrate BakaSU or alter kernel behavior.
 
+
+### SoC-revision DTS source comparison — 2026-12-15
+
+- Inspected downstream sdm845-v2.dtsi (685 lines) and sdm845-v2.1.dtsi directly. The v2 include contains real hardware deltas: TLMM compatible/PDC changes, SDHC2 workaround, memshare, GPU GX syscon, CPU clock, PCIe PHY sequence and modem offset. The v2.1 layer changes SPMI workaround, GCC compatible and apps-SMMU ASID-retention behavior.
+- Inspected the five board wrappers plus P0 board/pinctrl include chain. P0 includes substantial PMIC/pinctrl, camera, Bluetooth, fingerprint, regulators, display and board-peripheral data; P1/P2/MP inherit through separate board and pinctrl layers.
+- This confirms why changing only board/MSM IDs would be unsafe. These deltas are now recorded in BERYLLIUM_DTB_MATRIX.md; no additional board DTB is claimed built.
+- Next DTB implementation gate: map v2/v2.1 semantics to the selected 5.10 SDM845 bindings, then port common P0 board and per-revision pinctrl/board deltas. Keep the existing MP baseline intact until semantic comparisons pass.
