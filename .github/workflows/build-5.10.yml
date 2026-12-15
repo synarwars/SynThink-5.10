@@ -103,8 +103,8 @@ jobs:
           test ! -s source-commit.txt || cp source-commit.txt dist/
           test ! -s submodules.txt || cp submodules.txt dist/
           test ! -s build.log || cp build.log dist/
-          if [ -s kernel/out/arch/arm64/boot/Image.gz ]; then
-            cp kernel/out/arch/arm64/boot/Image.gz dist/
+          if [ -s kernel/out/vmlinux ]; then
+            cp kernel/out/vmlinux dist/
           fi
           if [ -s kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb ]; then
             cp kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb dist/
@@ -112,8 +112,8 @@ jobs:
           if [ -s kernel/out/.config ]; then
             cp kernel/out/.config dist/kernel.config
           fi
-          if [ -s dist/Image.gz ] && [ -s dist/sdm845-xiaomi-beryllium.dtb ]; then
-            sha256sum dist/Image.gz dist/sdm845-xiaomi-beryllium.dtb > dist/SHA256SUMS
+          if [ -s dist/vmlinux ] && [ -s dist/sdm845-xiaomi-beryllium.dtb ]; then
+            sha256sum dist/vmlinux dist/sdm845-xiaomi-beryllium.dtb > dist/SHA256SUMS
           fi
 
       - name: Upload diagnostic outputs
