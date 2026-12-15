@@ -1,4 +1,4 @@
-name: Audit KGSL, SDE and Android UAPI compatibility
+name: Audit KGSL and SDE reference compatibility
 on:
   push:
     branches: ["work/full-source-bootstrap"]
@@ -6,6 +6,7 @@ on:
       - ".github/workflows/kgsl-reference-audit.yml"
       - "tools/audit_kgsl_reference.py"
       - "tools/audit_kgsl_uapi.py"
+      - "tools/audit_kgsl_platform_providers.py"
       - "docs/KGSL_DEPENDENCY_MATRIX.md"
       - "docs/KGSL_BACKPORT_PLAN.md"
       - "docs/KGSL_API_DEPENDENCY_MATRIX.md"
@@ -13,48 +14,30 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: kgsl-reference-audit
+  cancel-in-progress: true
 jobs:
   compare:
-    name: Compare Beryllium KGSL donors and userspace UAPI
+    name: Compare ROM and donor KGSL sources against pinned Linux 5.10.3
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch pinned Linux 5.10.3 target source
+      - name: Fetch pinned Linux 5.10.3 target source (sparse)
         run: |
           set -euo pipefail
           git init kernel
           git -C kernel remote add origin https://github.com/pundiramit/linux.git
           git -C kernel fetch --filter=blob:none --depth 1 origin 8675b51ec28a3feafed4e230dd9f62f11b3d8903
           git -C kernel sparse-checkout init --cone
-          git -C kernel sparse-checkout set drivers/gpu/msm drivers/gpu/drm/msm techpack/display/msm include/linux include/uapi/linux include/soc arch/arm64/include/asm
+          git -C kernel sparse-checkout set drivers/gpu/msm drivers/gpu/drm/msm techpack/display/msm include/linux include/uapi/linux include/soc arch/arm64/include/asm drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware
           git -C kernel checkout --detach FETCH_HEAD
           test "$(git -C kernel rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
-      - name: Fetch Beryllium Linux 5.4.302 KGSL and SDE reference
-        run: |
-          set -euo pipefail
-          git init reference-54
-          git -C reference-54 remote add origin https://github.com/umrsrn1318/akedore-neo.git
-          git -C reference-54 fetch --filter=blob:none --depth 1 origin 435c610eeec8938f69134a63e7723fdb9c8fe6ed
-          git -C reference-54 sparse-checkout init --cone
-          git -C reference-54 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux techpack/display/msm arch/arm64/boot/dts/xiaomi/beryllium arch/arm64/boot/dts/qcom
-          git -C reference-54 checkout --detach FETCH_HEAD
-          test "$(git -C reference-54 rev-parse HEAD)" = "435c610eeec8938f69134a63e7723fdb9c8fe6ed"
-          grep -q '^PATCHLEVEL = 4$' reference-54/Makefile
-          grep -q '^SUBLEVEL = 302$' reference-54/Makefile
-      - name: Fetch same-major Linux 5.10.251 KGSL comparison source
-        run: |
-          set -euo pipefail
-          git init reference-510
-          git -C reference-510 remote add origin https://github.com/arter97/android_kernel_nothing_sm8475.git
-          git -C reference-510 fetch --filter=blob:none --depth 1 origin 906ca150c6ae88737b629521205fa3c445238c99
-          git -C reference-510 sparse-checkout init --cone
-          git -C reference-510 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux include/soc arch/arm64/include/asm
-          git -C reference-510 checkout --detach FETCH_HEAD
-          test "$(git -C reference-510 rev-parse HEAD)" = "906ca150c6ae88737b629521205fa3c445238c99"
-          grep -q '^PATCHLEVEL = 10$' reference-510/Makefile
-          grep -q '^SUBLEVEL = 251$' reference-510/Makefile
-      - name: Fetch Linux 4.9.337 Beryllium ROM UAPI baseline
+          grep -q '^VERSION = 5$' kernel/Makefile
+          grep -q '^PATCHLEVEL = 10$' kernel/Makefile
+          grep -q '^SUBLEVEL = 3$' kernel/Makefile
+      - name: Fetch Linux 4.9.337 ROM KGSL/UAPI baseline (sparse)
         run: |
           set -euo pipefail
           git init reference-49
@@ -64,37 +47,66 @@ jobs:
           git -C reference-49 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux
           git -C reference-49 checkout --detach FETCH_HEAD
           test "$(git -C reference-49 rev-parse HEAD)" = "49ad7e7fe816d44bc99f6cacd21c142e79e04e66"
+          grep -q '^VERSION = 4$' reference-49/Makefile
           grep -q '^PATCHLEVEL = 9$' reference-49/Makefile
           grep -q '^SUBLEVEL = 337$' reference-49/Makefile
-      - name: Audit KGSL source dependencies and UAPI compatibility
+      - name: Fetch Beryllium Linux 5.4.302 KGSL and SDE donor (sparse)
         run: |
           set -euo pipefail
-          mkdir -p audit/kgsl
-          python3 -m py_compile tools/audit_kgsl_reference.py tools/audit_kgsl_uapi.py
+          git init reference-54
+          git -C reference-54 remote add origin https://github.com/umrsrn1318/akedore-neo.git
+          git -C reference-54 fetch --filter=blob:none --depth 1 origin 435c610eeec8938f69134a63e7723fdb9c8fe6ed
+          git -C reference-54 sparse-checkout init --cone
+          git -C reference-54 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux include/soc techpack/display/msm arch/arm64/boot/dts/xiaomi/beryllium arch/arm64/boot/dts/qcom drivers/mailbox drivers/soc/qcom drivers/clk/qcom drivers/devfreq drivers/firmware
+          git -C reference-54 checkout --detach FETCH_HEAD
+          test "$(git -C reference-54 rev-parse HEAD)" = "435c610eeec8938f69134a63e7723fdb9c8fe6ed"
+          grep -q '^VERSION = 5$' reference-54/Makefile
+          grep -q '^PATCHLEVEL = 4$' reference-54/Makefile
+          grep -q '^SUBLEVEL = 302$' reference-54/Makefile
+      - name: Fetch Linux 5.10.251 KGSL API comparison donor (sparse)
+        run: |
+          set -euo pipefail
+          git init reference-510
+          git -C reference-510 remote add origin https://github.com/arter97/android_kernel_nothing_sm8475.git
+          git -C reference-510 fetch --filter=blob:none --depth 1 origin 906ca150c6ae88737b629521205fa3c445238c99
+          git -C reference-510 sparse-checkout init --cone
+          git -C reference-510 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux include/soc arch/arm64/include/asm drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware
+          git -C reference-510 checkout --detach FETCH_HEAD
+          test "$(git -C reference-510 rev-parse HEAD)" = "906ca150c6ae88737b629521205fa3c445238c99"
+          grep -q '^VERSION = 5$' reference-510/Makefile
+          grep -q '^PATCHLEVEL = 10$' reference-510/Makefile
+          grep -q '^SUBLEVEL = 251$' reference-510/Makefile
+      - name: Compare KGSL source, UAPI and platform providers
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/audit_kgsl_reference.py tools/audit_kgsl_uapi.py tools/audit_kgsl_platform_providers.py
           python3 tools/audit_kgsl_reference.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.json
-          python3 tools/audit_kgsl_reference.py --target kernel --reference reference-510 --report audit/kgsl/KGSL_510_A630_AUDIT.json
+          python3 tools/audit_kgsl_reference.py --target kernel --reference reference-510 --report audit/kgsl/KGSL_510_API_AUDIT.json
           python3 tools/audit_kgsl_uapi.py --rom reference-49 --beryllium reference-54 --same-major reference-510 --target kernel --report audit/kgsl/KGSL_UAPI_COMPATIBILITY.json
-          cat audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
-          cat audit/kgsl/KGSL_510_A630_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/audit_kgsl_platform_providers.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_PLATFORM_PROVIDERS.json
           cat audit/kgsl/KGSL_UAPI_COMPATIBILITY.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Validate Beryllium A630 Kbuild coverage and donor roles
+          cat audit/kgsl/KGSL_PLATFORM_PROVIDERS.md >> "$GITHUB_STEP_SUMMARY"
+          cat audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+          cat audit/kgsl/KGSL_510_API_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate donor roles and Beryllium A630 Kbuild coverage
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json
-          b=json.load(open('audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.json'))
-          n=json.load(open('audit/kgsl/KGSL_510_A630_AUDIT.json'))
-          assert b['reference']['a6xx_kbuild_included'] is True, 'Beryllium donor must compile A6xx objects'
-          assert b['reference']['adreno_a630_gpudev_present'] is True, 'Beryllium donor lacks A630 GPU device data'
-          assert not b['dependency_probe']['unresolved_makefile_objects'], 'Unresolved Beryllium Kbuild objects'
-          assert n['reference']['adreno_a630_gpudev_present'] is True, '5.10 comparison donor A630 data missing'
-          assert n['reference']['a6xx_kbuild_included'] is False, 'Re-evaluate 5.10.251 donor role'
-          print('PASS: 5.4 Beryllium donor builds A6xx/A630; 5.10.251 is API comparison only.')
+          b=json.load(open("audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.json"))
+          n=json.load(open("audit/kgsl/KGSL_510_API_AUDIT.json"))
+          assert b["reference"]["a6xx_kbuild_included"] is True, "Beryllium donor must compile A6xx objects"
+          assert b["reference"]["adreno_a630_gpudev_present"] is True, "Beryllium donor lacks A630 GPU device data"
+          assert not b["dependency_probe"]["unresolved_makefile_objects"], "Unresolved Beryllium Kbuild objects"
+          assert n["reference"]["adreno_a630_gpudev_present"] is True, "5.10 API donor A630 data missing"
+          assert n["reference"]["a6xx_kbuild_included"] is False, "Re-evaluate 5.10.251 donor role: expected Gen7-only Kbuild"
+          assert b["target"]["drivers_gpu_msm"] is False, "Pinned target unexpectedly contains KGSL source"
+          print("PASS: 5.4 Beryllium donor builds A6xx/A630; 5.10.251 is API comparison only.")
           PY
-      - name: Publish KGSL, SDE and UAPI audit
+      - name: Publish KGSL source, UAPI and provider audits
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-5.10-KGSL-SDE-UAPI-audit
+          name: SynThink-5.10-KGSL-source-UAPI-provider-audit
           path: audit/kgsl/*
           if-no-files-found: error
           retention-days: 30
