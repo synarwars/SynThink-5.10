@@ -110,3 +110,25 @@ The donor roles are now separated:
 3. Linux 4.9.337 Aozora: original ROM driver/DT ABI baseline.
 
 A dual-reference sparse CI audit is being added to compare both donors against the pinned Linux 5.10.3 target. No donor source is imported until the dependency report is complete.
+
+
+## Dual-donor CI comparison and source choice — 2026-12-15
+
+[Dual KGSL/SDE reference audit](https://github.com/synarwars/SynThink-5.10/actions/runs/49639230650) completed SUCCESS; artifact `16925509582`.
+
+| Donor | Kernel | KGSL files | SDE files | Beryllium DTS | Target headers absent |
+|---|---:|---:|---:|---:|---:|
+| Akedore-neo | 5.4.302 | 105 | 227 | 7 | 11 |
+| arter97 / Nothing SM8475 | 5.10.251 | 133 | 0 | 0 | 15 |
+| Pinned target | 5.10.3 | 0 | 0 | 0 | — |
+
+Both donors have `CONFIG_QCOM_KGSL`; the target has DRM MSM only. The 5.4 donor is the preferred **device-specific base** because it includes Beryllium A6xx/KGSL, SDE display and all seven Beryllium DTS/overlay variants, and it has fewer missing target headers. The 5.10.251 donor is a **same-major API/A630 reference**: it explicitly supports Adreno A630 and uses the same `a630_sqe.fw`, `a630_gmu.bin` and `a630_zap` filenames found in the ROM vendor image, but it has no Beryllium SDE/DTS tree and more target header gaps.
+
+### Next implementation sequence
+1. Compare Aketore 5.4.302 A630 KGSL with arter97 5.10.251 A630 KGSL; isolate only relevant A630 updates.
+2. Classify the 11 missing 5.4 headers into mandatory KGSL dependencies versus optional debug/telemetry/security features. Do not blindly copy every header.
+3. Port minimal KGSL core + A630 as an isolated patch series, built-in for the first test. Do not bind DRM Adreno and KGSL to the same GPU node.
+4. Build and verify KGSL/UAPI/firmware requests before touching SDE.
+5. Port SDE/display and Beryllium DTS variants as a separate stage.
+
+No source has been copied or compiled from either donor yet. The next deliverable is a dependency matrix and minimal patch set, not a bulk merge.
