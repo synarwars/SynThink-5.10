@@ -82,3 +82,13 @@ The boot command line includes Qualcomm serial console settings, `androidboot.ha
 - Actual partition map and runtime ext4: NOT VERIFIED.
 - Vendor modules/firmware ABI: NOT AVAILABLE.
 - Linux 5.10 physical boot: NOT TESTED.
+
+
+## Additional identifiers and binary digests
+
+- `boot.img` SHA-256: `40aa0fc9aa015793eddc6153b32794bdc88004ea3b2507cfe40971d68c7c8682`.
+- `boot-4.9-gua.img` SHA-256: `7ee552be8c2351a096c908ea99bf55dcf75a2b75fbf5509343a980aff5b68f5e`.
+- `vbmeta.img` SHA-256: `c02468648b0842475ee9c3211afd8465bee63924be64eafe91672e23eb63d653`.
+- Both boot ramdisks contain `system/etc/ramdisk/build.prop` declaring device `beryllium`, model `POCO F1`, Android release `13`, SDK `33`, and bootimage build date `Sun Jun 22 09:53:55 UTC 2025` (incremental `eng.dheera.20250622.095634`). The bootimage fingerprint property is `Xiaomi/beryllium/beryllium:10/QKQ1.190828.002/V12.0.3.0.QEJMIXM:user/release-keys`; treat this as a bootimage property, not proof of the full ROM's active build fingerprint.
+- The raw vbmeta header identifies AVB version 1.0 and release string `avbtool 1.2.0`. No full AVB descriptor/chain audit is claimed because avbtool is not available in this inspection environment.
+- The `fstab.qcom` also lists userdata as ext4 and f2fs alternatives, and cache as ext4 and f2fs alternatives. These are candidate fstab entries, not proof of the active runtime filesystem for those partitions.
