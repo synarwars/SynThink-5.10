@@ -34,7 +34,7 @@ for obj in all_objects:
     if obj=="msm_drm":
         continue
     candidate=posixpath.normpath(posixpath.join("techpack/display/msm",obj))
-    stem=candidate[:-2]
+    stem=candidate
     if stem in source_stems:
         resolved.append(obj)
     else:
@@ -52,7 +52,7 @@ for rel in source_paths + [x for x in paths if Path(x).suffix==".h"]:
         if name.startswith(("linux/","uapi/","soc/","asm/","drm/","dt-bindings/","video/","media/","sound/","net/","crypto/")):
             header_users.setdefault(name,[]).append(f"{rel}:{no}")
         elif line.lstrip().startswith('#include "') and "/" in name:
-            candidates=[source.parent/name,reference/"techpack/display/include"/name,reference/"include"/name]
+            candidates=[source.parent/name,reference/"techpack/display/msm"/name,reference/"techpack/display"/name,reference/"techpack/display/include"/name,reference/"techpack/display/hdcp"/name,reference/"techpack/display/rotator"/name,reference/"include"/name]
             if not any(x.is_file() for x in candidates):
                 local_missing.append({"include":name,"user":f"{rel}:{no}"})
 
