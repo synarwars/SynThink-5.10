@@ -88,7 +88,7 @@ jobs:
         run: |
           set -euo pipefail
           required_options=(
-            CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM
+            CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM CONFIG_ZRAM_WRITEBACK
             CONFIG_BLOCK CONFIG_BLK_DEV_LOOP CONFIG_MMC CONFIG_MMC_SDHCI CONFIG_MMC_SDHCI_PLTFM CONFIG_MMC_SDHCI_MSM
             CONFIG_SYSFS CONFIG_CRYPTO CONFIG_CRYPTO_LZO CONFIG_CRYPTO_LZ4
             CONFIG_ARCH_QCOM CONFIG_ANDROID CONFIG_DRM_MSM CONFIG_SDM_GPUCC_845
@@ -130,7 +130,7 @@ jobs:
           actual_count="$(wc -l < out/dist/modules.list | tr -d ' ')"
           test "$module_count" = "$actual_count"
           sha256sum -c out/dist/SHA256SUMS
-          grep -qx "# CONFIG_ZRAM_WRITEBACK is not set" out/.config
+          grep -qx "CONFIG_ZRAM_WRITEBACK=y" out/.config
           echo "Verified loadable module inventory: $module_count module(s)."
           file out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
           readelf -h out/vmlinux | grep -Fq 'Machine:                           AArch64'
