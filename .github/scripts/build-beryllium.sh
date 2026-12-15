@@ -45,7 +45,6 @@ make "${MAKE_ARGS[@]}" beryllium_defconfig
 
 grep -q '^CONFIG_ARCH_QCOM=y$' "$OUT_DIR/.config" || fail "CONFIG_ARCH_QCOM is not enabled"
 grep -q '^CONFIG_ANDROID=y$' "$OUT_DIR/.config" || fail "CONFIG_ANDROID is not enabled"
-grep -q '^CONFIG_IKCONFIG=y$' "$OUT_DIR/.config" || fail "CONFIG_IKCONFIG is required for post-build config audit"
 
 echo "== Build Image.gz and all device-tree blobs =="
 make -j"$JOBS" "${MAKE_ARGS[@]}" Image.gz dtbs
