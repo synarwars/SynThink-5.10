@@ -40,6 +40,7 @@ fi
 # Keep the legacy nt36525 alias in the driver for compatibility with older DTS.
 PATCH_FILE="$SCRIPT_DIR/../patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
 NVT_DRIVER="drivers/input/touchscreen/nt36xxx.c"
+NVT_BINDING="Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml"
 BERYLLIUM_DTS="arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts"
 if grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER" &&
    grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"; then
@@ -53,6 +54,7 @@ else
 fi
 grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"
 grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
+grep -Fq '      - novatek,nt36672a' "$NVT_BINDING"
 echo "Beryllium NT36672A driver/DTS compatible contract verified."
 
 # Match the XBL reserved range from the pinned Beryllium Linux 4.9.337
