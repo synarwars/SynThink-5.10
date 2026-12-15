@@ -758,3 +758,14 @@ A second exact line-count review caught an off-by-one in the canonical patch's d
 - Build run #151: https://github.com/synarwars/SynThink-5.10/actions/runs/49668267558. Patch-format preflight passed, host dependencies passed, pinned Neutron toolchain installation is in progress. Source checkout and compile have not started yet.
 - The current main build script uses exact idempotent Python replacements for the NT36672A OF/DTS compatible strings, avoiding the repeated unified-diff hunk failures. It verifies both resulting strings before Kconfig.
 - ROM audit run #46: https://github.com/synarwars/SynThink-5.10/actions/runs/49668271675. Parser preflight passed; ROM download/inventory is in progress, with system_ext reconstruction/metadata inspection queued.
+
+
+## Git patch application follow-up — 2026-12-15 22:56 UTC
+
+A local synthetic fixture test exposed one more issue before the next kernel run: Git rejects zero-context unified hunks by default even when their line numbers and old text are correct. The patch parser can count them, but `git apply --check` will not apply them without `--unidiff-zero`. We are keeping the safer default and adding surrounding source context instead.
+
+- Canonical patch commit: `19d03021511838e743b805f7100809e7c4c52fc6` adds context lines around both the NT36xxx OF-table insertion and DTS compatible replacement.
+- Root mirror commit: `ba29b254d5b2db6b46fd90877315add32498e33c`.
+- A synthetic fixture containing the exact source lines passed both `git apply --check` and `git apply`; the expected NT36672A strings appeared at the expected lines afterward.
+- This is a local patch-mechanics check only. The actual kernel source checkout must still pass the build script's `git apply --check`.
+- Run #152 uses the previous zero-context patch snapshot and is not the final candidate. The next run triggered from commit `ba29b254d5b2db6b46fd90877315add32498e33c` or later is the first candidate with context-safe hunks.
