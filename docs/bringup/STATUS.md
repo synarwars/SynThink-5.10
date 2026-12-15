@@ -1140,3 +1140,27 @@ Next gate: complete the in-flight CI checks, then continue the real DTS/SoC/pinc
 - The generic DWC3, configfs and Type-C symbols already in the build do not prove the vendor USB-PD PHY, charger negotiation, battery BMS properties or OTG VBUS/VCONN regulator contract.
 - Recorded the source comparison and port requirements in [THERMAL_CPU_MEMORY_AUDIT.md](THERMAL_CPU_MEMORY_AUDIT.md), and corrected the master/subsystem matrices to name SMB2 (not SMB5) as the actual ROM target.
 - **Not implemented:** no charger/fuel-gauge source port, no QPNP USB-PD PHY port, no charge-current or battery-HAL runtime validation. This must be a coherent driver-family backport, not a config-only enablement.
+
+
+## Verified base-build checkpoint — Build #165 (2026-12-15 UTC)
+
+Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226
+
+- [x] GitHub Actions job completed successfully; all build, config/output verification, diagnostic collection and artifact upload steps passed.
+- [x] The FDT parser NUL-terminator correction on main commit `70c68bc71be2badfa5e4bcc01ac9a342b9af376b` is verified by this run.
+- [x] Linux 5.10 source configured and compiled; `vmlinux` linked as AArch64 ELF.
+- [x] Beryllium DTB compiled and FDT header/size plus MP v2.1 board identity passed: `qcom,board-id=(69,0)`, `qcom,msm-id=(321,131073)`.
+- [x] Resolved config assertions passed for the currently gated storage/encryption, EXT4/F2FS/VFAT, Binder/Ashmem, SELinux, USB DWC3/Type-C, I2C/QUP/GPI-DMA, Novatek NT36XXX, Tianma NT36672A panel, thermal, CPUFreq, PSI, memcg/cgroups/uclamp, QCOM LLCC/RPMh/GENI/SMEM/SMP2P options.
+- [x] Output and SHA256 checks passed; diagnostic artifact uploaded: https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226/artifacts/16942089491
+- [!] The artifact/log reports `modules.count=0`. This is accepted by the workflow because selected drivers are built-in; it does not mean every required hardware driver exists or that vendor modules are supported.
+- [!] Only the MP v2.1 Beryllium DTB is built and checked. Other Beryllium board revisions/panel combinations are not established by this run.
+- [!] This is a kernel-core/DTB compile gate only. No Android boot image was generated in this run, no device boot was attempted, and no GPU/display HAL, camera, charger, touchscreen runtime or root runtime success is claimed.
+
+## Staging branch Image.gz deferral correction
+
+Branch: `work/full-source-bootstrap`.
+
+- The earlier staging run #166 (run `49674140979`) failed after `vmlinux` linked because that older workflow revision still asserted that `Image.gz` must exist. The log explicitly ends with `ERROR: Image.gz was not produced`; this is an obsolete workflow expectation and not a compiler failure.
+- The staging branch was then corrected: compile target is `vmlinux dtbs`, the build script has no `Image.gz` references, artifact collection is for `vmlinux` + DTB + config, and the workflow is manual-dispatch only.
+- The corrected staging branch head at this checkpoint is recorded in the repository's branch history. It has not yet been manually dispatched and revalidated after the correction. Do not treat the earlier #166 failure as a failure of Build #165 or as evidence against the current corrected staging script.
+- The main branch already builds `vmlinux modules dtbs` and records `Image.gz` as deferred. Keep this distinction clear when reporting Actions results.
