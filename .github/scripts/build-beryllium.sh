@@ -86,6 +86,8 @@ bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
 # Keep the MMC block layer built-in for early /data access on Beryllium.
 bash scripts/config --file "$OUT_DIR/.config" --enable MMC_BLOCK
+# ArrowOS userdata uses ICE file encryption; enable the Qualcomm MMC inline crypto path.
+bash scripts/config --file "$OUT_DIR/.config" --enable MMC_CRYPTO
 make "${MAKE_ARGS[@]}" olddefconfig
 
 # Print resolved dependency states before enforcing the ZRAM contract. This
@@ -99,7 +101,7 @@ done
 for symbol in \
   MODULES SWAP ZSMALLOC ZRAM ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
   EXT4_FS EXT4_FS_SECURITY F2FS_FS VFAT_FS \
-  BLOCK BLK_DEV_LOOP MMC MMC_BLOCK MMC_SDHCI MMC_SDHCI_PLTFM MMC_SDHCI_MSM SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
+  BLOCK BLK_DEV_LOOP MMC MMC_BLOCK MMC_CRYPTO MMC_SDHCI MMC_SDHCI_PLTFM MMC_SDHCI_MSM SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
   BLK_DEV_DM DM_VERITY DM_VERITY_AVB DM_CRYPT DM_DEFAULT_KEY \
   FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION BLK_INLINE_ENCRYPTION_FALLBACK \
   SCSI_UFSHCD SCSI_UFS_QCOM SCSI_UFS_CRYPTO \
