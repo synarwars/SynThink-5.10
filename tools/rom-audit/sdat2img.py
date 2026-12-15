@@ -39,11 +39,23 @@ def main():
     if len(lines) < command_start:
         raise SystemExit("ERROR: transfer list header is truncated")
 
+    # Some vendor transfer lists contain new ranges extending slightly beyond
+    # the header's total_blocks value. Preserve every declared new block and
+    # report the discrepancy instead of silently truncating valid input.
+    image_blocks = total_blocks
+    for line in lines[command_start:]:
+        if not line:
+            continue
+        fields = line.split()
+        if fields[0] == "new":
+            for _start, end in parse_rangeset(fields[1]):
+                image_blocks = max(image_blocks, end)
+
     new_bytes = 0
     commands = 0
     erase_ranges_skipped = 0
     with data_path.open("rb") as source, image_path.open("w+b") as output:
-        output.truncate(total_blocks * BLOCK_SIZE)
+        output.truncate(image_blocks * BLOCK_SIZE)
         for line in lines[command_start:]:
             if not line:
                 continue
@@ -52,7 +64,7 @@ def main():
             if op == "new":
                 ranges = parse_rangeset(fields[1])
                 for start, end in ranges:
-                    if start < 0 or end < start or end > total_blocks:
+                    if start < 0 or end < start or end > image_blocks:
                         raise SystemExit(f"ERROR: invalid new range {start}:{end}")
                     size = (end - start) * BLOCK_SIZE
                     data = source.read(size)
@@ -67,15 +79,15 @@ def main():
                     if start < 0 or end < start:
                         raise SystemExit(f"ERROR: invalid {op} range {start}:{end}")
                     if op == "zero":
-                        if end > total_blocks:
+                        if end > image_blocks:
                             raise SystemExit(f"ERROR: invalid zero range {start}:{end}")
                         zero_range(output, start, end)
                     else:
                         # erase may refer to blocks in the old partition tail,
                         # beyond the new image size declared by total_blocks.
                         # Those blocks do not exist in the reconstructed image.
-                        clipped_end = min(end, total_blocks)
-                        if start < total_blocks and clipped_end > start:
+                        clipped_end = min(end, image_blocks)
+                        if start < image_blocks and clipped_end > start:
                             zero_range(output, start, clipped_end)
                         if end > total_blocks:
                             erase_ranges_skipped += 1
@@ -97,8 +109,10 @@ def main():
 
     print(f"image={image_path}")
     print(f"transfer_version={version}")
-    print(f"total_blocks={total_blocks}")
-    print(f"image_bytes={total_blocks * BLOCK_SIZE}")
+    print(f"header_total_blocks={total_blocks}")
+    print(f"reconstructed_blocks={image_blocks}")
+    print(f"header_block_count_delta={image_blocks - total_blocks}")
+    print(f"image_bytes={image_blocks * BLOCK_SIZE}")
     print(f"new_data_bytes={new_bytes}")
     print(f"commands_applied={commands}")
     print(f"erase_ranges_clipped_or_outside_image={erase_ranges_skipped}")
