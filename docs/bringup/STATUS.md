@@ -369,3 +369,8 @@ The earlier note describing SDHCI/eMMC as the primary ZRAM backing path was inco
 - Panel descriptors: Tianma NT36672A video (reset sequence `0,10,1,10`); Tianma RM69299 command mode (`1,1,0,1,1,10`); EBBG FT8716 video (`1,5,0,2,1,6`); EBBG FT8719 video (`1,4,0,1,1,15`). EBBG FT8719 has a distinct panel-supply entry and reset GPIO reference.
 - The ROM DTB carries a Qualcomm MDSS multi-panel descriptor database. Presence of all descriptors does not prove which panel is selected at runtime. The boot cmdline contains no obvious `mdss_dsi` panel override, so selection still needs to be resolved from the MDSS driver path or actual device panel ID before final 5.10 DTS selection.
 - The 5.10 DTS currently targets Tianma NT36672A. EBBG display support remains unimplemented; both touchscreen drivers and at least two distinct display variants must be covered if the project is to support both hardware revisions.
+
+
+### Android userspace ZRAM writeback confirmation
+
+The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write access to `/sys/block/zram0/idle` and `/sys/block/zram0/writeback` and states that System Server manages ZRAM writeback. This confirms the kernel must expose the `ZRAM_WRITEBACK` sysfs interface. `CONFIG_ZRAM_WRITEBACK=y` provides that interface; it does not force a writeback policy at boot. Android userspace controls when idle pages are written back. Kernel 5.10's `ZRAM_WRITEBACK` Kconfig description explicitly documents `/sys/block/zramX/{idle,writeback}` and backing-device setup.
