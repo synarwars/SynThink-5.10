@@ -79,7 +79,7 @@ Do not copy a donor driver wholesale. Compare Kconfig, Makefile/Kbuild, structur
 - Build #26: compile PASS; physical boot NOT TESTED.
 - ROM release/partition/boot audit: static audit PASS.
 - KGSL/SDE source inventory: static audit PASS, integration BLOCKED.
-- ION compiled ABI probe: FAIL on initial attempt; corrected include paths committed; rerun pending.
+- ION compiled ABI probe: PASS in KGSL/SDE run #49654887737; legacy ROM-vs-donor layout/ioctl incompatibility confirmed, compatibility implementation still BLOCKED.
 - Full structural completeness: IN PROGRESS.
 
 
