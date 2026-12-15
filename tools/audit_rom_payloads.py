@@ -65,35 +65,51 @@ def ranges(encoded):
 
 def reconstruct(data_path, transfer_text, output_path):
     lines=transfer_text.splitlines()
-    if len(lines)<4 or lines[0].strip()!="4": raise ValueError("Only transfer-list version 4 is accepted")
-    total=int(lines[1]); expected=total*BLOCK
+    if len(lines)<4 or lines[0].strip() not in ("3","4"): raise ValueError("Only transfer-list version 3 or 4 is accepted")
+    expected_write_blocks=int(lines[1])
+    counts=collections.Counter()
+    commands=[]
+    max_end=0
+    new_blocks=0
+    written_blocks=0
+    for line in lines[4:]:
+        if not line.strip(): continue
+        cmd,_,arg=line.partition(" ")
+        counts[cmd]+=1
+        if cmd=="erase":
+            # erase marks old/don't-care blocks; it carries no new image data.
+            continue
+        if cmd not in ("new","zero"):
+            raise ValueError("unsupported transfer-list command: "+cmd)
+        for start,end in ranges(arg):
+            if start<0 or end<start: raise ValueError(f"invalid target range: {line!r}")
+            max_end=max(max_end,end)
+            blocks=end-start
+            written_blocks+=blocks
+            if cmd=="new": new_blocks+=blocks
+            commands.append((cmd,start,end,line))
+    if written_blocks!=expected_write_blocks:
+        raise ValueError(f"transfer-list write count mismatch: header={expected_write_blocks}, new+zero ranges={written_blocks}")
+    if max_end<=0: raise ValueError("no target image ranges found")
+    expected_new_bytes=new_blocks*BLOCK
+    actual_new_bytes=Path(data_path).stat().st_size
+    if actual_new_bytes!=expected_new_bytes:
+        raise ValueError(f"new.dat byte count mismatch: expected={expected_new_bytes}, actual={actual_new_bytes}")
     output_path.parent.mkdir(parents=True,exist_ok=True)
-    written=0; counts=collections.Counter(); intervals=[]
+    image_bytes=max_end*BLOCK
+    new_written=0
     with open(data_path,"rb") as src, open(output_path,"wb") as dst:
-        dst.truncate(expected)
-        for line in lines[4:]:
-            if not line.strip(): continue
-            cmd,_,arg=line.partition(" ")
-            counts[cmd]+=1
-            if cmd=="erase":
-                # Erase ranges describe stale blocks from the prior partition layout;
-                # they may intentionally exceed the new image block count. The
-                # reconstructed output is pre-zeroed, so erase has no data payload.
-                continue
-            if cmd not in ("new","zero"):
-                raise ValueError("unsupported transfer-list command: "+cmd)
-            for start,end in ranges(arg):
-                if start<0 or end<start or end>total: raise ValueError(f"transfer range outside image: command={cmd}, start={start}, end={end}, total_blocks={total}, line={line!r}")
-                if cmd=="new":
-                    dst.seek(start*BLOCK)
-                    left=(end-start)*BLOCK
-                    while left:
-                        chunk=src.read(min(left,8*1024*1024))
-                        if not chunk: raise ValueError("new.dat ended before transfer-list ranges")
-                        dst.write(chunk); left-=len(chunk); written+=len(chunk)
-                intervals.append((start,end,cmd))
+        dst.truncate(image_bytes)
+        for cmd,start,end,line in commands:
+            if cmd=="new":
+                dst.seek(start*BLOCK)
+                left=(end-start)*BLOCK
+                while left:
+                    chunk=src.read(min(left,8*1024*1024))
+                    if not chunk: raise ValueError("new.dat ended before transfer-list ranges")
+                    dst.write(chunk); left-=len(chunk); new_written+=len(chunk)
         if src.read(1): raise ValueError("new.dat contains unconsumed bytes after transfer-list commands")
-    return {"total_blocks":total,"image_bytes":expected,"new_data_bytes_written":written,"command_counts":dict(counts),"output":str(output_path)}
+    return {"header_write_blocks":expected_write_blocks,"new_blocks":new_blocks,"zero_blocks":written_blocks-new_blocks,"image_blocks":max_end,"image_bytes":image_bytes,"new_data_bytes_written":new_written,"command_counts":dict(counts),"output":str(output_path)}
 
 def debugfs(image, command):
     p=subprocess.run(["debugfs","-R",command,str(image)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
