@@ -1098,3 +1098,12 @@ No claim is made that all requested hardware/features are currently working. Thi
 - Five real board DTS variants remain unported. The five-tuple script is an identity checker only; no synthetic wrappers or MP hardware reuse are accepted as all-board support.
 
 Next gate: complete the in-flight CI checks, then continue the real DTS/SoC/pinctrl port and boot-critical UFS/ICE/reserved-memory audit. Image.gz remains deferred; no physical boot or bug-free claim is made.
+
+
+## USB/charging source audit — 2026-12-15
+
+- Compared the selected 5.10 branch against Aozora Beryllium Linux 4.9.337 commit `49ad7e7fe816d44bc99f6cacd21c142e79e04e66`.
+- The 4.9 reference includes PMIC `pmi8998_charger`, SMB1355 charger instances, QPNP FG Gen3, QPNP SMB2/QNOVO, Beryllium battery-data profiles, USB VBUS/extcon wiring and charger thermal cooling links.
+- The selected 5.10 power-supply Kconfig/Makefile scan does not expose the matching QPNP SMB2, FG Gen3, SMB1355 slave charger or QNOVO symbols; its Beryllium DTS only includes the PMIC base description, not the complete charger/battery overlay.
+- Current USB DWC3/configfs/Type-C config assertions are not sufficient to claim charging or battery support. The matching vendor charger stack and DTS are a major open port.
+- Detailed reference and safe port order: [USB_CHARGING_PORT_AUDIT.md](USB_CHARGING_PORT_AUDIT.md).
