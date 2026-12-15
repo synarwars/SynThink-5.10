@@ -124,3 +124,13 @@ Direct comparison of `arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts` and 
 - New policy: keep `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, and `CONFIG_ZRAM=y`; keep `CONFIG_ZRAM_WRITEBACK` unset until the actual backing block device and Android init setup are proven. ZRAM swap itself does not require writeback.
 - Build #78 (run ID `49664479255`) was at host dependency installation when checked. It is not a compile result.
 - Next gate: wait for the post-fix Actions run, inspect every job step and build log, and only then proceed to the source/ROM device-tree and touchscreen driver ports. Do not generate `Image.gz` or a flashable ZIP yet.
+
+
+## Build #155 verified; source-port blockers refined
+
+- Build #155 (run `49668538969`) completed successfully. Its raw job log confirms the AArch64 `vmlinux`, current MP v2.1 DTB, resolved required config symbols and SHA256 checks. The modules target completed with zero loadable `.ko` files; all selected drivers were built in.
+- This supersedes the historical note above that no corrected non-cancelled run had verified the current build gate.
+- A pinned Beryllium Linux 4.9.337 source reference was added: Aozora branch `v10`, commit `49ad7e7fe816d44bc99f6cacd21c142e79e04e66`. It contains the vendor-era KGSL/Adreno A6xx, MSM camera_v2, VIDC and FocalTech FT8719 trees. Use it to map exact legacy HAL ABI and hardware behavior.
+- Akedore NEO Linux 5.4.302 remains pinned at `435c610eeec8938f69134a63e7723fdb9c8fe6ed` as an intermediate API reference.
+- The current 5.10 source lacks KGSL, MSM VIDC and the legacy camera_v2 tree. This is now an explicit port blocker, not something that can be solved by enabling DRM_MSM or generic CAMSS alone.
+- Next implementation stage: extract exact 4.9 driver dependencies and device-tree contracts from Aozora/ROM; map them against the 5.10 APIs; begin with one isolated driver family at a time. Do not enable incomplete camera/GPU paths or claim Android HAL support until their build and runtime contracts pass.
