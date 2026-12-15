@@ -190,7 +190,7 @@ jobs:
             debugfs -R "rdump $path rom-audit/work/system-init" rom-audit/work/system.img >/dev/null 2>&1 || true
           done
           find rom-audit/work/system-init -type f -print | sort > rom-audit/report/system-audit/extracted-files.list
-          # Preserve actual init/VINTF/SELinux text for compatibility review,
+          # Preserve actual init/VINTF/SELinux/cgroups text for compatibility review,
           # not just directory listings. These are read-only extractions.
           while IFS=: read -r source target; do
             debugfs -R "cat $source" rom-audit/work/system.img > "rom-audit/report/system-audit/$target" 2>/dev/null || true
