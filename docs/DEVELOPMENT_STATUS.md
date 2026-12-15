@@ -615,3 +615,13 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - New structural review identifies the target base as Linux 5.10.3, while AOSP Android 13 ACK has a 5.10.257 maintenance reference. ACK delta audit is required for Android core patches; no wholesale rebase is authorized yet.
 - Boot compatibility audit #49653499413 passed and published the ROM/Build #26 reserved-memory comparison report. The actual carveout ranges still need review; report-generation success is not range-compatibility proof.
 - Image.gz and repackaging remain deferred. Build #26 is unchanged; physical POCO F1 boot remains NOT TESTED.
+
+
+## BakaSU / ReSukisu root integration gate — 2026-12-15
+
+- Added `docs/BAKASU_INTEGRATION_AUDIT.md` for the requested BakaSU `v4.2.0-rc3` release (release page identifies commit `239e1e8`).
+- Upstream documents non-GKI integration through `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`; GKI2 Tracepoint Syscall Redirect is not selected for this custom non-GKI Beryllium kernel.
+- BakaSU is the current downstream name of ReSukiSU; treat these as one root lineage. Magisk remains a separate boot/ramdisk validation path.
+- SUSFS is not included in the base root stage: upstream warns that Non-GKI SUSFS needs a separately audited backport.
+- No BakaSU source has been copied or enabled yet. Exact release kernel tree, setup script, hook call sites, Kconfig/Kbuild closure and manager UAPI handshake remain pending.
+- Root integration is deliberately isolated from UFS/DT/GPU/display/thermal changes and waits for a known-good baseline build/boot.
