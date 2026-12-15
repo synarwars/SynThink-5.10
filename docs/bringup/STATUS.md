@@ -157,3 +157,10 @@ The 5.10 DTS selects Tianma NT36672A and the build config gates the Tianma DRM p
 ## Truth status
 
 The earlier core compile and DTB generation have succeeded, but the complete current baseline has not yet passed a non-cancelled end-to-end CI run. ROM system/vendor filesystems have passed e2fsck checks, but DLKM/firmware follow-up remains pending. Touchscreen, display, radio, storage/encryption runtime, root and physical boot are not yet verified. Do not flash an unverified image.
+
+
+### Encrypted userdata / inline crypto note
+
+- ArrowOS fstab requests `fileencryption=ice` for `/data`. This kernel branch's `drivers/mmc/core/Kconfig` does not expose `CONFIG_MMC_CRYPTO`, and its `sdhci-msm.c` does not currently provide a confirmed MMC crypto-engine integration. Do not add a nonexistent symbol to CI.
+- The 5.10 config does provide `CONFIG_FS_ENCRYPTION`, `CONFIG_FS_ENCRYPTION_INLINE_CRYPT`, `CONFIG_BLK_INLINE_ENCRYPTION` and `CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK`. The fallback is a candidate path for encrypted userdata compatibility, but it must be validated with the ROM's actual fscrypt policy and a real encrypted `/data` mount.
+- UFS crypto symbols in the generic defconfig are not evidence of hardware crypto on POCO F1; Beryllium's primary storage path is SDHCI/eMMC. Keep the MMC host/block and loop-device checks as the hardware path gates, and leave ICE hardware acceleration as an explicit unresolved item until a matching 5.10 SDHCI integration is found or fallback mount testing succeeds.
