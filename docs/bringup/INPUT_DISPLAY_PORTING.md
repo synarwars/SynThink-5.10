@@ -21,11 +21,11 @@ ROM DT node:
 
 Current Linux 5.10 source:
 - `drivers/input/touchscreen/nt36xxx.c` includes NT36672A in its chip trim table, so the chip family is already supported by this driver.
-- Its OF table currently matches `novatek,nt36525`, not the ROM's `novatek,NVT-ts`.
-- The driver obtains the reset line through the generic gpiod consumer name `reset` (expects `reset-gpios`) and requests regulator names `vdd` and `vio`.
-- The current 5.10 DTS uses `novatek,nt36525` and the legacy singular `reset-gpio`; this does not directly describe the ROM node's vendor properties.
+- Its base OF table matched `novatek,nt36525`; the build framework now applies `.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch`, adding `novatek,nt36672a` and changing the selected 5.10 DTS compatible to that string.
+- This is only a minimal chip/OF binding correction. The driver obtains reset through generic gpiod consumer `reset` and requests regulator names `vdd` and `vio`; the ROM node instead uses vendor properties `novatek,reset-gpio`, `novatek,reset-tddi`, `novatek,irq-gpio`, `vddio-supply`, `lab-supply`, `ibb-supply`, and vendor regulator-name strings.
+- The ROM also carries two firmware names (`novatek_nt36672_e10_hw01.fw` and `novatek_nt36672_e10_hw02.fw`) selected by hardware/vendor config children. The generic 5.10 driver does not yet implement this Beryllium firmware/config selection.
 
-Do not fix this with only a compatible alias. The actual reset polarity, GPIO descriptor semantics, rail topology, regulator consumer names, pinctrl transitions, and chip-ID/wake sequence must be reconciled. The mainline Novatek NT36672A driver is a separate implementation with its own standard binding (`novatek,nt36672a-ts`, `vcc-supply`, `iovcc-supply`, `reset-gpios`); it is a useful reference but is not a drop-in alias for the existing NT36XXX driver.
+The compatible patch lets the build bind the intended NT36672A family but is not a completed driver port. Reset polarity, GPIO semantics, rail topology, regulator consumer names, pinctrl transitions, firmware/config selection, chip-ID/wake sequence and suspend/resume must be reconciled before NVT is marked functional. The mainline Novatek NT36672A driver is a separate implementation with its own standard binding (`novatek,nt36672a-ts`, `vcc-supply`, `iovcc-supply`, `reset-gpios`); it is a useful reference but is not a drop-in alias for the existing NT36XXX driver.
 
 ## FocalTech FT8719
 
@@ -95,7 +95,7 @@ The current build DTS selects Tianma NT36672A only and a single board ID (MP v2.
 ## Current status
 
 - ROM node inventory and property extraction: verified from the five Beryllium FDTs.
-- Novatek silicon family support: present in the 5.10 NT36XXX driver, but ROM binding/power-property compatibility is unresolved.
+- Novatek silicon family support: NT36672A chip family and OF alias are present in the build; ROM vendor binding/power/firmware compatibility remains unresolved.
 - FocalTech FT8719: not ported to the 5.10 tree.
 - Tianma panel path: configured in the current 5.10 DTS, not yet hardware-tested.
 - EBBG panel path: not yet integrated.
