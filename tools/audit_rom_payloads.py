@@ -128,12 +128,24 @@ def inspect_vendor_binary(image, internal_path, temp_dir):
     data=output.read_bytes()
     result["size"]=len(data)
     result["sha256"]=hashlib.sha256(data).hexdigest()
+    header=subprocess.run(["readelf","-h",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    result["elf_header"]=header.stdout.strip()[:3000]
+    class_match=re.search(r"Class:\s+(\S+)",header.stdout)
+    machine_match=re.search(r"Machine:\s+(.+)",header.stdout)
+    result["elf_class"]=class_match.group(1) if class_match else None
+    result["elf_machine"]=machine_match.group(1).strip() if machine_match else None
     dynamic=subprocess.run(["readelf","-d",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     result["needed_libraries"]=re.findall(r"Shared library: \[(.*?)\]",dynamic.stdout)
+    soname_match=re.search(r"Library soname: \[(.*?)\]",dynamic.stdout)
+    result["soname"]=soname_match.group(1) if soname_match else None
+    symbols=subprocess.run(["readelf","-Ws",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    result["kgsl_related_symbols"]=[line.strip() for line in symbols.stdout.splitlines() if re.search(r"kgsl|adreno|ion_|dma_buf|drm_",line,re.I)][:120]
     strings=subprocess.run(["strings","-a",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     string_lines=list(dict.fromkeys(x.strip() for x in strings.stdout.splitlines() if x.strip()))
     device_patterns=re.compile(r"/dev/|kgsl|mdss|sde|/dri|drm|fb0|msm_fb|adreno|gmu|ion|dma_buf|dpu|mdp|mixer|overlay|rotator",re.I)
     display_patterns=re.compile(r"sdm|composer|gralloc|panel|dsi|qservice|qcom",re.I)
+    ioctl_patterns=re.compile(r"IOCTL_KGSL|KGSL_IOCTL|kgsl.*ioctl|ioctl.*kgsl",re.I)
+    result["kgsl_ioctl_strings"]=[x for x in string_lines if ioctl_patterns.search(x)][:100]
     result["device_interface_strings"]=[x for x in string_lines if device_patterns.search(x)][:120]
     result["display_interface_strings"]=[x for x in string_lines if display_patterns.search(x)][:100]
     result["interface_strings"]=result["device_interface_strings"]+result["display_interface_strings"]
