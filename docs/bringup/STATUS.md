@@ -297,8 +297,8 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 ### Current build #136
 
 - Run #136: https://github.com/synarwars/SynThink-5.10/actions/runs/49667440739.
-- Host dependencies and pinned Neutron Clang installation passed. Source checkout was in progress at the latest check; kernel compilation and final verification had not started.
-- This is the current validation candidate for the corrected NT36672A patch hunk, UFS/ICE, ZRAM writeback interface, initrd/Magisk prerequisites, KernelSU KPROBES prerequisites, BFQ and scheduler gates. Wait for the final job result before declaring this baseline green.
+- Host dependencies and pinned Neutron Clang installation passed; source checkout completed. The build step failed before Kconfig/compilation because GNU `patch` misread the Git email-format NT36672A patch preamble as file-creation headers. No compiler or kernel source error occurred.
+- The script now uses `git apply --check` followed by `git apply`, and CI runs `git apply --numstat` as a patch-format preflight before installing the toolchain. This prevents wasting a full build on malformed patch input.
 
 ### Vendor HAL audit #33
 
@@ -316,6 +316,13 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 5. After the base boot path is proven, port camera_v2, fingerprint, sensors, battery/charger/haptics and secure-world dependencies required by the vendor HAL.
 6. Integrate KernelSU in the exact 5.10 source and test Magisk ramdisk separately. Config prerequisites are not root integration.
 
+
+
+### Current build #142 after patch-format correction
+
+- Run #142: https://github.com/synarwars/SynThink-5.10/actions/runs/49667899285.
+- The new patch-format preflight passed. Host dependency installation was in progress at the latest check; source checkout, kernel compile and final verification are still pending.
+- This run is the first candidate to test the NT36672A patch using `git apply` rather than GNU `patch`. It must still pass Kconfig gates (including KPROBES), compile `vmlinux`, modules and DTB, and pass the final artifact/checksum verification.
 
 ## Explicitly deferred
 
