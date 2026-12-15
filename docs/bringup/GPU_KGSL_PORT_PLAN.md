@@ -31,6 +31,26 @@ https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea
 
 Use this for Beryllium-specific DT bindings, clocks, regulators, bus votes, firmware and vendor behavior. Do not transplant the full 4.9 subtree without adapting the 5.10 APIs.
 
+## Pinned 5.4.302 source manifest and Kconfig dependency map
+
+Reference commit: `435c610eeec8938f69134a63e7723fdb9c8fe6ed` in `umrsrn1318/akedore-neo`.
+
+The reference builds one composite `msm_kgsl.o` from the following core objects:
+
+- Core: `kgsl`, `kgsl_bus`, `kgsl_drawobj`, `kgsl_events`, `kgsl_gmu_core`, `kgsl_ioctl`, `kgsl_mmu`, `kgsl_pool`, `kgsl_pwrctrl`, `kgsl_pwrscale`, `kgsl_sharedmem`, `kgsl_snapshot`, `kgsl_timeline`, `kgsl_trace`, `kgsl_util`.
+- Adreno: `adreno`, A3xx/A5xx support, `adreno_a6xx`, `adreno_a6xx_gmu`, `adreno_a6xx_gmu_snapshot`, `adreno_a6xx_hfi`, `adreno_a6xx_hwsched`, `adreno_a6xx_hwsched_hfi`, `adreno_a6xx_perfcounter`, `adreno_a6xx_preempt`, `adreno_a6xx_rgmu`, `adreno_a6xx_rpmh`, `adreno_a6xx_snapshot`, dispatch/draw-context/ringbuffer/ioctl/sysfs/trace components.
+- Optional objects are gated by `CONFIG_COMPAT`, `CONFIG_DEBUG_FS`, `CONFIG_ARM_SMMU`, `CONFIG_SYNC_FILE` and `CONFIG_QCOM_KGSL_CORESIGHT`.
+
+The reference Kconfig requires `ARCH_QCOM` and `QCOM_QFPROM`, selects `MSM_SUBSYSTEM_RESTART` and `TRACE_GPU_MEM`, and adds the Adreno devfreq governors (`DEVFREQ_GOV_QCOM_ADRENO_TZ`, `DEVFREQ_GOV_QCOM_GPUBW_MON`). Before copying objects, inventory each of these symbols in the 5.10 source. Missing tracepoints/governors must be ported or cleanly made optional; do not satisfy dependencies with dummy symbols.
+
+### 5.10 integration boundaries
+
+- Keep the DRM MSM DSI/KMS display pipeline only if it is not binding the same GPU resources as KGSL. The Adreno GPU execution/power/memory path must be owned by one driver.
+- Do not disable the display panel/DSI path merely to enable KGSL; split the GPU core and display controller boundaries carefully.
+- Port KGSL in a dedicated patch series, beginning with Kconfig/Makefile and core build, then A6xx/GMU, then Beryllium DT/firmware/power. Keep each stage independently buildable.
+- Require CI checks for `CONFIG_QCOM_KGSL=y`, `/dev/kgsl-3d0` driver registration symbols, A6xx/GMU objects and firmware declarations. A green compile still does not prove the vendor ioctl ABI works.
+
+
 ## Required port scope
 
 1. Port the Qualcomm KGSL core and Adreno A6xx/630 support as a coherent driver set, including Kconfig, Makefile and tracepoints.
