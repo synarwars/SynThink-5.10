@@ -52,6 +52,7 @@ def probe(root):
     types = sorted(set(t for values in macros.values() for t in values))
     c_lines = [
         "#include <linux/types.h>",
+        "typedef __SIZE_TYPE__ size_t;",
         "typedef __u64 uint64_t;",
         "#include <linux/ioctl.h>",
         '#include "msm_kgsl.h"',
