@@ -197,6 +197,36 @@ The 5.10 DTS selects Tianma NT36672A and the build config gates the Tianma DRM p
 - Scheduler compatibility: uclamp available; legacy schedtune interface missing.
 - Physical POCO F1 boot on ArrowOS 13: not tested. Image.gz remains deferred.
 
+
+## Latest verified update — 2026-12-15 22:48 UTC
+
+### ROM audit #20 complete
+
+- Run #20: https://github.com/synarwars/SynThink-5.10/actions/runs/49664875869 — all steps succeeded.
+- The system EXT4 image passes `e2fsck -fn` (exit 0). The reconstructed 3 GiB image has 3,589/193,536 files and 385,266/774,003 blocks used. The transfer-list header/range discrepancy remains recorded in the audit output; do not discard it.
+- The system-side module inventory is empty: no `.ko`, `.ko.xz`, `.ko.gz` or `.ko.zst` files. `/system_dlkm` is empty; `/vendor_dlkm` and `/odm_dlkm` contain only `etc`; no `modules.load`, `modules.dep` or `modules.alias` files were found at the checked paths. Vendor module inventory is also empty.
+- The system partition firmware scan found no firmware files. This is not proof that the device has no firmware dependencies: the ROM fstab mounts `/vendor/firmware_mnt` from a separate VFAT firmware partition, and the supplied ROM ZIP does not include that partition image. Firmware availability must be verified from the actual device/firmware package before boot.
+- Android init scripts confirm `lmkd` is started as a userspace service, expose PSI/memcg and swap controls, and set permissions on ZRAM `idle` and `writeback` sysfs nodes. Preserve this interface. Do not replace LMKD with Simple LMK blindly.
+- `hw-init.rc` also uses legacy `/dev/stune` cgroups and `schedtune.boost`/`schedtune.prefer_idle`. The checked-out 5.10 source does not include the old schedtune implementation; UCLAMP is not a guaranteed drop-in replacement. This is a real Android init compatibility gap to resolve by a reviewed schedtune backport or a tested userspace/init adaptation.
+
+### Storage correction and latest build candidate
+
+- POCO F1 internal storage is UFS 2.1, confirmed by Xiaomi's official specifications and the ROM boot command line `androidboot.boot_devices=soc/1d84000.ufshc`. MMC/SDHCI is retained for removable-card support; it is not the primary `/data` path.
+- The build framework now requires the actual UFS path (`SCSI_UFSHCD`, `SCSI_UFSHCD_PLATFORM`, `SCSI_UFS_QCOM`, `SCSI_UFS_CRYPTO`) and does not require the nonexistent `MMC_CRYPTO` symbol. It retains loop/ZRAM writeback support for Android fs_mgr's `/data/per_boot/zram_swap` backing file.
+- Build #120 (49665740414) was cancelled by a subsequent workflow update before it produced compile evidence.
+- Build #121 (49665753152) is the latest candidate after restoring the UFS 2.1 requirements and removing `MMC_CRYPTO`; it was pending with no job allocated at the last check. Do not count it as a successful build until its job and final verification complete.
+- The build script prints resolved Kconfig dependency states after `olddefconfig`. If `CONFIG_ZRAM_WRITEBACK` is pruned, it continues the core compile for diagnostics; the final workflow verification still fails the gate and prints dependency states. This is diagnostic behavior, not a relaxation of the required ROM backing-device interface.
+
+### Remaining hardware/boot gates
+
+- No modules in the ROM partitions means the 5.10 build must supply all needed device drivers built-in or through a separately verified module plan.
+- Confirm the physical display variant: Tianma NT36672A has a candidate 5.10 panel driver; EBBG FT8716/FT8719 panel drivers are not present in the current panel directory. The ROM's DTB database lists both families.
+- Port and validate the ROM's FocalTech `focaltech,focal` and Novatek `novatek,NVT-ts` touchscreen bindings, including regulator, reset, IRQ and PM behavior; compatible-string aliasing alone is insufficient.
+- Preserve Android init's scheduler expectations (`schedtune` or an explicitly tested UCLAMP adaptation), PSI/LMKD, SELinux policy loading, VINTF, UFS/ICE encrypted userdata and firmware mounts.
+- Magisk ramdisk integration and non-GKI KernelSU integration remain deferred until the first complete base boot. The official non-GKI KernelSU guide is archival and documents v0.9.5 as the last supported integration version; do not blindly add current mainline KernelSU.
+
+`Image.gz` remains deferred. No physical-device boot, encrypted `/data` mount, panel/touch test, root test or runtime stutter measurement has been completed.
+
 ## Explicitly deferred
 
 - `Image.gz` generation.
