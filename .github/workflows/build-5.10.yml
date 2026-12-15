@@ -24,10 +24,6 @@ permissions:
 
 # CI gate checks only symbols that exist in this Linux 5.10 source and the audited ArrowOS contract.
 
-concurrency:
-  group: synthink-510-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   build:
     name: Build Linux 5.10 for beryllium
