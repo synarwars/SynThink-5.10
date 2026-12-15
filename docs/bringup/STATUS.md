@@ -384,3 +384,37 @@ The ROM audit's first pass is successful. The host-tool and KVM linker blockers 
 - `Image.gz` remains deliberately deferred.
 - Next after the clean baseline: inspect the resulting DTB against all five ArrowOS Beryllium board variants, then port and validate FocalTech and Novatek touchscreen drivers and their DT properties; validate the Tianma panel/DSI path; then integrate and test KernelSU and Magisk boot/ramdisk compatibility. Keep storage/encryption, Binder/ashmem, SELinux and rootfs/init checks as boot-critical gates.
 - Performance claims (no stutter) require runtime tests on device, including memory pressure, thermal throttling and sustained storage I/O. Do not claim zero stutter from a successful compile.
+
+
+## Recheck and active validation — 2026-12-15 22:33 UTC
+
+### Build #43 artifact review (run 49661218037)
+
+- Confirmed from the actual job log and downloaded diagnostic artifact: `vmlinux` linked successfully, the modules target completed, and `sdm845-xiaomi-beryllium.dtb` was generated (87,814 bytes in the artifact).
+- The final verification step failed on `test -s out/dist/modules.list`. The inventory file was present but zero bytes; this is valid when the selected configuration has no loadable `.ko` modules. The verifier was corrected to test file existence, validate `modules.count`, and compare count vs inventory.
+- Important timeline correction: the #43 artifact's config did not contain `CONFIG_ZSMALLOC` or `CONFIG_ZRAM`; those options were added to the later build script. Thus #43 proves the earlier core compile only, not the later ZRAM-enabled baseline.
+
+### Current baseline changes
+
+- Build script now enables `CONFIG_MODULES`, `CONFIG_SWAP`, `CONFIG_ZSMALLOC`, and `CONFIG_ZRAM`; it explicitly keeps `CONFIG_ZRAM_WRITEBACK` disabled until the ROM init/backing-device setup is proven.
+- It also verifies required Android/Qualcomm, EXT4/F2FS/VFAT, dm-verity/AVB, dm-crypt/default-key, fscrypt/inline-crypt, UFS, Binder/Ashmem, SELinux, USB/Type-C, panel, thermal/CPU frequency, PSI/memcg and Qualcomm interconnect/support options before building.
+- `build-5.10.yml` now adds ELF machine validation (`AArch64`) and FDT magic/totalsize validation after the build. The first attempt at adding the heredoc had malformed YAML and produced a no-job failure; indentation was fixed in commit `439652936dd8e7d861452278f43e0ca1694768af`. Run #62 was cancelled by later pushes before job provisioning; do not treat it as validation.
+
+### Active Actions runs at this update
+
+- Build run #54: https://github.com/synarwars/SynThink-5.10/actions/runs/49664002371 — in progress at tool check, using the ZRAM baseline with writeback removed.
+- Build run #64: https://github.com/synarwars/SynThink-5.10/actions/runs/49664160313 — pending behind the current Actions queue; contains the expanded ROM-critical configuration checks and corrected workflow verification.
+- System/vendor ROM audit #14: https://github.com/synarwars/SynThink-5.10/actions/runs/49664120324 — boot image/DTB inventory passed; vendor reconstruction was running; system EXT4/init/security inspection is queued next.
+
+### Touchscreen source references
+
+- Upstream Linux mailing-list patch series adds POCO F1 touchscreen DT support for both Novatek NT36672A (Tianma) and FocalTech FT8719 (EBBG), including shared QUPv3/GPI-DMA/pinctrl prerequisites. See https://lists.openwall.net/linux-kernel/2024/10/08/111.
+- The separate Novatek driver patch explicitly adds NT36672A chip handling, DT support and regulator support: https://lists.openwall.net/linux-kernel/2024/05/24/683.
+- These are better-defined hardware references than a compatible-string-only alias. They still require careful backport to this 5.10 branch and reconciliation with the ArrowOS ROM's actual board/panel variant. Keep both controllers mutually exclusive in the final board-specific DTS unless actual hardware confirms otherwise.
+
+### Current truth status
+
+- Kernel core/linker and one Beryllium DTB compile: proven in #43.
+- ZRAM-enabled core build and full expanded configuration verification: not yet proven; #54/#64 are the validation gates.
+- ROM vendor EXT4 is clean; no vendor `.ko` files found in the prior audit. System init/VINTF/SELinux metadata audit: in progress in #14.
+- No boot image has been assembled; `Image.gz` remains deferred. No physical-device boot, touchscreen, display, storage, root, or runtime-stutter test has been performed. Do not flash an unverified kernel.
