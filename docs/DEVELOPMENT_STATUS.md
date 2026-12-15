@@ -155,3 +155,12 @@ Build #20: https://github.com/synarwars/SynThink-5.10/actions/runs/49611808730\n
 ## Next boot-compatibility stage — system ext4
 
 Do not add EROFS, dynamic-partition assumptions, LMK/MGLRU, NTSYNC or extra tuning before the clean baseline image exists. After a successful `Image.gz` + beryllium DTB build, collect the exact target ROM's boot image, ramdisk, fstab and vendor module set. Verify ext4 support and mount dependencies from first-stage init, then package a test image with a documented recovery path. Physical boot, system mount and basic hardware checks on the POCO F1 are required before marking BOOT PASS.
+
+
+## Build #25 diagnosis and patch correction
+
+Build #25 (49616235604, commit da03d948227f52c76a9992029a2abf90d59113b9) passed pinned source verification, host dependency setup, Neutron Clang installation, and toolchain verification. It failed immediately after patch application: hunk #1 changed the conditional branch, but the separate ADR hunk did not update `adr x1, hyp_panic`; the build script correctly stopped with `KVM ADR patch verification failed`. No defconfig or kernel compilation was reached. Source audit #22 (49616235583) passed, proving patch syntax/dry-run acceptance but not that both semantic edits were applied.
+
+The KVM patch is now consolidated into one context-anchored hunk covering both the branch and ADR instructions, avoiding the previous split-hunk offset/context mismatch. A new audit and full build are triggered by this correction. Do not mark KVM relocation fixed until the build script verifies both `cbnz x0, 1f` and `adr_l x1, hyp_panic`, and final vmlinux link succeeds.
+
+Current milestone remains baseline Linux 5.10 build with `CONFIG_EXT4_FS=y`, then per-ROM Linux 4.9 boot integration starting at system ext4. No EROFS/dynamic partition expansion until baseline image and physical boot validation.
