@@ -1067,3 +1067,14 @@ No claim is made that all requested hardware/features are currently working. Thi
 - This change has **not yet passed CI**. Run the updated build and confirm `olddefconfig` retains the symbols before marking the thermal/CPU config gate complete.
 - Source scan found no MGLRU option in the selected branch's `mm/Kconfig`; MGLRU remains a backport task. Simple LMK is not integrated; keep Android userspace LMKD/PSI/memcg as the initial baseline. Charging and USB power-path driver binding still need a dedicated PMIC/DT audit.
 - Detailed findings and remaining checks: [THERMAL_CPU_MEMORY_AUDIT.md](THERMAL_CPU_MEMORY_AUDIT.md).
+
+
+## Current CI/DTB gate snapshot — 2026-12-15 23:16 UTC
+
+- The current build script invokes `.github/scripts/verify-beryllium-dtb.sh mp-v2.1 <built-dtb>` immediately after DTB compilation. It verifies the built DTB model, root compatible, exact MP v2.1 board-id and msm-id.
+- The build workflow installs `device-tree-compiler`, which provides `fdtget` required by that verifier.
+- This remains a **single-DTB MP v2.1 gate**. The five-variant identity script is not yet a passing CI gate because four real hardware descriptions have not been ported and compiled. Cosmetic wrappers that only change board/MSM IDs are explicitly rejected.
+- At this snapshot, overlapping Actions runs #158–#164 were still in progress. #158/#159 had reached kernel configure/compile; #160 was at source checkout; #161/#162 were installing the toolchain; #163/#164 were installing host dependencies. These are successive push-triggered runs, not independent hardware-variant tests. Do not mark any successful until the complete job and output verification finish.
+- Completed green baselines remain #155 and #156. Judge the newest source changes by the latest completed run, not by an older green run.
+- Next gate: map v2/v2.1 SoC semantics, P0/P1/P2/MP board and pinctrl overlays, reserved-memory, PMIC and panel/touch contracts to the selected 5.10 bindings; then add all five Makefile targets and semantic ROM-golden comparisons.
+- No physical boot, bug-free, root, touch, display, GPU, camera, USB/charging or thermal runtime success is claimed. `Image.gz` and flash packaging remain deferred.
