@@ -118,6 +118,15 @@ bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
 # Compile the interface for fs_mgr compatibility. Kernel config alone does not
 # schedule page writeback; userspace must request it. Do not enable an automatic policy.
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
+# Android boot ramdisk and Magisk systemless overlay prerequisites.
+for option in BLK_DEV_INITRD RD_GZIP DEVTMPFS DEVTMPFS_MOUNT TMPFS TMPFS_XATTR TMPFS_POSIX_ACL OVERLAY_FS SECCOMP SECCOMP_FILTER; do
+  bash scripts/config --file "$OUT_DIR/.config" --enable "$option"
+done
+# KernelSU v0.9.5 is the archived non-GKI integration target; enable its
+# kprobe prerequisites now, but do not integrate KSU until base boot is proven.
+for option in KPROBES KPROBE_EVENTS TRACING KALLSYMS KALLSYMS_ALL; do
+  bash scripts/config --file "$OUT_DIR/.config" --enable "$option"
+done
 # Keep MMC/SDHCI built-in for the removable microSD path; internal /data uses UFS 2.1.
 bash scripts/config --file "$OUT_DIR/.config" --enable MMC_BLOCK
 # ArrowOS hw-init.rc writes scheduler sysctls gated by CONFIG_SCHED_DEBUG.
@@ -135,7 +144,7 @@ done
 
 # Core Android + Qualcomm + ROM filesystem/encryption requirements.
 for symbol in \
-  MODULES SWAP ZSMALLOC ZRAM ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
+  MODULES SWAP ZSMALLOC ZRAM BLK_DEV_INITRD RD_GZIP DEVTMPFS DEVTMPFS_MOUNT TMPFS TMPFS_XATTR TMPFS_POSIX_ACL OVERLAY_FS SECCOMP SECCOMP_FILTER KPROBES KPROBE_EVENTS TRACING KALLSYMS KALLSYMS_ALL HAVE_KPROBES ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
   EXT4_FS EXT4_FS_SECURITY F2FS_FS VFAT_FS \
   BLOCK BLK_CGROUP BLK_DEV_LOOP IOSCHED_BFQ BFQ_GROUP_IOSCHED MMC MMC_BLOCK MMC_SDHCI MMC_SDHCI_PLTFM MMC_SDHCI_MSM SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
   BLK_DEV_DM DM_VERITY DM_VERITY_AVB DM_CRYPT DM_DEFAULT_KEY \
