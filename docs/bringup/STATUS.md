@@ -41,7 +41,7 @@ The ramdisk fstab shows:
 - `/vendor/firmware_mnt`, `/vendor/bt_firmware`: VFAT.
 - ZRAM: 3 GiB logical size, 8 compression streams, 512 MiB backing-file request.
 
-The build baseline therefore gates EXT4, F2FS, VFAT, block/device-mapper, dm-verity/AVB, dm-crypt/default-key, fscrypt inline crypto, inline block encryption, OverlayFS, SELinux, Binder/Ashmem, USB and Qualcomm platform dependencies. The source config also contains UFS support, but POCO F1 uses the SDHCI/eMMC path; UFS presence is not proof of device use.
+The build baseline therefore gates EXT4, F2FS, VFAT, block/device-mapper, dm-verity/AVB, dm-crypt/default-key, fscrypt inline crypto, inline block encryption, OverlayFS, SELinux, Binder/Ashmem, USB and Qualcomm platform dependencies. Xiaomi's POCO F1 specifications identify the 64/128 GB storage as UFS 2.1; the primary boot/data storage path must therefore be validated through the Qualcomm UFS host controller.
 
 ## Current CI state
 
@@ -58,15 +58,15 @@ Run #43: https://github.com/synarwars/SynThink-5.10/actions/runs/49661218037
 Run #54: https://github.com/synarwars/SynThink-5.10/actions/runs/49664002371
 - Failed before compilation because `CONFIG_ZRAM_WRITEBACK=y` was not retained by `olddefconfig`. This exposed missing dependency/configuration work; it was not a compiler failure.
 - Android 13 `fs_mgr` source was checked: `PrepareZramBackingDevice()` creates `/data/per_boot/zram_swap`, attaches a loop device and writes its path to `/sys/block/zram0/backing_dev`.
-- The kernel therefore needs `CONFIG_ZRAM=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_SWAP=y`, `CONFIG_ZRAM_WRITEBACK=y` and `CONFIG_BLK_DEV_LOOP=y`. Beryllium also needs its MMC/SDHCI/eMMC host path (`CONFIG_MMC`, `CONFIG_MMC_SDHCI`, `CONFIG_MMC_SDHCI_PLTFM`, `CONFIG_MMC_SDHCI_MSM`).
+- The kernel therefore needs `CONFIG_ZRAM=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_SWAP=y`, `CONFIG_ZRAM_WRITEBACK=y` and `CONFIG_BLK_DEV_LOOP=y`. Beryllium also needs its MMC/SDHCI/UFS 2.1 host path (`CONFIG_MMC`, `CONFIG_MMC_SDHCI`, `CONFIG_MMC_SDHCI_PLTFM`, `CONFIG_MMC_SDHCI_MSM`).
 - The build script now exposes Kconfig dependency states after `olddefconfig`, requires the backing interface and prints the resolved storage/root config. CI verifies the same symbols.
-- Enabling `CONFIG_ZRAM_WRITEBACK` only exposes the backing-device/writeback interface. It does not start page writeback by itself. No automatic writeback policy is enabled. On eMMC, any runtime policy must be measured and bounded to avoid flash wear and foreground I/O latency.
+- Enabling `CONFIG_ZRAM_WRITEBACK` only exposes the backing-device/writeback interface. It does not start page writeback by itself. No automatic writeback policy is enabled. On UFS 2.1, any runtime policy must be measured and bounded to avoid flash wear and foreground I/O latency.
 - Linux 5.10 ZRAM reference: https://kernel.org/doc/html/v5.10/admin-guide/blockdev/zram.html
 - Android 13 fs_mgr reference: https://android.googlesource.com/platform/system/core/%2B/refs/heads/android13-qpr3-s8-release/fs_mgr/fs_mgr.cpp
 
 ### Latest observed Actions runs
 
-- Build #81, run `49664589018`: still compiling at the last check; this run was created from an earlier configuration revision and may not include all later loop/eMMC and touch prerequisite checks.
+- Build #81, run `49664589018`: still compiling at the last check; this run was created from an earlier configuration revision and may not include all later loop/UFS 2.1 and touch prerequisite checks.
 - Build #83, run `49664636452`: toolchain setup passed and source checkout was in progress at the last check; this run includes the ZRAM writeback interface, but predates some later CI prerequisite expansion.
 - Build #87, run `49664730709`: cancelled before compile.
 - Build #98/#99, runs `49664989243` / `49665010622`: cancelled before useful build verification.
@@ -137,7 +137,7 @@ The 5.10 DTS selects Tianma NT36672A and the build config gates the Tianma DRM p
 2. Review audit #19 for system/vendor/odm DLKM modules, vermagic, firmware and init memory/storage policy.
 3. Match all five Beryllium DTB board variants and the actual device board ID; preserve variant-specific P0 behavior.
 4. Port and validate FocalTech/Novatek touch support and the Tianma display path.
-5. Validate eMMC/loop/ZRAM backing, EXT4/F2FS, dm-verity/AVB, dm-crypt/default-key, ICE/fscrypt inline crypto, Binder/Ashmem, SELinux, USB, audio, Wi-Fi, Bluetooth, modem, camera and sensors.
+5. Validate UFS 2.1/loop/ZRAM backing, EXT4/F2FS, dm-verity/AVB, dm-crypt/default-key, ICE/fscrypt inline crypto, Binder/Ashmem, SELinux, USB, audio, Wi-Fi, Bluetooth, modem, camera and sensors.
 6. Integrate KernelSU and test Magisk ramdisk compatibility.
 7. Only after a clean device boot, proceed with performance backports (MGLRU/LMK if still appropriate) and runtime tuning.
 
@@ -164,7 +164,7 @@ The earlier core compile and DTB generation have succeeded, but the complete cur
 - ArrowOS fstab requests `fileencryption=ice` for `/data`. This kernel branch's `drivers/mmc/core/Kconfig` does not expose `CONFIG_MMC_CRYPTO`, and its `sdhci-msm.c` does not currently provide a confirmed MMC crypto-engine integration. Do not add a nonexistent symbol to CI.
 - The 5.10 config does provide `CONFIG_FS_ENCRYPTION`, `CONFIG_FS_ENCRYPTION_INLINE_CRYPT`, `CONFIG_BLK_INLINE_ENCRYPTION` and `CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK`. The fallback is a candidate path for encrypted userdata compatibility, but it must be validated with the ROM's actual fscrypt policy and a real encrypted `/data` mount.
 - Build run #92 (Actions ID `49664849624`) confirmed that `CONFIG_MMC_CRYPTO` is not a valid symbol in this source branch: `olddefconfig` completed, then the explicit requirement failed before compilation. Removed that unsupported gate and instead require the actual in-tree inline-crypto fallback symbol. This is a correction to the test contract, not a claim that ICE hardware acceleration is supported.
-- UFS crypto symbols in the generic defconfig are not evidence of hardware crypto on POCO F1; Beryllium's primary storage path is SDHCI/eMMC. Keep the MMC host/block and loop-device checks as the hardware path gates, and leave ICE hardware acceleration as an explicit unresolved item until a matching 5.10 SDHCI integration is found or fallback mount testing succeeds.
+- UFS crypto symbols in the generic defconfig are not evidence of hardware crypto on POCO F1; Beryllium's primary storage path is UFS 2.1 via the Qualcomm UFS host driver. Keep the Qualcomm UFS host, UFS crypto, block inline-encryption fallback and loop-device checks as the primary storage gates. MMC/SDHCI remains optional for removable-card or peripheral paths; do not require MMC_CRYPTO.
 
 
 ## Authoritative status update — 2026-12-15 (latest recheck)
@@ -180,13 +180,13 @@ This section supersedes earlier conflicting notes below it. Always use the lates
 - Run #103, ID `49665073501`: queued/pending after the MMC symbol cleanup and CI checks update. This is the current clean validation candidate: https://github.com/synarwars/SynThink-5.10/actions/runs/49665073501
 - No successful full green build of the expanded configuration is claimed yet. Check the exact step result and artifacts before advancing the compile gate.
 
-### Current ZRAM and eMMC contract
+### Current ZRAM and UFS 2.1 contract
 
 - ArrowOS fstab entry is `/dev/block/zram0 none swap defaults zramsize=3221225472,max_comp_streams=8,zram_backingdev_size=512M`.
 - Android 13 fs_mgr creates `/data/per_boot/zram_swap`, attaches a loop device, then writes its path to `/sys/block/zram0/backing_dev`. Therefore the kernel needs built-in `CONFIG_ZRAM_WRITEBACK=y` and `CONFIG_BLK_DEV_LOOP=y` for this fstab backing-device path. Merely compiling this interface does not initiate page writeback; userspace must request that operation.
 - Current build script enables/checks `SWAP`, `ZSMALLOC`, `ZRAM`, `ZRAM_WRITEBACK`, `BLK_DEV_LOOP`, `MMC`, `MMC_BLOCK`, SDHCI MSM and the LZO/LZ4 crypto backends. The MMC block layer is required for early /data access.
 - `MMC_CRYPTO` was removed from the required list because it is not defined in the checked-out `beryllium-android-5.10` branch's `drivers/mmc/core/Kconfig`. Do not add a symbol merely because it exists in another kernel tree. Inline encryption must be validated against this branch's actual Qualcomm SDHCI/ICE implementation and runtime fstab.
-- On Beryllium eMMC, do not enable any automatic/per-process ZRAM writeback policy without device-side latency and flash-write measurements.
+- On Beryllium UFS 2.1, do not enable any automatic/per-process ZRAM writeback policy without device-side latency and flash-write measurements.
 
 ### ROM boot, board and driver compatibility
 
@@ -214,3 +214,10 @@ This section supersedes earlier conflicting notes below it. Always use the lates
 - `hw-init.rc` also writes scheduler sysctls (`sched_tunable_scaling`, `sched_latency_ns`, `sched_wakeup_granularity_ns`, `sched_child_runs_first`). These nodes must be verified in the built kernel and checked at runtime; this is separate from schedtune cgroups.
 - Legacy source reference: https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/kernel/sched.
 - System-side `system_dlkm` / legacy module scan was added to the ROM audit workflow; run #20 (`49664875869`) is pending. Do not conclude there are no system modules until that report completes.
+
+
+### Storage hardware correction — POCO F1 uses UFS 2.1
+
+- Xiaomi's official POCO F1 specification lists 64/128 GB storage as UFS 2.1: https://www.mi.co.id/id/poco-f1/specs/ . Earlier notes describing the primary storage as eMMC/SDHCI were incorrect and are superseded by this correction.
+- The 5.10 defconfig enables `CONFIG_SCSI_UFSHCD`, `CONFIG_SCSI_UFSHCD_PLATFORM`, `CONFIG_SCSI_UFS_QCOM`, `CONFIG_SCSI_UFS_CRYPTO`, `CONFIG_BLK_INLINE_ENCRYPTION` and `CONFIG_FS_ENCRYPTION_INLINE_CRYPT`. The build gate now checks the Qualcomm UFS host/crypto path and removes the unsupported `CONFIG_MMC_CRYPTO` symbol.
+- `CONFIG_BLK_DEV_LOOP` and `CONFIG_ZRAM_WRITEBACK` remain required for ArrowOS's 512 MiB ZRAM backing file; this loop device is created on `/data` and does not change the underlying UFS requirement. Enabling the kernel interface alone does not initiate writeback; keep any automatic policy disabled until runtime measurements.
