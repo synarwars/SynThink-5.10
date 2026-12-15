@@ -144,3 +144,12 @@ The source review confirms the current target DTS is a single combined MP v2.1 d
 | MP v2.1 | 69 | 0x20001 | Current baseline built |
 
 Build #155 is a compile gate only; no variant has been boot-tested on hardware. The current DTB must not be treated as universal for all Beryllium revisions.
+
+
+## CI identity guard update — 2026-12-15
+
+The SynThink build workflow now parses the flattened device-tree structure and verifies the current MP v2.1 root identity properties, not only the FDT header:
+- `qcom,board-id = <69 0>`
+- `qcom,msm-id = <321 0x20001>`
+
+The parser validates FDT structure/string bounds and exact two-cell property values. This is an identity sanity gate for the current MP v2.1 DTB. It is not a substitute for the five-variant port, ROM-golden semantic comparison or hardware boot testing. The workflow change is commit `fc20c59f6d31c8f3d2042e38808ce7c95b4d78cc`; its Actions result is pending at the time of this note.
