@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       kernel_ref:
-        description: "beryllium-5.10 source branch, tag, or commit"
+        description: "beryllium-android-5.10 source branch, tag, or commit"
         required: true
-        default: "beryllium-5.10"
+        default: "beryllium-android-5.10"
 
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
 
       - name: Checkout POCO F1 Linux 5.10 source
         env:
-          KERNEL_REF: ${{ inputs.kernel_ref || 'beryllium-5.10' }}
+          KERNEL_REF: ${{ inputs.kernel_ref || 'beryllium-android-5.10' }}
         run: |
           set -euo pipefail
           git clone --depth=1 --branch "$KERNEL_REF" https://github.com/pundiramit/linux.git kernel
