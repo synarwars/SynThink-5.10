@@ -508,3 +508,34 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 - The selected 5.10 source has DRM_MSM and the Tianma NT36672A DRM panel driver, but no drivers/gpu/msm KGSL tree. That is not proof of incompatibility by itself, but it means the Qualcomm Android graphics HAL ABI must be checked before claiming display/GPU support.
 - New audit run #29 extracts vendor init/VINTF/SELinux files and scans the vendor graphics HAL libraries for /dev/kgsl-3d0, /dev/dri, KGSL_IOC and DRM ioctl references. Until that result is available, the HWC/Adreno userspace-to-kernel interface remains an explicit blocker.
 - Vendor VINTF also declares camera provider 2.4, audio 6.0, Bluetooth HCI 1.0, GNSS 2.1, sensors 1.0, fingerprint 2.3, vibrator, Wi-Fi and power HALs. Generic kernel framework flags alone do not establish these hardware services; map each service to the actual Beryllium driver, DT node, firmware partition and userspace interface.
+
+
+## Major vendor-driver ABI gap found — 2026-12-15
+
+The successful vendor audit #28 exposes a major distinction between “kernel compiles” and “ArrowOS vendor stack works”:
+
+- Vendor `ueventd.rc` explicitly expects `/dev/kgsl`, `/dev/kgsl-3d0`, `/dev/kgsl-2d0`, `/dev/ipa`, `/dev/adsprpc-smd`, `/dev/msm_vidc_*`, `/dev/msm_camera/*`, `/dev/gemini0`, `/dev/jpeg*`, `/dev/wcd_dsp0_control`, `/dev/wcd-dsp-glink`, `/dev/audio_slimslave`, `/dev/sensors`, and many Qualcomm sysfs interfaces.
+- The selected Linux 5.10 source tree has `drivers/gpu/drm/msm` and `CONFIG_DRM_MSM=y`, but **does not contain `drivers/gpu/msm` or a `QCOM_KGSL` Kconfig option**. DRM MSM is not the KGSL character-device ABI expected by this ROM's proprietary Adreno EGL/Vulkan userspace. The vendor `ro.hardware.egl=adreno` and `/dev/kgsl-3d0` permissions confirm this is a real graphics compatibility blocker.
+- The selected 5.10 source root also has no downstream `techpack` directory. The ArrowOS vendor stack expects Qualcomm camera/VIDC/audio/DSP/IPA interfaces. Mainline equivalents such as DRM MSM or upstream Venus do not automatically provide legacy `/dev/msm_vidc_*`, `/dev/msm_camera/*`, `/dev/msm_audio*` and FastRPC ABI.
+- The vendor image contains firmware payloads including `a630_gmu.bin`, `a630_sqe.fw`, `a630_zap.*`, `CAMERA_ICP.elf`, `ipa_fws.*`, and `tas2559_uCDSP.bin`. The boot fstab mounts the separate modem partition at `/vendor/firmware_mnt`; the ROM ZIP does not include that modem partition, so the device's existing firmware partition must remain intact and the final kernel must request firmware from the correct search paths.
+
+### Donor source for the required Qualcomm ABI
+
+The known Beryllium donor tree `LineageOS/android_kernel_xiaomi_sdm845` branch `lineage-22.2` is Linux `4.9.337` and contains the downstream driver stacks used by this device:
+
+- [KGSL / Adreno 630](https://github.com/LineageOS/android_kernel_xiaomi_sdm845/tree/lineage-22.2/drivers/gpu/msm) (`CONFIG_QCOM_KGSL`)
+- [Camera v2 / Spectra](https://github.com/LineageOS/android_kernel_xiaomi_sdm845/tree/lineage-22.2/drivers/media/platform/msm/camera_v2)
+- [MSM VIDC](https://github.com/LineageOS/android_kernel_xiaomi_sdm845/tree/lineage-22.2/drivers/media/platform/msm/vidc)
+- [Qualcomm audio techpack](https://github.com/LineageOS/android_kernel_xiaomi_sdm845/tree/lineage-22.2/techpack/audio)
+- [ADSPRPC / FastRPC](https://github.com/LineageOS/android_kernel_xiaomi_sdm845/blob/lineage-22.2/drivers/char/adsprpc.c)
+- [IPA](https://github.com/LineageOS/android_kernel_xiaomi_sdm845/tree/lineage-22.2/drivers/platform/msm/ipa)
+- Qualcomm's separate [KGSL driver repository](https://github.com/qualcomm-linux/kgsl) is another reference, but it is not a drop-in Android 5.10 integration.
+
+### Required implementation sequence before claiming full ArrowOS compatibility
+
+1. Port KGSL and its SDM845/A630 GMU, IOMMU, SMMU, SCM, devfreq and firmware dependencies to 5.10; verify the expected KGSL device nodes and ioctls.
+2. Port the minimum camera/Spectra, VIDC and FastRPC stacks needed by the vendor HALs; preserve firmware request paths and reserved-memory/SMEM/GLINK dependencies.
+3. Port the Qualcomm audio DSP/codec techpack and IPA/WLAN/BT dependencies, then validate every expected vendor device node against the resulting kernel.
+4. Keep the current mainline DRM MSM, V4L2/DRM and generic ASoC paths only where they are compatible or useful; do not count them as replacements for missing vendor ABI.
+
+Until these ports are present, the current build is only a 5.10 core/DTB build milestone. It is **not** a full-functionality ArrowOS kernel and may lack GPU acceleration, camera, hardware video, audio DSP or connectivity features even if Linux reaches userspace. The build pipeline must not mark device bring-up complete based solely on `vmlinux` and DTB success.
