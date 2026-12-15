@@ -59,6 +59,7 @@ for path, old, new in replacements:
     if source.count(old) != 1:
         raise SystemExit(f"ERROR: expected exactly one old NT36672A binding in {path}, found {source.count(old)}")
     path.write_text(source.replace(old, new, 1))
+PY
 grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"
 grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
 echo "Beryllium NT36672A driver/DTS compatible contract verified."
