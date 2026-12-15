@@ -41,7 +41,7 @@ jobs:
                       block crypto drivers fs include init kernel lib mm net scripts security; do
             test -e "kernel/$path" || { echo "Missing kernel source path: $path" >&2; exit 1; }
           done
-          test -s kernel/include/linux/version.h
+          test -s kernel/include/linux/kernel.h
           test -s kernel/scripts/Makefile
           test -s kernel/arch/arm64/boot/dts/qcom/Makefile
           echo "Tracked kernel files: $(git -C kernel ls-files | wc -l)"
