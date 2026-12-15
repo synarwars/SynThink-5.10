@@ -5,7 +5,7 @@ This repository is the Linux 5.10 development line for Xiaomi POCO F1 / berylliu
 ## Kernel source
 
 - Base tree: [pundiramit/linux](https://github.com/pundiramit/linux)
-- Device branch: `beryllium-5.10`
+- Device branch: `beryllium-android-5.10`
 - Build target: `beryllium_defconfig`
 - Device tree: `sdm845-xiaomi-beryllium.dtb`
 
@@ -37,4 +37,4 @@ A successful compile does not prove the kernel boots or that all phone hardware 
 
 - [SynThink 5.4 project](https://github.com/synarwars/SynThink-Kernel)
 - [SynThink 5.4 Test release](https://github.com/synarwars/SynThink-Kernel/releases/tag/Test)
-- [POCO F1 Linux 5.10 source branch](https://github.com/pundiramit/linux/tree/beryllium-5.10)
+- [POCO F1 Linux 5.10 source branch](https://github.com/pundiramit/linux/tree/beryllium-android-5.10)
