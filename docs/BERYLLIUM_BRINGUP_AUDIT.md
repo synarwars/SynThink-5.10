@@ -169,3 +169,20 @@ The exact tagged Kbuild also rejects obsolete `ksu_vfs_read_hook` and `is_ksu_tr
 **New blocker:** port and review the required manual hook patches for execveat, faccessat, stat path/return handling and sys_reboot before enabling `CONFIG_KSU`. Validate compat 32-bit paths and call ordering. Then let BakaSU's own `manual_hook_check.mk` enforce the source contract in CI. Do not enable root Kconfig prematurely.
 
 See [docs/BAKASU_INTEGRATION.md](BAKASU_INTEGRATION.md) for the exact requirements and remaining gates.
+
+
+## ArrowOS 13 ROM audit workflow passed (2026-12-15)
+
+The ROM audit workflow completed successfully in [run #33](https://github.com/synarwars/SynThink-5.10/actions/runs/49666658601). The uploaded artifact was downloaded and inspected; it reports archive CRC success and records the ROM archive SHA-256. Detailed findings are in [docs/ARROWOS13_ROM_COMPATIBILITY.md](ARROWOS13_ROM_COMPATIBILITY.md).
+
+New confirmed facts:
+- The ROM has 17 appended DTBs, five of which are Beryllium board variants (P2 v2.1, P1 v2.1, MP v2.1, P0 v2, P0 v2.1). All five contain both the Novatek `novatek,NVT-ts` node at I2C 0x62 and FocalTech `focaltech,focal` node at I2C 0x38.
+- ROM touch nodes reference IRQ GPIO31, reset GPIO32, VDDIO/LAB/IBB rails and active/suspend pinctrl. NVT DTB references two firmware names: `novatek_nt36672_e10_hw01.fw` and `novatek_nt36672_e10_hw02.fw`.
+- Four alternative panel descriptions are present: Tianma RM69299 command, Tianma NT36672A video, EBBG FT8716 video and EBBG FT8719 video. The 5.10 branch's single Tianma DTS is not sufficient for all variants.
+- The legacy ROM's NVT/FocalTech compatibles differ from the selected 5.10 branch's current compatibles. A driver that merely probes NT36672A or FT8719 under a newer compatible string does not establish ROM DTB compatibility. Preserve/port the ROM contracts or prove a safe translation.
+- No populated vendor/system module directories or module-load lists were found in the audited ROM payload. This means critical device drivers were likely built into the old kernel; the replacement 5.10 kernel must supply them built-in or via a deliberately validated alternative.
+- Adreno 630 firmware files `a630_gmu.bin`, `a630_sqe.fw`, and `a630_zap.*` are present in the audited firmware tree. Match KGSL/GMU firmware request paths and ABI.
+- The audited ROM uses userspace `/system/bin/lmkd`, v1 blkio/cpu/cpuset/memory cgroups, cgroup-v2 freezer, PSI-oriented LMKD properties and 3 GiB zram with 512 MiB backing device. Do not blindly replace this with Simple LMK; first preserve the LMKD/PSI/memcg/zram contract and test memory pressure.
+- The NVT firmware names referenced by the DTB were not found in the audited `/firmware` listing. Their source/path remains a blocker to resolve.
+
+The ROM audit run passing is not a kernel build or boot test. The Linux 5.10 build run #129 is still pending at the latest check; no successful vmlinux/modules/DTB compile is claimed.
