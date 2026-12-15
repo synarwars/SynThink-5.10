@@ -163,6 +163,7 @@ The earlier core compile and DTB generation have succeeded, but the complete cur
 
 - ArrowOS fstab requests `fileencryption=ice` for `/data`. This kernel branch's `drivers/mmc/core/Kconfig` does not expose `CONFIG_MMC_CRYPTO`, and its `sdhci-msm.c` does not currently provide a confirmed MMC crypto-engine integration. Do not add a nonexistent symbol to CI.
 - The 5.10 config does provide `CONFIG_FS_ENCRYPTION`, `CONFIG_FS_ENCRYPTION_INLINE_CRYPT`, `CONFIG_BLK_INLINE_ENCRYPTION` and `CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK`. The fallback is a candidate path for encrypted userdata compatibility, but it must be validated with the ROM's actual fscrypt policy and a real encrypted `/data` mount.
+- Build run #92 (Actions ID `49664849624`) confirmed that `CONFIG_MMC_CRYPTO` is not a valid symbol in this source branch: `olddefconfig` completed, then the explicit requirement failed before compilation. Removed that unsupported gate and instead require the actual in-tree inline-crypto fallback symbol. This is a correction to the test contract, not a claim that ICE hardware acceleration is supported.
 - UFS crypto symbols in the generic defconfig are not evidence of hardware crypto on POCO F1; Beryllium's primary storage path is SDHCI/eMMC. Keep the MMC host/block and loop-device checks as the hardware path gates, and leave ICE hardware acceleration as an explicit unresolved item until a matching 5.10 SDHCI integration is found or fallback mount testing succeeds.
 
 
