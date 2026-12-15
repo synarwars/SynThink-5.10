@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import subprocess
 from pathlib import Path
 
 parser = argparse.ArgumentParser()
@@ -72,33 +73,24 @@ missing_headers = [h for h in all_headers if not target_has_header(h)]
 # Composite Kbuild targets (e.g. msm_kgsl-y) are not standalone source files.
 composite_targets = set(re.findall(r"^([A-Za-z0-9_]+)-(?:y|m|\$\(CONFIG_[A-Za-z0-9_]+\))\s*[:+]?=", makefile, re.M))
 object_tokens = set(re.findall(r"\b([A-Za-z0-9_./+-]+)\.o\b", makefile))
-# Build the source inventory from the actual sparse checkout once. Comparing
-# normalized relative stems avoids false negatives caused by path joining and
-# still supports nested Kbuild object paths.
-driver_root = reference / "drivers/gpu/msm"
-source_stems = set()
-for source in all_files(driver_root):
-    if source.suffix in (".c", ".S"):
-        source_stems.add(source.relative_to(driver_root).with_suffix("").as_posix())
+# Read the pinned Git tree rather than relying on sparse-checkout working-tree
+# traversal. This is deterministic even when files are marked skip-worktree.
+tree_paths = subprocess.check_output(
+    ["git", "-C", str(reference), "ls-tree", "-r", "--name-only", "HEAD", "drivers/gpu/msm"],
+    text=True,
+).splitlines()
+source_stems = {
+    Path(path).relative_to("drivers/gpu/msm").with_suffix("").as_posix()
+    for path in tree_paths if Path(path).suffix in (".c", ".S")
+}
 missing_objects = []
 for obj in sorted(object_tokens):
-    # The regex capture already excludes the trailing ".o".
-    stem = Path(obj).as_posix()
-    if Path(stem).name in composite_targets or Path(stem).name in {"ccflags", "asflags", "ldflags", "obj"}:
+    stem = Path(obj[:-2]).as_posix()
+    if Path(stem).name in composite_targets:
         continue
     if stem not in source_stems:
-        missing_objects.append(obj + ".o")
+        missing_objects.append(obj)
 
-a6xx_source_files = sorted(
-    p.relative_to(driver_root).as_posix()
-    for p in all_files(driver_root)
-    if p.is_file() and "a6xx" in p.name.lower()
-)
-a6xx_kbuild_objects = sorted(
-    obj for obj in object_tokens
-    if "a6xx" in Path(obj).name.lower()
-)
-a630_source = read(driver_root / "adreno_a6xx.c")
 
 section = re.search(r"(?ms)^config QCOM_KGSL\s*\n(.*?)(?=^config |\Z)", kconfig)
 kgsl_dependencies = []
@@ -135,6 +127,7 @@ result = {
         "missing_from_target": missing_headers,
         "missing_header_count": len(missing_headers),
         "missing_header_users": {h: sorted(set(header_users[h])) for h in missing_headers},
+        "source_inventory_count": len(source_stems),
         "unresolved_makefile_objects": missing_objects,
     },
     "notes": [
@@ -159,7 +152,8 @@ lines = [
     f"- A6xx objects included in Kbuild: {', '.join(a6xx_kbuild_objects) or 'none'}",
     f"- Adreno A630 GPU device symbol: {result['reference']['adreno_a630_gpudev_present']}",
     f"- Distinct kernel headers: {len(all_headers)}",
-    f"- Headers absent from target: {len(missing_headers)}", "",
+    f"- Headers absent from target: {len(missing_headers)}",
+    f"- C/ASM source files in reference Git tree: {len(source_stems)}", "",
     "## QCOM_KGSL Kconfig dependencies", "",
 ]
 lines += ["- " + item for item in kgsl_dependencies] or ["- No dependency lines found"]
