@@ -99,3 +99,12 @@ Do not treat the current reserved-memory layout as boot-safe just because it com
 - [ ] Physical boot and subsystem validation.
 
 No claim of safe boot is made until the reserved-memory and vendor-facing driver gaps are resolved and the kernel boots on the actual POCO F1.
+
+
+## Build #165 recheck — 2026-12-15
+
+The current generated MP v2.1 DTB still passes only the root identity/FDT integrity gate: board ID `<69 0>`, MSM ID `<321 0x20001>`. The reserved-memory differences listed above remain unchanged and are still a hard boot blocker. The successful Build #165 compile does not change this status.
+
+Next action is not to declare the DTB safe or package it. Build a semantic reserved-memory comparison gate from the five extracted ROM golden FDTs and the generated 5.10 DTB, with explicit checks for fixed ranges, region names, compatible strings, no-map/reusable flags, dynamic shared pools, ramoops, splash and CMA. Any differences must be resolved against the actual 5.10 consumers (QSEE/SCM, modem/ADSP, camera, GPU/GMU, secure display, video and diagnostics), not normalized away to make a script pass.
+
+The current one-DTB target is still MP v2.1 only. P0 v2 and the remaining board identities require their own SoC/board driver-match work before CI can accept them.
