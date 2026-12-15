@@ -19,6 +19,12 @@ Required checks before release:
 
 Magisk's official installation guide says custom kernels should be installed after Magisk and the patched boot image must be made for the same device. Never use a patched image from another device.
 
+## BakaSU / ReSukiSU v4.2.0-rc3 on this non-GKI kernel
+
+The requested BakaSU release is pinned at tag `v4.2.0-rc3`, commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. For this non-GKI device kernel, the candidate is `CONFIG_KSU=y` with `CONFIG_KSU_MANUAL_HOOK=y`; the Tracepoint hook is documented for GKI2 and is not selected. SUSFS is deferred because non-GKI support requires a separate manual kernel-side backport.
+
+Do not run the tagged setup script unmodified: it contains legacy ReSukiSU repository naming and moving-branch behavior. CI must clone Baka-SU/BakaSU and checkout the exact commit, then add the kernel link/Kconfig/Makefile references reproducibly. The BakaSU source is not yet linked into this kernel and no BakaSU build or runtime test has passed. See [docs/BAKASU_INTEGRATION.md](BAKASU_INTEGRATION.md).
+
 ## KernelSU on this non-GKI kernel
 
 The selected SynThink tree is a device-specific, non-GKI kernel. The archived KernelSU non-GKI guide states that official non-GKI support ended at v0.9.5; v1.0 and later no longer support non-GKI integration. Therefore:
@@ -39,13 +45,13 @@ KernelSU root access and Magisk ramdisk patching are separate mechanisms, but th
 - [x] Confirm the current AnyKernel3 file is only a scaffold, not release-ready.
 - [x] Identify that KernelSU non-GKI integration must be version-pinned to legacy v0.9.5 if used.
 - [x] Record the Magisk ramdisk/boot metadata and AVB validation requirements.
-- [ ] Integrate pinned KernelSU v0.9.5 (only after core kernel build and boot baseline).
-- [ ] Verify KPROBES dependencies and runtime stability.
+- [ ] Decide whether legacy KernelSU v0.9.5 is still needed alongside BakaSU; avoid integrating competing KSU trees together.\n- [ ] Integrate pinned BakaSU v4.2.0-rc3 using Manual Hook only after core kernel build and boot baseline.
+- [ ] Verify BakaSU manual hook points, Kconfig dependencies and runtime stability.
 - [ ] Verify Magisk ramdisk preservation with the final installer.
-- [ ] Test Magisk and KernelSU root modes on physical Beryllium.
+- [ ] Test Magisk and BakaSU root modes separately on physical Beryllium.
 - [ ] Document the supported coexistence mode and module-manager limitations.
 
-No Magisk or KernelSU integration or runtime success is claimed yet.
+No Magisk, KernelSU or BakaSU integration or runtime success is claimed yet.
 
 ## References
 
@@ -53,3 +59,10 @@ No Magisk or KernelSU integration or runtime success is claimed yet.
 - KernelSU FAQ: https://kernelsu.org/guide/faq.html
 - Magisk installation: https://github.com/topjohnwu/Magisk/blob/master/docs/install.md
 - Magisk boot image details: https://github.com/topjohnwu/Magisk/blob/master/docs/boot.md
+
+
+## BakaSU references
+
+- BakaSU v4.2.0-rc3: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
+- BakaSU non-GKI build integration: https://bakasu.org/guide/build
+- Project-specific pin and validation gates: [docs/BAKASU_INTEGRATION.md](BAKASU_INTEGRATION.md)
