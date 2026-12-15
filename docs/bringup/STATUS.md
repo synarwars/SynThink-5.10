@@ -689,3 +689,13 @@ Run #83: https://github.com/synarwars/SynThink-5.10/actions/runs/49664636452
 - Build #130 (49666936547): stopped before Kconfig/compile because the NT36XXX patch's DTS hunk was malformed. The patch has been rewritten with minimal one-line hunks and passed local `patch --dry-run` against the exact source lines.
 - Build #134 (49667222675) and #135 (49667274231): active; #135 has completed host dependencies/toolchain and is checking out the 5.10 source. These are testing the corrected patch and latest config/verification flow. Do not call them successful until the final step completes.
 - Current build script enables and checks ZRAM writeback, loop backing, Qualcomm UFS host/crypto, BFQ blkio groups, Android cgroups/uclamp/PSI, overlayfs, and KernelSU kprobe/kallsyms prerequisites. This only validates prerequisites; KGSL and the Qualcomm vendor techpacks remain unported as documented above.
+
+
+## Final unified-diff count correction — 2026-12-15 22:51 UTC
+
+A second exact line-count review caught an off-by-one in the canonical patch's driver hunk after the earlier copy/path correction:
+- The driver hunk contains four old lines and five new lines, so its header must be `@@ -869,4 +869,5 @@`, not `@@ -869,5 +869,6 @@`.
+- Commit `ec0f7e0570757d4cd8dc8aefd09a911f7f7050f6` fixes the canonical `.github/patches/beryllium` patch header.
+- Commit `ecab7146b9b0bdc3cdc4a03aff29cdd81e49b14a` synchronizes the duplicate root-level patch.
+- Builds #138 and #140 started before this final hunk correction and do not validate the final patch. The first eligible build is a run triggered from commit `ecab7146b9b0bdc3cdc4a03aff29cdd81e49b14a` or later.
+- The build script's `patch --dry-run` remains the first acceptance gate. Do not proceed to Kconfig/compile conclusions until it passes.
