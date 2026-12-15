@@ -605,3 +605,13 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Initial ION probe compile failure traced to architecture UAPI fallback headers (asm/bitsperlong.h for ARM32 and asm/types.h for ARM64). The probe now supplies only the missing generic UAPI fallback headers in a temporary overlay; pinned kernel sources remain untouched. New KGSL/SDE run is in progress; no ION PASS claimed yet.
 - Current hard blockers: physical board revision/DTB choice; exact reserved-memory map comparison; legacy ION + KGSL/SDE vendor ABI; SDE dependency closure; runtime verification of UFS/PMIC/clocks/interconnect/SMMU/ext4 and Android init.
 - Build #26 remains the compile baseline. Image.gz is deliberately deferred in this stage; physical boot remains NOT TESTED.
+
+
+## Verified ION ABI and Android 13 source gap — 2026-12-15
+
+- KGSL/SDE audit [#49654887737](https://github.com/synarwars/SynThink-5.10/actions/runs/49654887737) passed all steps, including a compiled ARM32/ARM64 ION ABI probe with assertions for the actual ROM legacy ioctl set and donor 5.4 modern ioctl set.
+- Confirmed ION layout mismatch: ROM 4.9 versus donor 5.4 allocation-data sizes are 20 vs 24 bytes (ARM32) and 32 vs 24 bytes (ARM64); prefetch-data sizes are 16 vs 24 and 32 vs 24 bytes. ION_IOC_ALLOC numeric values differ on both ABIs. ROM legacy FREE/MAP/SHARE/IMPORT/CUSTOM/SYNC and MSM cache/prefetch operations are not supplied by the donor's modern UAPI.
+- KGSL/SDE static source/Kbuild audits passed, but GPU memory integration remains BLOCKED pending proprietary vendor call-site inventory and a real legacy ION compatibility implementation. No fake-success ioctl stubs.
+- New structural review identifies the target base as Linux 5.10.3, while AOSP Android 13 ACK has a 5.10.257 maintenance reference. ACK delta audit is required for Android core patches; no wholesale rebase is authorized yet.
+- Boot compatibility audit #49653499413 passed and published the ROM/Build #26 reserved-memory comparison report. The actual carveout ranges still need review; report-generation success is not range-compatibility proof.
+- Image.gz and repackaging remain deferred. Build #26 is unchanged; physical POCO F1 boot remains NOT TESTED.
