@@ -6,6 +6,7 @@ on:
       - ".github/workflows/kgsl-reference-audit.yml"
       - "tools/audit_kgsl_reference.py"
       - "docs/KGSL_BACKPORT_PLAN.md"
+      - "docs/KGSL_API_DEPENDENCY_MATRIX.md"
       - "references/gpu/README.md"
   workflow_dispatch:
 permissions:
