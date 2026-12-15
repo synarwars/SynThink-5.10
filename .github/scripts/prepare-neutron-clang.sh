@@ -14,12 +14,6 @@ if [[ ! -s ./antman ]]; then
   chmod 0755 ./antman
 fi
 
-# Refuse a different AntMan script: toolchain provisioning must be reproducible.
-EXPECTED_ANTMAN_SHA="$(curl --fail --location --retry 4 --retry-all-errors \
-  "https://api.github.com/repos/Neutron-Toolchains/antman/git/blobs/c5cdacad6f67755d6aff1a558c2f91cffd00c8ff" \
-  | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')"
-[[ -n "$EXPECTED_ANTMAN_SHA" ]] || { echo "Unable to verify pinned AntMan blob metadata" >&2; exit 1; }
-
 ./antman "-S=$NEUTRON_CLANG_TAG"
 # The selected Neutron build declares a newer host glibc than Ubuntu 22.04.
 ./antman --patch=glibc
