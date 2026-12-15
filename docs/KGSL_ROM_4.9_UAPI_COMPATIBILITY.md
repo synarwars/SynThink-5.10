@@ -57,3 +57,24 @@ The seven are not one uniform issue:
 - Six sparse commands (`SPARSE_PHYS_ALLOC/FREE`, `SPARSE_VIRT_ALLOC/FREE`, `SPARSE_BIND`, `GPU_SPARSE_COMMAND`) are NULL in both donor native and compat tables. The 4.9 ROM has native and compat handlers. This is missing functionality, not just a compat wrapper omission.
 
 All four Adreno-specific compat handlers match between ROM and donor. The KGSL workflow now asserts the exact known seven-entry delta so it cannot be silently overlooked. Do not claim full 32-bit or sparse ioctl compatibility until the missing behavior is ported or vendor usage is proven absent. See `docs/KGSL_ROM_4.9_UAPI_COMPATIBILITY.md` and generated `KGSL_COMPAT_DISPATCH.md`.
+
+
+## Legacy ION UAPI is a separate unresolved ABI gate — 2026-12-15
+
+The successful 55-ioctl/50-structure comparison above covers KGSL only. It does **not** validate the ION UAPI consumed by Arrosos13 vendor components.
+
+Pinned source inspection found a material 4.9-to-5.4/5.10 ION interface change:
+
+- ROM Linux 4.9.337 `include/uapi/linux/ion.h` defines legacy `ion_allocation_data` with `size_t len`, `size_t align`, `heap_id_mask`, `flags`, and an `ion_user_handle_t handle`; it also exposes the legacy handle/share/import/custom ioctl set.
+- Beryllium Linux 5.4.302 and target Linux 5.10.3 use the newer ION UAPI layout: `ion_allocation_data` is `__u64 len`, `__u32 heap_id_mask`, `__u32 flags`, `__u32 fd`, `__u32 unused`; the standard heap-query and ABI-version interfaces differ as well.
+- ROM 4.9 `msm_ion.h` carries its own heap type/ID and cache/content-protection definitions. The Beryllium 5.4 `msm_ion.h` is split across `msm_ion.h` and `msm_ion_ids.h`; the latter explicitly preserves legacy Beryllium heap-mask values for old vendor blobs, but this does not make the changed generic `ion.h` allocation/ioctl ABI equivalent.
+- The 5.4 donor's `msm_ion.h` also changes the prefetch data representation to fixed-width pointer/size fields. Do not copy it as a drop-in replacement for the ROM's 4.9 custom ION API.
+
+### Required action before KGSL import
+
+1. Inventory Arrosos13 `/vendor` and `/system` binaries for `/dev/ion`, `ION_IOC_ALLOC`, `ION_IOC_IMPORT`, `ION_IOC_SHARE`, custom MSM ION ioctls, and DMA-BUF heap usage. Static strings/symbols are evidence only; inspect call sites where possible.
+2. Build freestanding 32-bit and 64-bit UAPI probes for the ROM's legacy ION ioctl numbers, structure sizes/offsets and heap masks versus target 5.10.3. Include `ion_allocation_data`, `ion_fd_data`, `ion_handle_data`, `ion_custom_data`, `ion_flush_data`, prefetch structures and all vendor custom ioctl structs.
+3. Decide whether a compatibility layer is required in the 5.10 kernel. Preserve old ioctl numbers and semantics for legacy userspace; do not replace the target UAPI header globally or silently reinterpret old structure layouts.
+4. Keep the ION/KGSL memory-import integration blocked until legacy heap IDs, cached flags, CP flags, fd import/export and cache maintenance semantics are mapped to the actual 5.10 allocator implementation.
+
+This finding changes the port order: the KGSL UAPI pass is not a general vendor memory ABI pass. The first KGSL compile must not enable secure ION, legacy ION imports or secure buffer allocation until their ABI/provider path is implemented. No source files were changed by this audit and no partitions were written.
