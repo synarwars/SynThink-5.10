@@ -64,6 +64,18 @@ Bring up the device-specific Linux 5.10 kernel on POCO F1 (beryllium) with the A
 - The current main-branch script uses the reviewed unified patch flow and has no malformed heredoc. CI now runs `bash -n .github/scripts/build-beryllium.sh` in the preflight step before toolchain setup.
 - New Run #157 is testing this correction: https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538. Wait for its patch application, compile and post-build checks before calling the workflow green.
 
+
+## Dual boot-image and embedded-config audit — Run #47
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49668381504 — <badge color="success">successful audit</badge>.
+- Both `boot.img` and `boot-4.9-gua.img` were parsed; their ramdisk `fstab.qcom` contents match.
+- Primary `boot.img`: Linux 4.9.337 Etude, 17 appended DTBs including five Beryllium variants.
+- Alternate `boot-4.9-gua.img`: Linux 4.9.337-SynThink, five Beryllium DTBs (P2 v2.1, P1 v2.1, P0 v2, MP v2.1, P0 v2.1).
+- The audit extracted embedded IKCONFIG files from both images. The primary ROM config has `CONFIG_KSU=y`, `CONFIG_SCHED_TUNE=y`, `CONFIG_CGROUP_SCHEDTUNE=y`, `CONFIG_SPECTRA_CAMERA=y`, FTS/NVT, FPC/Goodix, QPNP FG/SMB2/haptics, and ZRAM writeback. The GUA config differs: KSU and ZRAM writeback are unset there.
+- This confirms the stock ROM's Android scheduler ABI, camera, touch, fingerprint, power and root features are not all present in the current 5.10 generated config. The exact delta is documented in `EMBEDDED-4.9-CONFIG-AUDIT.md`.
+- Corrected FDT decoder now reports numeric board/MSM IDs and exact touch-node GPIO/supply/firmware properties. Artifact SHA256: `279de0222f2058d67d48d1493b8ca703580c9b2f7d1a6869307e9b5af95d68e0`.
+
+
 ## Source config audit
 The source branch `pundiramit/linux:beryllium-android-5.10` defconfig has these relevant options enabled:
 - UFS: `CONFIG_SCSI_UFSHCD=y`, `CONFIG_SCSI_UFS_QCOM=y`, UFS platform and crypto support.
