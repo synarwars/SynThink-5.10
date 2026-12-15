@@ -286,3 +286,14 @@ The stricter CI check now pins the expected SDE inventory, 52 core objects, and 
 [Full source tree audit #283](https://github.com/synarwars/SynThink-5.10/actions/runs/49649176347) also passed: pinned Linux 5.10.3 source/submodules, GPU/Android ABI source inventory, AnyKernel3 template, shell syntax, Python audit scripts, KVM patch dry-run, and source manifest checks all completed. This is source completeness, not a new kernel build or device boot.
 
 Next work remains narrow: finish exact SDE header call-site/config classification, then prepare a separate Stage B compile-only patch series. KGSL's 64-bit UAPI layout check passed, but seven KGSL compat/sparse handlers and provider integrations remain open. Preserve Build #26 as the baseline; no hardware boot claim.
+
+
+## KGSL/SDE CI gate #83 and legacy ION finding — 2026-12-15
+
+[KGSL/SDE reference audit #83](https://github.com/synarwars/SynThink-5.10/actions/runs/49650857425) completed SUCCESS after the SDE dependency inventory was pinned. The new checks confirm 227 donor display files, 141 C/ASM sources, 139 resolved Kbuild objects, 52 SDE core objects, zero unresolved donor objects/local includes, and the exact expected set of 30 headers absent from target 5.10.3. The target still has upstream DRM/MSM enabled and SDE absent/disabled. Artifact: [SynThink-5.10-KGSL-dual-donor-audit](https://github.com/synarwars/SynThink-5.10/actions/runs/49650857425/artifacts/16930554716) (run #82 report content; #83 rerun validates the pinned inventory).
+
+The next audit exposed an additional important blocker: the generic ION UAPI in ROM 4.9.337 is not layout-equivalent to target 5.10.3. ROM 4.9 has legacy allocation/handle/share/import/custom structures and ioctls; target 5.10.3 has the newer fixed-width allocation/fd and heap-query ABI. Beryllium 5.4's `msm_ion_ids.h` explicitly retains legacy heap-mask values, but that does not restore the old generic ION ioctl layout. See `docs/KGSL_ROM_4.9_UAPI_COMPATIBILITY.md`. The previous 55 KGSL ioctl/50 KGSL struct pass must not be misread as ION compatibility.
+
+Before KGSL memory import is enabled, add a dedicated 32/64-bit ION UAPI probe and inventory the actual Arrosos13 vendor callers. Preserve old ION ioctl semantics in a deliberate compatibility path if required; do not replace the target UAPI header wholesale. Secure-buffer and QTEE operations remain fail-closed until real providers are integrated.
+
+Current safe next sequence: (1) add compiled ION UAPI probes, (2) finish KGSL UAPI/compat and provider patch design, (3) compile isolated KGSL core/A630 patches, (4) continue SDE Stage B only after the internal-panel dependency subset is confirmed. Keep the Build #26 ext4-first baseline unchanged. No physical boot has been performed.
