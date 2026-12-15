@@ -901,3 +901,39 @@ Older run-state notes below are historical snapshots. Build #155 supersedes the 
 - Decision: no placeholder DTB wrappers will be added. Port the SoC and pinctrl deltas first, preserving current reserved-memory and UFS/ICE configuration, then build and validate the five board variants.
 - Build #155 log additionally confirms `modules.list` is empty with count 0. The modules target completed successfully; the current selected configuration built all selected drivers in-kernel rather than producing loadable `.ko` files. Do not claim loadable module coverage from this run.
 
+
+
+## Latest verified build and next-stage gate — 2026-12-15 23:10 UTC
+
+- Build #155 / run `49668538969` completed successfully. Job `152986111485` reports every step completed with conclusion `success`.
+- The log confirms Linux 5.10 source checkout, Neutron Clang setup, NT36672A patch preflight/application, `olddefconfig`, `vmlinux`, `modules` target, one MP v2.1 DTB, config assertions, FDT header/size validation, SHA-256 checks and artifact upload.
+- Verified output: `vmlinux` is AArch64 ELF; the generated DTB is a valid FDT (87,818 bytes); config and artifact checksums pass.
+- **Important correction:** `out/dist/modules.list` is empty and `modules.count=0`. The modules target passed, but this build produced no loadable `.ko` files. This is consistent with selected drivers being built-in, but it means no loadable-module coverage has been demonstrated. A later module policy must be deliberate: keep boot-critical drivers built-in and only modularize drivers with proven early-boot/load-order safety.
+- Build #155 config assertions prove symbols survived Kconfig; they do not prove those drivers are functionally integrated or that the vendor HAL ABI is satisfied.
+- Current output still contains only `sdm845-xiaomi-beryllium.dtb` (MP v2.1), not the five board-revision DTBs. No `Image.gz` was generated.
+- Diagnostic artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49668538969/artifacts/16939898007
+
+### Corrected implementation state
+
+- [x] Base Linux 5.10.3 core compile and AArch64 `vmlinux` verification.
+- [x] Current MP v2.1 DTB compile and FDT header/size validation.
+- [x] Required config assertions for UFS/ICE, EXT4/F2FS/VFAT, ZRAM/writeback interface, Binder/Ashmem, SELinux, PSI/memcg/cgroups/UCLAMP, USB DWC3/Type-C, I2C/QUP/GPI-DMA, NT36xxx and thermal/CPU-frequency framework symbols.
+- [x] NT36672A OF-match correction applied in the CI build path.
+- [x] SHA-256 verification and diagnostic artifact upload.
+- [ ] Produce and inspect a non-empty module inventory only if selected driver policy requires loadable modules; current count is zero.
+- [ ] Build the five board-revision DTBs with real SoC/pinctrl/reserved-memory deltas.
+- [ ] Port and validate EBBG/FT8719 FocalTech and all ROM panel variants; NT36672A OF alias alone is insufficient.
+- [ ] Integrate BakaSU v4.2.0-rc3 Manual Hook after porting and checking all required hooks.
+- [ ] Validate Magisk ramdisk preservation and BakaSU root separately.
+- [ ] Complete KGSL/Adreno 630, camera/Spectra, IPA/RMNET, audio DSP, Wi-Fi/Bluetooth, fingerprint and remaining vendor ABI drivers.
+- [ ] Validate USB data/OTG, charging/charger detection, thermal zones/cooling, CPUFreq/idle, memory pressure/LMKD, suspend/resume and long-run stability.
+- [ ] Perform physical POCO F1 boot testing against ArrowOS 13 vendor 4.9.337 with recovery/fastboot rollback available.
+
+### Next work order
+
+1. Build a machine-readable ROM-vs-5.10 driver/ABI gap matrix from the audited vendor nodes, firmware inventory and init/VINTF references.
+2. Complete board/panel golden-DTB extraction and port the common DTS plus revision-specific deltas before enabling all five DTB targets.
+3. Port one high-priority subsystem at a time (starting with touch/display and storage/boot-critical interfaces), compile, and record exact evidence.
+4. Add BakaSU Manual Hook only as a separately pinned and independently validated stage; do not enable SUSFS or competing KSU trees in this first pass.
+
+The CI result is a successful **build baseline**, not a bootable/release-ready kernel claim.
