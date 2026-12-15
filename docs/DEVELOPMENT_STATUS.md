@@ -185,3 +185,20 @@ Validated on commit `26040e473efb18c7c635b990f8a4dfa6be2d9fac` (branch `work/ful
 ## Next stage — ROM-specific system ext4 boot framework
 
 Do not add EROFS, dynamic-partition assumptions or unrelated kernel features yet. The next work is ROM integration evidence: choose an exact beryllium ROM/build that currently uses Linux 4.9, inspect its boot image and ramdisk, active fstab, first-stage init, system partition layout, DTB/DTBO and vendor module dependencies. Then create a reproducible boot-image packaging/test path with a verified rollback. Keep each ROM's result separate. Only a real POCO F1 boot plus proof that system mounted as ext4 can change status to BOOT PASS.
+
+## Audit and artifact verification follow-up — 2026-12-15
+
+The completed Source audit #23 and Build #26 were re-checked from their job logs and downloaded artifact, not just the Actions summary.
+
+- Source audit job 152804062887: SUCCESS. It checked Linux 5.10 source pins, 70,770 tracked kernel files, the pinned AnyKernel3 tree, Bash syntax, source manifest and KVM patch dry-run.
+- Build job 152804070256: SUCCESS. The build log confirms the KVM patch modified arch/arm64/kvm/hyp/entry.S; beryllium_defconfig, final vmlinux link, Image.gz, and the Beryllium DTB completed.
+- Artifact 16917322539 was downloaded and its SHA256SUMS verified:
+  - Image.gz: f550a5455aef87332d1d38e74f568f13cdc7fbf61429b2bcff5bde7285915e30
+  - sdm845-xiaomi-beryllium.dtb: 075dd1eafd54f697f1aab1714ec448c5aebce6e82090e2c908fb3d48aca3a23a
+- Config audit additionally confirms CONFIG_JBD2=y, CONFIG_FS_ENCRYPTION=y, CONFIG_FS_VERITY=y, CONFIG_DM_CRYPT=y, CONFIG_DM_VERITY=y, CONFIG_DM_BUFIO=y, and CONFIG_BLK_DEV_DM=y. CONFIG_EROFS_FS remains disabled. These are configuration facts, not proof of a ROM's mount path.
+
+## Next framework work — ROM Linux 4.9 system-ext4 audit
+
+The generic ROM profile template is in roms/templates/ROM_PROFILE.md. No specific ROM/build has been supplied or selected yet, so no per-ROM compatibility claim or boot image repack is possible. The next engineering gate is to inspect one exact ROM's extracted boot image, ramdisk, fstab, first-stage init, partition metadata, DTB/DTBO and vendor modules against this baseline. Keep system ext4 as the only first-stage filesystem target. Do not enable EROFS, add dynamic-partition assumptions, or integrate unrelated features until this per-ROM static audit is complete.
+
+Current state: SOURCE AUDIT PASS; BUILD PASS; ROM STATIC AUDIT NOT STARTED; PHYSICAL BOOT NOT TESTED.
