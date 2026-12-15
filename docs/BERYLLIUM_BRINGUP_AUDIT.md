@@ -128,3 +128,7 @@ Current panel/touch scope remains incomplete:
 The concrete two-variant driver/panel backport plan is now tracked in [docs/TOUCHSCREEN_BACKPORT_PLAN.md](TOUCHSCREEN_BACKPORT_PLAN.md). It records the selected branch's actual OF match tables, the NT36672A patch, both FocalTech FT8719 port candidates, required DTS/panel power sequencing, and the build/runtime gates. The 2023 dedicated Focaltech FTS driver is a candidate, not yet accepted as safe to merge; the 2025 upstream EDT route is also incomplete in this 5.10.3 branch because its current edt-ft5x06 OF table does not match FT8719.
 
 The selected 5.10 branch's `edt-ft5x06.c` currently matches EDT FT5206/5306/5406/5506, Evervision FT5726 and FocalTech FT6236 only. Do not add the EBBG `focaltech,ft8719` DTS node until a matching driver-side OF ID and panel power-sequencing implementation are included.
+
+## Root integration plan
+
+Magisk and KernelSU requirements are tracked in [docs/ROOT_COMPATIBILITY.md](ROOT_COMPATIBILITY.md). The selected tree is device-specific/non-GKI: the archived KernelSU guide identifies v0.9.5 as the last non-GKI-supported version, so no latest-version setup script should be used. Magisk is a ramdisk/boot-image integration and requires preserving boot metadata and AVB behavior. KernelSU root and Magisk can coexist only with the documented module-manager limitations; full dual module-manager compatibility is not claimed.
