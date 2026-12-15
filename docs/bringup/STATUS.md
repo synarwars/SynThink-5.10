@@ -254,8 +254,11 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 ## Camera and final ROM service inventory — 2026-12-15
 
 - The checked-out 5.10 tree has no MSMB_CAMERA/camera_v2 vendor stack and no enabled SDM845 camera VFE path. Its generic CAMSS Makefile contains VFE 4.1/4.7 objects, not proof of SDM845 VFE 480 support. The Beryllium 4.9 reference has the downstream MSM camera_v2 tree (CCI, CSIPHY, CSID, ISP/VFE, CPP, JPEG, sensors, actuator/EEPROM/OIS/flash). Do not enable generic CAMSS blindly; map the vendor camera HAL, sensor graph, CSI lanes, clocks, regulators and firmware first.
-- The ROM vendor metadata audit was expanded to extract vendor init/VINTF/SELinux metadata and inventory /lib/hw, /lib64/hw and camera/service references. Audit run #33 (49666658601) is currently reconstructing vendor; its report is not yet available.
+- The expanded vendor metadata audit #33 (49666658601) completed successfully and extracted vendor VINTF, init rc, ueventd, SELinux contexts and HAL directories. The vendor manifest declares audio, Bluetooth, camera provider 2.4, GNSS, graphics composer, sensors, Goodix/fingerprint extensions, health, keymaster, gatekeeper, neural networks, radio/IMS and other QTI services.
 - Camera is a feature-completeness gap rather than an immediate boot-to-system blocker. Keep camera porting after the base kernel, display/touch and storage paths are validated.
+- The vendor audit found camera.qcom.so plus IMX363/OV7251/S5K3T1/S5K5E8YX sensor modules and device nodes /dev/msm_camera, /dev/video, /dev/media, /dev/v4l-subdev, /dev/jpeg and /dev/cvp. The current 5.10 branch has no MSMB_CAMERA/camera_v2 stack, so camera support is not present merely because generic V4L2 or CAMSS exists.
+- Vendor fingerprint HALs include FPC and Goodix implementations; VINTF exposes Goodix fingerprint extensions and SELinux contexts for /dev/vfsspi and /dev/goodix_fp. The current 5.10 source has no matching FPC1020/Goodix/QBT1000 driver in the checked-out tree. Battery/charger/haptics also need specific driver inventory; only generic QCOM PON/regulator support is confirmed.
+- Full HAL ↔ kernel mapping is documented in docs/bringup/VENDOR_HAL_DRIVER_MATRIX.md.
 
 ## Explicitly deferred
 
