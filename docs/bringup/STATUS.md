@@ -166,6 +166,37 @@ The 5.10 DTS selects Tianma NT36672A and the build config gates the Tianma DRM p
 - The ROM's legacy `/dev/stune` interface remains absent from this Linux 5.10 source. UCLAMP covers newer CPU utilization clamping, but does not automatically satisfy legacy schedtune sysfs/cgroup writes. Porting schedtune from 4.9 is a separate, high-risk scheduler change and is deferred until the baseline boots; a compatible init fallback may be safer if vendor behavior permits.
 - The new NT36672A OF-match patch is only a binding correction. Before claiming touch support, compare the selected DTS's `reset-gpio`, `vdd-supply`, IRQ and pinctrl properties with the driver's gpiod/regulator expectations and the original ROM DTB. FocalTech FT8719 remains a separate driver port.
 
+
+## Latest CI and hardware-port recheck — 2026-12-15
+
+### Kernel build validation
+
+- Run #92, ID 49664849624, completed with failure in the configuration gate before compilation: the workflow required CONFIG_MMC_CRYPTO=y. That symbol is not defined in the checked-out beryllium-android-5.10 branch's drivers/mmc/core/Kconfig. The failure is a bad requirement, not a compiler error.
+- POCO F1 internal storage is UFS 2.1, confirmed by Xiaomi's official specifications and the ROM boot command line androidboot.boot_devices=soc/1d84000.ufshc. The correct ICE path to gate is SCSI_UFSHCD + SCSI_UFS_QCOM + SCSI_UFS_CRYPTO + block inline encryption; MMC/SDHCI is for removable-card/peripheral support. Do not re-add MMC_CRYPTO to this branch's requirements.
+- Current build script/workflow use the UFS crypto path, zram writeback plus loop support, and check touchscreen prerequisites. Run #106, ID 49665200306, is pending in Actions; no result is available yet. Treat it as the current validation gate, not as a success.
+
+### ROM system/DLKM audit #20
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49664875869 — all audit steps succeeded.
+- System EXT4 is clean. /system_dlkm is empty; /vendor_dlkm and /odm_dlkm contain only etc symlinks and no lib/modules directories. The module inventories for system and vendor are empty; no .ko/.ko.xz/.ko.gz/.ko.zst files were found in the inspected system/vendor/odm module paths.
+- This reinforces that the ROM's device drivers are expected to be built into its 4.9 kernel, so the 5.10 replacement must include required hardware drivers as built-ins or deliberately provide a tested replacement module path.
+
+### Input/display and scheduler gaps
+
+- Detailed ROM touchscreen properties and port order are now recorded in docs/bringup/INPUT_DISPLAY_PORTING.md. Each of the five Beryllium FDTs contains both the Novatek 0x62 and FocalTech 0x38 nodes, but their vendor-specific regulator/GPIO properties and opposite reset polarities must be translated correctly.
+- The 5.10 NT36XXX driver contains NT36672A chip support, but its current OF match and generic reset/regulator consumers do not directly match the ROM's novatek,NVT-ts node. FocalTech FT8719 has no matching driver in the 5.10 tree. No compatible-only alias is considered a complete port.
+- Android hw-init.rc writes both uclamp controls and legacy /dev/stune schedtune boost/prefer_idle groups. The defconfig enables UCLAMP_TASK/UCLAMP_TASK_GROUP, but the selected 5.10 source lacks the legacy schedtune cgroup implementation. UCLAMP is not a complete substitute for schedtune. This is a performance compatibility gap to port or resolve through a tested init fallback before claiming scheduler behavior matches the ROM.
+- Android userspace LMKD is present and configured around PSI. Keep PSI/memcg/cgroups and the existing LMKD path; do not blindly replace it with Simple LMK.
+
+### Current truth status
+
+- Kernel compile: run #43 compiled vmlinux, modules target and one DTB; its old final verification failed on empty modules.list.
+- Full green baseline: not yet proven. Run #106 is pending; previous config gates have been diagnosed and corrected.
+- ROM partition audit: system and vendor EXT4 checks pass; no loadable kernel modules found in the inspected DLKM paths.
+- Touchscreen/display: prerequisites configured, actual controller bindings/drivers still need porting and device tests.
+- Scheduler compatibility: uclamp available; legacy schedtune interface missing.
+- Physical POCO F1 boot on ArrowOS 13: not tested. Image.gz remains deferred.
+
 ## Explicitly deferred
 
 - `Image.gz` generation.
