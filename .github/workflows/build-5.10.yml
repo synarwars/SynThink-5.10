@@ -45,6 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           git apply --numstat .github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch
+          bash -n .github/scripts/build-beryllium.sh
 
       - name: Install host dependencies
         run: |
