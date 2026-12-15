@@ -53,7 +53,7 @@ def probe(root,arch):
     texts=[x.read_text(errors="ignore") for x in paths if x.is_file()]
     alltext="\n".join(texts)
     macro_defs=re.findall(r"^\s*#\s*define\s+((?:ION|MSM_ION)[A-Za-z0-9_]+)(?=\s|$)\s+([^\n]+)",alltext,re.M)
-    macros={name for name,value in macro_defs if value.split("/*",1)[0].strip() and '"' not in value.split("/*",1)[0]}
+    macros={name for name,value in macro_defs if value.split("/*",1)[0].strip() and '"' not in value.split("/*",1)[0] and not name.endswith("_NAME")}
     structs=[]
     for name in known:
         m=re.search(r"\bstruct\s+"+re.escape(name)+r"\s*\{([^}]+)\}",alltext,re.S)
