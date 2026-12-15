@@ -133,3 +133,12 @@ The user-uploaded `arrowos.zip` passed ZIP integrity testing. The archive contai
 The `boot.img` ramdisk `fstab.qcom` explicitly declares system, system_ext and vendor as ext4 with `first_stage_mount`. Both supplied boot images contain Linux 4.9.337. The DTB embedded in `boot-4.9-gua.img` identifies Beryllium P2 v2.1; the DTB in `boot.img` identifies generic SDM845 QRD. Use the device-specific Beryllium DTB as the reference and compare it to the pinned 5.10 DTS/DTB; do not blindly carry over the generic QRD DTB.
 
 The fstab proves the declared mount configuration, not actual device partition mapping or runtime mount success. Vendor modules, firmware and ABI are not included, so this gate remains partially blocked. No flashable ROM-specific package or physical BOOT PASS is claimed.
+
+
+## Arrosos13 release evidence update — 2026-12-15
+
+The complete Arrosos13 release ZIP has now been downloaded and verified by ROM Release Audit #4 (`49628484810`): SHA-256 matches GitHub metadata and ZIP CRC passes. The two boot images were unpacked far enough to inspect their gzip CPIO ramdisks. Both `fstab.qcom` files declare `/system`, `/system_ext` and `/vendor` as ext4 with `wait,first_stage_mount`; block paths are `/dev/block/by-name/system`, `/dev/block/by-name/cust`, and `/dev/block/by-name/vendor`, respectively. Thus the declared system_ext backing path is `cust`, not a presumed logical partition.
+
+The release also includes system/system_ext/vendor `.new.dat.br` payloads and version-4 transfer lists. A reconstruction audit is in progress. A key format correction is now applied: Android Recovery defines transfer-list header line 2 as the total number of blocks expected to be written, not the target image's block extent; target ranges determine image extent. Erase commands mark old/don't-care blocks and are not copied as new payload. The auditor now validates new/zero ranges, total write count, and decoded new-data byte count before probing filesystem metadata. See Android AOSP recovery implementation: https://android.googlesource.com/platform/bootable/recovery/+/2f6ed0524eabdad3daaa1c4ff08a4f7889696f1f/updater/blockimg.cpp.
+
+No filesystem-image reconstruction pass is claimed yet. Actual ext4 superblocks, filesystem sizes, vendor contents/modules, active device partition geometry and first-stage runtime behavior remain pending. Keep the first boot target on the existing ext4 fstab path. Do not enable EROFS or dynamic-partition changes from this evidence alone. Physical POCO F1 boot remains NOT TESTED.
