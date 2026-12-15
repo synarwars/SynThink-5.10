@@ -60,6 +60,20 @@ jobs:
           python3 tools/audit_kgsl_reference.py --target kernel --reference reference-510 --report audit/kgsl/KGSL_510_A630_AUDIT.json
           cat audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
           cat audit/kgsl/KGSL_510_A630_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate Beryllium A630 Kbuild coverage and donor roles
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          b=json.load(open('audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.json'))
+          n=json.load(open('audit/kgsl/KGSL_510_A630_AUDIT.json'))
+          assert b['reference']['a6xx_kbuild_included'] is True, 'Beryllium donor must compile A6xx objects'
+          assert b['reference']['adreno_a630_gpudev_present'] is True, 'Beryllium donor lacks A630 GPU device data'
+          assert not b['dependency_probe']['unresolved_makefile_objects'], 'Unresolved Beryllium Kbuild objects'
+          assert n['reference']['adreno_a630_gpudev_present'] is True, '5.10 API donor A630 data missing'
+          assert n['reference']['a6xx_kbuild_included'] is False, 'Re-evaluate donor role: expected no A6xx objects in 5.10.251 Makefile'
+          print('PASS: 5.4 Beryllium donor builds A6xx/A630; 5.10.251 is API reference only.')
+          PY
       - name: Publish KGSL dependency comparison
         uses: actions/upload-artifact@v4
         with:
