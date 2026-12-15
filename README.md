@@ -83,7 +83,7 @@ A successful compile does not prove that the kernel boots or that all phone hard
 
 ## Root compatibility plan
 
-Magisk boot-ramdisk preservation, AVB checks, and the legacy non-GKI KernelSU integration constraints are tracked in [docs/ROOT_COMPATIBILITY.md](docs/ROOT_COMPATIBILITY.md). No root implementation or runtime validation is claimed yet.
+Magisk boot-ramdisk preservation, AVB checks, and BakaSU/KernelSU non-GKI integration constraints are tracked in [docs/ROOT_COMPATIBILITY.md](docs/ROOT_COMPATIBILITY.md). BakaSU v4.2.0-rc3 is pinned and audited in [docs/BAKASU_INTEGRATION.md](docs/BAKASU_INTEGRATION.md), but its kernel sources are not yet integrated and root runtime validation is not claimed.
 
 ## Touchscreen and panel backport plan
 
