@@ -536,3 +536,8 @@ ROM Release Audit [run 49645277855](https://github.com/synarwars/SynThink-5.10/a
 The vendor hwcomposer depends on SDM/SDE user libraries. The current baseline uses upstream DRM/MSM DPU, not the vendor SDE/MDSS ABI. A separate SDE/MDSS dependency audit is required for full display boot. Details: `docs/KGSL_VENDOR_GPU_ABI.md`.
 
 The refreshed audit now parses raw ELF32 MDT program-header flags to identify `QCOM_MDT_RELOCATABLE` and compute the loader's page-aligned size. The resulting ROM audit run is pending; do not size or add the reserved-memory node until that evidence is available.
+
+
+## SDM845 SDE/MDSS audit stage opened — 2026-12-15
+
+The Arrosos13 vendor ELF audit confirms the SDM845 HWC/gralloc/SDM user stack, while the ROM DTB advertises the Qualcomm SDE/MDSS binding. The pinned 5.10 baseline has upstream DRM/MSM DPU instead; no drop-in ABI equivalence is assumed. A separate static source/Kbuild/include audit is now wired into the KGSL reference workflow via `tools/audit_sde_reference.py`, with the SDE plan in `docs/SDE_BACKPORT_PLAN.md`. No SDE code has been imported or enabled. The ext4-first boot objective remains unchanged.
