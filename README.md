@@ -154,7 +154,7 @@ CI artifacts or ignored output directories, not committed binaries.
 - `packaging/AnyKernel3/`: complete upstream AnyKernel3 submodule.
 - `packaging/anykernel3/`: SynThink's beryllium-specific installer overlay and notes.
 - `config/`: configuration policy; the pinned beryllium defconfig remains authoritative.
-- `docs/`: development status, compatibility decisions and implementation roadmap.
+- `docs/`: development status, ROM Linux 4.9 compatibility plan and implementation roadmap.
 - `tests/`: reproducible build, ext4 mount and physical-device validation records.
 
 Do not create empty feature directories or duplicate upstream source trees.
