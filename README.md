@@ -152,3 +152,8 @@ The exact v4.2.0-rc3 Manual Hook requirements have been mapped to the selected L
 ## Thermal, CPU and memory-management audit
 
 A source audit found that the shared SDM845 DTSI defines TSENS sensors and thermal zones, but the original Beryllium defconfig did not enable the Qualcomm TSENS driver. The build script now enables and checks TSENS and the Qualcomm CPUFreq hardware driver. This config change awaits the next CI run. MGLRU, LMKD/Simple LMK policy, schedtune, charger/battery interfaces and runtime thermal validation remain tracked in [thermal/CPU/memory audit](docs/bringup/THERMAL_CPU_MEMORY_AUDIT.md).
+
+
+## USB and charging compatibility
+
+A comparison against the ArrowOS-era Beryllium Linux 4.9.337 reference found that the selected 5.10 source does not yet contain the matching QPNP SMB2, Gen3 fuel-gauge, SMB1355 slave charger, QNOVO and Beryllium charger/battery DTS wiring. DWC3/Type-C config alone is not full charging support. See [USB/charging port audit](docs/bringup/USB_CHARGING_PORT_AUDIT.md).
