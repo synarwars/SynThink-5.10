@@ -32,6 +32,22 @@ else
   grep -Eq 'cbnz[[:space:]]+x0, 1f' "$KVM_ENTRY" || fail "KVM branch patch verification failed"
   grep -Eq 'adr_l[[:space:]]+x1, hyp_panic' "$KVM_ENTRY" || fail "KVM ADR patch verification failed"
 fi
+# Match the XBL carveout in the pinned Beryllium Linux 4.9.337 vendor DTB.
+SDM845_DTSI="$KERNEL_DIR/arch/arm64/boot/dts/qcom/sdm845.dtsi"
+XBL_PATCH="$ROOT_DIR/patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
+if grep -Fq 'xbl_mem: memory@85d00000 {' "$SDM845_DTSI" &&
+   grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$SDM845_DTSI"; then
+  echo "Beryllium XBL reservation already matches vendor DTB"
+else
+  grep -Fq 'xbl_mem: memory@85e00000 {' "$SDM845_DTSI" || fail "Unexpected XBL node source context"
+  grep -Fq 'reg = <0 0x85e00000 0 0x100000>;' "$SDM845_DTSI" || fail "Unexpected XBL range source context"
+  [[ -s "$XBL_PATCH" ]] || fail "Beryllium XBL patch missing"
+  git -C "$KERNEL_DIR" apply --check "$XBL_PATCH"
+  git -C "$KERNEL_DIR" apply "$XBL_PATCH"
+fi
+grep -Fq 'xbl_mem: memory@85d00000 {' "$SDM845_DTSI" || fail "XBL node verification failed"
+grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$SDM845_DTSI" || fail "XBL range verification failed"
+! grep -Fq 'xbl_mem: memory@85e00000 {' "$SDM845_DTSI" || fail "Stale XBL node remains"
 MAKE_ARGS=(
   "O=$OUT_DIR" V=1 ARCH=arm64 CC=clang HOSTCC=gcc LD=ld.lld LLVM_IAS=1
   AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump
