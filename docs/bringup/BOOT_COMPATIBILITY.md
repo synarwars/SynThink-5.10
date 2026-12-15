@@ -8,6 +8,8 @@ Build a device-specific Linux 5.10 kernel for POCO F1 (beryllium) that can repla
 
 The target is not a generic GKI image. This is a device-specific kernel and must preserve the ROM's boot header/ramdisk expectations, SDM845 device tree, storage/encryption stack, vendor firmware interfaces, Android init and SELinux behavior.
 
+The complete Android vendor HAL-to-kernel driver inventory is tracked in [VENDOR_HAL_DRIVER_MATRIX.md](VENDOR_HAL_DRIVER_MATRIX.md).
+
 `Image.gz` generation and flashable packaging remain deferred until the kernel structure and compile gates are complete.
 
 ## Verified ROM facts
