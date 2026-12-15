@@ -107,3 +107,20 @@ Builds #155, #156 and #157 are green. The subsequent runs #158–#164 were in pr
 - Memory/stutter policy remains based on the ROM's Android lmkd + PSI + memcg + ZRAM contract. MGLRU, Simple LMK and schedtune are still open tasks; no performance claim is made.
 
 Image.gz remains deferred. Physical boot, runtime thermal behavior, charging, USB, camera, GPU/KGSL, touch and root remain unverified.
+
+
+## Build #165 evidence update — 2026-12-15
+
+The base compile gate is now green: [Build #165](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226) built AArch64 `vmlinux` and the MP v2.1 Beryllium DTB, passed resolved-config/output/checksum checks, and uploaded diagnostics. This advances the compile baseline only.
+
+The following remain open and are not upgraded by this run:
+- Board identity: only MP v2.1 (board-id 69) is built; physical device revision is not yet confirmed.
+- Boot memory contract: ROM golden DTB reserved-memory and dynamic pool semantics still differ materially from the current 5.10 DTB.
+- Vendor graphics: legacy ION ioctl and KGSL/GMU/SDE ABI remains unresolved; DRM_MSM is not a replacement for the vendor KGSL interface.
+- Touch: NT36XXX/Tianma is compile-gated; NVT firmware/rail runtime and EBBG/FTS FT8719 path remain incomplete.
+- Charging: matching SMB2/FG Gen3/Qnovo/USB-PD driver family is absent from the selected 5.10 source and requires a coherent port.
+- Camera: vendor camera_v2/CCI/CSIPHY/CSID/VFE/ICP/EEPROM/actuator/flash path remains incomplete.
+- Root: BakaSU is pinned and audited but not linked; Magisk ramdisk behavior is not tested.
+- Physical boot, suspend/resume, thermals, storage encryption, USB transfer/OTG, audio, modem and long-duration stability are not tested.
+
+Next gate: board revision + semantic reserved-memory + bootloader DTB handoff. Do not start broad optional tuning or claim no-stutter until the boot-critical and vendor ABI gates are closed.
