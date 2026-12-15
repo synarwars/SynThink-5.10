@@ -42,6 +42,8 @@ jobs:
           git -C kernel apply "$GITHUB_WORKSPACE/patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
           grep -Fq '{ .compatible = "novatek,nt36672a" }' kernel/drivers/input/touchscreen/nt36xxx.c
           grep -Fq 'compatible = "novatek,nt36672a";' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          ! grep -Fq 'reset-gpio = ' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq '      - novatek,nt36672a' kernel/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
           grep -Fq '/delete-node/ &xbl_mem;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'xbl-mem@85d00000 {' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
