@@ -408,3 +408,8 @@ Next gate: run the pinned kernel GPU source audit to establish whether any KGSL 
 ## KGSL/SDE source reference stage — 2026-12-15
 
 The source audit now checks the pinned 5.10 submodule for `drivers/gpu/msm`, `CONFIG_QCOM_KGSL`, KGSL UAPI and SDE display sources. Reference sources are pinned in `references/gpu/README.md`: Aozora Beryllium Linux 4.9.337 and Akedore-neo Beryllium Linux 5.4.302 both provide QCOM_KGSL; the latter also contains SDE and multiple Beryllium board DTS variants. These are references only, not merged into 5.10. The isolated backport plan is `docs/KGSL_BACKPORT_PLAN.md`.
+
+
+## KGSL/SDE source comparison — 2026-12-15
+
+[KGSL/SDE Reference Audit #1](https://github.com/synarwars/SynThink-5.10/actions/runs/49638598947) passed; artifact `16925693759`. The pinned target is Linux 5.10.3. The pinned 5.4.302 Beryllium reference contains 105 KGSL source files (~2.31 MB), 227 SDE display files (~5.11 MB), and seven Beryllium DTS/overlay variants. The target has DRM MSM but no `drivers/gpu/msm` or `techpack/display/msm`. This is a substantial backport task; no source has been copied. The dependency probe's first report included an ARM64 include false positive and a composite Kbuild object, so the script was corrected and the final rerun is pending.
