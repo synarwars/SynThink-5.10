@@ -83,6 +83,61 @@ def parse_fstab(path: pathlib.Path):
     return entries
 
 
+def parse_fdt_root(blob: bytes):
+    """Read the root-node model, compatible, board-id and msm-id properties."""
+    if len(blob) < 40 or blob[:4] != b"\\xd0\\x0d\\xfe\\xed":
+        return {}
+    total, off_struct, off_strings, off_rsv, version, last_comp, boot_cpu, size_strings, size_struct = struct.unpack_from(">9I", blob, 4)
+    if total > len(blob) or off_struct + size_struct > total or off_strings + size_strings > total:
+        return {}
+    structure = blob[off_struct:off_struct + size_struct]
+    strings = blob[off_strings:off_strings + size_strings]
+    pos = 0
+    depth = -1
+    root = {}
+    while pos + 4 <= len(structure):
+        token = struct.unpack_from(">I", structure, pos)[0]
+        pos += 4
+        if token == 1:
+            end = structure.find(b"\\0", pos)
+            if end < 0:
+                break
+            pos = align(end + 1, 4)
+            depth += 1
+        elif token == 2:
+            depth -= 1
+        elif token == 3:
+            if pos + 8 > len(structure):
+                break
+            length, name_offset = struct.unpack_from(">II", structure, pos)
+            pos += 8
+            value = structure[pos:pos + length]
+            pos = align(pos + length, 4)
+            if depth == 0 and name_offset < len(strings):
+                end = strings.find(b"\\0", name_offset)
+                key = strings[name_offset:end].decode("ascii", errors="replace")
+                root[key] = value
+        elif token == 4:
+            continue
+        elif token == 9:
+            break
+        else:
+            break
+
+    result = {}
+    for key in ("model", "compatible", "qcom,board-id", "qcom,msm-id"):
+        value = root.get(key)
+        if value is None:
+            continue
+        if value.endswith(b"\\0") and all(byte == 0 or 32 <= byte < 127 for byte in value):
+            result[key] = [item.decode("ascii", errors="replace") for item in value.rstrip(b"\\0").split(b"\\0")]
+        elif len(value) % 4 == 0:
+            result[key] = list(struct.unpack(">" + "I" * (len(value) // 4), value))
+        else:
+            result[key] = value.hex()
+    return result
+
+
 def scan_appended_dtbs(tail: bytes):
     found = []
     pos = 0
@@ -116,6 +171,7 @@ def scan_appended_dtbs(tail: bytes):
             "sha256": hashlib.sha256(blob).hexdigest(),
             "beryllium_marker": b"beryllium" in blob.lower(),
             "board_strings": labels[:12],
+            "root_properties": parse_fdt_root(blob),
         })
         pos += total
     return found
