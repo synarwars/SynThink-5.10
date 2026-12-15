@@ -1,0 +1,105 @@
+name: Audit Arrosos13 boot compatibility
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: ROM release tag
+        required: true
+        default: Arrosos13
+        type: string
+      rom_asset:
+        description: Exact ROM ZIP asset
+        required: true
+        default: source-romarrow13.zip
+        type: string
+      build_run_id:
+        description: Successful SynThink kernel build run ID
+        required: true
+        default: "49617678203"
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: arrosos13-boot-compatibility
+  cancel-in-progress: false
+jobs:
+  inspect:
+    name: Compare ROM boot chain with built Linux 5.10
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact ROM release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ROM_ASSET: ${{ inputs.rom_asset }}
+        run: |
+          set -euo pipefail
+          mkdir -p input/rom input/build audit
+          curl -fsSL --retry 5 --retry-all-errors \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+            -o audit/release.json
+          python3 - <<'PY' > audit/rom-asset.tsv
+          import json,os
+          d=json.load(open("audit/release.json"))
+          a=[x for x in d.get("assets",[]) if x.get("name")==os.environ["ROM_ASSET"]]
+          if len(a)!=1: raise SystemExit("Expected exactly one ROM release asset")
+          print(a[0]["id"],a[0]["size"],sep="\t")
+          PY
+          read -r ASSET_ID ASSET_SIZE < audit/rom-asset.tsv
+          curl -fL --retry 5 --retry-all-errors --retry-delay 10 \
+            -H "Accept: application/octet-stream" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" \
+            --output "input/rom/$ROM_ASSET"
+          test "$(stat -c %s "input/rom/$ROM_ASSET")" = "$ASSET_SIZE"
+      - name: Download successful kernel build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          curl -fsSL \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID/artifacts" \
+            -o audit/build-artifacts.json
+          python3 - <<'PY' > audit/build-artifact.tsv
+          import json
+          d=json.load(open("audit/build-artifacts.json"))
+          a=[x for x in d.get("artifacts",[]) if x.get("name")=="SynThink-5.10-beryllium-build-diagnostics" and not x.get("expired")]
+          if len(a)!=1: raise SystemExit("Build diagnostics artifact missing, expired, or ambiguous")
+          print(a[0]["id"],a[0]["size_in_bytes"],sep="\t")
+          PY
+          read -r ARTIFACT_ID ARTIFACT_SIZE < audit/build-artifact.tsv
+          curl -fL --retry 5 --retry-all-errors \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" \
+            --output input/build/build-diagnostics.zip
+          test -s input/build/build-diagnostics.zip
+          echo "Downloaded build artifact $ARTIFACT_ID ($ARTIFACT_SIZE bytes)"
+      - name: Inspect boot headers, DTB placement and kernel fit
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/audit_android_boot.py
+          python3 tools/audit_android_boot.py \
+            --rom-zip "input/rom/${{ inputs.rom_asset }}" \
+            --build-artifact input/build/build-diagnostics.zip \
+            --out audit/boot-compatibility
+      - name: Publish boot compatibility evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arrosos13-boot-compatibility-audit
+          path: |
+            audit/boot-compatibility/BOOT_COMPATIBILITY_AUDIT.md
+            audit/boot-compatibility/boot-compatibility.json
+            audit/boot-compatibility/rom-boot/*.kernel.bin
+            audit/boot-compatibility/rom-boot/*.ramdisk.bin
+            audit/release.json
+          if-no-files-found: error
+          retention-days: 30
