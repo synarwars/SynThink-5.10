@@ -937,3 +937,28 @@ Older run-state notes below are historical snapshots. Build #155 supersedes the 
 4. Add BakaSU Manual Hook only as a separately pinned and independently validated stage; do not enable SUSFS or competing KSU trees in this first pass.
 
 The CI result is a successful **build baseline**, not a bootable/release-ready kernel claim.
+
+
+## Build #155 verified baseline — 2026-12-15 23:05 UTC
+
+- GitHub Actions run #155 (`49668538969`), commit `ba29b254d5b2db6b46fd90877315add32498e33c`, job `152986111485`: **SUCCESS**. All 10 job steps completed, including source checkout, kernel configure/compile, output/config/checksum verification and artifact upload.
+- Confirmed outputs: `vmlinux` (AArch64 ELF), `sdm845-xiaomi-beryllium.dtb` (FDT v17, 87,818 bytes), resolved `kernel.config`, `modules.list`, `modules.count` and `SHA256SUMS`. Artifact: `SynThink-5.10-beryllium-build-diagnostics` (ID `16939898007`).
+- Important finding: `modules.count = 0` and `modules.list` is empty. The modules target succeeded, but the selected configuration produced no loadable `.ko` modules; selected drivers are built into the kernel. Do not claim external module coverage.
+- Config gates verified include Android binder/binderfs, SELinux, EXT4/F2FS, UFS/ICE, USB DWC3/configfs/Type-C, QUP I2C/GPI DMA, NT36xxx, Tianma NT36672A panel, thermal, CPUFreq, PSI, memcg/cgroups, UCLAMP and Qualcomm SDM845 core support.
+- This is a single MP v2.1 DTB build. It does not include the four other Beryllium board revisions, EBBG/FTS, KGSL, camera vendor ABI, root integration or physical boot tests.
+- Host tooling emitted Node.js 20 deprecation warnings during artifact upload; these are workflow maintenance warnings, not kernel compile failures.
+- Next priority remains boot-critical DTB/source compatibility and hardware driver ABI mapping, then staged root and performance integration. `Image.gz` packaging remains deferred.
+
+### Current status after #155
+
+- [x] Linux 5.10.3 baseline `vmlinux` and current MP v2.1 DTB compile.
+- [x] Current NT36672A OF compatible patch application and verification.
+- [x] Required configuration/output/checksum assertions pass.
+- [ ] Five Beryllium board-revision DTS/DTB source port and compile.
+- [ ] ROM-golden FDT semantic comparison (reserved memory, PMIC, pinctrl, touch/panel and regulators).
+- [ ] NVT vendor-contract and FTS/EBBG driver/panel port.
+- [ ] KGSL/GMU, camera/Spectra, IPA/RMNET, WLAN/BT, audio and fingerprint vendor ABI closure.
+- [ ] USB host/device/OTG, charging/charger, thermal trips/cooling and CPU idle/frequency runtime validation.
+- [ ] Magisk ramdisk-preservation and BakaSU Manual Hook integration/build/runtime tests.
+- [ ] LMKD/PSI/zram/cgroup behavior and stutter benchmarking.
+- [ ] Physical boot, recovery rollback, suspend/resume, charging, camera, display and soak tests.
