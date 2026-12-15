@@ -193,6 +193,30 @@ def parse_newc(data: bytes):
     return entries
 
 
+def extract_embedded_config(kernel_raw: bytes, image_name: str):
+    """Extract the compressed IKCONFIG payload embedded in a Linux kernel image."""
+    start = kernel_raw.find(b"IKCFG_ST")
+    if start < 0:
+        return None
+    start += len(b"IKCFG_ST")
+    end = kernel_raw.find(b"IKCFG_ED", start)
+    if end < 0:
+        return {"error": "IKCFG_ED marker not found"}
+    try:
+        config = gzip.decompress(kernel_raw[start:end])
+    except (OSError, EOFError) as exc:
+        return {"error": f"embedded config decompression failed: {exc}"}
+    path = IMAGES / f"{image_name}.config"
+    path.write_bytes(config)
+    return {
+        "file": path.name,
+        "size": len(config),
+        "sha256": hashlib.sha256(config).hexdigest(),
+        "header": next((line for line in config.decode("utf-8", errors="replace").splitlines()
+                        if line.startswith("# Linux/arm64 ")), None),
+    }
+
+
 def audit_boot(path: pathlib.Path):
     data = path.read_bytes()
     if len(data) < 4096 or data[:8] != b"ANDROID!":
@@ -229,6 +253,7 @@ def audit_boot(path: pathlib.Path):
     version = next((item for item in versions if b"%s" not in item), versions[0] if versions else None)
     info["kernel_compression"] = "gzip"
     info["kernel_uncompressed_size"] = len(kernel_raw)
+    info["embedded_config"] = extract_embedded_config(kernel_raw, path.stem)
     info["kernel_version"] = version.decode("ascii", errors="replace") if version else None
     info["appended_dtb_bytes"] = len(tail)
 
