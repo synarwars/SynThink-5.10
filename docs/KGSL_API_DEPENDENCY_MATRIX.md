@@ -46,7 +46,7 @@ Keep Build #26 unchanged as baseline. Preserve ext4 first-stage mounts. Do not f
 - Required for core A630 power/GMU path: Qualcomm clock helpers, QMP packet structure, KGSL internal API, KGSL UAPI.
 - Required for legacy ROM memory/secure-content compatibility: ION flags/IDs and secure-buffer provider when secure allocation is enabled.
 - Optional first-build integrations with official config-disabled fallback: boot markers, minidump, MSM performance events.
-- Can be excluded from first minimal build: QTEE TZ governor (Kconfig/Makefile optional); unused subsystem-restart include.
+- Can be excluded from first minimal build: QTEE TZ governor (Kconfig/Makefile optional). The subsystem-restart dependency is removable only after the `subsystem_get()` ZAP path is replaced with the verified MDT/PAS loader; do not simply drop the include or Kconfig dependency before that adaptation.
 - Remaining work before Stage B: inspect the target clock-regmap provider API, identify the exact QMP mailbox controller implementation/binding, audit ION import semantics and secure-buffer provider dependencies, then implement a narrow patch series. No KGSL source is imported yet.
 
 
