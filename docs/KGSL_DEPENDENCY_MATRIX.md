@@ -90,3 +90,10 @@ It avoids the 5.4 donor's explicit MSM subsystem-restart Kconfig dependency, but
 - [ ] Physical Android boot and GPU/HWC logs verified.
 
 No KGSL or SDE source has been merged yet. The target remains Linux 5.10.3 and the goal remains booting the Arrosos13 Linux 4.9 ROM with ext4 first.
+
+
+## Active A6xx Kbuild verification
+
+The detailed CI audit `49640721362` shows the 5.4.302 Beryllium donor has 11 A6xx objects linked into KGSL and an A630 device symbol. The 5.10.251 arter97 tree has A6xx source files and an A630 symbol but no A6xx objects in the active Kbuild; it builds Gen7. Do not select the 5.10.251 tree as the Adreno 630 driver donor.
+
+Build #26 has `CONFIG_ION=y`, `CONFIG_QCOM_QFPROM=y`, `CONFIG_QCOM_MDT_LOADER=y`, `CONFIG_INTERVAL_TREE=y`, `CONFIG_TRACE_GPU_MEM=y`, `CONFIG_ARM_SMMU=y`, `CONFIG_SYNC_FILE=y`, and `CONFIG_PM_DEVFREQ=y`. It lacks `CONFIG_MSM_SUBSYSTEM_RESTART` and `CONFIG_QCOM_KGSL`. The 5.4.302 donor's Kconfig selects `MSM_SUBSYSTEM_RESTART`; that recovery interface must be ported or deliberately adapted. `QCOM_RPROC_COMMON` is enabled but is not automatically ABI-equivalent.
