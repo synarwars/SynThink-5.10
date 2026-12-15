@@ -81,4 +81,4 @@ for x in comparisons:
         [f"- Probe unavailable: {x.get('left_reason')} / {x.get('right_reason')}"])
 md += ["","## Limitations",""]+["- "+x for x in report["limitations"]]
 out.with_suffix(".md").write_text("\n".join(md)+"\n")
-print(json.dumps({"probe_status":{arch:{n:v.get("available") for n,v in g.items()} for arch,g in results.items()},"comparisons":comparisons},indent=2))
+print(json.dumps({"probe_status":{arch:{n:v.get("available") for n,v in g.items()} for arch,g in results.items()},"comparisons":comparisons,"compile_errors":{arch:{name:v.get("stderr","") for name,v in group.items() if not v.get("available")} for arch,group in results.items()}},indent=2))
