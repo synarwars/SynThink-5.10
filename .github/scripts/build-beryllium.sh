@@ -36,30 +36,21 @@ else
   echo "WARNING: kernel source checkout has no Git metadata; exact revision cannot be recorded."
 fi
 
-# Apply exact, idempotent NT36672A OF/DTS binding replacements before Kconfig/build.
-# The patch file remains as a reviewable reference; exact replacements avoid hunk drift.
+# Apply the reviewed Beryllium NT36672A OF-match correction before Kconfig/build.
+# Keep the legacy nt36525 alias in the driver for compatibility with older DTS.
+PATCH_FILE="$SCRIPT_DIR/../patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
 NVT_DRIVER="drivers/input/touchscreen/nt36xxx.c"
 BERYLLIUM_DTS="arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts"
-python3 - "$NVT_DRIVER" "$BERYLLIUM_DTS" <<'PY'
-from pathlib import Path
-import sys
-
-driver = Path(sys.argv[1])
-dts = Path(sys.argv[2])
-replacements = (
-    (driver, '\t{ .compatible = "novatek,nt36525" },',
-     '\t{ .compatible = "novatek,nt36525" },\n\t{ .compatible = "novatek,nt36672a" },'),
-    (dts, 'compatible = "novatek,nt36525"; /* Should be novatek,nt36672A instead #TODO */',
-     'compatible = "novatek,nt36672a";'),
-)
-for path, old, new in replacements:
-    source = path.read_text()
-    if new in source:
-        continue
-    if source.count(old) != 1:
-        raise SystemExit(f"ERROR: expected exactly one old NT36672A binding in {path}, found {source.count(old)}")
-    path.write_text(source.replace(old, new, 1))
-PY
+if grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER" &&
+   grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"; then
+  echo "Beryllium NT36672A compatible patch already present."
+else
+  grep -Fq '{ .compatible = "novatek,nt36525" }' "$NVT_DRIVER"
+  grep -Fq 'compatible = "novatek,nt36525"' "$BERYLLIUM_DTS"
+  test -s "$PATCH_FILE"
+  git apply --check "$PATCH_FILE"
+  git apply "$PATCH_FILE"
+fi
 grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"
 grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
 echo "Beryllium NT36672A driver/DTS compatible contract verified."
