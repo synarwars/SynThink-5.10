@@ -70,7 +70,7 @@ all_headers = sorted(header_users)
 missing_headers = [h for h in all_headers if not target_has_header(h)]
 
 # Composite Kbuild targets (e.g. msm_kgsl-y) are not standalone source files.
-composite_targets = set(re.findall(r"^([A-Za-z0-9_]+)-(?:y|m)\s*=", makefile, re.M))
+composite_targets = set(re.findall(r"^([A-Za-z0-9_]+)-(?:y|m)\s*(?:=|\+=|:=)", makefile, re.M))
 object_tokens = set(re.findall(r"\b([A-Za-z0-9_./+-]+)\.o\b", makefile))
 missing_objects = []
 for obj in sorted(object_tokens):
