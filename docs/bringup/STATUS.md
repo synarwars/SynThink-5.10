@@ -1115,3 +1115,12 @@ Next gate: complete the in-flight CI checks, then continue the real DTS/SoC/pinc
 - Confirmed driver/config relationships: `QCOM_TSENS` depends on `QCOM_QFPROM`; `ARM_QCOM_CPUFREQ_HW` builds `qcom-cpufreq-hw.o`.
 - The build script now checks these source nodes and config symbols rather than relying on `THERMAL=y` / `CPU_FREQ=y` alone.
 - CI result is pending in [Build #164](https://github.com/synarwars/SynThink-5.10/actions/runs/49671857413). Even if it passes, sensor values, policy operation, thermal limits and cooling behavior still require device testing.
+
+
+## Thermal/CPU power source audit — 2026-12-15 23:20 UTC
+
+- Added [THERMAL_CPU_MEMORY_AUDIT.md](THERMAL_CPU_MEMORY_AUDIT.md) and linked it from the bring-up index, subsystem matrix and master audit.
+- Confirmed from the exact 5.10 source that CPU0–CPU3 and CPU4–CPU7 use two `cpufreq_hw` domains; the shared SDM845 DTSI contains TSENS0/TSENS1, CPU thermal zones/cooling maps and GPU top/bottom thermal sensors. The build script now explicitly requires the TSENS and Qualcomm CPUFreq HW drivers.
+- Found an additional PMIC thermal gap: `pm8998.dtsi` references `qcom,spmi-temp-alarm` and the PM8998 ADC5 die-temperature channel, but the SynThink build script does not yet require `CONFIG_QCOM_SPMI_TEMP_ALARM` or `CONFIG_QCOM_SPMI_VADC`. These drivers are the next isolated config correction after the active build queue completes; no thermal thresholds are being changed.
+- At this poll, runs #158–#164 had all reached the kernel configure/compile step with no failed steps reported yet. None had completed its final output/checksum gate; no new green result is claimed.
+- The thermal audit also records that GPU thermal cooling cannot be considered complete until the vendor KGSL/Adreno path is ported and linked to the cooling-device model. Charger/fuel-gauge/SMB2 support remains a separate open driver family.
