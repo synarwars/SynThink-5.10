@@ -70,3 +70,16 @@ The Arrosos13 vendor image contains `a630_zap.mdt` and its `.b00`, `.b01`, `.b02
 The pinned provider audit [run 49642399799](https://github.com/synarwars/SynThink-5.10/actions/runs/49642399799), artifact `16928282591`, confirms the target 5.10.3 tree already has the MDT loader and SCM PAS APIs (`qcom_mdt_get_size`, `qcom_mdt_load`, `qcom_scm_pas_auth_and_reset`, `qcom_scm_pas_shutdown`). This supports replacing the donor's `subsystem_get()` ZAP loader without importing the full SSR/PIL framework, subject to reserved-memory validation.
 
 The target does **not** have the A6xx GMU's MSM QMP mailbox controller (`drivers/mailbox/msm_qmp.c`, `include/linux/mailbox/qmp.h`) or Qualcomm clock helper API (`include/linux/clk/qcom.h`, `qcom_clk_set_flags`, `qcom_clk_get_voltage`, `qcom_clk_dump`, `qcom_clk_bulk_dump`). It also lacks the donor secure-buffer provider (`hyp_assign_table`, `msm_secure_vmid_to_string`). Existing `qcom_aoss.c` is a separate AOSS QMP path and is not a substitute for the MSM QMP mailbox controller.
+
+
+## Compiled Arrosos13 Linux 4.9 KGSL UAPI layout audit — 2026-12-15
+
+The corrected compiled-layout audit [run 49643989278](https://github.com/synarwars/SynThink-5.10/actions/runs/49643989278), artifact `16927633569`, successfully compiled all three UAPI probes (ROM Linux 4.9.337, Beryllium donor 5.4.302, same-major reference 5.10.251).
+
+- ROM 4.9 → donor 5.4: all 55 common KGSL ioctl numeric values are unchanged; all 50 common ioctl-referenced structure sizes match.
+- ROM 4.9 → 5.10.251: same 55/55 ioctl values and 50/50 common structure sizes match.
+- Donor 5.4 → 5.10.251: 62/62 common ioctl values and 56/56 common structure sizes match.
+- This is a compiled 64-bit size/value check only, not a 32-bit compat or semantic-field-layout proof. The 4.9 legacy ION UAPI differs materially and must be preserved/audited separately.
+- The target 5.10.3 still lacks the vendor-facing KGSL and MSM ION UAPI headers. No driver or UAPI code has been imported yet.
+
+Detailed report: `docs/KGSL_ROM_4.9_UAPI_COMPATIBILITY.md`. CI gate added to require all three probes to compile and the ROM common ioctl/structure checks to remain unchanged before KGSL backport proceeds.
