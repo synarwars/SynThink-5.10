@@ -76,6 +76,17 @@ jobs:
           python3 tools/audit_kgsl_uapi.py --rom reference-49 --beryllium reference-54 --same-major reference-510 --target kernel --report audit/kgsl/KGSL_UAPI_COMPATIBILITY.json
           python3 tools/audit_kgsl_platform_providers.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_PLATFORM_PROVIDER_AUDIT.json
           cat audit/kgsl/KGSL_UAPI_COMPATIBILITY.md >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
+          import json
+          u=json.load(open('audit/kgsl/KGSL_UAPI_COMPATIBILITY.json'))
+          p=u['header_presence']
+          assert p['rom_4_9']['include/uapi/linux/msm_kgsl.h'] is True
+          assert p['rom_4_9']['include/uapi/linux/msm_ion.h'] is True
+          assert p['rom_4_9']['include/uapi/linux/ion.h'] is True
+          assert p['target_5_10_3']['include/uapi/linux/msm_kgsl.h'] is False
+          assert p['target_5_10_3']['include/uapi/linux/ion.h'] is True
+          print('PASS: ROM KGSL/ION UAPI baseline and target UAPI gap confirmed.')
+          PY
           cat audit/kgsl/KGSL_PLATFORM_PROVIDER_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
           cat audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
           cat audit/kgsl/KGSL_510_A630_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
