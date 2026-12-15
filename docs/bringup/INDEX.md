@@ -8,6 +8,7 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 - [Beryllium five-variant DTB matrix and validation plan](BERYLLIUM_DTB_MATRIX.md)
 - [ArrowOS 13 ROM image/DTB/partition audit](../ARROWOS13_ROM_COMPATIBILITY.md)
 - [Vendor HAL ↔ kernel driver matrix](VENDOR_HAL_DRIVER_MATRIX.md)
+- [Adreno 630 KGSL/GMU backport plan](GPU_KGSL_PORT_PLAN.md)
 - [Android cgroup/schedtune/LMKD compatibility](ANDROID_CGROUP_COMPAT.md)
 - [BakaSU v4.2.0-rc3 root integration audit](../BAKASU_INTEGRATION.md)
 - [Legacy 4.9 GUA boot reference](REFERENCE-BOOT-4.9-GUA.md)
