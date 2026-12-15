@@ -24,6 +24,11 @@ jobs:
       - name: Checkout audit tooling
         uses: actions/checkout@v4
 
+      - name: Preflight ROM audit Python parsers
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/rom-audit/audit_rom.py tools/rom-audit/audit_boot_images.py tools/rom-audit/sdat2img.py
+
       - name: Install audit dependencies
         run: |
           set -euo pipefail
