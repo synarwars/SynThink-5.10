@@ -1,0 +1,32 @@
+# Arrosos13 Linux 4.9 KGSL UAPI compatibility
+
+## Scope
+
+This report compares the ROM's pinned Linux 4.9.337 KGSL UAPI against the Beryllium KGSL donor (Linux 5.4.302) and a same-major Linux 5.10.251 API reference. The target build is pinned Linux 5.10.3. The audit compiles freestanding 64-bit probes against each tree's ARM64 UAPI headers; it does not compile the kernel driver or test 32-bit compat ioctls.
+
+Source audit: [KGSL audit run 49643989278](https://github.com/synarwars/SynThink-5.10/actions/runs/49643989278), artifact `16927633569`, source commit `70a3cd2f3ea5c405713a3d7bd280aacbc4fb7653`.
+
+## Compiled layout results
+
+All three UAPI probes compile after defining the kernel's `size_t` as the compiler's native `__SIZE_TYPE__` in the freestanding test harness.
+
+| Comparison | Common ioctl numbers | Unchanged ioctl values | Common struct sizes | Changed common sizes |
+|---|---:|---:|---:|---:|
+| ROM 4.9.337 → Beryllium 5.4.302 | 55 | 55 | 50 | 0 |
+| ROM 4.9.337 → Linux 5.10.251 | 55 | 55 | 50 | 0 |
+| Beryllium 5.4.302 → Linux 5.10.251 | 62 | 62 | 56 | 0 |
+
+The ROM's 55 common ioctl numeric values match both donors. All 50 common ioctl-referenced structures have identical 64-bit sizes. The Beryllium donor adds seven timeline/GPU auxiliary ioctl definitions compared with the ROM header; the 5.10.251 reference adds additional newer interfaces. These additions are not evidence that the Arrosos13 userspace requires them.
+
+## Compatibility constraints
+
+- Keep the ROM's existing 55 ioctl numbers and the 50 common structure layouts unchanged when importing KGSL.
+- Treat added ioctl definitions as additive only; preserve exact existing command numbers, structure fields, alignment and semantics.
+- The 4.9 ROM's legacy `msm_ion.h` is materially different from the 5.4/5.10 donor header; its `ion.h` also exposes a different legacy ioctl set. Do not copy the newer ION UAPI wholesale. Audit the actual vendor import path and preserve the ROM's heap IDs/flags/legacy ioctl behavior.
+- The target 5.10.3 currently lacks `msm_kgsl.h`, `msm_ion.h`, and `msm_ion_ids.h`; adding the required UAPI headers must be a deliberate, isolated patch.
+- This is a 64-bit layout check only. 32-bit compat ioctl behavior, pointer conversion, nested structures, field offsets/semantics and runtime handling still need explicit review and test.
+- No KGSL source or UAPI header has been imported into the pinned target by this audit. No device partitions were written.
+
+## Next gate
+
+CI now asserts that all three probes compile, all 55 common ROM ioctl values remain identical, and all 50 common structure sizes remain identical. Only after that assertion passes should Stage B begin with a narrow UAPI patch, followed by a compile-only KGSL import. The ext4 boot baseline remains the primary objective.
