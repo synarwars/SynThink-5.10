@@ -15,21 +15,16 @@ diff --git a/arch/arm64/kvm/hyp/entry.S b/arch/arm64/kvm/hyp/entry.S
 index b0afad7a99c6..c62265951467 100644
 --- a/arch/arm64/kvm/hyp/entry.S
 +++ b/arch/arm64/kvm/hyp/entry.S
-@@ -85,8 +85,10 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
- \t// If the hyp context is loaded, go straight to hyp_panic
- \tget_loaded_vcpu x0, x1
--\tcbz\tx0, hyp_panic
-+\tcbnz\tx0, 1f
-+\tb\thyp_panic
+@@ -86,3 +86,5 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
+ 	// If the hyp context is loaded, go straight to hyp_panic
+ 	get_loaded_vcpu x0, x1
+-	cbz	x0, hyp_panic
++	cbnz	x0, 1f
++	b	hyp_panic
 +
 +1:
- \t// The hyp context is saved so make sure it is restored to allow
- \t// hyp_panic to run at hyp and, subsequently, panic to run in the host.
- \t// This makes use of __guest_exit to avoid duplication but sets the
-@@ -96,3 +98,3 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
- \tadr_this_cpu x0, kvm_hyp_ctxt, x1
--\tadr\tx1, hyp_panic
-+\tadr_l\tx1, hyp_panic
- \tstr\tx1, [x0, #CPU_XREG_OFFSET(30)]
+@@ -97,1 +99,1 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
+-	adr	x1, hyp_panic
++	adr_l	x1, hyp_panic
 -- 
 2.39.2
