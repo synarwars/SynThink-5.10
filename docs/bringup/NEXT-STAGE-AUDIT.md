@@ -63,3 +63,12 @@ Direct comparison of `arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts` and 
 4. Validate Tianma panel/DSI, GPU, UFS, audio, camera, sensors, Wi-Fi, Bluetooth, modem and USB.
 5. Integrate KernelSU and preserve/test Magisk ramdisk compatibility.
 6. Only after these gates pass, proceed to boot image packaging. Image.gz remains deferred.
+
+
+## 2026-12-16: latest source/workflow consistency audit
+
+- Found and fixed a real contradiction: the build script enabled and required `CONFIG_ZRAM_WRITEBACK=y`, while the workflow verification required writeback to be disabled.
+- Commit: `df99f264668f69096f9e9d56077c76f467a12c42`.
+- New policy: keep `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, and `CONFIG_ZRAM=y`; keep `CONFIG_ZRAM_WRITEBACK` unset until the actual backing block device and Android init setup are proven. ZRAM swap itself does not require writeback.
+- Build #78 (run ID `49664479255`) was at host dependency installation when checked. It is not a compile result.
+- Next gate: wait for the post-fix Actions run, inspect every job step and build log, and only then proceed to the source/ROM device-tree and touchscreen driver ports. Do not generate `Image.gz` or a flashable ZIP yet.
