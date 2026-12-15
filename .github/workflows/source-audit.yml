@@ -100,7 +100,8 @@ jobs:
           grep -q "POCO-F1-firmware-original-zips" .github/workflows/beryllium-firmware-audit.yml
           test -s roms/beryllium-firmware-Arrosos13/README.md
           test -s tools/audit_android_boot.py
-          python3 -m py_compile tools/audit_android_boot.py
+          test -s tools/compare_device_trees.py
+          python3 -m py_compile tools/audit_android_boot.py tools/compare_device_trees.py
           test -s .github/workflows/boot-compatibility-audit.yml
           grep -q "workflow_dispatch" .github/workflows/boot-compatibility-audit.yml
           test -s tools/audit_rom_payloads.py
