@@ -71,6 +71,8 @@ jobs:
             python3 tools/audit_beryllium_firmware.py \
               --zip "$zip" --release-json audit/release.json \
               --report "audit/firmware/$name.json"
+            python3 tools/analyze_beryllium_firmware.py \
+              --zip "$zip" --report "audit/firmware/$name.installer.json"
           done
           python3 - <<'PY'
           import glob, json, os
@@ -86,7 +88,19 @@ jobs:
                         "- ZIP CRC: "+r["zip"]["integrity"],
                         "- Entries: "+str(r["zip"]["entry_count"]),
                         "- Total uncompressed bytes: "+str(r["zip"]["uncompressed_total_bytes"]),
-                        "", "### Firmware-related path candidates",""]
+                        "", "### Installer target analysis",""]
+              analysis_path=path.replace(".zip.json",".zip.installer.json")
+              if os.path.exists(analysis_path):
+                  detail=json.load(open(analysis_path))
+                  lines += ["- Device guard: "+str(detail["device_guard"]),
+                            "- Target build: "+str(detail.get("target_build") or detail["metadata"].get("post-build")),
+                            "- Declared pre-device: "+str(detail["metadata"].get("pre-device")),
+                            "- Partition write operations: "+str(len(detail["partition_writes"])),
+                            "- Unique payload images: "+str(len(detail["payloads"])),
+                            "", "Declared partition writes:", ""]
+                  lines += ["- "+x["source"]+" -> "+x["target"] for x in detail["partition_writes"]]
+                  lines += ["", "Installer analysis notes:", ""]+["- "+x for x in detail["notes"]]
+              lines += ["", "### Firmware-related path candidates",""]
               lines += ["- "+x for x in r["firmware_candidate_paths"]] or ["- No filename matches"]
               lines += ["", "### Installer / firmware script candidates",""]
               lines += ["- "+x for x in r["installer_or_firmware_script_paths"]] or ["- No script matches"]
