@@ -23,7 +23,7 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def decode_fdt_value(value: bytes):
+def decode_fdt_value(value: bytes, key: str = ""):
     if value.endswith(b"\0") and all(byte == 0 or 32 <= byte < 127 for byte in value):
         return [item.decode("ascii", errors="replace") for item in value.rstrip(b"\0").split(b"\0")]
     if len(value) % 4 == 0:
