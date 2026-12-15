@@ -122,3 +122,9 @@ Current panel/touch scope remains incomplete:
 - Tianma + NT36XXX/NT36672A: source integration now has an explicit OF-compatible patch; still needs DTB build and device runtime testing.
 - EBBG + FT8719: still not integrated in this selected 5.10.3 source branch. Needs a real driver + panel + DTS/power-sequencing backport; no fake FTS Kconfig toggle has been added.
 
+
+## Detailed touchscreen port plan
+
+The concrete two-variant driver/panel backport plan is now tracked in [docs/TOUCHSCREEN_BACKPORT_PLAN.md](TOUCHSCREEN_BACKPORT_PLAN.md). It records the selected branch's actual OF match tables, the NT36672A patch, both FocalTech FT8719 port candidates, required DTS/panel power sequencing, and the build/runtime gates. The 2023 dedicated Focaltech FTS driver is a candidate, not yet accepted as safe to merge; the 2025 upstream EDT route is also incomplete in this 5.10.3 branch because its current edt-ft5x06 OF table does not match FT8719.
+
+The selected 5.10 branch's `edt-ft5x06.c` currently matches EDT FT5206/5306/5406/5506, Evervision FT5726 and FocalTech FT6236 only. Do not add the EBBG `focaltech,ft8719` DTS node until a matching driver-side OF ID and panel power-sequencing implementation are included.
