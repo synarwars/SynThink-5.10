@@ -1,13 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 Subject: [PATCH] input: touchscreen: beryllium: bind NT36XXX to NT36672A
 
-The Beryllium device-tree source documents the Novatek controller as
-NT36672A. Add its OF match while retaining the NT36525 alias for other
-boards using this driver. This does not claim that regulator sequencing,
-firmware or the FocalTech controller are already ported.
+The Beryllium DTS identifies the Novatek controller as NT36672A. Add
+the corresponding OF match while retaining the existing NT36525 match.
+This is only an OF binding correction; vendor regulator, pinctrl and
+firmware handling remain separate porting work.
 
 ---
- drivers/input/touchscreen/nt36xxx.c              | 1 +
+ drivers/input/touchscreen/nt36xxx.c                 | 1 +
  arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts | 2 +-
  2 files changed, 2 insertions(+), 1 deletion(-)
 
