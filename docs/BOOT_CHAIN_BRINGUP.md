@@ -193,3 +193,10 @@ Stage A static classification is complete. Provider/API verification remains ope
 ## Active Adreno 630 donor confirmation
 
 The detailed Kbuild audit [run 49640721362](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362) confirms Akedore-neo 5.4.302 links the A6xx KGSL objects and has the A630 device symbol. The 5.10.251 comparison tree contains A6xx source files but does not build them (its active Makefile builds Gen7), so it is not an A630 donor. Build #26's base dependencies are mostly enabled, but the 5.4 donor's MSM subsystem-restart dependency is missing and must be resolved before enabling KGSL.
+
+
+## Corrected KGSL donor evidence — 2026-12-15
+
+Dual-donor audit [run 49640721362](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362) passed; artifact `16927802345`. The Git-tree-backed Kbuild check now reports zero unresolved source objects. Akedore-neo 5.4.302 includes the Beryllium A6xx/KGSL objects and seven board DTS variants; arter97 5.10.251 has A6xx-named source files but no A6xx object in its KGSL Makefile at the pinned commit, so it is API/source comparison only. Use Akedore as the device-specific base.
+
+No KGSL code has been ported into the pinned 5.10.3 tree yet. Next gate is resolve the 11 missing headers/provider APIs individually and compile an isolated KGSL/A630 patch series. Preserve ext4 fstab/ramdisk, no firmware flash, no system/vendor writes. Board revision and boot partition geometry remain unknown; physical boot remains NOT TESTED.
