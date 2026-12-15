@@ -103,7 +103,7 @@ jobs:
               for name,body in b.get("fstab",{}).items():
                   lines += ["",f"### {name}","",body.rstrip()]
           for p in r["partitions"]:
-              lines += ["",f"## Partition: {p['name']}","", "### Reconstruction", "",f"- Blocks: {p['reconstruction']['total_blocks']}",f"- Image bytes: {p['reconstruction']['image_bytes']}",f"- New data bytes written: {p['reconstruction']['new_data_bytes_written']}",f"- Commands: {p['reconstruction']['command_counts']}","", "### Filesystem probe","",p['blkid'] or "No filesystem signature detected","", "### Filesystem root listing","",p['root_listing'][:8000],"", "### /etc listing","",p['etc_listing'][:8000],"", "### /etc/fstab.qcom","",p['etc_fstab_qcom'][:12000]]
+              lines += ["",f"## Partition: {p['name']}","", "### Reconstruction", "",f"- Header write blocks: {p['reconstruction']['header_write_blocks']}" ,f"- Image blocks: {p['reconstruction']['image_blocks']}",f"- Image bytes: {p['reconstruction']['image_bytes']}",f"- New data bytes written: {p['reconstruction']['new_data_bytes_written']}",f"- Commands: {p['reconstruction']['command_counts']}","", "### Filesystem probe","",p['blkid'] or "No filesystem signature detected","", "### Filesystem root listing","",p['root_listing'][:8000],"", "### /etc listing","",p['etc_listing'][:8000],"", "### /etc/fstab.qcom","",p['etc_fstab_qcom'][:12000]]
           lines += ["","## Notes",""]+[f"- {x}" for x in r["notes"]]
           open("audit/BOOT_PARTITION_AUDIT.md","w").write("\n".join(lines)+"\n")
           PY
