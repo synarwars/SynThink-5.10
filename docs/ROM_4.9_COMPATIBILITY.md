@@ -171,3 +171,12 @@ The boot compatibility workflow is being extended with an automated compatible-s
 The Arrosos13 vendor image identifies itself as `Xiaomi/beryllium/beryllium:10/QKQ1.190828.002/V12.0.3.0.QEJMIXM:user/release-keys` while exposing Android 13 / SDK 33 vendor properties. The separately audited POCO F1 firmware package targeting V12.0.3.0.QEJMIXM is the matching baseline; the `moded.mi.8.firmware.zip` package targets older V12.0.1.0 and is not interchangeable.
 
 The vendor partition contains `/firmware/a630_gmu.bin`, `/firmware/a630_sqe.fw`, and `a630_zap.mdt` with `.b00`, `.b01`, `.b02` segments (plus `a630_zap.elf`). These are the GPU firmware files relevant to the KGSL/A6xx path; they are distinct from the separate bootloader/modem firmware ZIPs. All inspection was read-only.
+
+
+## Arrosos13 vendor GPU/display ABI audit — 2026-12-15
+
+ROM Release Audit [run 49645277855](https://github.com/synarwars/SynThink-5.10/actions/runs/49645277855), artifact `16928739841`, inspected vendor ELF binaries and Adreno firmware. It confirms 32-bit ARM and 64-bit AArch64 `libgsl.so`, GLES/Vulkan, hwcomposer and gralloc. Both libgsl variants export legacy sharedmem phys/virt allocation, bind, GPU command and GPUOBJ import routines; strings include sparse ioctl identifiers. This is a strong warning that the donor's six disabled sparse ioctl paths cannot be assumed unused. Static symbols/strings do not prove runtime calls, so inspect call sites and validate before deciding.
+
+The vendor hwcomposer depends on SDM/SDE user libraries. The current baseline uses upstream DRM/MSM DPU, not the vendor SDE/MDSS ABI. A separate SDE/MDSS dependency audit is required for full display boot. Details: `docs/KGSL_VENDOR_GPU_ABI.md`.
+
+The refreshed audit now parses raw ELF32 MDT program-header flags to identify `QCOM_MDT_RELOCATABLE` and compute the loader's page-aligned size. The resulting ROM audit run is pending; do not size or add the reserved-memory node until that evidence is available.
