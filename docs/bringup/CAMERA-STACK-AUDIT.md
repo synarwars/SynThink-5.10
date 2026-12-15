@@ -27,3 +27,10 @@ This is not just a generic V4L2 camera node; it is a legacy Qualcomm MSM camera 
 5. Build, probe and run camera capture tests for preview, still capture, video, flash, autofocus, front camera and suspend/resume.
 
 Camera is a feature gap, not a reason to risk the initial boot-critical kernel bring-up. It must remain explicitly unsupported until the required stack and HAL integration are tested.
+
+
+## Exact vendor-era source references
+
+The [Aozora Beryllium kernel](https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium/tree/49ad7e7fe816d44bc99f6cacd21c142e79e04e66), pinned at `49ad7e7fe816d44bc99f6cacd21c142e79e04e66`, identifies itself as Linux 4.9.337 and contains the Qualcomm `drivers/media/platform/msm/camera_v2` stack. Its camera Kconfig exposes legacy MSM camera components (sensor, CCI, CSIPHY, CSID, ISP/VFE, CPP and related hardware). This is a close reference for the ArrowOS-era vendor ABI and Beryllium sensor topology.
+
+The Akedore NEO reference is Linux 5.4.302 at `435c610eeec8938f69134a63e7723fdb9c8fe6ed`; use it to identify intermediate API changes where it contains matching camera/media components. The 4.9 Aozora stack must not be copied wholesale into 5.10: port each subdriver and framework dependency with explicit 5.10 API adaptations and CI gates.
