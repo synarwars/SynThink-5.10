@@ -181,6 +181,43 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 4. Integrate a KernelSU version compatible with non-GKI kernels only after selecting and pinning the appropriate legacy implementation; current KernelSU documentation marks the old non-GKI integration guide as archived. Magisk remains a boot/ramdisk integration and is not a kernel config option.
 5. Add performance work (MGLRU/LMK or alternatives) only after a successful boot and memory-pressure measurements.
 
+
+## Latest verification workflow repair — 2026-12-15
+
+### Exact Run #43 result
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49661218037
+- Job: `Build Linux 5.10 for beryllium`, job ID `152960031819`.
+- Step 6, "Configure and compile kernel core, modules and beryllium DTB", completed successfully.
+- The build log reached the successful end message: `Kernel core, modules and beryllium DTB verified. Image.gz remains deferred.`
+- Step 7 failed specifically at `test -s out/dist/modules.list`. The file existed but was empty. An empty list is valid if no drivers are configured as modules; the separate numeric `modules.count` is the authoritative count.
+- This means the kernel core/linker/DTB compilation gate passed, but the entire workflow was not green. It is not a boot test.
+
+### Workflow correction committed
+
+- Rewrote `.github/workflows/build-5.10.yml` to use a single, correctly indented verification step and one diagnostic artifact upload step.
+- Verification now checks all required Android/Qualcomm/storage/encryption/ZRAM config options, the `vmlinux`, DTB and config outputs, existence (not non-emptiness) of `modules.list`, numeric `modules.count`, consistency between count and inventory, and SHA256 checksums.
+- Diagnostic collection copies zero-byte `modules.list` files too, preserving the distinction between an empty inventory and a missing file.
+- Build script now independently validates module inventory/count and runs `sha256sum -c` before reporting its compile gate as successful.
+- Workflow repair commit: https://github.com/synarwars/SynThink-5.10/commit/a27d9682584d86f11e829b3c2367c71637211f28
+- Build script verification commit: https://github.com/synarwars/SynThink-5.10/commit/49c364f52ade693f1e614b0e68515cacdf168488
+- The first Actions runs for these commits were cancelled before a job was provisioned; a fresh non-cancelled run is still required. Do not call the repaired workflow verified until its job reaches completion.
+
+### Root support planning
+
+- KernelSU's official docs distinguish GKI support from manually integrating it into a custom/non-GKI kernel. This POCO F1 source is a device-specific non-GKI tree, so the integration must be performed and tested in source; Android 13 alone does not make it GKI-compatible.
+- Magisk modifies the boot/ramdisk userspace path, while KernelSU adds a kernel-side root interface. KernelSU documentation notes that KernelSU root access can coexist with Magisk's root path, but KernelSU's module mounting and Magisk's magic-mount module system can conflict. The intended combination must be specified and tested; do not promise all module systems work together.
+- References: https://kernelsu.org/guide/faq.html and https://kernelsu.org/guide/installation.html.
+
+### Next engineering gates
+
+1. Obtain one non-cancelled green build with ZRAM/ZSMALLOC/SWAP, required storage/encryption options, DTB, inventory and checksums.
+2. Audit the selected board variant and compare DTB nodes/properties to the Linux 5.10 DTS.
+3. Port FocalTech and Novatek drivers from Beryllium references with correct compatibles, regulators, reset GPIOs, IRQ, firmware and PM callbacks; compile and inspect module/built-in status.
+4. Validate Tianma panel/DSI, GPU, camera, audio, sensors, Wi-Fi, Bluetooth, modem, USB and storage paths.
+5. Integrate KernelSU and preserve Magisk ramdisk compatibility as separate test gates.
+6. Only after these pass, package the boot image; `Image.gz` remains deferred per project instruction.
+
 ## Explicitly deferred
 
 - `Image.gz` generation and flashable ZIP packaging.
