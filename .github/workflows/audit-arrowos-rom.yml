@@ -81,6 +81,16 @@ jobs:
             modinfo -F vermagic "$module" >> rom-audit/report/vendor-audit/module-vermagic.txt 2>&1 || echo "unreadable" >> rom-audit/report/vendor-audit/module-vermagic.txt
           done < rom-audit/report/vendor-audit/modules.list
           echo "Vendor module count: $(wc -l < rom-audit/report/vendor-audit/modules.list)"
+          for path in /firmware /firmware_mnt /bt_firmware /dsp /lib/firmware /etc/firmware; do
+            echo "### $path" >> rom-audit/report/vendor-audit/firmware-paths.txt
+            debugfs -R "ls -l $path" rom-audit/work/vendor.img >> rom-audit/report/vendor-audit/firmware-paths.txt 2>&1 || true
+          done
+          mkdir -p rom-audit/work/vendor-firmware
+          for path in /firmware /firmware_mnt /bt_firmware /dsp /lib/firmware /etc/firmware; do
+            debugfs -R "rdump $path rom-audit/work/vendor-firmware" rom-audit/work/vendor.img >/dev/null 2>&1 || true
+          done
+          find rom-audit/work/vendor-firmware -type f -print | sort > rom-audit/report/vendor-audit/firmware-files.list
+          echo "Vendor firmware files: $(wc -l < rom-audit/report/vendor-audit/firmware-files.list)"
 
       - name: Reconstruct Android system EXT4 image and inspect boot-critical metadata
         run: |
