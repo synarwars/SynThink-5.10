@@ -79,7 +79,7 @@ A successful compile does not prove that the kernel boots or that all phone hard
 
 ## Device-source patches
 
-- Beryllium NT36672A touchscreen compatible correction: `patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch`. The build script applies and verifies this patch before configuration/build. It is not yet CI- or hardware-validated.
+- Beryllium NT36672A touchscreen OF-match correction: `.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch` (mirrored under `patches/beryllium/`). The workflow has passed patch-format parsing, but applying it to the source and compiling the kernel are still pending. This OF alias alone does not port the ROM's vendor regulator, pinctrl, firmware or FocalTech behavior.
 
 ## Root compatibility plan
 
