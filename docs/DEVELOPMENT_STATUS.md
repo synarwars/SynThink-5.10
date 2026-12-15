@@ -625,3 +625,12 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - SUSFS is not included in the base root stage: upstream warns that Non-GKI SUSFS needs a separately audited backport.
 - No BakaSU source has been copied or enabled yet. Exact release kernel tree, setup script, hook call sites, Kconfig/Kbuild closure and manager UAPI handshake remain pending.
 - Root integration is deliberately isolated from UFS/DT/GPU/display/thermal changes and waits for a known-good baseline build/boot.
+
+
+## Build verification correction — 2026-12-15
+
+- Main-branch Build #164 ([run 49671857413](https://github.com/synarwars/SynThink-5.10/actions/runs/49671857413)) completed kernel compilation and generated `vmlinux`, the Beryllium DTB, resolved config, module inventory and SHA256 manifest. The failure was in the final custom FDT identity verifier, not in compilation: the Python parser searched for the two-byte text sequence `\\0` instead of the NUL byte terminator, producing `Malformed FDT node name`.
+- Minimal correction committed to main as `70c68bc71be2badfa5e4bcc01ac9a342b9af376b`: change both FDT node-name and strings-block terminator searches to the actual NUL byte literal. No kernel source, config, DT or driver code was changed.
+- Validation rerun #165 ([run 49673989226](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226)) was started automatically; result is pending at this checkpoint. Do not mark the correction verified until the rerun completes.
+- Build #164 reported zero loadable modules. The current workflow permits an empty module list when selected drivers are built-in; still verify the resolved config and boot-critical driver coverage rather than interpreting zero modules as full driver completeness.
+- The current workflow step is labeled Image.gz deferred and checks vmlinux + DTB only. Keep the explicit user constraint: no Image.gz, repackaging or flashable ZIP until structural/ABI gates are accepted.
