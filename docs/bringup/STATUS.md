@@ -1026,3 +1026,13 @@ The consolidated per-subsystem implementation and acceptance status is now track
 7. Run physical boot and subsystem tests with a recovery/fastboot rollback image. Only then optimize memory/scheduler/stutter and revisit `Image.gz` packaging.
 
 No claim is made that all requested hardware/features are currently working. This ledger records the exact gap between successful compile checks and the required physical-device validation.
+
+
+## Whole-kernel integration audit update — 2026-12-15
+
+- Added [SYSTEM_INTEGRATION_MASTER_AUDIT.md](SYSTEM_INTEGRATION_MASTER_AUDIT.md) as the central evidence/gap register for boot chain, all five DTB revisions, panel/touch, GPU/KGSL, camera, VIDC, CPU/scheduler, memory/LMKD, storage/ICE, thermal, battery/charging, USB, audio, Wi-Fi/BT, modem/GNSS, fingerprint/sensors, secure world, Magisk and BakaSU.
+- The audit explicitly distinguishes compile/config evidence from runtime behavior. Major known gaps include KGSL/Adreno 630, MSM camera_v2, MSM VIDC, EBBG/FTS, ROM NVT firmware contract, charger/fuel gauge, exact sensor/fingerprint SKU and secure-world ABI.
+- Added a CI FDT parser that checks the current MP v2.1 DTB root properties: `qcom,board-id = <69 0>` and `qcom,msm-id = <321 0x20001>`. This prevents a valid-looking but wrong-board DTB from passing the baseline identity check.
+- The new CI parser is pending its own Actions run; do not count it as passed until that run finishes green.
+- BakaSU v4.2.0-rc3 remains pinned and source-audited. Manual Hook is the selected mode for this non-GKI kernel, but source integration, missing hook ports, checker, compile and runtime tests remain open.
+- `Image.gz` remains deferred. No physical boot or bug-free claim is made.
