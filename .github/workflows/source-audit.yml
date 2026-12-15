@@ -92,7 +92,8 @@ jobs:
           test -s tools/audit_rom_release.py
           python3 -m py_compile tools/audit_rom_release.py tools/audit_rom_payloads.py
           test -s tools/audit_beryllium_firmware.py
-          python3 -m py_compile tools/audit_beryllium_firmware.py
+          python3 -m py_compile tools/audit_beryllium_firmware.py tools/analyze_beryllium_firmware.py
+          test -s tools/analyze_beryllium_firmware.py
           test -s .github/workflows/beryllium-firmware-audit.yml
           grep -q "workflow_dispatch" .github/workflows/beryllium-firmware-audit.yml
           grep -q "POCO-F1-firmware-original-zips" .github/workflows/beryllium-firmware-audit.yml
