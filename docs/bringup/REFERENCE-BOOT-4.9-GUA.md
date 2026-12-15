@@ -32,7 +32,7 @@ This confirms that the 5.10 bring-up needs to preserve five device-specific boar
 ## Kernel feature markers
 
 Strings in the decompressed 4.9 kernel include:
-- `KernelSU:` diagnostic markers, indicating KernelSU-related kernel code is present in this reference image.
+- `KernelSU:` diagnostic strings are present, but the embedded GUA config has `CONFIG_KSU` unset. Treat the strings as residual/family markers only, not proof of active root hooks. The primary ROM `boot.img` embedded config is the one that confirms `CONFIG_KSU=y` and `CONFIG_KSU_LSM_SECURITY_HOOKS=y`.
 - Novatek NT36672 E10 firmware names and controller identifiers.
 - FocalTech DT property names such as `focaltech,reset-gpio`, `focaltech,irq-gpio`, `focaltech,display-coords`.
 - Qualcomm MSM camera symbols including `msm_camera` and CAMSS-related symbols.
