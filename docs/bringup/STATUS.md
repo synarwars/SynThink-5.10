@@ -164,3 +164,28 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 ## Truth status
 
 The ROM audit's first pass is successful. The kernel build is still failing at the host-tool setup stage, and no physical-device boot has been tested. Do not flash an unverified image.
+
+
+## Build #43 diagnosis and next baseline — 2026-12-15
+
+### Build run 49661218037
+
+- Actions: https://github.com/synarwars/SynThink-5.10/actions/runs/49661218037
+- Source commit: `8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
+- The build step completed successfully. Its log explicitly reports `Kernel core, modules and beryllium DTB verified. Image.gz remains deferred.` The diagnostic artifact contains a non-empty `vmlinux` build log, kernel config and the 87,814-byte Beryllium DTB.
+- The overall job failed only in the next verification step because `out/dist/modules.list` was zero bytes. The build script correctly created the inventory, but the workflow incorrectly used `test -s` (non-empty) instead of `test -f` (exists). This is a valid empty inventory when no selected drivers are configured as loadable modules; it must not be silently presented as a missing file.
+- Fix committed: workflow now verifies that `modules.list` exists, checks a numeric `modules.count`, and copies both into diagnostics. The build script always writes `modules.count` and includes the inventory in SHA256SUMS.
+
+### ZRAM baseline correction
+
+- ArrowOS fstab requests ZRAM swap; the audited ROM configuration therefore needs the kernel's ZRAM block device, not merely `CONFIG_SWAP` or an LZ4 decompressor.
+- Build script now explicitly enables and verifies `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, and `CONFIG_ZRAM=y`. ZRAM is built-in to avoid relying on a vendor module loader during early boot.
+- Linux 5.10 ZRAM Kconfig requires `BLOCK`, `SYSFS`, `ZSMALLOC`, and `CRYPTO`; `ZRAM_WRITEBACK` is a separate optional feature and is not enabled merely because the ROM fstab mentions a 512 MiB swap backing device. The runtime init/fstab semantics must be confirmed before enabling writeback.
+- The updated build is triggered by the build script/workflow commits. Do not mark this baseline complete until the new Actions run passes the config, DTB and artifact checks.
+
+### Current scope and boot gate
+
+- `vmlinux`, modules target and Beryllium DTB compiled in run #43; this is compile validation only, not a device boot test.
+- `Image.gz` remains deliberately deferred.
+- Next after the clean baseline: inspect the resulting DTB against all five ArrowOS Beryllium board variants, then port and validate FocalTech and Novatek touchscreen drivers and their DT properties; validate the Tianma panel/DSI path; then integrate and test KernelSU and Magisk boot/ramdisk compatibility. Keep storage/encryption, Binder/ashmem, SELinux and rootfs/init checks as boot-critical gates.
+- Performance claims (no stutter) require runtime tests on device, including memory pressure, thermal throttling and sustained storage I/O. Do not claim zero stutter from a successful compile.
