@@ -83,6 +83,7 @@ jobs:
           test -s roms/README.md
           test -s roms/arrowos-extended-android13-2025-06-22/README.md
           test -s roms/arrowos13-release-2026-12-15/README.md
+          test -s roms/arrowos13-release-2026-12-15/UPLOAD_AUDIT.md
           test -s config/README.md
           test -s tests/README.md
           git submodule status --recursive
