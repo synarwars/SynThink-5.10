@@ -21,7 +21,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: rom-audit-${{ github.workflow }}-${{ inputs.release_tag }}
+  group: rom-audit-${{ github.workflow }}-${{ inputs.release_tag || 'Arrosos13' }}
   cancel-in-progress: false
 jobs:
   download-and-audit:
@@ -34,8 +34,8 @@ jobs:
         id: download
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          ASSET_NAME: ${{ inputs.asset_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'Arrosos13' }}
+          ASSET_NAME: ${{ inputs.asset_name || 'source-romarrow13.zip' }}
         run: |
           set -euo pipefail
           mkdir -p rom-download audit
@@ -52,13 +52,18 @@ jobs:
               raise SystemExit("Expected exactly one matching release asset")
           a=found[0]
           with open("audit/asset.env","w") as f:
-              f.write("ASSET_SIZE="+str(a["size"])+"\n")
-              f.write("ASSET_URL="+a["browser_download_url"]+"\n")
-          print("Release:",d.get("html_url"),"asset:",a["name"],"bytes:",a["size"],"digest:",a.get("digest"))
+              f.write("ASSET_SIZE="+str(a["size"])+"\\n")
+              f.write("ASSET_ID="+str(a["id"])+"\\n")
+          print("Release:",d.get("html_url"),"asset:",a["name"],"id:",a["id"],"bytes:",a["size"],"digest:",a.get("digest"))
           PY
           source audit/asset.env
-          curl -fL --retry 5 --retry-all-errors --output "rom-download/$ASSET_NAME" "$ASSET_URL"
-          test "$(stat -c %s "rom-download/$ASSET_NAME")" = "$ASSET_SIZE"
+          curl -fL --retry 5 --retry-all-errors --retry-delay 10 \
+            -H "Accept: application/octet-stream" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" \
+            --output "rom-download/$ASSET_NAME"
+          ACTUAL_SIZE="$(stat -c %s "rom-download/$ASSET_NAME")"
+          test "$ACTUAL_SIZE" = "$ASSET_SIZE"
           echo "zip_path=rom-download/$ASSET_NAME" >> "$GITHUB_OUTPUT"
       - name: Verify ZIP and create ROM inventory
         env:
@@ -69,7 +74,7 @@ jobs:
           python3 - <<'PY'
           import json
           r=json.load(open("audit/rom-audit.json"))
-          lines=["# ROM Release Audit","",f"- Release: {r['release']['url']}",f"- Tag: {r['release']['tag']}",f"- Asset: {r['release']['asset']}",f"- Size: {r['download']['size']} bytes",f"- SHA-256: {r['download']['sha256']}",f"- ZIP integrity: {r['zip']['integrity']}",f"- Entries: {r['zip']['entry_count']}","","## ZIP inventory","","| Path | Size | Compressed | CRC32 |","|---|---:|---:|---|"]
+          lines=["# ROM Release Audit","",f"- Release: {r['release']['url']}",f"- Tag: {r['release']['tag']}",f"- Asset: {r['release']['asset']}",f"- Size: {r['download']['size']} bytes",f"- SHA-256: {r['download']['sha256']}",f"- ZIP integrity: {r['zip']['integrity']}",f"- Entries: {r['zip']['entry_count']}","","## ZIP inventory","","| Path | Size | Compressed | CRC32 |","|---|---:|---:|---:|"]
           for x in r["zip"]["entries"]:
               lines.append(f"| {x['path']} | {x['size']} | {x['compressed_size']} | {x['crc32']} |")
           lines += ["","## Boot image headers",""]
@@ -78,12 +83,12 @@ jobs:
           lines += [f"- {k}: {'YES' if v else 'NO'}" for k,v in r["presence"].items()]
           lines += ["","## Limitations",""]
           lines += [f"- {x}" for x in r["limitations"]]
-          open("audit/ROM_AUDIT.md","w").write("\n".join(lines)+"\n")
+          open("audit/ROM_AUDIT.md","w").write("\\n".join(lines)+"\\n")
           PY
       - name: Publish downloaded ROM ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Arrosos13-ROM-source-${{ inputs.release_tag }}
+          name: Arrosos13-ROM-source-${{ inputs.release_tag || 'Arrosos13' }}
           path: ${{ steps.download.outputs.zip_path }}
           if-no-files-found: error
           retention-days: 7
@@ -91,7 +96,7 @@ jobs:
       - name: Publish audit report
         uses: actions/upload-artifact@v4
         with:
-          name: Arrosos13-ROM-audit-${{ inputs.release_tag }}
+          name: Arrosos13-ROM-audit-${{ inputs.release_tag || 'Arrosos13' }}
           path: |
             audit/ROM_AUDIT.md
             audit/rom-audit.json
