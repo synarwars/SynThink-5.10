@@ -1,0 +1,64 @@
+# POCO F1 Beryllium panel and touchscreen audit
+
+Last updated: 2026-12-15
+
+## Evidence sources
+
+- Pinned Linux source: pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903.
+- Beryllium DTS: arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts.
+- ROM comparison: Boot Compatibility Audit #7, run https://github.com/synarwars/SynThink-5.10/actions/runs/49653499413, artifact 16933861045.
+- The selected ROM FDT candidate in that audit is Beryllium MP v2.1 (board ID 0x45). The actual physical board/panel revision is still unknown.
+
+## NVT / Novatek
+
+- The pinned drivers/input/touchscreen/nt36xxx.c is the Novatek NT36xxx driver.
+- Its supported chip table includes NT36525, NT36672A, NT36676F, NT36772 and NT36870.
+- Its OF match currently contains novatek,nt36525; its DT binding also requires novatek,nt36525.
+- beryllium_defconfig enables CONFIG_TOUCHSCREEN_NT36XXX=y.
+- The Beryllium DTS uses I2C address 0x62 and compatible = novatek,nt36525, but includes a source TODO comment that it may need novatek,nt36672A. The driver identifies the actual chip by reading trim/chip ID, so do not change the compatible string solely from the panel name.
+- The ROM selected FDT uses a different vendor compatible string, novatek,NVT-ts. The source's OF table does not match that exact string.
+- The display panel node is tianma,nt36672a; panel controller and touchscreen controller are different devices and must not be conflated.
+
+Status: NVT driver source and defconfig selection are present; ROM-compatible binding, exact controller ID, firmware and runtime probe are NOT VERIFIED.
+
+## FTS / FocalTech ambiguity
+
+The ROM selected FDT reports focaltech,focal. In the pinned upstream input touchscreen directory:
+- edt-ft5x06.c is a FocalTech EDT-FT5x06 family driver.
+- Its DT binding accepts EDT compatibles and focaltech,ft6236; it does not list focaltech,focal.
+- CONFIG_TOUCHSCREEN_EDT_FT5X06 exists in Kconfig/Makefile but is not enabled in beryllium_defconfig.
+- No dedicated focaltech_fts/vendor FocalTech driver source was found in the pinned drivers/input/touchscreen directory.
+- stmfts.c / CONFIG_TOUCHSCREEN_STMFTS is a separate STMicroelectronics FingerTip controller driver. It is not a FocalTech driver and must not be treated as FocalTech FTS support.
+
+Status: ROM FocalTech-compatible node exists, but the matching driver/controller protocol is not identified. The generic EDT-FT5x06 driver is not proven to be the correct controller for Beryllium.
+
+## Display panel
+
+- The pinned Beryllium DTS contains compatible = tianma,nt36672a under DSI0.
+- This is source-level panel declaration only; it does not prove that every Beryllium panel revision uses Tianma or that the DSI timing, reset, regulator, backlight and touch pairing are correct.
+- The ROM DTB has multiple panel/controller-related compatible strings. The physical panel vendor and touch IC must be read from the actual device or verified by stock DTB selection and hardware ID.
+
+## Required work before changes
+
+1. Confirm actual board ID, LCD vendor/panel ID and touchscreen IC ID from the device or known-good stock boot logs.
+2. Identify whether focaltech,focal and novatek,NVT-ts refer to alternative panel FDTs, fallback nodes or simultaneously populated hardware.
+3. Compare each ROM touch node's I2C address, interrupt polarity/trigger, reset GPIO, supplies, pinctrl, dimensions, firmware name and wake gestures.
+4. Match the exact protocol to a driver. If FocalTech needs a vendor driver, audit its source, license, kernel API, firmware and Kconfig/Kbuild dependencies before porting.
+5. Confirm NVT firmware and chip-ID autodetection against the actual controller; resolve the DTS TODO with hardware evidence.
+6. Build both controller paths only if the hardware/ROM genuinely requires both; avoid duplicate drivers binding to the same I2C address.
+7. Device tests: probe, multi-touch, edge/gesture, suspend/resume, wake, rotation, charging noise and long-run IRQ stability.
+
+## Status
+
+- [x] NVT NT36xxx source, Kconfig, Makefile and defconfig selection inspected.
+- [x] FocalTech EDT-FT5x06 source/binding/Kconfig inspected.
+- [x] STMicro STMFTS distinguished from FocalTech.
+- [x] ROM touch compatibles identified in selected FDT.
+- [ ] Actual panel and touchscreen IC IDs confirmed.
+- [ ] FocalTech vendor driver/source match resolved.
+- [ ] NVT ROM compatible / binding and firmware closure resolved.
+- [ ] Panel timing, regulators, GPIOs and DSI validated.
+- [ ] Both required touch paths compile and probe.
+- [ ] Physical touch/suspend/resume test.
+
+**Decision:** touchscreen gate remains PARTIALLY BLOCKED. NVT is configured but not runtime-verified; FocalTech/FTS support is not established. No driver or DTS changes are authorized yet.
