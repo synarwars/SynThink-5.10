@@ -38,10 +38,14 @@ def probe(root,arch):
     lines += ["};"]
     with tempfile.TemporaryDirectory(prefix="ion-uapi-") as td:
         src,obj,sec=Path(td)/"p.c",Path(td)/"p.o",Path(td)/"abi.bin"
+        overlay=Path(td)/"overlay"; asm_overlay=overlay/"asm"; asm_overlay.mkdir(parents=True)
+        for header in ("types.h","bitsperlong.h"):
+            if not (archinc/"asm"/header).is_file():
+                (asm_overlay/header).write_text(f"#include <asm-generic/{header}>\n")
         src.write_text("\n".join(lines))
         target="armv7a-linux-gnueabi" if arch=="arm32" else "aarch64-linux-gnu"
         cmd=["clang",f"--target={target}","-std=gnu11","-ffreestanding","-fno-pic","-fno-pie","-c"]
-        for inc in (archinc,archgeneric,root/"include/generated/uapi",root/"include/uapi",root/"include/generated",root/"include"):
+        for inc in (overlay,archinc,archgeneric,root/"include/generated/uapi",root/"include/uapi",root/"include/generated",root/"include"):
             if inc.is_dir(): cmd += ["-I",str(inc)]
         cmd += [str(src),"-o",str(obj)]
         r=subprocess.run(cmd,capture_output=True,text=True)
