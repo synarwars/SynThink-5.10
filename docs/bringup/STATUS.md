@@ -836,3 +836,22 @@ A local synthetic fixture test exposed one more issue before the next kernel run
 - Vendor ueventd confirms the ROM expects `/dev/kgsl-3d0`, `/dev/kgsl`, `/dev/ion`, `/dev/ipa`, `/dev/rmnet_ctrl`, FastRPC/SMD devices, camera V4L2/CVP/JPEG/MSM camera nodes, audio DSP devices and Goodix/FPC fingerprint interfaces.
 - Current 5.10 defconfig has ION system heap, Qualcomm FastRPC/Q6V5/SMEM/SMD/QRTR, ath10k and SDM845 audio support. However KGSL, downstream camera, IPA/RMNET device ABI and the correct fingerprint driver are not yet validated. DRM_MSM alone does not satisfy KGSL vendor ioctls.
 - Detailed inventory and port order: [VENDOR_KERNEL_ABI.md](VENDOR_KERNEL_ABI.md). This is a major compatibility gate beyond successful compilation.
+
+
+## Five-variant Beryllium DTB scope — 2026-12-15
+
+User explicitly requested DTBs for all POCO F1 Beryllium revisions, not only the MP v2.1 DTS currently used by the build.
+
+- New detailed plan: [BERYLLIUM_DTB_MATRIX.md](BERYLLIUM_DTB_MATRIX.md).
+- Confirmed Qualcomm board identity tuples from the downstream Beryllium DTS references:
+  - P0 v2: board-id 60, msm-id 321/0x20000.
+  - P0 v2.1: board-id 60, msm-id 321/0x20001.
+  - P1 v2.1: board-id 61, msm-id 321/0x20001.
+  - P2 v2.1: board-id 62, msm-id 321/0x20001.
+  - MP v2.1: board-id 69, msm-id 321/0x20001.
+- Important correction: P0 v2 and P0 v2.1 share board-id 60; selecting by board-id alone is unsafe. The full board/MSM tuple must be retained.
+- The five board-revision DTBs and four panel alternatives are separate dimensions. ROM audit identified Tianma RM69299 and NT36672A, plus EBBG FT8716 and FT8719; both Novatek and FocalTech touchscreen node contracts also appear in the ROM DTBs.
+- Qualcomm downstream references also expose P0/P1/P2/MP pinctrl overlays and vendor SoC/panel dependencies. These are not drop-in compatible with the selected upstream-style 5.10 DTS. Do not blindly copy them or create five wrappers that all point to the same MP v2.1 hardware description.
+- Current 5.10 build still compiles only `sdm845-xiaomi-beryllium.dtb` (MP v2.1 identity). The five board-specific DTS wrappers, pinctrl/reserved-memory port, Makefile targets and CI checks remain TODO.
+- No claim that all five DTBs are built or boot-tested. Existing MP v2.1 DTB must not be treated as safe for P0/P1/P2 devices.
+- Acceptance criteria: compile all five DTBs; assert exact board-id + msm-id for each; compare reserved-memory, PMIC/pinctrl, touch/panel/regulator properties against ROM golden DTBs; then validate bootloader selection on physical hardware.
