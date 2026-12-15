@@ -1,0 +1,117 @@
+name: Download and audit POCO F1 firmware
+on:
+  push:
+    branches: ["work/full-source-bootstrap"]
+    paths:
+      - ".github/workflows/beryllium-firmware-audit.yml"
+      - "tools/audit_beryllium_firmware.py"
+      - "roms/beryllium-firmware-Arrosos13/**"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: GitHub release tag containing firmware
+        required: true
+        default: Arrosos13
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: beryllium-firmware-audit-${{ inputs.release_tag || 'Arrosos13' }}
+  cancel-in-progress: false
+jobs:
+  download-audit:
+    name: Download and inspect POCO F1 firmware assets
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve and download both firmware assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'Arrosos13' }}
+        run: |
+          set -euo pipefail
+          mkdir -p firmware-download audit/firmware
+          curl -fsSL --retry 5 --retry-all-errors \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+            -o audit/release.json
+          python3 - <<'PY' > audit/firmware-assets.tsv
+          import json
+          d=json.load(open("audit/release.json"))
+          wanted={
+            "fw_beryllium_miui_POCOF1Global_V12_0_3_0_QEJMIXM_cf3fccffce_10_0.zip",
+            "moded.mi.8.firmware.zip",
+          }
+          found={a["name"]:a for a in d.get("assets",[]) if a.get("name") in wanted}
+          missing=wanted-set(found)
+          if missing:
+              raise SystemExit("Missing firmware release assets: "+", ".join(sorted(missing)))
+          for name in sorted(wanted):
+              a=found[name]
+              print(f'{a["id"]}\t{name}\t{a["size"]}')
+              print(f'Asset {name}: id={a["id"]}, size={a["size"]}, digest={a.get("digest")}')
+          PY
+          while IFS="$(printf '\t')" read -r asset_id asset_name asset_size; do
+            [ -n "$asset_id" ] || continue
+            echo "Downloading $asset_name (asset $asset_id)"
+            curl -fL --retry 5 --retry-all-errors --retry-delay 10 \
+              -H "Accept: application/octet-stream" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" \
+              --output "firmware-download/$asset_name"
+            actual_size="$(stat -c %s "firmware-download/$asset_name")"
+            test "$actual_size" = "$asset_size"
+          done < audit/firmware-assets.tsv
+      - name: Verify SHA-256, ZIP CRC and inspect package contents
+        run: |
+          set -euo pipefail
+          for zip in firmware-download/*.zip; do
+            name="$(basename "$zip")"
+            python3 tools/audit_beryllium_firmware.py \
+              --zip "$zip" --release-json audit/release.json \
+              --report "audit/firmware/$name.json"
+          done
+          python3 - <<'PY'
+          import glob, json, os
+          lines=["# POCO F1 firmware release audit","",
+                 "Release: "+json.load(open("audit/release.json")).get("html_url",""),"",
+                 "Both firmware archives are downloaded as original ZIP files and audited without extraction or execution.",""]
+          for path in sorted(glob.glob("audit/firmware/*.json")):
+              r=json.load(open(path))
+              lines += ["## "+r["release"]["asset"],"",
+                        "- Asset ID: "+str(r["release"]["asset_id"]),
+                        "- Size: "+str(r["download"]["size"])+" bytes",
+                        "- SHA-256: "+r["download"]["sha256"],
+                        "- ZIP CRC: "+r["zip"]["integrity"],
+                        "- Entries: "+str(r["zip"]["entry_count"]),
+                        "- Total uncompressed bytes: "+str(r["zip"]["uncompressed_total_bytes"]),
+                        "", "### Firmware-related path candidates",""]
+              lines += ["- "+x for x in r["firmware_candidate_paths"]] or ["- No filename matches"]
+              lines += ["", "### Installer / firmware script candidates",""]
+              lines += ["- "+x for x in r["installer_or_firmware_script_paths"]] or ["- No script matches"]
+              lines += ["", "### Complete ZIP inventory","",
+                        "| Path | Size | Compressed | CRC32 |","|---|---:|---:|---:|"]
+              lines += [f'| {x["path"]} | {x["size"]} | {x["compressed_size"]} | {x["crc32"]} |' for x in r["zip"]["entries"]]
+              lines += ["", "### Safety limits",""]+["- "+x for x in r["safety_notes"]]+[""]
+          open("audit/POCO_F1_FIRMWARE_AUDIT.md","w").write("\n".join(lines))
+          PY
+      - name: Publish original firmware ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: POCO-F1-firmware-original-zips
+          path: firmware-download/*.zip
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Publish firmware audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: POCO-F1-firmware-audit-reports
+          path: |
+            audit/POCO_F1_FIRMWARE_AUDIT.md
+            audit/firmware/*.json
+            audit/release.json
+          if-no-files-found: error
+          retention-days: 90
