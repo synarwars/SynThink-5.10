@@ -218,6 +218,42 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 5. Integrate KernelSU and preserve Magisk ramdisk compatibility as separate test gates.
 6. Only after these pass, package the boot image; `Image.gz` remains deferred per project instruction.
 
+
+## Follow-up work — 2026-12-15
+
+### Build verification follow-up
+
+- Build run #43 (`49661218037`) reached and completed the full `vmlinux`, `modules` and `dtbs` build. The build script logged: `Kernel core, modules and beryllium DTB verified. Image.gz remains deferred.`
+- The job's only failure was the verification step's `test -s out/dist/modules.list`. The empty inventory is not itself a build error: this config currently links selected drivers built-in and produced no loadable `.ko` files. Workflow now checks that the inventory exists, validates a numeric module count and compares it with the number of lines.
+- The next push-triggered build is required to prove the corrected check and the ZRAM baseline together. Do not treat build #43's overall red status as a successful verification gate.
+
+### ZRAM baseline refinement
+
+- The build script explicitly enables `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y` and `CONFIG_ZRAM=y`; ZRAM is built-in to avoid dependence on early vendor module loading.
+- `CONFIG_ZRAM_WRITEBACK` is now explicitly disabled. The ROM fstab's `zram`/backing-device entries do not, by themselves, prove that Android init configures the Linux ZRAM writeback interface. Enabling writeback without a verified backing-device setup risks a nonfunctional or unsafe memory path.
+- Linux 5.10's ZRAM Kconfig selects LZO compression. The kernel's LZ4 crypto support is not proof that ZRAM is using LZ4 as its default compressor. Keep the baseline simple until runtime measurements justify a compressor change.
+
+### Next ROM audit stage: system partition
+
+- Extended `audit-arrowos-rom.yml` to reconstruct `system.new.dat.br` into an EXT4 image using the existing transfer-list parser.
+- New checks: filesystem integrity via `e2fsck -fn`, system root inventory, and targeted listing/extraction of `/etc/init`, `/etc/vintf`, `/etc/selinux`, `/etc/security`, `/etc/permissions`, `/build.prop` and `/bin/init`.
+- The goal is to map Android init services, VINTF expectations and SELinux policy requirements before adding kernel-only features. The new system audit has not yet completed in Actions.
+
+### Touchscreen driver compatibility — source review
+
+- The selected Linux 5.10 DTS currently has `compatible = "novatek,nt36525"` and an explicit TODO that the panel/controller may need `novatek,nt36672A`; the driver OF match table currently contains only `novatek,nt36525`.
+- A separate Beryllium reference DTS describes Novatek `novatek,NVT-ts` with `vddio-supply`, `lab-supply`, `ibb-supply`, `reset-tddi`, `reset-gpio`, `irq-gpio`, pinctrl states and firmware names `novatek_nt36672_e10_hw01.fw` / `hw02.fw`. The FocalTech reference node uses `compatible = "focaltech,fts"`, GPIO 32 reset, GPIO 31 IRQ and the same power rails.
+- These are candidate reference properties only. The ArrowOS ROM's extracted DTB strings and the exact selected panel variant must be reconciled before modifying the live DTS or adding OF aliases. Do not make both touchscreen nodes active by assumption; confirm which controller is present on the actual panel and how the ROM DTS handles alternate variants.
+- FocalTech reference driver has regulator, pinctrl, IRQ and suspend/resume paths; porting it requires checking all callbacks and firmware handling on Linux 5.10, not just compiling a copied directory.
+
+### Current gate
+
+- Build #43: compile stage passed, final verification failed on empty module-list handling.
+- ZRAM baseline: code updated, not yet proven by a fresh CI run.
+- System partition audit: workflow extended, not yet run to completion.
+- Touchscreen, display, KernelSU/Magisk, storage and SELinux runtime compatibility remain unverified.
+- `Image.gz` and flashable packaging remain deferred.
+
 ## Explicitly deferred
 
 - `Image.gz` generation and flashable ZIP packaging.
