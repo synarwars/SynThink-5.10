@@ -77,3 +77,8 @@ The relevant Android KGSL symbol in the reference kernels is `CONFIG_QCOM_KGSL` 
 - It is a newer SM8475 donor, not a Beryllium board tree; use it as a same-major KGSL/API reference, not as a ready-made SDM845 device implementation. It does not include the Beryllium SDE display tree.
 
 The working strategy is now split: use this Linux 5.10.251 source as the primary KGSL core/API donor, and Akedore-neo Linux 5.4.302 as the Beryllium-specific KGSL/SDE/DT reference. Both require dependency and API checks before import.
+
+
+## Dual-donor CI result
+
+[Run 49639230650](https://github.com/synarwars/SynThink-5.10/actions/runs/49639230650) passed. The pinned Linux 5.10.3 target has no KGSL or techpack SDE directories. Akedore-neo 5.4.302 contributes 105 KGSL files, 227 SDE files and seven Beryllium DTS variants (11 missing target headers). arter97 5.10.251 contributes 133 KGSL files with Adreno A630 support and no SDE/Beryllium DTS (15 missing target headers). Use Akedore as the device-specific base and arter97 as the same-major API/A630 reference.
