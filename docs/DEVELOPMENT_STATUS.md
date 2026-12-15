@@ -164,3 +164,6 @@ Build #25 (49616235604, commit da03d948227f52c76a9992029a2abf90d59113b9) passed 
 The KVM patch is now consolidated into one context-anchored hunk covering both the branch and ADR instructions, avoiding the previous split-hunk offset/context mismatch. A new audit and full build are triggered by this correction. Do not mark KVM relocation fixed until the build script verifies both `cbnz x0, 1f` and `adr_l x1, hyp_panic`, and final vmlinux link succeeds.
 
 Current milestone remains baseline Linux 5.10 build with `CONFIG_EXT4_FS=y`, then per-ROM Linux 4.9 boot integration starting at system ext4. No EROFS/dynamic partition expansion until baseline image and physical boot validation.
+
+
+Patch follow-up: the consolidated KVM hunk was reviewed against unified-diff line accounting. The blank separator between the new unconditional branch and local label was removed to match the upstream instruction sequence; hunk target counts and file-change summary now reflect four insertions and two deletions. The next CI run must validate both dry-run application and post-application instruction checks before any compile result is accepted.
