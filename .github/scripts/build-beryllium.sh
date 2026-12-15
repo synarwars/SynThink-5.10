@@ -36,8 +36,15 @@ MAKE_ARGS=(
   CC=clang
   HOSTCC=gcc
   LD=ld.lld
-  LLVM=1
+  # Do not set LLVM=1 globally: Linux 5.10 also injects LLVM-only host
+  # linker/runtime flags into HOSTCC, which is GCC on this runner.
   LLVM_IAS=1
+  AR=llvm-ar
+  NM=llvm-nm
+  OBJCOPY=llvm-objcopy
+  OBJDUMP=llvm-objdump
+  READELF=llvm-readelf
+  STRIP=llvm-strip
   CROSS_COMPILE=aarch64-linux-gnu-
   CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
 )
