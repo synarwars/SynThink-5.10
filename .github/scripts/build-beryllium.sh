@@ -38,7 +38,7 @@ fi
 
 # Apply the reviewed Beryllium NT36672A OF-match correction before Kconfig/build.
 # Keep the legacy nt36525 alias in the driver for compatibility with older DTS.
-PATCH_FILE="$SCRIPT_DIR/../../patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
+PATCH_FILE="$SCRIPT_DIR/../patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
 NVT_DRIVER="drivers/input/touchscreen/nt36xxx.c"
 BERYLLIUM_DTS="arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts"
 if grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER" &&
