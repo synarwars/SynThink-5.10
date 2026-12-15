@@ -19,7 +19,7 @@ jobs:
   audit-rom:
     name: Download and inspect ArrowOS ROM archive
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout audit tooling
         uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y python3 unzip file
+          sudo apt-get install -y python3 unzip file brotli e2fsprogs kmod
 
       - name: Download and verify ROM archive
         env:
@@ -42,17 +42,51 @@ jobs:
           echo "$ROM_SHA256  rom-audit/source-romarrow13.zip" | sha256sum --check
           du -h rom-audit/source-romarrow13.zip
 
-      - name: Inventory ROM and extract boot-critical metadata
+      - name: Inventory ROM, boot images, ramdisk fstab and appended DTBs
         run: |
           set -euo pipefail
           python3 tools/rom-audit/audit_rom.py rom-audit/source-romarrow13.zip rom-audit/report
-          find rom-audit/report -maxdepth 2 -type f -print -exec file {} \;
+          find rom-audit/report -maxdepth 2 -type f ! -path '*/partitions/*' -print -exec file {} \;
 
-      - name: Upload ROM audit report
+      - name: Reconstruct vendor EXT4 image and audit kernel modules
+        run: |
+          set -euo pipefail
+          mkdir -p rom-audit/work rom-audit/report/vendor-audit
+          test -s rom-audit/report/partitions/vendor.new.dat.br
+          test -s rom-audit/report/partitions/vendor.transfer.list
+          brotli --decompress --stdout rom-audit/report/partitions/vendor.new.dat.br > rom-audit/work/vendor.new.dat
+          python3 tools/rom-audit/sdat2img.py \
+            rom-audit/report/partitions/vendor.transfer.list \
+            rom-audit/work/vendor.new.dat \
+            rom-audit/work/vendor.img | tee rom-audit/report/vendor-audit/reconstruction.txt
+          debugfs -R 'ls -l /' rom-audit/work/vendor.img > rom-audit/report/vendor-audit/root-list.txt 2>&1
+          for path in /lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules /etc/modules.load /etc/modules.load.recovery /etc/modules.dep; do
+            echo "### $path" >> rom-audit/report/vendor-audit/module-paths.txt
+            debugfs -R "ls -l $path" rom-audit/work/vendor.img >> rom-audit/report/vendor-audit/module-paths.txt 2>&1 || true
+          done
+          mkdir -p rom-audit/work/vendor-modules
+          for path in /lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules; do
+            debugfs -R "rdump $path rom-audit/work/vendor-modules" rom-audit/work/vendor.img >/dev/null 2>&1 || true
+          done
+          find rom-audit/work/vendor-modules -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.gz' \) -print | sort > rom-audit/report/vendor-audit/modules.list
+          : > rom-audit/report/vendor-audit/module-vermagic.txt
+          while IFS= read -r module; do
+            [ -n "$module" ] || continue
+            printf '%s\t' "$module" >> rom-audit/report/vendor-audit/module-vermagic.txt
+            modinfo -F vermagic "$module" >> rom-audit/report/vendor-audit/module-vermagic.txt 2>&1 || echo "unreadable" >> rom-audit/report/vendor-audit/module-vermagic.txt
+          done < rom-audit/report/vendor-audit/modules.list
+          echo "Vendor module count: $(wc -l < rom-audit/report/vendor-audit/modules.list)"
+
+      - name: Upload ROM and vendor audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ArrowOS13-beryllium-ROM-audit
-          path: rom-audit/report/**
+          name: ArrowOS13-beryllium-ROM-vendor-audit
+          path: |
+            rom-audit/report/rom-audit.json
+            rom-audit/report/archive-inventory.tsv
+            rom-audit/report/images/**
+            rom-audit/report/metadata/**
+            rom-audit/report/vendor-audit/**
           if-no-files-found: warn
           retention-days: 7
