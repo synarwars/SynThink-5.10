@@ -202,3 +202,10 @@ an exact POCO F1 ROM/build that currently ships Linux 4.9, then validate its
 system-ext4 fstab, first-stage init, boot image/ramdisk, DTB/DTBO and vendor
 module requirements. Do not enable later filesystem or tuning features before
 this ROM-specific boot path is established.
+
+
+## User-supplied ROM reference
+
+A candidate POCO F1 ROM reference has been recorded from [SynThink-5.15 — SourceArrow release](https://github.com/synarwars/SynThink-5.15/releases/tag/SourceArrow). The related project documentation identifies ArrowOS Extended Android 13 (22 June 2025) and a System-Ext recovery requirement. See [the per-ROM audit profile](roms/arrowos-extended-android13-2025-06-22/README.md).
+
+This is only a reference lead. The attached 34.7 MB `arrowos.zip` has not yet been inspected, and no boot image, fstab, system filesystem, partition map, DTBO or vendor module compatibility is inferred from the release metadata. The primary goal remains booting this Linux 5.10 kernel in the user's existing POCO F1 ROM environment currently using Linux 4.9, starting with system ext4.
