@@ -413,3 +413,8 @@ The source audit now checks the pinned 5.10 submodule for `drivers/gpu/msm`, `CO
 ## KGSL/SDE source comparison — 2026-12-15
 
 [KGSL/SDE Reference Audit #1](https://github.com/synarwars/SynThink-5.10/actions/runs/49638598947) passed; artifact `16925693759`. The pinned target is Linux 5.10.3. The pinned 5.4.302 Beryllium reference contains 105 KGSL source files (~2.31 MB), 227 SDE display files (~5.11 MB), and seven Beryllium DTS/overlay variants. The target has DRM MSM but no `drivers/gpu/msm` or `techpack/display/msm`. This is a substantial backport task; no source has been copied. The dependency probe's first report included an ARM64 include false positive and a composite Kbuild object, so the script was corrected and the final rerun is pending.
+
+
+## Dual KGSL/SDE donor audit — 2026-12-15
+
+[Run 49639230650](https://github.com/synarwars/SynThink-5.10/actions/runs/49639230650) passed; artifact `16925509582`. The pinned target is Linux 5.10.3 and has no KGSL/SDE source directories. Akedore-neo 5.4.302 has 105 KGSL files, 227 SDE files, seven Beryllium DTS variants and 11 missing target headers. arter97 Linux 5.10.251 has 133 KGSL files with Adreno A630 support, no SDE/Beryllium DTS and 15 missing target headers. Decision: use Akedore as the Beryllium-specific KGSL/SDE/DTS base and arter97 as a same-major 5.10 A630/API reference. No code imported yet; next task is classify dependencies and prepare an isolated KGSL patch.
