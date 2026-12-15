@@ -1124,3 +1124,10 @@ Next gate: complete the in-flight CI checks, then continue the real DTS/SoC/pinc
 - Found an additional PMIC thermal gap: `pm8998.dtsi` references `qcom,spmi-temp-alarm` and the PM8998 ADC5 die-temperature channel, but the SynThink build script does not yet require `CONFIG_QCOM_SPMI_TEMP_ALARM` or `CONFIG_QCOM_SPMI_VADC`. These drivers are the next isolated config correction after the active build queue completes; no thermal thresholds are being changed.
 - At this poll, runs #158–#164 had all reached the kernel configure/compile step with no failed steps reported yet. None had completed its final output/checksum gate; no new green result is claimed.
 - The thermal audit also records that GPU thermal cooling cannot be considered complete until the vendor KGSL/Adreno path is ported and linked to the cooling-device model. Charger/fuel-gauge/SMB2 support remains a separate open driver family.
+
+
+## Golden DTB and SDM845 revision audit — 2026-12-15
+
+- Added [ROM_GOLDEN_DTB_COMPARISON.md](ROM_GOLDEN_DTB_COMPARISON.md) using ROM audit #48 and Build #157 artifacts. The four v2.1 board FDTs differ only in root model/board identity; P0 v2 has three additional SoC properties. The current MP v2.1 build matches board/MSM IDs but has a critical reserved-memory mismatch, including XBL region placement/size and missing dynamic pools/ramoops/splash reservations.
+- Added [SDM845_REVISION_DRIVER_MATCH_AUDIT.md](SDM845_REVISION_DRIVER_MATCH_AUDIT.md). Selected 5.10 GCC, SPMI, TLMM, PDC and SMMU drivers do not all match the vendor v2/v2.1 compatibles or consume the P0 v2 properties. Port driver quirks only after checking the exact 4.9 implementation.
+- These findings supersede any assumption that a green single-DTB build is already boot-safe. Do not flash until the reserved-memory and driver-match gaps are resolved.
