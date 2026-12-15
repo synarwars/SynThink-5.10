@@ -17,7 +17,7 @@ bring-up items and are not claimed to be solved by this patch.
 diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt36xxx.c
 --- a/drivers/input/touchscreen/nt36xxx.c
 +++ b/drivers/input/touchscreen/nt36xxx.c
-@@ -869,4 +869,5 @@ static const struct of_device_id nt36xxx_of_match[] = {
+@@ -869,5 +869,6 @@ static const struct of_device_id nt36xxx_of_match[] = {
  	{ .compatible = "novatek,nt36525" },
 +	{ .compatible = "novatek,nt36672a" },
  	{ }
