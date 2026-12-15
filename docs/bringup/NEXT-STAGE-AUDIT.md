@@ -38,6 +38,23 @@ Bring up the device-specific Linux 5.10 kernel on POCO F1 (beryllium) with the A
 - Removed the nonexistent `MMC_CRYPTO` enable/check from the build script and workflow. The correct UFS inline-crypto path remains `CONFIG_SCSI_UFS_CRYPTO`, `CONFIG_BLK_INLINE_ENCRYPTION`, `CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK`, and `CONFIG_FS_ENCRYPTION_INLINE_CRYPT`.
 - The corrected workflow needs another non-cancelled run to confirm that the complete CI gate is green. The previous run's successful compile is not a physical boot test.
 
+
+## Follow-up build and patch-format correction — Run #135
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49667274231
+- Toolchain setup and source checkout passed.
+- Build stopped before Kconfig/compilation because the two-file NT36672A unified patch was malformed: its second file section lacked the required `+++ b/...` header. The first driver hunk applied, then `patch` rejected the DTS section.
+- Corrected `patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch` with complete `---`/`+++` headers for both files.
+- New build Run #150 is queued to verify the patch and continue compilation: https://github.com/synarwars/SynThink-5.10/actions/runs/49668265610.
+- This was a patch packaging error, not a kernel source compile error. Do not count Run #135 as a successful build.
+
+## ROM audit parser follow-up
+
+- Audit Run #40 failed because a root-property parser update changed one call site to pass a property key before the decoder signature was updated.
+- Updated `tools/rom-audit/audit_boot_images.py` to decode numeric DTB properties (board IDs, MSM IDs, GPIOs, phandles and interrupt cells) as big-endian cells rather than misreading them as strings.
+- The audit tool also extracts embedded IKCONFIG payloads when present, allowing direct comparison of the actual 4.9 kernel config rather than relying only on the reference source defconfig.
+- A new audit run is queued after this parser correction; wait for its JSON report before treating the decoded board IDs/config as fully automated audit output.
+
 ## Source config audit
 The source branch `pundiramit/linux:beryllium-android-5.10` defconfig has these relevant options enabled:
 - UFS: `CONFIG_SCSI_UFSHCD=y`, `CONFIG_SCSI_UFS_QCOM=y`, UFS platform and crypto support.
