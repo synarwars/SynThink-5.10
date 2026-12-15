@@ -329,3 +329,16 @@ Current status: baseline kernel BUILD PASS (#26); source audit #49 PASS; release
 
 
 Partition reconstruction diagnosis: run `49629921559` failed closed on the `erase` transfer-list command `erase 4,379706,753152,754177,773491`; those ranges describe stale blocks from the previous partition geometry and exceed the new system image's 393,672-block extent. The reconstruction code now ignores erase ranges (output image is pre-zeroed) while retaining strict bounds checks for `new` and `zero` commands. Re-run is pending. This is an audit-script semantic correction, not evidence of corrupted ROM payloads.
+
+
+## Arrosos13 partition reconstruction evidence — 2026-12-15
+
+Run `49630386001` executed the revised reconstruction script successfully for all three payloads and printed filesystem probes before failing in the subsequent Markdown report formatter due to a stale `total_blocks` field name. The reconstruction JSON in the job log confirms:
+
+- system: 786,432 target blocks (3,221,225,472 bytes / 3 GiB), 393,672 write blocks (385,627 new + 8,045 zero), decoded new data 1,579,528,192 bytes; blkid TYPE=ext4.
+- system_ext: 212,992 target blocks (872,415,232 bytes / 832 MiB), 102,716 write blocks (97,193 new + 5,523 zero), decoded new data 398,102,528 bytes; blkid TYPE=ext4.
+- vendor: 262,144 target blocks (1,073,741,824 bytes / 1 GiB), 173,278 write blocks (168,256 new + 5,022 zero), decoded new data 689,176,576 bytes; blkid TYPE=ext4.
+
+All three decoded .new.dat byte counts match their new transfer ranges, and header write-block counts match new+zero ranges. The job conclusion is FAILURE only because the following report-generation step referenced the old key `total_blocks`; the transfer reconstruction and blkid operations had already completed. A corrected workflow run is underway to publish a complete artifact and report. These are reconstructed-image facts, not device partition geometry or physical mount proof.
+
+Current gates: release ZIP SHA/CRC PASS; both boot ramdisks and ext4 first-stage fstab inspected; system/system_ext/vendor payload reconstruction and ext4 signature detection PASS in job output; report/artifact publication re-run pending; actual partition-size fit and vendor ABI pending; physical POCO F1 boot NOT TESTED.
