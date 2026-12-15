@@ -99,3 +99,20 @@ For each feature record:
 - Preserve stock thermal safety limits and recoverability.
 - Do not call a feature working because its config symbol exists or the kernel compiles.
 - No tuning/overclocking before baseline boot, sensor validation and throttling tests.
+
+
+## Initial pinned-source inspection — 2026-12-15
+
+Inspected the pinned Linux source directly at commit 8675b51ec28a3feafed4e230dd9f62f11b3d8903 (not a moving upstream branch):
+
+- beryllium_defconfig selects CPU_IDLE, CPU_FREQ, THERMAL, CPU_THERMAL, DEVFREQ_THERMAL, DRM_MSM, SDM_GPUCC_845, INTERCONNECT_QCOM, INTERCONNECT_QCOM_OSM_L3 and INTERCONNECT_QCOM_SDM845. This establishes selected config options in the source defconfig, not runtime operation.
+- The same defconfig inspection did not find an explicit KGSL config symbol among the matching options. The selected DRM_MSM path must not be assumed equivalent to the Android vendor KGSL ABI; inspect the exact driver tree and ROM userspace interface before deciding the GPU integration path.
+- The beryllium DTS enables its GPU node. The shared sdm845.dtsi describes Adreno 630, GMU, GPU OPPs and the SMMU/interconnect dependencies.
+- The shared sdm845.dtsi describes eight Kryo385 CPU nodes split across two frequency domains, CPU OPP tables and idle-state references.
+- The shared sdm845.dtsi includes SDM845 TSENS sensor nodes and CPU thermal zones/cooling maps. This is a useful starting point, but sensor calibration, PMIC/battery zones, thermal-engine userspace integration and actual throttling still need board/ROM/device verification.
+- These source findings do not yet prove the generated Build #26 config contains every selected option, that the drivers probe, or that ROM 4.9 vendor services accept the resulting interfaces.
+
+Source references:
+- Pinned beryllium_defconfig: pundiramit/linux @ 8675b51ec28a3feafed4e230dd9f62f11b3d8903.
+- Pinned beryllium DTS: arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts.
+- Shared SoC DTS: arch/arm64/boot/dts/qcom/sdm845.dtsi.
