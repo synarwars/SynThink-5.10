@@ -3,23 +3,26 @@ Subject: [PATCH] input: touchscreen: beryllium: bind NT36XXX to NT36672A
 
 The Beryllium device-tree source documents the Novatek controller as
 NT36672A. Add its OF match while retaining the NT36525 alias for other
-boards using this driver. This does not claim that regulator sequencing,
-firmware or the FocalTech controller are already ported.
+boards using this driver. This is an OF-match correction only; the
+vendor regulator/pinctrl/firmware sequence remains a separate port.
 
 ---
- drivers/input/touchscreen/nt36xxx.c              | 1 +
+ drivers/input/touchscreen/nt36xxx.c                 | 1 +
  arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts | 2 +-
  2 files changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt36xxx.c
 --- a/drivers/input/touchscreen/nt36xxx.c
 +++ b/drivers/input/touchscreen/nt36xxx.c
-@@ -870,1 +870,2 @@
+@@ -869,3 +869,4 @@ static const struct of_device_id nt36xxx_of_match[] = {
  	{ .compatible = "novatek,nt36525" },
 +	{ .compatible = "novatek,nt36672a" },
+ 	{ }
 diff --git a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 --- a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 +++ b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-@@ -278,1 +278,1 @@
+@@ -277,3 +277,3 @@
+         touchscreen: novatek@62 {
 -                compatible = "novatek,nt36525"; /* Should be novatek,nt36672A instead #TODO */
 +                compatible = "novatek,nt36672a";
+                 reg = <0x62>;
