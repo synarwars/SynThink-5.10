@@ -15,6 +15,8 @@ if [[ ! -x ./antman ]]; then
 fi
 
 ./antman "-S=$NEUTRON_CLANG_TAG"
+# Neutron builds may require a newer glibc than Ubuntu 22.04 provides.
+./antman --patch=glibc
 
 # AntMan extracts the toolchain in the current directory. Resolve its bin
 # directory instead of assuming an archive layout silently.
