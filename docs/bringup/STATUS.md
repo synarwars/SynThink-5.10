@@ -175,6 +175,8 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 
 ### Next source integration order
 
+A detailed subsystem-by-subsystem acceptance matrix, including ArrowOS fstab requirements, board/panel variants, touchscreen driver binding mismatches, root strategy and pre-packaging gates, is maintained in [`COMPATIBILITY-MATRIX.md`](COMPATIBILITY-MATRIX.md).
+
 1. Finish and verify the ZRAM baseline before touching optional performance features.
 2. Port the accepted upstream Beryllium touchscreen support in a controlled series: shared QUP/GPI-DMA and pinctrl prerequisites, then Novatek NT36672A for Tianma and FocalTech FT8719 for EBBG. Do not enable both touch drivers indiscriminately on one panel revision; use the matching DTB/panel variant.
 3. Validate display panel selection, regulators, reset GPIO, DSI lane/timing and backlight against the physical panel variant.
