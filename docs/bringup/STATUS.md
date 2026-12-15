@@ -203,3 +203,14 @@ This section supersedes earlier conflicting notes below it. Always use the lates
 - Keep Android boot-critical paths enabled and checked: EXT4/F2FS/VFAT, DM verity/crypt/default-key, fscrypt inline encryption, Binder/BinderFS, ashmem, SELinux, USB/DWC3/Type-C, Qualcomm RPMh/LLCC/GENI/SMEM/SMP2P, I2C/GPI-DMA, regulators, touchscreen and DRM panel.
 - MGLRU and Simple LMK are not yet ported into this source. Performance work must follow a successful base boot; no-stutter claims require actual device tests under memory pressure, thermal load and sustained storage I/O.
 - `Image.gz` generation, boot image repacking and flashable packaging remain deferred by instruction. No physical-device boot has been tested. Do not flash an unverified build.
+
+
+## Android init scheduler and LMKD findings — 2026-12-15
+
+- System audit #15 (`49664569765`) completed successfully. Its artifact includes the ROM's `lmkd.rc`, `llkd.rc`, `hw-init.rc`, VINTF manifest, device compatibility matrix, platform SELinux CIL and file contexts. System EXT4 `e2fsck -fn` returned exit 0.
+- `lmkd.rc` starts Android userspace `/system/bin/lmkd`; the ROM is not asking for a kernel Simple LMK replacement. It exposes PSI/memory-pressure-related LMKD properties. Preserve PSI, memcg and cgroup functionality and test the existing LMKD path first.
+- `hw-init.rc` creates `/dev/cpuctl` groups and writes `cpu.uclamp.min` / `cpu.uclamp.latency_sensitive`; the 5.10 defconfig already enables `CONFIG_UCLAMP_TASK=y` and `CONFIG_UCLAMP_TASK_GROUP=y`.
+- The same init script also creates `/dev/stune` groups and writes `schedtune.boost` / `schedtune.prefer_idle`. The selected 5.10 source does not contain `kernel/sched/tune.c` or the legacy schedtune cgroup implementation. UCLAMP is not a drop-in guarantee for the old `/dev/stune` interface. This remains a compatibility gap to port from the Beryllium 4.9 reference or resolve through a proven init fallback.
+- `hw-init.rc` also writes scheduler sysctls (`sched_tunable_scaling`, `sched_latency_ns`, `sched_wakeup_granularity_ns`, `sched_child_runs_first`). These nodes must be verified in the built kernel and checked at runtime; this is separate from schedtune cgroups.
+- Legacy source reference: https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/kernel/sched.
+- System-side `system_dlkm` / legacy module scan was added to the ROM audit workflow; run #20 (`49664875869`) is pending. Do not conclude there are no system modules until that report completes.
