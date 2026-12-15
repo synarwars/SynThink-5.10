@@ -95,3 +95,12 @@ At the latest poll (2026-12-15 23:15 UTC), runs #158 (`49671448896`), #159 (`496
 - A reusable five-variant DTB identity validator is now in the repository. It currently runs against the only built DTB, MP v2.1; the four other board targets still require real DTS/SoC/pinctrl ports.
 - CI now installs `fdtget` and the latest run [#164](https://github.com/synarwars/SynThink-5.10/actions/runs/49671857413) also requires SDM845 TSENS and Qualcomm CPUFreq hardware support. At the time of this note, the toolchain install step was in progress.
 - Until Build #164 completes, the new validator and thermal/CPUFreq config gates are pending, not verified.
+
+
+## Thermal and CPUFreq source wiring audit — 2026-12-15
+
+- The selected 5.10 `sdm845.dtsi` contains SDM845 TSENS compatible nodes, the `cpufreq_hw@17d43000` controller node and `thermal-zones`.
+- The source's `drivers/thermal/qcom/Kconfig` defines `QCOM_TSENS` with a `QCOM_QFPROM` dependency; the build gate requires both.
+- `drivers/cpufreq/Kconfig.arm` defines `ARM_QCOM_CPUFREQ_HW`, and `drivers/cpufreq/Makefile` builds `qcom-cpufreq-hw.o` from that option.
+- Build script now requires the DTSI nodes and resolved `THERMAL_OF`, `CPU_THERMAL`, `DEVFREQ_THERMAL`, `QCOM_TSENS` and `ARM_QCOM_CPUFREQ_HW` config symbols. [Build #164](https://github.com/synarwars/SynThink-5.10/actions/runs/49671857413) is validating this expanded configuration together with the DTB identity check.
+- Even after CI passes, thermal sensor readings, cooling-device binding, CPUFreq policies, voltage/frequency tables and sustained-load thermal behavior remain device-runtime tests.
