@@ -157,3 +157,9 @@ A source audit found that the shared SDM845 DTSI defines TSENS sensors and therm
 ## USB and charging compatibility
 
 A comparison against the ArrowOS-era Beryllium Linux 4.9.337 reference found that the selected 5.10 source does not yet contain the matching QPNP SMB2, Gen3 fuel-gauge, SMB1355 slave charger, QNOVO and Beryllium charger/battery DTS wiring. DWC3/Type-C config alone is not full charging support. See [USB/charging port audit](docs/bringup/USB_CHARGING_PORT_AUDIT.md).
+
+## Thermal and DTB validation work in progress — 2026-12-15
+
+The SDM845 DTSI has TSENS sensor nodes, thermal zones and cpufreq_hw domains. The original Beryllium defconfig omitted QCOM_TSENS, so the build framework now enables and checks QCOM_TSENS and ARM_QCOM_CPUFREQ_HW explicitly. Runs #161–#164 are still in progress at the latest poll; these config gates are not yet marked passed.
+
+A reusable five-variant DTB identity validator is present, and the current MP v2.1 build path is being strengthened with an FDT identity check. This does not port the four missing board DTS files or validate hardware-content deltas. Preserve the Android lmkd/PSI/memcg/ZRAM contract; MGLRU, Simple LMK, schedtune and real stutter benchmarks remain open. Image.gz and physical boot remain deferred.
