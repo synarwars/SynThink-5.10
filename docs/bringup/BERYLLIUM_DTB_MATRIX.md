@@ -199,3 +199,13 @@ The active single-board build path now calls `.github/scripts/verify-beryllium-d
 This closes a gap between having a validator in the repository and actually running it for the baseline DTB. It does **not** close the five-board port: `.github/scripts/verify-beryllium-dtb-matrix.sh` remains reserved for the stage when all five independently ported DTBs exist. The current build must not be described as a five-DTB build.
 
 The identity check is only one layer. The later five-DTB gate must also verify board-specific reserved-memory, PMIC/thermal supplies, pinctrl, UFS/ICE, USB PHY, display panel, touchscreen regulator/GPIO/IRQ/firmware properties and selected peripheral nodes against the ArrowOS golden FDTs. A successful identity check alone cannot prove safe boot.
+
+
+## Build #165 result
+
+Build #165 ([run 49673989226](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226)) successfully rebuilt and validated the MP v2.1 DTB identity:
+- board ID `69`, MSM ID `0x20001`;
+- FDT header, size and root identity accepted;
+- current Linux 5.10.3 source compile and resolved config checks passed.
+
+The matrix remains one-of-five. This does not resolve the reserved-memory semantic differences or root compatible/model differences recorded in `ROM_GOLDEN_DTB_COMPARISON.md`, and it does not prove the actual device is MP v2.1. Keep the other four variants marked unported/unbuilt. No physical boot is claimed.
