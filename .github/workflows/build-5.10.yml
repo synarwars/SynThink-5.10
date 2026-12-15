@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - ".github/workflows/build-5.10.yml"
+      - ".github/patches/**"
       - ".github/scripts/**"
       - "packaging/anykernel3/**"
       - "README.md"
