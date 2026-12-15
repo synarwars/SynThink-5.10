@@ -177,7 +177,7 @@ jobs:
               token = struct.unpack_from(">I", data, pos)[0]
               pos += 4
               if token == 1:  # FDT_BEGIN_NODE
-                  nul = data.find(b"\\0", pos, end)
+                  nul = data.find(b"\0", pos, end)
                   if nul < 0:
                       raise SystemExit("Malformed FDT node name")
                   name = data[pos:nul]
@@ -192,7 +192,7 @@ jobs:
                   pos += 8
                   if nameoff >= len(strings) or pos + length > end:
                       raise SystemExit("Invalid FDT property bounds")
-                  name_end = strings.find(b"\\0", nameoff)
+                  name_end = strings.find(b"\0", nameoff)
                   if name_end < 0:
                       raise SystemExit("Malformed FDT property name")
                   prop_name = strings[nameoff:name_end].decode()
