@@ -1,0 +1,92 @@
+# KGSL dependency matrix — Build #26 versus Beryllium donor
+
+This matrix is based on the Build #26 generated `kernel.config`, the pinned Linux 5.10.3 target, and the dual KGSL/SDE donor audit. It is a porting plan, not proof that the donor compiles.
+
+## Build #26 config already enabled
+
+| Symbol | Build #26 | Why it matters |
+|---|---:|---|
+| `CONFIG_ARCH_QCOM` | y | Qualcomm platform gate |
+| `CONFIG_QCOM_QFPROM` | y | Required by both donor KGSL Kconfigs |
+| `CONFIG_QCOM_MDT_LOADER` | y | Required by 5.10.251 donor |
+| `CONFIG_INTERVAL_TREE` | y | Required by 5.10.251 donor |
+| `CONFIG_TRACE_GPU_MEM` | y | Selected by 5.4.302 Beryllium donor |
+| `CONFIG_ARM_SMMU` | y | GPU IOMMU/SMMU dependency |
+| `CONFIG_SYNC_FILE` | y | KGSL sync integration |
+| `CONFIG_ION` | y | Existing Android memory allocator framework |
+| `CONFIG_PM_DEVFREQ` | y | GPU frequency scaling framework |
+| `CONFIG_QCOM_RPROC_COMMON` | y | Existing Qualcomm remoteproc common support |
+| `CONFIG_DRM_MSM` | y | Current upstream Adreno/DPU path |
+| `CONFIG_QCOM_KGSL` | not present | Donor driver is not in the pinned target |
+
+These values were read from the generated Build #26 `kernel.config`, not inferred from the defconfig alone.
+
+## Donor Kconfig differences
+
+| Requirement | Akedore-neo 5.4.302 | arter97 5.10.251 | Target state |
+|---|---|---|---|
+| `ARCH_QCOM` | depends on | depends on | y |
+| `QCOM_QFPROM` | depends on | depends on | y |
+| `MSM_SUBSYSTEM_RESTART` | selected | not selected | absent |
+| `TRACE_GPU_MEM` | selected | not selected | y |
+| `QCOM_MDT_LOADER` | not selected by this Kconfig | selected | y |
+| `INTERVAL_TREE` | not selected by this Kconfig | selected | y |
+
+Do not treat `QCOM_RPROC_COMMON` as a drop-in replacement for the 5.4 vendor `MSM_SUBSYSTEM_RESTART` API. The KGSL code's actual SSR calls must be adapted or the compatible restart service must be ported.
+
+## Missing headers in the 5.4.302 Beryllium donor
+
+The static audit found 11 headers not present in the target's sparse include paths:
+
+| Header | Source users | Initial port classification |
+|---|---|---|
+| `linux/clk/qcom.h` | Adreno A3xx/A5xx/A6xx | Required clock-control API; map to target clock framework or port compatible helper |
+| `linux/mailbox/qmp.h` | A6xx GMU | Required GMU QMP communication; must provide a working mailbox path |
+| `linux/msm_kgsl.h` | KGSL core/power control | Required KGSL userspace/kernel interface |
+| `uapi/linux/msm_kgsl.h` | KGSL headers/compat | Required Android KGSL ioctl UAPI; preserve vendor ABI |
+| `uapi/linux/msm_ion.h` | KGSL core | Donor ION UAPI; target has `CONFIG_ION=y`, but this does not provide the Qualcomm UAPI header |
+| `soc/qcom/secure_buffer.h` | KGSL IOMMU/shared memory | Secure/protected memory path; do not stub until secure-buffer use is understood |
+| `soc/qcom/subsystem_restart.h` | Adreno recovery | SSR/recovery integration; target lacks the matching vendor symbol |
+| `linux/qtee_shmbridge.h` | Adreno TZ governor | Can be deferred only if the matching governor is disabled and no runtime path requires it |
+| `soc/qcom/boot_stats.h` | Adreno/GMU/KGSL | Boot statistics instrumentation; likely separable from initial GPU operation |
+| `soc/qcom/minidump.h` | KGSL snapshot | Diagnostic/minidump integration; can be isolated from initial probe |
+| `soc/qcom/msm_performance.h` | Adreno dispatch | Performance hint integration; isolate before deciding to port |
+
+The classifications above are engineering triage, not permission to remove code. Each API call must be checked in the donor source before it is disabled or replaced.
+
+## Missing headers in the same-major 5.10.251 donor
+
+The 5.10.251 reference has 15 missing headers, including:
+- `linux/mem-buf.h`, `linux/qcom_dma_heap.h`.
+- `linux/qcom-io-pgtable.h`, `linux/qcom-iommu-util.h`.
+- `linux/mailbox/qmp.h`, `linux/clk/qcom.h`.
+- `linux/soc/qcom/msm_hw_fence.h`, `soc/qcom/dcvs.h`, `soc/qcom/of_common.h`.
+- `linux/msm_kgsl.h`, `uapi/linux/msm_kgsl.h`.
+- `linux/qtee_shmbridge.h`, `soc/qcom/minidump.h`, `soc/qcom/msm_performance.h`, `soc/qcom/secure_buffer.h`.
+
+It avoids the 5.4 donor's explicit MSM subsystem-restart Kconfig dependency, but introduces newer DMA-heap/mem-buf, hardware-fence and Qualcomm IOMMU APIs absent from the target. The 5.10.251 code is therefore a reference for newer A630 implementation details, not automatically the easier donor.
+
+## Chosen integration sequence
+
+1. Use Akedore-neo 5.4.302 as the Beryllium-specific KGSL/SDE/DTS base.
+2. Cross-check only the A630/GMU updates against arter97 5.10.251.
+3. First import only the KGSL core, A630 path and required UAPI/clock/QMP/IOMMU dependencies.
+4. Resolve SSR explicitly; do not replace it with QCOM_RPROC_COMMON by name alone.
+5. Keep optional boot statistics, minidump and performance hint features out of the first patch unless the core source proves they are required.
+6. Keep secure-buffer handling correct; no unsafe stubs for protected memory.
+7. Build KGSL with `CONFIG_QCOM_KGSL=y`, then inspect firmware requests and device-node creation.
+8. Port SDE display and Beryllium DT variants separately. Do not bind DRM Adreno and KGSL to the same GPU node.
+
+## Acceptance gates
+
+- [ ] Header/source dependency matrix reviewed against the exact KGSL file/line users.
+- [ ] SSR design selected and implemented.
+- [ ] KGSL source imports as an isolated patch series.
+- [ ] Build #26 config updated only for required symbols.
+- [ ] KGSL + A630 compiles and links.
+- [ ] A630 firmware request names match the vendor image.
+- [ ] Device-tree binding matches the actual board ID.
+- [ ] SDE/display path separately compiles and binds.
+- [ ] Physical Android boot and GPU/HWC logs verified.
+
+No KGSL or SDE source has been merged yet. The target remains Linux 5.10.3 and the goal remains booting the Arrosos13 Linux 4.9 ROM with ext4 first.
