@@ -156,7 +156,7 @@ jobs:
             echo "- vmlinux: present"
             echo "- Beryllium DTB: present"
             echo "- Loadable modules: $module_count"
-            echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK: intentionally disabled pending backing-device validation; writeback remains userspace-controlled"
+            echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK interface: enabled for fs_mgr backing_dev; no automatic writeback policy"
             echo "- SHA256SUMS: passed"
             echo "- Image.gz: intentionally deferred"
           } >> "$GITHUB_STEP_SUMMARY"
