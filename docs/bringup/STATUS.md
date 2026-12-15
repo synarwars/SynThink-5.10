@@ -324,6 +324,15 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 - The new patch-format preflight passed. Host dependency installation was in progress at the latest check; source checkout, kernel compile and final verification are still pending.
 - This run is the first candidate to test the NT36672A patch using `git apply` rather than GNU `patch`. It must still pass Kconfig gates (including KPROBES), compile `vmlinux`, modules and DTB, and pass the final artifact/checksum verification.
 
+
+## Patch application and audit parser retry — 2026-12-15 22:55 UTC
+
+- Build #142 (`49667899285`) passed the patch-format preflight but failed during source compilation because GNU `patch` misinterpreted the mail-format patch. The workflow now uses Git's `git apply --check`/ `git apply`; the patch was also corrected to include complete two-file unified-diff headers and accurate hunk counts.
+- Build #150 (`49668265610`): current retry. Patch-format preflight passed; host dependency installation is in progress. This run tests the corrected patch content and application method. No kernel compile result yet.
+- ROM audit #42 (`49667762572`) failed in the boot-image inventory parser with `TypeError: decode_fdt_value() takes 1 positional argument but 2 were given`. The decoder now accepts the property key so GPIO/supply cells can be decoded correctly, and a Python syntax preflight was added.
+- ROM audit #46 (`49668271675`): retry pending/running with the parser fix; system_ext reconstruction and framework inventory remain unverified until it completes.
+
+
 ## Explicitly deferred
 
 - `Image.gz` generation.
