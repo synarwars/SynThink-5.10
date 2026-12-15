@@ -131,6 +131,13 @@ jobs:
             fi
           done
           echo "Vendor init/VINTF/SELinux metadata files: $(wc -l < rom-audit/report/vendor-audit/vendor-boot-metadata-files.list)"
+          for path in /lib/hw /lib64/hw /lib/camera /lib64/camera /bin /etc/init /etc/vintf; do
+            echo "### $path" >> rom-audit/report/vendor-audit/vendor-hal-paths.txt
+            debugfs -R "ls -l $path" rom-audit/work/vendor.img >> rom-audit/report/vendor-audit/vendor-hal-paths.txt 2>&1 || true
+          done
+          grep -RniE 'camera|sensor|audio|bluetooth|wifi|wlan|gnss|fingerprint|haptic|display|touch|power|usb|radio|keymaster|gatekeeper|modem' rom-audit/work/vendor-boot-metadata \
+            > rom-audit/report/vendor-audit/vendor-service-references.txt || true
+          echo "Vendor service references: $(wc -l < rom-audit/report/vendor-audit/vendor-service-references.txt)"
 
       - name: Reconstruct Android system EXT4 image and inspect boot-critical metadata
         run: |
