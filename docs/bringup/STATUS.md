@@ -565,3 +565,10 @@ Build #80 (run 49664557062) completed compilation successfully but failed the fi
 - Current build #130 (Actions ID 49666936547) has started after the MMC_CRYPTO and readelf corrections. It is still in host dependency setup at the latest check; source checkout and compilation have not yet been reached.
 - BFQ group scheduling was added to the current build script and workflow after run #102 started. Build #102 does not validate BFQ; build #130 is the first candidate with the BFQ config gates.
 - The SDM845 camera port plan is now tracked in docs/bringup/CAMERA-BACKPORT-PLAN.md. It documents why generic CAMSS does not provide the downstream SDM845 v170 MSM_CAMERA ABI.
+
+
+### Adreno firmware-name compatibility detail
+
+- The current 5.10 Beryllium DTS sets `firmware-name = "qcom/sdm845/a630_zap.mbn"` under the mainline `&gpu` node.
+- The ArrowOS vendor image inventory instead contains `a630_gmu.bin`, `a630_sqe.fw`, `a630_zap.mdt`, `a630_zap.elf`, and split `a630_zap.b00/.b01/.b02` under `/firmware`. The known Beryllium 4.9.337 KGSL donor's `adreno-gpulist.h` uses `a630_zap`, `a630_gmu.bin`, and `a630_sqe.fw`, matching the ROM naming.
+- Do not assume the mainline `a630_zap.mbn` request will resolve against these blobs. The KGSL port must preserve the donor's PIL/subsystem firmware loading contract or explicitly map the ROM firmware paths and verify all blobs are found at runtime.
