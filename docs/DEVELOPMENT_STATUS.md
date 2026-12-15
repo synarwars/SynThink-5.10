@@ -698,3 +698,13 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Re-fetched exact BakaSU v4.2.0-rc3 release `kernel/setup.sh` and `kernel/Kconfig` at commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. The release setup script still clones the old ReSukiSU URL, pulls moving branch state and edits Makefile/Kconfig; do not run it unreviewed. Release Kconfig defaults the hook choice to Tracepoint, so Manual Hook must be selected explicitly for this non-GKI kernel.
 - BakaSU kernel source is not integrated. Magisk boot/ramdisk is not tested. SUSFS remains a separate non-GKI backport gate.
 - No kernel source, defconfig, DTS, firmware, boot image or ROM partition was changed in this continuation. Image.gz remains deferred.
+
+
+## Vendor XBL reserved-memory port — 2026-12-15
+
+- Pinned Aozora Linux 4.9.337 reference `sdm845.dtsi` confirms `xbl_region@85d00000` with `reg = <0 0x85d00000 0 0x200000>`; the adjacent hyp reservation ends at 0x85d00000.
+- The selected 5.10 base DTSI had `xbl_mem@85e00000` with only 0x100000, leaving the first MiB of the vendor XBL range unreserved.
+- Added `patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch` and wired the staging build script to apply it idempotently, then verify the exact node and range.
+- Patch hunk syntax/context passed a synthetic `git apply --check` fixture. Full pinned-source application and compiled-DTB verification remain pending a manual staging build.
+- Corrected the earlier audit arithmetic: vendor `removed_region` is 0x85fc0000 + 0x4b40000. The AOP/CMD-DB/SMEM/TZ split in the Beryllium 5.10 DTS sums to the same total. This is an audit-text correction; do not change the TZ size based on the previous typo.
+- No Image.gz target, assertion or artifact is added to this staging workflow. Physical boot remains NOT TESTED.
