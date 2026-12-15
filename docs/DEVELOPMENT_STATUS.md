@@ -403,3 +403,8 @@ ROM Release Audit #8 ([run 49636666873](https://github.com/synarwars/SynThink-5.
 The vendor `build.prop` fingerprint is `V12.0.3.0.QEJMIXM`, exactly matching the V12.0.3.0 POCO F1 firmware candidate. This is the release-matched firmware candidate, not proof of the physical phone's current firmware state. The vendor image also contains Adreno 630 firmware and proprietary EGL/GLES/Vulkan, gralloc and hwcomposer libraries, confirming that the KGSL/SDE versus DRM/DPU gap affects Android userspace compatibility.
 
 Next gate: run the pinned kernel GPU source audit to establish whether any KGSL implementation exists in the source tree, then choose a safe first-boot strategy. Keep ext4 first-stage mounts, no firmware flash, no system/vendor writes, and no optional performance features until kernel-only boot is validated.
+
+
+## KGSL/SDE source reference stage — 2026-12-15
+
+The source audit now checks the pinned 5.10 submodule for `drivers/gpu/msm`, `CONFIG_QCOM_KGSL`, KGSL UAPI and SDE display sources. Reference sources are pinned in `references/gpu/README.md`: Aozora Beryllium Linux 4.9.337 and Akedore-neo Beryllium Linux 5.4.302 both provide QCOM_KGSL; the latter also contains SDE and multiple Beryllium board DTS variants. These are references only, not merged into 5.10. The isolated backport plan is `docs/KGSL_BACKPORT_PLAN.md`.
