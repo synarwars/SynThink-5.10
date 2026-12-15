@@ -827,3 +827,12 @@ A local synthetic fixture test exposed one more issue before the next kernel run
 - Build #151 (`49668267558`) remains in `Configure and compile kernel core, modules and beryllium DTB`; all preflight, host/toolchain setup and source checkout steps passed. No final build artifacts or verification result are available yet.
 - Builds #155 (`49668538969`) and #156 (`49668557227`) are also in the compile step with the later NT36672A patch-context and Android 13 eBPF/JIT config changes.
 - Latest build #157 (`49668790538`) has passed framework checkout, patch-format validation, host dependencies, Neutron Clang installation and source checkout. Its configure/compile step is now in progress. This is the newest candidate and includes the current build-script syntax changes. Treat no run as green until `vmlinux`, required DTB, modules inventory, config assertions, hashes and artifact upload all succeed.
+
+
+## Vendor ABI matrix completed from ROM audit #43
+
+- System, vendor and system_ext EXT4 images all passed `e2fsck -fn` with exit 0. No `.ko` modules or firmware files were found in system_ext; no vendor/system DLKM modules were found.
+- Vendor firmware inventory found 17 files, including Adreno 630 GMU/SQE/ZAP, CAMERA_ICP, IPA firmware and TAS2559 DSP firmware. The vendor image's `firmware_mnt`, `bt_firmware` and `dsp` paths are mountpoints; modem and Bluetooth firmware are separate partitions not included in the ROM ZIP.
+- Vendor ueventd confirms the ROM expects `/dev/kgsl-3d0`, `/dev/kgsl`, `/dev/ion`, `/dev/ipa`, `/dev/rmnet_ctrl`, FastRPC/SMD devices, camera V4L2/CVP/JPEG/MSM camera nodes, audio DSP devices and Goodix/FPC fingerprint interfaces.
+- Current 5.10 defconfig has ION system heap, Qualcomm FastRPC/Q6V5/SMEM/SMD/QRTR, ath10k and SDM845 audio support. However KGSL, downstream camera, IPA/RMNET device ABI and the correct fingerprint driver are not yet validated. DRM_MSM alone does not satisfy KGSL vendor ioctls.
+- Detailed inventory and port order: [VENDOR_KERNEL_ABI.md](VENDOR_KERNEL_ABI.md). This is a major compatibility gate beyond successful compilation.
