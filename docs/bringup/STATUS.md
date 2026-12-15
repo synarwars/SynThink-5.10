@@ -708,3 +708,13 @@ A second exact line-count review caught an off-by-one in the canonical patch's d
 - Commit `ecab7146b9b0bdc3cdc4a03aff29cdd81e49b14a` synchronizes the duplicate root-level patch.
 - Builds #138 and #140 started before this final hunk correction and do not validate the final patch. The first eligible build is a run triggered from commit `ecab7146b9b0bdc3cdc4a03aff29cdd81e49b14a` or later.
 - The build script's `patch --dry-run` remains the first acceptance gate. Do not proceed to Kconfig/compile conclusions until it passes.
+
+
+## BakaSU / ReSukiSU v4.2.0-rc3 root compatibility — 2026-12-15
+
+- Requested release pinned: `Baka-SU/BakaSU v4.2.0-rc3`, commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+- This POCO F1 kernel is non-GKI. Candidate mode is `CONFIG_KSU=y` + `CONFIG_KSU_MANUAL_HOOK=y`; do not select the GKI2 Tracepoint hook. SUSFS is deferred and requires a separate non-GKI backport.
+- BakaSU's tagged Kbuild checks manual hook markers. The selected 5.10 source is missing the required execveat, faccessat, stat and sys_reboot hook sites. These must be ported and reviewed before enabling BakaSU Kconfig.
+- The BakaSU source is not linked into the kernel, no BakaSU compile has passed, and no manager/root/SELinux runtime test has been performed.
+- Magisk remains a separate boot/ramdisk integration. Initial validation should test Magisk and BakaSU root separately; do not promise their module managers can be used together.
+- Full pin, source audit and acceptance gates: [BAKASU_INTEGRATION.md](../BAKASU_INTEGRATION.md) and [ROOT_COMPATIBILITY.md](../ROOT_COMPATIBILITY.md).
