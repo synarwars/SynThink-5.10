@@ -30,3 +30,19 @@ The ROM's 55 common ioctl numeric values match both donors. All 50 common ioctl-
 ## Next gate
 
 CI now asserts that all three probes compile, all 55 common ROM ioctl values remain identical, and all 50 common structure sizes remain identical. Only after that assertion passes should Stage B begin with a narrow UAPI patch, followed by a compile-only KGSL import. The ext4 boot baseline remains the primary objective.
+
+
+## 32-bit KGSL compat dispatch gap found — 2026-12-15
+
+The ROM 4.9.337 and Akedore 5.4.302 Beryllium trees both enable `CONFIG_COMPAT=y`, and the pinned 5.10.3 target defconfig also enables it. Their KGSL compat dispatch tables are not functionally interchangeable without review.
+
+The ROM 4.9 KGSL compat table maps handlers for seven sparse/GPU-object ioctl IDs that the 5.4 donor table lists with `NULL` handlers:
+- `IOCTL_KGSL_GPUOBJ_SET_INFO`
+- `IOCTL_KGSL_SPARSE_PHYS_ALLOC`
+- `IOCTL_KGSL_SPARSE_PHYS_FREE`
+- `IOCTL_KGSL_SPARSE_VIRT_ALLOC`
+- `IOCTL_KGSL_SPARSE_VIRT_FREE`
+- `IOCTL_KGSL_SPARSE_BIND`
+- `IOCTL_KGSL_GPU_SPARSE_COMMAND`
+
+This is a known 32-bit compatibility gap, even though the compiled 64-bit ioctl numbers and common structure sizes match. Do not silently map these to native 64-bit handlers. Inspect the compat structure definitions, pointer/size conversion and native ioctl implementations; either port correct compat wrappers or prove the ROM's 32-bit userspace never uses the affected calls. An automated dispatch-table audit has been added to the KGSL workflow. KGSL import remains blocked until this gap is explicitly resolved.
