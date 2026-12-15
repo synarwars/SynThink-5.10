@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
-"""Compare pinned KGSL/SDE donor files and header dependencies with the Linux 5.10 target."""
+"""Inventory KGSL/SDE source dependencies against a pinned target kernel."""
 import argparse
 import json
 import re
 from pathlib import Path
 
-parser=argparse.ArgumentParser()
-parser.add_argument("--target",required=True)
-parser.add_argument("--reference",required=True)
-parser.add_argument("--report",required=True)
-args=parser.parse_args()
-target=Path(args.target)
-ref=Path(args.reference)
-
-def files(path):
-    return sorted(x for x in path.rglob("*") if x.is_file()) if path.exists() else []
+parser = argparse.ArgumentParser()
+parser.add_argument("--target", required=True)
+parser.add_argument("--reference", required=True)
+parser.add_argument("--report", required=True)
+args = parser.parse_args()
+target = Path(args.target)
+reference = Path(args.reference)
 
 def read(path):
     try:
@@ -22,125 +19,130 @@ def read(path):
     except OSError:
         return ""
 
+def all_files(path):
+    return sorted(p for p in path.rglob("*") if p.is_file()) if path.exists() else []
+
 def version(root):
-    data=read(root/"Makefile")
-    vals={}
-    for key in ("VERSION","PATCHLEVEL","SUBLEVEL"):
-        match=re.search(r"^"+key+r"\s*=\s*(\d+)",data,re.M)
-        vals[key]=int(match.group(1)) if match else None
-    return vals
+    text = read(root / "Makefile")
+    result = {}
+    for key in ("VERSION", "PATCHLEVEL", "SUBLEVEL"):
+        match = re.search(r"^" + key + r"\s*=\s*(\d+)", text, re.M)
+        result[key] = int(match.group(1)) if match else None
+    return result
 
-kgsl=files(ref/"drivers/gpu/msm")
-sde=files(ref/"techpack/display/msm")
-board_dts=sorted(x.name for x in (ref/"arch/arm64/boot/dts/xiaomi/beryllium").glob("beryllium-*.dts"))
-kconfig=read(ref/"drivers/gpu/msm/Kconfig")
-makefile=read(ref/"drivers/gpu/msm/Makefile")
+kgsl_files = all_files(reference / "drivers/gpu/msm")
+sde_files = all_files(reference / "techpack/display/msm")
+dts_dir = reference / "arch/arm64/boot/dts/xiaomi/beryllium"
+board_dts = sorted(p.name for p in dts_dir.glob("beryllium-*.dts")) if dts_dir.exists() else []
+kconfig = read(reference / "drivers/gpu/msm/Kconfig")
+makefile = read(reference / "drivers/gpu/msm/Makefile")
 
-objects=[]
-for line in makefile.splitlines():
-    match=re.search(r"\b([A-Za-z0-9_./+-]+)\.o\b",line)
-    if match:
-        objects.append(match.group(1)+".o")
-composites=set(re.findall(r"^([A-Za-z0-9_]+)-[ym]\s*=",makefile,re.M))
-missing_objects=[]
-for obj in sorted(set(objects)):
-    base=obj[:-2]
-    if Path(base).name in composites:
+# Resolve every include to the source file and line that requires it.
+header_users = {}
+for source in kgsl_files:
+    if source.suffix not in (".c", ".h", ".S"):
         continue
-    if not (ref/"drivers/gpu/msm"/(base+".c")).exists():
+    for line_no, line in enumerate(read(source).splitlines(), 1):
+        match = re.match(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', line)
+        if not match:
+            continue
+        header = match.group(1)
+        if header.startswith(("linux/", "uapi/", "soc/", "asm/")):
+            rel = source.relative_to(reference).as_posix()
+            header_users.setdefault(header, []).append(f"{rel}:{line_no}")
+
+def target_has_header(header):
+    if header.startswith("uapi/"):
+        rel = header[len("uapi/"):]
+        candidates = [target / "include/uapi" / rel, target / "include" / rel]
+    elif header.startswith("asm/"):
+        candidates = [target / "arch/arm64/include" / header,
+                      target / "include" / header]
+    elif header.startswith("soc/"):
+        candidates = [target / "include" / header,
+                      target / "include/linux" / header[len("soc/"):]]
+    else:
+        candidates = [target / "include" / header,
+                      target / "include/uapi" / header]
+    return any(p.is_file() for p in candidates)
+
+all_headers = sorted(header_users)
+missing_headers = [h for h in all_headers if not target_has_header(h)]
+
+# Composite Kbuild targets (e.g. msm_kgsl-y) are not standalone source files.
+composite_targets = set(re.findall(r"^([A-Za-z0-9_]+)-(?:y|m)\s*=", makefile, re.M))
+object_tokens = set(re.findall(r"\b([A-Za-z0-9_./+-]+)\.o\b", makefile))
+missing_objects = []
+for obj in sorted(object_tokens):
+    stem = Path(obj[:-2]).name
+    if stem in composite_targets:
+        continue
+    source_base = reference / "drivers/gpu/msm" / obj[:-2]
+    if not any(Path(str(source_base) + suffix).is_file() for suffix in (".c", ".S")):
         missing_objects.append(obj)
 
-headers=set()
-header_users={}
-for source in kgsl:
-    if source.suffix not in (".c",".h"):
-        continue
-    data=read(source)
-    for inc in re.findall(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]',data,re.M):
-        if inc.startswith(("linux/","uapi/","soc/","asm/")):
-            headers.add(inc)
-            header_users.setdefault(inc,[]).append(str(source.relative_to(ref)))
-
-missing_headers=[]
-for inc in sorted(headers):
-    rel=inc[5:] if inc.startswith("uapi/") else inc
-    candidates=[
-        target/"include"/rel,
-        target/"include/uapi"/rel,
-        target/"arch/arm64/include"/rel,
-    ]
-    if not any(path.exists() for path in candidates):
-        missing_headers.append(inc)
-
-kgsl_section=re.search(r"config QCOM_KGSL(.*?)(?=\nconfig |\Z)",kconfig,re.S)
-kgsl_dependencies=[]
-if kgsl_section:
-    kgsl_dependencies=[
-        line.strip() for line in kgsl_section.group(1).splitlines()
-        if line.strip().startswith(("depends on ","select "))
+section = re.search(r"(?ms)^config QCOM_KGSL\s*\n(.*?)(?=^config |\Z)", kconfig)
+kgsl_dependencies = []
+if section:
+    kgsl_dependencies = [
+        line.strip() for line in section.group(1).splitlines()
+        if line.strip().startswith(("depends on ", "select "))
     ]
 
-result={
-    "reference":{
-        "version":version(ref),
-        "kgsl_files":len(kgsl),
-        "kgsl_bytes":sum(path.stat().st_size for path in kgsl),
-        "sde_files":len(sde),
-        "sde_bytes":sum(path.stat().st_size for path in sde),
-        "qcom_kgsl_kconfig":"config QCOM_KGSL" in kconfig,
-        "qcom_kgsl_dependencies":kgsl_dependencies,
-        "kgsl_makefile_entries":len(set(objects)),
-        "board_dts_variants":board_dts,
+result = {
+    "reference": {
+        "version": version(reference),
+        "kgsl_files": len(kgsl_files),
+        "kgsl_bytes": sum(p.stat().st_size for p in kgsl_files),
+        "sde_files": len(sde_files),
+        "sde_bytes": sum(p.stat().st_size for p in sde_files),
+        "qcom_kgsl_kconfig": "config QCOM_KGSL" in kconfig,
+        "qcom_kgsl_dependencies": kgsl_dependencies,
+        "composite_kbuild_targets": sorted(composite_targets),
+        "board_dts_variants": board_dts,
     },
-    "target":{
-        "version":version(target),
-        "drivers_gpu_msm":(target/"drivers/gpu/msm").exists(),
-        "drivers_gpu_drm_msm":(target/"drivers/gpu/drm/msm").exists(),
-        "techpack_display_msm":(target/"techpack/display/msm").exists(),
+    "target": {
+        "version": version(target),
+        "drivers_gpu_msm": (target / "drivers/gpu/msm").exists(),
+        "drivers_gpu_drm_msm": (target / "drivers/gpu/drm/msm").exists(),
+        "techpack_display_msm": (target / "techpack/display/msm").exists(),
     },
-    "dependency_probe":{
-        "distinct_kernel_headers":len(headers),
-        "missing_from_target":missing_headers[:250],
-        "missing_header_count":len(missing_headers),
-        "missing_header_users":{
-            header:sorted(set(header_users.get(header,[]))) for header in missing_headers
-        },
-        "unresolved_makefile_objects":missing_objects[:100],
+    "dependency_probe": {
+        "distinct_kernel_headers": len(all_headers),
+        "missing_from_target": missing_headers,
+        "missing_header_count": len(missing_headers),
+        "missing_header_users": {h: sorted(set(header_users[h])) for h in missing_headers},
+        "unresolved_makefile_objects": missing_objects,
     },
-    "notes":[
-        "This is a path/header inventory, not a source/API compatibility proof.",
-        "The reference and target kernel versions are recorded above; API changes can still break compilation even when headers exist.",
+    "notes": [
+        "This is a static path/include inventory, not an API compatibility proof.",
+        "Missing header paths must be classified by actual use and Kconfig before porting.",
+        "Composite Kbuild targets are excluded from standalone-object checks.",
         "No source files are copied, patched, configured or compiled by this audit.",
-        "The full KGSL and SDE trees are large; port them as separate stages, not as one bulk merge.",
     ],
 }
-out=Path(args.report)
-out.parent.mkdir(parents=True,exist_ok=True)
-out.write_text(json.dumps(result,indent=2)+"\n")
-
-lines=[
-    "# KGSL/SDE reference versus pinned target",
-    "",
+output = Path(args.report)
+output.parent.mkdir(parents=True, exist_ok=True)
+output.write_text(json.dumps(result, indent=2) + "\n")
+lines = [
+    "# KGSL/SDE reference versus pinned target", "",
     f"- Reference kernel: {result['reference']['version']}",
     f"- Target kernel: {result['target']['version']}",
-    f"- Reference KGSL files: {result['reference']['kgsl_files']} ({result['reference']['kgsl_bytes']} bytes)",
-    f"- Reference SDE files: {result['reference']['sde_files']} ({result['reference']['sde_bytes']} bytes)",
-    f"- Reference QCOM_KGSL Kconfig: {result['reference']['qcom_kgsl_kconfig']}",
-    f"- Target drivers/gpu/msm: {result['target']['drivers_gpu_msm']}",
-    f"- Target drivers/gpu/drm/msm: {result['target']['drivers_gpu_drm_msm']}",
-    f"- Target techpack/display/msm: {result['target']['techpack_display_msm']}",
-    f"- Reference Beryllium DTS variants: {', '.join(board_dts)}",
-    f"- Distinct kernel headers referenced by KGSL: {len(headers)}",
-    f"- Headers absent from target include paths: {len(missing_headers)}",
-    "",
-    "## QCOM_KGSL Kconfig dependencies",
-    "",
+    f"- Reference KGSL files: {len(kgsl_files)} ({result['reference']['kgsl_bytes']} bytes)",
+    f"- Reference SDE files: {len(sde_files)} ({result['reference']['sde_bytes']} bytes)",
+    f"- QCOM_KGSL Kconfig: {result['reference']['qcom_kgsl_kconfig']}",
+    f"- Kbuild composite targets: {', '.join(sorted(composite_targets))}",
+    f"- Distinct kernel headers: {len(all_headers)}",
+    f"- Headers absent from target: {len(missing_headers)}", "",
+    "## QCOM_KGSL Kconfig dependencies", "",
 ]
-lines += ["- "+item for item in kgsl_dependencies]
-lines += ["","## Missing target headers and source users",""]
+lines += ["- " + item for item in kgsl_dependencies] or ["- No dependency lines found"]
+lines += ["", "## Missing headers and source users", ""]
 for header in missing_headers:
-    users=sorted(set(header_users.get(header,[])))
-    lines.append("- "+header+" — "+", ".join(users[:12]))
-lines += ["","## Notes",""]+["- "+item for item in result["notes"]]
-out.with_suffix(".md").write_text("\n".join(lines)+"\n")
-print(json.dumps(result,indent=2))
+    lines.append(f"### {header}")
+    lines += ["- " + user for user in sorted(set(header_users[header]))]
+lines += ["", "## Unresolved standalone Kbuild objects", ""]
+lines += ["- " + item for item in missing_objects] or ["- None"]
+lines += ["", "## Notes", ""] + ["- " + item for item in result["notes"]]
+output.with_suffix(".md").write_text("\n".join(lines) + "\n")
+print(json.dumps(result, indent=2))
