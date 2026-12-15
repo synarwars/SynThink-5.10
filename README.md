@@ -135,3 +135,10 @@ Important scope limits:
 - Magisk ramdisk compatibility is a boot-image/installer validation task. BakaSU v4.2.0-rc3 is pinned but not integrated; Manual Hook source call sites remain a blocker.
 - NT36672A currently has only an OF-match correction. EBBG/FT8719, full NVT firmware/power/suspend behavior, KGSL/Adreno 630, camera/Spectra, IPA/RMNET, charging, thermal-zone policy and vendor HAL runtime compatibility remain incomplete.
 - No physical boot test has been performed. This build is not a flashable release.
+
+
+## Latest verified build — Build #157
+
+Build #157 (run `49668790538`, commit `5d9c3819fad84bc1d0f5694ffc769d22d2185f7f`) also completed successfully. All 12 job steps passed, including the current BPF/BPF_JIT and cgroup-BPF config gates, `vmlinux`, the existing MP v2.1 DTB, FDT size validation, checksum verification and diagnostic artifact upload. Artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538/artifacts/16940648694.
+
+This supersedes Build #155 as the latest green build checkpoint. It still compiles only the MP v2.1 DTB, produces zero loadable `.ko` files, and does not include BakaSU, full NVT/FTS drivers, KGSL, camera_v2 or physical boot tests. ROM audit #48 is also complete; see [bring-up status](docs/bringup/STATUS.md) and [system matrix](docs/bringup/SYSTEM_BRINGUP_MATRIX.md).
