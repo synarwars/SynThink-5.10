@@ -61,6 +61,14 @@ Reference discussion: https://lists.openwall.net/linux-kernel/2024/10/08/111 and
 - This source branch does not expose the MGLRU option expected by newer kernels, and it does not include the older Android in-kernel lowmemorykiller path. MGLRU/Simple-LMK work must be a deliberate compatible backport, not a guessed Kconfig toggle.
 - Validate stutter with repeatable app launch, multitasking, memory-pressure, sustained I/O and thermal tests. No zero-stutter claim is valid from compile-only evidence.
 
+## Android init scheduler and memory-pressure contract
+
+- The extracted ArrowOS `system/etc/init/lmkd.rc` starts the userspace `/system/bin/lmkd` service and gives it `readproc`, `SYS_RESOURCE`, `SYS_NICE`, and PSI-related runtime property controls. Keep `CONFIG_PSI=y`, `CONFIG_CGROUPS=y`, `CONFIG_MEMCG=y`, `CONFIG_CPUSETS=y`, and `CONFIG_CGROUP_SCHED=y`; do not add Simple LMK as a replacement without first proving a need and checking LMKD interaction.
+- `system/etc/init/hw/init.rc` creates `/dev/cpuctl` groups and writes `cpu.uclamp.min` / `cpu.uclamp.latency_sensitive`; the 5.10 defconfig has `CONFIG_UCLAMP_TASK=y` and `CONFIG_UCLAMP_TASK_GROUP=y`, which are the relevant modern interfaces.
+- The same ROM init also creates `/dev/stune` groups and writes `schedtune.boost` / `schedtune.prefer_idle`. The selected 5.10 source has no `kernel/sched/tune.c` or schedtune Kconfig integration, so those legacy cgroup operations are not currently provided. This is a concrete Android-init compatibility gap: port the legacy schedtune interface carefully or demonstrate a supported userspace fallback; do not claim equivalent behavior merely because UCLAMP is enabled.
+- The ROM init writes scheduler sysctls (`sched_tunable_scaling`, `sched_latency_ns`, `sched_wakeup_granularity_ns`, `sched_child_runs_first`); validate these nodes exist in the resulting kernel and that the writes succeed. Keep this separate from the `/dev/stune` cgroup interface.
+- Reference legacy Beryllium implementation for schedtune review: https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/kernel/sched.
+
 ## Root and module management
 
 - Magisk is primarily a boot/ramdisk and init integration. Preserve the original ArrowOS ramdisk, init scripts, SELinux policy and AVB behavior; validate Magisk only after a working boot image is produced.
