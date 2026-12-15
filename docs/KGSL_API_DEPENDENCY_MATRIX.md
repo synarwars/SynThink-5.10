@@ -6,19 +6,19 @@ Reference inventory: 105 KGSL files (2,312,306 bytes), 227 SDE files (5,108,844 
 
 ## Missing headers requiring call-site classification
 
-| Header | Likely subsystem | Status |
+| Header | Call-site evidence in Akedore 5.4.302 | Classification for first minimal KGSL build |
 |---|---|---|
-| `linux/clk/qcom.h` | Qualcomm clocks | PENDING |
-| `linux/mailbox/qmp.h` | QMP mailbox | PENDING |
-| `linux/msm_kgsl.h` | KGSL kernel interface | PENDING |
-| `linux/qtee_shmbridge.h` | Secure shared-memory bridge | PENDING |
-| `soc/qcom/boot_stats.h` | Boot statistics | PENDING |
-| `soc/qcom/minidump.h` | Minidump/crash dump | PENDING |
-| `soc/qcom/msm_performance.h` | Performance services | PENDING |
-| `soc/qcom/secure_buffer.h` | Secure buffer allocation | PENDING |
-| `soc/qcom/subsystem_restart.h` | Subsystem restart | PENDING |
-| `uapi/linux/msm_ion.h` | Android ION ABI | PENDING |
-| `uapi/linux/msm_kgsl.h` | Android KGSL ioctl ABI | PENDING |
+| `linux/clk/qcom.h` | `adreno_a6xx.c`: `qcom_clk_dump` and `qcom_clk_set_flags` | REQUIRED clock-provider API; target 5.10.3 `drivers/clk/qcom/common.c` lacks these exported helpers. Port provider implementation with matching clock-regmap support, not header alone. |
+| `linux/mailbox/qmp.h` | `adreno_a6xx_gmu.c`: `struct qmp_pkt` passed to `mbox_send_message` | REQUIRED A6xx GMU/AOP mailbox packet definition; small header, verify mailbox channel/DT binding. |
+| `linux/msm_kgsl.h` | KGSL exports `kgsl_gpu_frame_count`, `kgsl_gpu_num_freqs`, `kgsl_gpu_stat` | REQUIRED internal kernel API declarations; keep signatures and data layout aligned with donor. |
+| `linux/qtee_shmbridge.h` | Only `governor_msm_adreno_tz.c` calls `qtee_shmbridge_*` | OPTIONAL governor dependency; omit TZ governor from first minimal build and use the configured fallback governor until the QTEE bridge is integrated. |
+| `soc/qcom/boot_stats.h` | `place_marker` in KGSL and A6xx GMU init/ready paths | OPTIONAL boot telemetry; header supplies inline no-op path when `CONFIG_QGKI_MSM_BOOT_TIME_MARKER` is disabled. Preserve correct header or remove only after confirming no other calls. |
+| `soc/qcom/minidump.h` | KGSL snapshot add/remove minidump region calls | OPTIONAL crash diagnostics; header provides inline fallback when `CONFIG_QCOM_MINIDUMP` is disabled. |
+| `soc/qcom/msm_performance.h` | `msm_perf_events_update` at GPU submit/queue/retire points | OPTIONAL performance telemetry; header supplies inline fallback when `CONFIG_MSM_PERFORMANCE` / QGKI support is disabled. |
+| `soc/qcom/secure_buffer.h` | `kgsl_sharedmem.c` calls `hyp_assign_table` under `CONFIG_QCOM_SECURE_BUFFER` | REQUIRED for protected/secure GPU buffers; if disabled, secure allocations must fail explicitly. Do not replace with a fake success stub. |
+| `soc/qcom/subsystem_restart.h` | Include in `adreno.c`; no referenced symbol at pinned donor commit | REMOVE unused include if verified again during port; do not import subsystem-restart framework just for this include. |
+| `uapi/linux/msm_ion.h` | KGSL DMA-BUF import checks `ION_FLAG_CACHED` and `ION_FLAG_CP_PIXEL` | REQUIRED legacy vendor DMA-BUF flag ABI; preserve exact bit values and include dependencies. |
+| `uapi/linux/msm_kgsl.h` | Included by KGSL core/UAPI wrappers; defines KGSL ioctl numbers and structures | REQUIRED userspace ABI; preserve ioctl numbers, struct sizes, alignment and compat behavior exactly. |
 
 Path absence is not proof that each API is required. For every row, map exact include sites and identifiers, locate 5.10 equivalents/providers, identify Kconfig/Kbuild dependencies, and classify as required, optional, replaceable, or compatibility-shim candidate. Preserve ioctl numbers and struct layouts. Do not stub secure memory, clocks, mailbox, IOMMU, thermal or subsystem restart functions merely to compile.
 
@@ -31,3 +31,20 @@ Path absence is not proof that each API is required. For every row, map exact in
 5. Decide SDE versus DRM-DPU separately; never bind both GPU drivers to the same hardware node.
 
 Keep Build #26 unchanged as baseline. Preserve ext4 first-stage mounts. Do not flash either firmware package or write system/vendor/firmware. Actual board ID and boot partition geometry remain unknown. KGSL source port NOT STARTED; physical POCO F1 boot NOT TESTED.
+
+## Additional verified call-site notes
+
+- The ION UAPI header itself includes `uapi/linux/msm_ion_ids.h`; this is a transitive dependency and must be added to the audit even though it is not directly included by a KGSL .c file. The Arrosos vendor compatibility path depends on the legacy ION heap/flag definitions; replacing them with DMA-BUF heaps is not a drop-in assumption.
+- The 5.4.302 and 5.10.251 donor both carry the Qualcomm clock helper API. In the 5.4 donor, `drivers/clk/qcom/common.c` exports `qcom_clk_set_flags`; the pinned 5.10.3 target's `common.c` has no matching helper. The clock provider side must be ported and compiled with the KGSL code.
+- `linux/mailbox/qmp.h` is a packet structure used with the standard mailbox API; the A6xx GMU sends an AOP clock-domain state message through the device's mailbox channel.
+- `boot_stats.h`, `minidump.h`, and `msm_performance.h` each provide config-disabled inline fallbacks in the donor. Their features can stay disabled for the first minimal build while preserving the declared interface. Do not treat this as permission to stub required clock, mailbox, IOMMU or secure-memory functions.
+- The 5.4 donor's `subsystem_restart.h` include in `adreno.c` has no referenced symbol at the pinned commit; verify and drop that stale include instead of pulling in an unused subsystem-restart stack.
+- The donor's `kgsl_iommu.c` includes `secure_buffer.h` but does not call a symbol from it in the inspected file; the active secure page assignment calls are in `kgsl_sharedmem.c` under `CONFIG_QCOM_SECURE_BUFFER`.
+
+## Stage A classification result
+
+- Required for core A630 power/GMU path: Qualcomm clock helpers, QMP packet structure, KGSL internal API, KGSL UAPI.
+- Required for legacy ROM memory/secure-content compatibility: ION flags/IDs and secure-buffer provider when secure allocation is enabled.
+- Optional first-build integrations with official config-disabled fallback: boot markers, minidump, MSM performance events.
+- Can be excluded from first minimal build: QTEE TZ governor (Kconfig/Makefile optional); unused subsystem-restart include.
+- Remaining work before Stage B: inspect the target clock-regmap provider API, identify the exact QMP mailbox controller implementation/binding, audit ION import semantics and secure-buffer provider dependencies, then implement a narrow patch series. No KGSL source is imported yet.
