@@ -61,6 +61,22 @@ jobs:
           echo "Tracked kernel files: $(git -C kernel ls-files | wc -l)"
           git -C kernel rev-parse HEAD
 
+      - name: Audit pinned kernel GPU and Android ABI source
+        run: |
+          set -euo pipefail
+          mkdir -p audit/gpu
+          python3 -m py_compile tools/audit_kernel_gpu_abi.py
+          python3 tools/audit_kernel_gpu_abi.py --kernel-root kernel --report audit/gpu/GPU_ABI_SOURCE_AUDIT.json
+          cat audit/gpu/GPU_ABI_SOURCE_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish pinned GPU source audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-5.10-GPU-ABI-source-audit
+          path: audit/gpu/*
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Validate complete upstream AnyKernel3 template
         run: |
           set -euo pipefail
@@ -84,6 +100,8 @@ jobs:
           test -s docs/DEVELOPMENT_STATUS.md
           test -s docs/ROM_4.9_COMPATIBILITY.md
           test -s docs/SDM845_PLATFORM_FEATURE_AUDIT.md
+          test -s docs/BOOT_CHAIN_BRINGUP.md
+          test -s docs/VENDOR_ABI_AUDIT.md
           test -s roms/README.md
           test -s roms/arrowos-extended-android13-2025-06-22/README.md
           test -s roms/arrowos13-release-2026-12-15/README.md
@@ -95,13 +113,14 @@ jobs:
           test -s tools/audit_beryllium_firmware.py
           python3 -m py_compile tools/audit_beryllium_firmware.py tools/analyze_beryllium_firmware.py
           test -s tools/analyze_beryllium_firmware.py
+          test -s tools/audit_kernel_gpu_abi.py
           test -s .github/workflows/beryllium-firmware-audit.yml
           grep -q "workflow_dispatch" .github/workflows/beryllium-firmware-audit.yml
           grep -q "POCO-F1-firmware-original-zips" .github/workflows/beryllium-firmware-audit.yml
           test -s roms/beryllium-firmware-Arrosos13/README.md
           test -s tools/audit_android_boot.py
           test -s tools/compare_device_trees.py
-          python3 -m py_compile tools/audit_android_boot.py tools/compare_device_trees.py
+          python3 -m py_compile tools/audit_android_boot.py tools/compare_device_trees.py tools/audit_kernel_gpu_abi.py
           test -s .github/workflows/boot-compatibility-audit.yml
           grep -q "workflow_dispatch" .github/workflows/boot-compatibility-audit.yml
           test -s tools/audit_rom_payloads.py
