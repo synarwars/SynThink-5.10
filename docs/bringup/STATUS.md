@@ -517,3 +517,11 @@ The ROM audit's first pass is successful. The host-tool and KVM linker blockers 
 - Do not blindly add Simple LMK as a replacement: Android userspace LMKD is already present and tuned around PSI. Any kernel-side LMK would need a clear coexistence design and proof it does not double-kill or conflict with LMKD. Keep MGLRU/LMK optimization after first boot and measure it.
 - VINTF device compatibility matrix declares kernel sepolicy version 30 and framework sepolicy versions 28.0 through 33.0. Kernel SELinux must remain enabled and the final boot path must preserve policy loading; compile-time `CONFIG_SECURITY_SELINUX=y` alone does not prove successful policy load.
 - The actual boot fstab confirms `/dev/block/zram0` with 3 GiB size, 8 compression streams and 512 MiB backing file. Android 13 fs_mgr source creates `/data/per_boot/zram_swap`, attaches a loop device and writes it to `zram0/backing_dev`; thus the corrected kernel baseline must include ZRAM writeback interface plus loop support. Keep runtime policy under Android userspace, not forced by kernel defaults.
+
+
+## Root integration constraints — 2026-12-15
+
+- This 5.10 device-specific tree is non-GKI; Linux version 5.10 alone does not make it a GKI kernel. Current KernelSU documentation says official support has dropped non-GKI integration; the archived non-GKI guide identifies v0.9.5 as the last version for manual non-GKI source integration. Reference: https://kernelsu.org/guide/how-to-integrate-for-non-gki.html.
+- If KernelSU is requested, evaluate the archived v0.9.5 source integration only after a known-good bootable kernel exists. The integration path must be tested for working kprobes/hooks and safe mode behavior; do not add an unverified root patch into the first boot baseline.
+- KernelSU's current FAQ says its module mount system conflicts with Magisk magic mount; `su`-only KernelSU can coexist with Magisk's ramdisk-based root path, but KernelSU modules and Magisk modules should not be assumed to coexist. Reference: https://kernelsu.org/guide/faq.html.
+- Magisk remains a separate boot/ramdisk patch and depends on preserving the ROM's init, fstab, AVB and SELinux flow. Root validation is a post-boot test gate, not a compile-time config check.
