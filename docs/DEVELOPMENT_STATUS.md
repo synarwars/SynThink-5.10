@@ -394,3 +394,12 @@ Boot Compatibility Audit #2 ([run 49635867533](https://github.com/synarwars/SynT
 The static comparison shows stock Android vendor KGSL/SDE compatibles versus Build #26 Adreno DRM/DPU compatibles; `CONFIG_DRM_MSM=y`, no `CONFIG_MSM_KGSL` config entry. UFS and TSENS compatible families overlap; the Build DTB's IPA node is disabled. Camera/VIDC/audio vendor interfaces remain unverified. This is a full Android userspace ABI gap to investigate, not a physical boot failure.
 
 Next stage is vendor module and ABI inventory. ROM Release Audit has been extended to inspect module directories, module load/dependency files, vendor build properties, VINTF, init and firmware paths. The rerun is in progress. Physical POCO F1 boot remains NOT TESTED; no flashable image has been created.
+
+
+## Vendor module and ROM firmware baseline — 2026-12-15
+
+ROM Release Audit #8 ([run 49636666873](https://github.com/synarwars/SynThink-5.10/actions/runs/49636666873)) passed with expanded vendor module inventory; artifact `16923639525`. No standard `.ko` module directories, `modules.load`, `modules.dep` or separate DLKM payload images were found across system/system_ext/vendor. The stock ROM appears to rely on built-in drivers at these paths. This is a bounded finding; non-standard locations are not ruled out.
+
+The vendor `build.prop` fingerprint is `V12.0.3.0.QEJMIXM`, exactly matching the V12.0.3.0 POCO F1 firmware candidate. This is the release-matched firmware candidate, not proof of the physical phone's current firmware state. The vendor image also contains Adreno 630 firmware and proprietary EGL/GLES/Vulkan, gralloc and hwcomposer libraries, confirming that the KGSL/SDE versus DRM/DPU gap affects Android userspace compatibility.
+
+Next gate: run the pinned kernel GPU source audit to establish whether any KGSL implementation exists in the source tree, then choose a safe first-boot strategy. Keep ext4 first-stage mounts, no firmware flash, no system/vendor writes, and no optional performance features until kernel-only boot is validated.
