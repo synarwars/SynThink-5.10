@@ -635,3 +635,10 @@ Run #83: https://github.com/synarwars/SynThink-5.10/actions/runs/49664636452
 - The ROM also uses `/dev/blkio` and writes `blkio.weight`, `blkio.bfq.weight`, `blkio.group_idle`; keep `BLK_CGROUP`, `IOSCHED_BFQ` and `BFQ_GROUP_IOSCHED` enabled. It exposes PSI/memcg to userspace `lmkd`; do not replace it with Simple LMK without evidence. It gives system_server access to ZRAM `idle`/`writeback`, so `ZRAM_WRITEBACK=y` is required.
 - Touch firmware filenames in the NVT DTB are `novatek_nt36672_e10_hw01.fw` and `novatek_nt36672_e10_hw02.fw`. They were not found in the supplied vendor EXT4 image or system image. The ROM fstab mounts `/vendor/firmware_mnt` from the separate `modem` partition, which is not included in the supplied ZIP. Preserve the device's existing firmware/modem partition and audit those firmware files before relying on runtime NVT firmware updates.
 - The ROM's NVT and FocalTech nodes use GPIO31 IRQ/GPIO32 reset and vddio/LAB/IBB regulator references; the actual 5.10 driver binding/power sequence still requires the separate touch compatibility work documented above.
+
+
+## NT36XXX patch validation note — 2026-12-15
+
+- Build run #130 (49666936547) failed before Kconfig/build because the second hunk in `.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch` was malformed. The source driver hunk applied; the DTS hunk did not parse. This is a patch-format failure, not a kernel compile failure.
+- The patch has been rewritten with minimal one-line hunks and passed a local `patch --dry-run` against the exact upstream source lines. Runs #134 and #135 are now validating the corrected patch. See the active Actions list: https://github.com/synarwars/SynThink-5.10/actions.
+- Even if the OF-match patch compiles, it does not solve the NVT vddio/LAB/IBB regulator, reset GPIO, pinctrl and firmware contract described above. The vendor NVT driver port remains required for real touch functionality.
