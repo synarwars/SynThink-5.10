@@ -216,13 +216,12 @@ if boot_path.exists():
         kernel_decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
         kernel_raw = kernel_decoder.decompress(kernel_blob)
         kernel_tail = kernel_decoder.unused_data
-        version_candidates = re.findall(rb"Linux version ([^\\x00\\r\\n]{1,240})", kernel_raw)
+        version_candidates = re.findall(rb"Linux version ([^\x00\r\n]{1,240})", kernel_raw)
         version_match = next((v for v in version_candidates if b"%s" not in v), version_candidates[0] if version_candidates else None)
         boot_info["kernel_compression"] = "gzip"
         boot_info["kernel_uncompressed_size"] = len(kernel_raw)
         boot_info["kernel_version"] = version_match.decode("ascii", errors="replace") if version_match else None
         boot_info["kernel_version_candidates"] = [v.decode("ascii", errors="replace") for v in version_candidates[:8]]
-        boot_info["kernel_version"] = version_match.group(1).decode("ascii", errors="replace") if version_match else None
         boot_info["appended_dtb_bytes"] = len(kernel_tail)
         report["appended_dtbs"] = scan_appended_dtbs(kernel_tail)
     except zlib.error as exc:
