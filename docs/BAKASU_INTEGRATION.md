@@ -195,3 +195,34 @@ Official source references:
 - Tagged Kconfig: https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/Kconfig
 
 This recheck does not change the integration status: source is pinned/audited only; no BakaSU source is linked into the kernel, no Manual Hook call sites are patched, no BakaSU build has passed, and no device root test has been performed.
+
+
+## Exact Manual Hook call-site audit — selected 5.10 source
+
+Audited the actual files from `pundiramit/linux:beryllium-android-5.10` against the pinned v4.2.0-rc3 `manual_hook_check.mk`. None of the required hook identifiers is present in the target source yet. The current clean base build therefore does **not** imply BakaSU can be enabled.
+
+### Required call sites missing
+
+| BakaSU checker requirement | Target file | Target 5.10 structure observed | Status |
+|---|---|---|---|
+| `ksu_handle_execveat` / post-exec hook | `fs/exec.c` | `do_execveat_common()` plus native and compat wrappers `do_execve()`, `do_execveat()`, `compat_do_execve()`, `compat_do_execveat()` | Missing; adapt hook around common execution path without changing error/retval semantics. |
+| `ksu_handle_faccessat` | `fs/open.c` | `SYSCALL_DEFINE3(faccessat)` and `SYSCALL_DEFINE4(faccessat2)` call `do_faccessat()` | Missing; hook the legacy faccessat path and review faccessat2 separately. |
+| `ksu_handle_stat` | `fs/stat.c` | `newfstatat` and compat `fstatat64` wrappers | Missing; hook path/flags before VFS stat lookup. |
+| `ksu_handle_newfstat_ret` | `fs/stat.c` | `newfstat` returns after `cp_new_stat()` | Missing; hook output pointer before returning. |
+| `ksu_handle_fstat64_ret` | `fs/stat.c` | `fstat64` exists in the compat/stat64 section | Missing; preserve 32-bit userspace compatibility. |
+| `ksu_handle_sys_reboot` | `kernel/reboot.c` | `SYSCALL_DEFINE4(reboot)` | Missing; insert only at the documented syscall boundary and preserve capability/magic checks. |
+
+### Automatic hooks available in this kernel generation
+
+- The pinned Kconfig defaults `KSU_MANUAL_HOOK_AUTO_SETUID_HOOK=y` and `KSU_MANUAL_HOOK_AUTO_INITRC_HOOK=y`; BakaSU registers these through LSM hooks on supported kernels below 6.8.
+- `KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y` uses the input-handler path and avoids manually inserting a call in `drivers/input/input.c`.
+- Do not disable these automatic paths unless a separately reviewed manual implementation is added.
+- The BakaSU checker also rejects incompatible leftovers. The selected 5.10 source currently has none of the forbidden markers `ksu_vfs_read_hook`, `is_ksu_transition` or `ksu_handle_rename` in the checked files.
+
+### Port decision
+
+- Do not paste the guide's sample hunks blindly: this 5.10 `fs/exec.c` has a different internal structure from the sample. In particular, `do_execveat_common()` directly implements the exec path and is called by four native/compat wrappers. The integration must preserve `struct user_arg_ptr`, `struct filename`, error-pointer handling and post-exec return semantics.
+- Next step is a dedicated patch set for these call sites, followed by a source-level audit and a CI build with BakaSU linked at the exact tag. Keep `CONFIG_KSU` disabled in the normal base build until that isolated variant passes the upstream checker and compiles.
+- This is an exact source audit only. No hook patch, BakaSU source link, KSU config or runtime root feature has been applied yet.
+
+Audit sources: [pinned v4.2.0-rc3 Manual Hook checker](https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/tools/manual_hook_check.mk), [Manual Hook integration reference](https://resukisu.org/guide/manual-integrate), [Build #157](https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538).
