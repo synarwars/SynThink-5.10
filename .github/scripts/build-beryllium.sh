@@ -103,6 +103,10 @@ bash scripts/config --file "$OUT_DIR/.config" --enable MODULES
 bash scripts/config --file "$OUT_DIR/.config" --enable BLOCK
 bash scripts/config --file "$OUT_DIR/.config" --enable SYSFS
 bash scripts/config --file "$OUT_DIR/.config" --enable CRYPTO
+# ArrowOS init configures blkio.bfq.weight; compile BFQ group scheduling for that interface.
+bash scripts/config --file "$OUT_DIR/.config" --enable BLK_CGROUP
+bash scripts/config --file "$OUT_DIR/.config" --enable IOSCHED_BFQ
+bash scripts/config --file "$OUT_DIR/.config" --enable BFQ_GROUP_IOSCHED
 bash scripts/config --file "$OUT_DIR/.config" --enable I2C
 # ArrowOS fstab requests zram swap. Build it in so early init can use it
 # without depending on a vendor module loader.
@@ -133,7 +137,7 @@ done
 for symbol in \
   MODULES SWAP ZSMALLOC ZRAM ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
   EXT4_FS EXT4_FS_SECURITY F2FS_FS VFAT_FS \
-  BLOCK BLK_DEV_LOOP MMC MMC_BLOCK MMC_SDHCI MMC_SDHCI_PLTFM MMC_SDHCI_MSM SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
+  BLOCK BLK_CGROUP BLK_DEV_LOOP IOSCHED_BFQ BFQ_GROUP_IOSCHED MMC MMC_BLOCK MMC_SDHCI MMC_SDHCI_PLTFM MMC_SDHCI_MSM SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
   BLK_DEV_DM DM_VERITY DM_VERITY_AVB DM_CRYPT DM_DEFAULT_KEY \
   SCSI_UFSHCD SCSI_UFSHCD_PLATFORM SCSI_UFS_QCOM SCSI_UFS_CRYPTO \
   FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION BLK_INLINE_ENCRYPTION_FALLBACK \
@@ -154,7 +158,7 @@ grep -qx "CONFIG_ZRAM_WRITEBACK=y" "$OUT_DIR/.config"
 echo "ZRAM backing contract: writeback interface enabled; no automatic writeback policy is applied."
 
 echo "Resolved storage/root config:"
-grep -E '^CONFIG_(MODULES|SWAP|ZSMALLOC|ZRAM|ZRAM_WRITEBACK|EXT4_FS|F2FS_FS|VFAT_FS|DM_VERITY|DM_CRYPT|FS_ENCRYPTION|FS_ENCRYPTION_INLINE_CRYPT|BLK_INLINE_ENCRYPTION)=' "$OUT_DIR/.config"
+grep -E '^CONFIG_(MODULES|SWAP|ZSMALLOC|ZRAM|ZRAM_WRITEBACK|BLK_CGROUP|IOSCHED_BFQ|BFQ_GROUP_IOSCHED|EXT4_FS|F2FS_FS|VFAT_FS|DM_VERITY|DM_CRYPT|FS_ENCRYPTION|FS_ENCRYPTION_INLINE_CRYPT|BLK_INLINE_ENCRYPTION)=' "$OUT_DIR/.config"
 
 # Build the kernel core, loadable modules and device trees first.
 # Image.gz is intentionally deferred until the kernel structure is validated.
