@@ -1,10 +1,10 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 Subject: [PATCH] input: touchscreen: beryllium: bind NT36XXX to NT36672A
 
-Add the Beryllium NT36672A OF match while retaining the NT36525 match.
-Update the local Beryllium DTS compatible to the matching lowercase name.
-This is only a binding correction; regulator/GPIO/IRQ/firmware and PM
-compatibility with the ROM DTB remain separate validation tasks.
+The Beryllium DTS identifies the Novatek controller as NT36672A. Add
+the corresponding OF match while retaining the existing NT36525 match.
+This is only an OF binding correction; vendor regulator, pinctrl and
+firmware handling remain separate porting work.
 
 ---
  drivers/input/touchscreen/nt36xxx.c                 | 1 +
@@ -14,8 +14,7 @@ compatibility with the ROM DTB remain separate validation tasks.
 diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt36xxx.c
 --- a/drivers/input/touchscreen/nt36xxx.c
 +++ b/drivers/input/touchscreen/nt36xxx.c
-@@ -868,5 +868,6 @@
- static const struct of_device_id nt36xxx_of_match[] = {
+@@ -870,4 +870,5 @@
  	{ .compatible = "novatek,nt36525" },
 +	{ .compatible = "novatek,nt36672a" },
  	{ }
@@ -24,13 +23,9 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
 diff --git a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 --- a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 +++ b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-@@ -277,7 +277,7 @@
+@@ -277,4 +277,4 @@
          touchscreen: novatek@62 {
 -                compatible = "novatek,nt36525"; /* Should be novatek,nt36672A instead #TODO */
 +                compatible = "novatek,nt36672a";
                  reg = <0x62>;
                  vdd-supply = <&vreg_l14a_1p88>;
-                 interrupt-parent = <&tlmm>;
-                 interrupts = <31 IRQ_TYPE_EDGE_RISING>;
-                 reset-gpio = <&tlmm 32 0x00 /* GPIO_ACTIVE_HIGH */ >;
-         };
