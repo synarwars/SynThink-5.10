@@ -269,6 +269,45 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 - Fingerprint vendor support includes FPC and Goodix HAL libraries, Goodix extension VINTF and SELinux labels for /dev/vfsspi and /dev/goodix_fp; the 5.10 tree currently has no matching FPC/Goodix/QBT1000 driver. Sensor and power/charger/haptics interfaces also need device-specific driver mapping.
 - Full subsystem mapping and port order: docs/bringup/VENDOR_HAL_DRIVER_MATRIX.md.
 
+
+## Latest CI and feature-parity checkpoint — 2026-12-15 22:51 UTC
+
+### Verified green core build #83
+
+- Run #83: https://github.com/synarwars/SynThink-5.10/actions/runs/49664636452 — all 9 build/verification steps passed.
+- It produced `vmlinux`, the Beryllium DTB, module inventory, config and SHA256 checksums. Module count was 0; this is valid for an all-built-in driver configuration.
+- Its generated config confirms `CONFIG_ZRAM=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_ZRAM_WRITEBACK=y`, `CONFIG_BLK_DEV_LOOP=y`, `CONFIG_SCSI_UFSHCD=y`, `CONFIG_SCSI_UFS_QCOM=y`, `CONFIG_SCSI_UFS_CRYPTO=y`, `CONFIG_BLK_INLINE_ENCRYPTION=y`, `CONFIG_FS_ENCRYPTION_INLINE_CRYPT=y`, `CONFIG_DM_VERITY_AVB=y`, `CONFIG_UCLAMP_TASK=y`, `CONFIG_UCLAMP_TASK_GROUP=y`, and the Tianma/NT36XXX config gates.
+- This run is a valid core compile/config milestone, but its source revision predates the current KernelSU KPROBES gates and the final NT36672A binding patch. Its artifact shows `CONFIG_KPROBES` disabled. Do not treat it as validation of the current root prerequisites or touchscreen port.
+
+### Compile-success / verifier-failure build #102
+
+- Run #102: https://github.com/synarwars/SynThink-5.10/actions/runs/49665048132.
+- The compile step passed, including final `vmlinux` link, modules/modpost and DTB. The overall job failed only because the final verifier required nonexistent `CONFIG_MMC_CRYPTO=y`; Beryllium uses UFS 2.1 for internal storage, and the correct 5.10 interface is `CONFIG_SCSI_UFS_CRYPTO=y` with block inline encryption/fscrypt inline crypto.
+- The unsupported MMC crypto requirement was removed. The verifier now checks UFS crypto, initrd/ramdisk, SELinux/Binder, PSI/memcg, cpusets/UCLAMP and KPROBE prerequisites.
+
+### Current build #136
+
+- Run #136: https://github.com/synarwars/SynThink-5.10/actions/runs/49667440739.
+- Host dependencies and pinned Neutron Clang installation passed. Source checkout was in progress at the latest check; kernel compilation and final verification had not started.
+- This is the current validation candidate for the corrected NT36672A patch hunk, UFS/ICE, ZRAM writeback interface, initrd/Magisk prerequisites, KernelSU KPROBES prerequisites, BFQ and scheduler gates. Wait for the final job result before declaring this baseline green.
+
+### Vendor HAL audit #33
+
+- Run #33: https://github.com/synarwars/SynThink-5.10/actions/runs/49666658601 — all audit stages passed.
+- The ROM vendor VINTF and ueventd/SELinux inventory was expanded. The matrix is documented in `docs/bringup/VENDOR_HAL_DRIVER_MATRIX.md`.
+- Current 5.10 tree has substantial feature gaps beyond the core kernel: no downstream SDM845 MSM camera_v2/VFE170 stack, no matching Goodix/FPC/QBT1000 fingerprint drivers, and incomplete sensor/context-hub and battery/charger/haptics support. These are not fixed by enabling generic CAMSS or compiling `vmlinux`.
+- Audio, Wi-Fi, Bluetooth, USB and some display frameworks have config support, but firmware names, device nodes, HAL ABI and hardware operation remain unverified. Adreno 630 ZAP naming differs between current DTS and ROM firmware; preserve the legacy KGSL/PIL loading contract or map the firmware explicitly.
+
+### Next safe order
+
+1. Let build #136 finish without further build-workflow edits; resolve any exact Kconfig/patch failure from its logs.
+2. Review the latest ROM audit artifact for per-board touch properties and firmware hashes.
+3. Port NVT and FTS using the exact Beryllium vendor DT properties, regulators, firmware and PM semantics; the current NT36672A OF alias alone is not sufficient.
+4. Resolve panel selection across Tianma NT36672A/RM69299 and EBBG FT8716/FT8719 variants.
+5. After the base boot path is proven, port camera_v2, fingerprint, sensors, battery/charger/haptics and secure-world dependencies required by the vendor HAL.
+6. Integrate KernelSU in the exact 5.10 source and test Magisk ramdisk separately. Config prerequisites are not root integration.
+
+
 ## Explicitly deferred
 
 - `Image.gz` generation.
