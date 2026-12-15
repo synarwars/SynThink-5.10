@@ -5,7 +5,7 @@ Last updated: 2026-12-15
 ## Requested target
 
 - BakaSU release: `v4.2.0-rc3`
-- Release commit shown by GitHub: `239e1e8` (verified release signature).
+- Release commit shown by GitHub: `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb` (GitHub tag ref resolves directly to this commit; release signature is verified).
 - Upstream: https://github.com/Baka-SU/BakaSU
 - Release: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
 - Target kernel: pinned Beryllium Linux 5.10.3, non-GKI custom kernel.
@@ -33,13 +33,13 @@ References:
 - https://github.com/Baka-SU/BakaSU/blob/main/kernel/Kconfig
 - https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
 
-## Current project status
+## Setup-script caution\n\nThe upstream setup script in the tagged tree defaults to cloning the old `ReSukiSU/ReSukiSU` URL, pulls the moving default branch, and edits the target `drivers/Makefile` and `drivers/Kconfig` automatically. Do not run it unreviewed in this pinned source tree. Prefer a detached checkout of the exact verified tag commit and a reviewed, minimal Kconfig/Kbuild integration.\n\nThe pinned `beryllium_defconfig` currently contains no `CONFIG_KSU*` options. If/when the integration stage is approved, explicitly select Manual Hook and ensure the GKI2 tracepoint choice is off; audit each required hook site against this exact 5.10.3 tree rather than assuming the auto-hook options are safe.\n\n## Current project status
 
 - [x] Requested release tag and release commit identified.
 - [x] Non-GKI Manual Hook path identified from upstream documentation.
 - [x] GKI2 tracepoint path excluded from the initial Beryllium integration plan.
 - [x] SUSFS separated from the base BakaSU integration.
-- [ ] Fetch and pin the exact v4.2.0-rc3 kernel-side source commit/tree (release page's short commit identifies the release metadata; do not substitute moving main).
+- [x] Resolve the exact v4.2.0-rc3 tag ref to commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`; do not substitute moving main.\n- [ ] Fetch and audit the exact tagged kernel-side source tree, setup script, hook patch files and all referenced symbols.
 - [ ] Audit BakaSU setup script, Kconfig, Kbuild, hook patch files and all referenced symbols against the pinned 5.10.3 source.
 - [ ] Confirm existing KSU/KSU forks are absent or resolve conflicts before applying anything.
 - [ ] Compile-only integration with Manual Hook after the baseline kernel passes its build and boot gates.
