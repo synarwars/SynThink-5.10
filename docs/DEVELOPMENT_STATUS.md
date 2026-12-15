@@ -1,6 +1,6 @@
 # SynThink 5.10 Development Status
 
-Last updated: 2026-12-15 (KVM backport CI validation queued)
+Last updated: 2026-12-15 (KVM backport CI validation)
 
 ## Primary objective
 
@@ -110,8 +110,11 @@ Correction commits:
 
 The source-audit workflow now runs `bash -n` on the build script and performs
 `patch --dry-run` against the pinned kernel tree. The build workflow also
-triggers when `patches/**` changes. The next CI runs are #23 (build) and #19
-(source audit); both were queued when this note was written.
+triggers when `patches/**` changes. During review, a shell-escaping error in the
+first version of the build script was caught and corrected in commit
+`fb7070b8699d4da0a7ba87a4e81ba27f35f8c856`; the script now preserves Bash
+parameter expansion. The latest build and source-audit runs must validate this
+corrected script and patch application before the backport is accepted.
 
 This is not yet a confirmed fix. Next gate is successful patch application,
 then complete `vmlinux`, `Image.gz`, DTB and config verification. After a
@@ -119,7 +122,7 @@ successful baseline build, continue ROM 4.9 compatibility work for system ext4:
 fstab, first-stage init, vendor modules, boot image and DTB/DTBO. No physical
 boot claim until tested on POCO F1.
 
-Build #20: https://github.com/synarwars/SynThink-5.10/actions/runs/49611808730\nBuild #23: https://github.com/synarwars/SynThink-5.10/actions/runs/49614940102\nSource audit #19: https://github.com/synarwars/SynThink-5.10/actions/runs/49614949290
+Build #20: https://github.com/synarwars/SynThink-5.10/actions/runs/49611808730\nBuild #23 (initial backport commit; superseded by corrected script): https://github.com/synarwars/SynThink-5.10/actions/runs/49614940102
 
 ## Filesystem-first plan
 
