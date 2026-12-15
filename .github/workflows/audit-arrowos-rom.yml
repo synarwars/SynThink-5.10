@@ -206,6 +206,7 @@ jobs:
             rom-audit/report/rom-audit.json
             rom-audit/report/archive-inventory.tsv
             rom-audit/report/images/**
+            rom-audit/report/touchscreen-dts/**
             rom-audit/report/metadata/**
             rom-audit/report/vendor-audit/**
             rom-audit/report/system-audit/**
