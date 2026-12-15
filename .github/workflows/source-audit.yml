@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p audit/gpu
-          python3 -m py_compile tools/audit_kernel_gpu_abi.py tools/audit_kgsl_reference.py tools/audit_kgsl_platform_providers.py tools/audit_kgsl_uapi.py
+          python3 -m py_compile tools/audit_kernel_gpu_abi.py tools/audit_kgsl_reference.py tools/audit_kgsl_platform_providers.py tools/audit_kgsl_uapi.py tools/audit_kgsl_uapi_layout.py
           python3 tools/audit_kernel_gpu_abi.py --kernel-root kernel --report audit/gpu/GPU_ABI_SOURCE_AUDIT.json
           cat audit/gpu/GPU_ABI_SOURCE_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -122,6 +122,8 @@ jobs:
           test -s tools/audit_kgsl_reference.py
           test -s tools/audit_kgsl_platform_providers.py
           test -s tools/audit_kgsl_uapi.py
+          test -s tools/audit_kgsl_uapi_layout.py
+          python3 -m py_compile tools/audit_kgsl_uapi_layout.py
           python3 -m py_compile tools/audit_kgsl_uapi.py
           test -s .github/workflows/kgsl-reference-audit.yml
           test -s .github/workflows/beryllium-firmware-audit.yml
