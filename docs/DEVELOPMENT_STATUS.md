@@ -427,3 +427,17 @@ Firmware audit #7 [run 49636705971](https://github.com/synarwars/SynThink-5.10/a
 KGSL/SDE reference audit #2 [run 49638803629](https://github.com/synarwars/SynThink-5.10/actions/runs/49638803629) — SUCCESS; artifact `16926622490`. Target is pinned Linux 5.10.3, reference is Akedore-neo Linux 5.4.302. Reference contains 105 KGSL files, 227 SDE files and seven Beryllium DTS variants. Target has DRM MSM but no KGSL or SDE tree. Corrected scan finds 11 missing target headers and zero unresolved Kbuild objects. This is path/header inventory only, not API compatibility or compile proof. No KGSL/SDE code copied.
 
 Next stage: per-API classification in [KGSL_API_DEPENDENCY_MATRIX.md](KGSL_API_DEPENDENCY_MATRIX.md), then isolated minimal KGSL/A6xx port and compile. Preserve ext4 first-stage mounts; no firmware/system/vendor writes. The objective remains booting Linux 5.10 on Arrosos13's POCO F1 Linux 4.9 environment. Physical boot remains NOT TESTED.
+
+
+## Stage A — KGSL call-site classification — 2026-12-15
+
+The dual-donor dependency report #2 and direct source inspection now classify the 11 missing headers. The full call-site matrix is in docs/KGSL_API_DEPENDENCY_MATRIX.md.
+
+- Required core interfaces: Qualcomm clock helpers, QMP packet structure, KGSL internal kernel API, and KGSL userspace ioctl UAPI. The target 5.10.3 clock common.c does not export qcom_clk_set_flags; port the matching provider implementation and clock-regmap support, not only the declaration.
+- Required vendor memory ABI: msm_ion.h and its transitive msm_ion_ids.h define ION_FLAG_CACHED / ION_FLAG_CP_PIXEL consumed by KGSL DMA-BUF import. Preserve their exact values and semantics.
+- Secure-buffer path: hyp_assign_table is called by KGSL secure shared-memory handling under CONFIG_QCOM_SECURE_BUFFER. If the provider is disabled, the donor header returns an error for secure allocation; do not fake success.
+- Optional interfaces with official config-disabled fallback: boot markers, minidump registration and MSM performance telemetry. Keep their configs disabled in the first minimal build if their providers are not ported.
+- Optional component: QTEE shared-memory bridge is used only by the optional msm-adreno-tz devfreq governor; the first minimal KGSL build can omit that governor and use its configured fallback.
+- Unused dependency: subsystem_restart.h is included by the pinned donor adreno.c but no symbol is referenced at that commit; verify and remove the stale include rather than importing an unused restart stack.
+
+Stage A static classification is complete. Provider/API verification remains open for clocks, QMP transport, ION/DMA-BUF, and secure-buffer assignment. Stage B source import and compile have NOT STARTED. Build #26 remains the immutable baseline; no firmware, system or vendor partitions are changed.
