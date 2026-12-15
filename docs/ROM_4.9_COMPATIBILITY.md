@@ -106,3 +106,12 @@ The Build #26 artifact's generated kernel.config was inspected directly. The fol
 This is a useful kernel-side baseline, but it does not prove that every possible logical-partition target, ROM fstab, LP metadata reader, vendor module, or first-stage init path is supported. In particular, CONFIG_BLK_DEV_DM=y is not a blanket dynamic-partition compatibility result.
 
 Next required input: one exact POCO F1 ROM ZIP/build (or its extracted boot.img, dtbo.img, vendor_boot.img if present, and vendor/system contents). Create a separate profile under roms/ only after its identity is known. Until then, keep Gate 1 as NOT STARTED and do not generate a flashable installer.
+
+
+## Gate 1 candidate — ArrowOS Extended Android 13 (user-supplied reference)
+
+The user supplied the [SynThink-5.15 SourceArrow release](https://github.com/synarwars/SynThink-5.15/releases/tag/SourceArrow) as ROM material for reference. The related SynThink-5.15 project README identifies ArrowOS Extended Android 13 on POCO F1, updated 22 June 2025, and notes that its release instructions require a System-Ext recovery. GitHub lists the attached `arrowos.zip` as 34,681,579 bytes with SHA-256 `679d3f6f860628d770bc15411174af0baebaf7922aa0c9a2f3a02ce7848da77d`.
+
+Profile: [roms/arrowos-extended-android13-2025-06-22/README.md](../roms/arrowos-extended-android13-2025-06-22/README.md).
+
+**Important limits:** the asset manifest has not been inspected, and the release README does not prove the active `/system` filesystem, block mapping, boot header, fstab, DTBO or vendor module ABI. System-Ext recovery requirement is not the same as proof that `/system` is ext4. Keep the first kernel target system ext4, but derive its actual mount path and dependencies from the exact ROM image/device. The reference project says its current ROM environment uses Linux 4.9; confirm the installed build and `uname -a` before assigning this profile as the definitive active-ROM target. No flashable package is authorized by this reference alone.
