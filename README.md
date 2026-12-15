@@ -1,32 +1,94 @@
 # SynThink Kernel 5.10 — POCO F1 (beryllium)
 
-This repository is the Linux 5.10 development line for Xiaomi POCO F1 / beryllium (Qualcomm SDM845).
+This repository is the Linux 5.10 development line for Xiaomi POCO F1 /
+beryllium (Qualcomm Snapdragon 845). The project is source-first: the pinned
+kernel source and complete AnyKernel3 template are checked out as Git
+submodules before any build is allowed.
 
-## Kernel source
+## Full source trees
 
-- Base tree: [pundiramit/linux](https://github.com/pundiramit/linux)
-- Device branch: `beryllium-android-5.10`
-- Build target: `beryllium_defconfig`
-- Device tree: `sdm845-xiaomi-beryllium.dtb`
+### Linux kernel
 
-The workflow checks the source version, device defconfig and beryllium device tree before compiling.
+- Upstream: https://github.com/pundiramit/linux
+- Selected device branch: `beryllium-android-5.10`
+- **Pinned commit:** `8675b51ec28a3feafed4e230dd9f62f11b3d8903`
+- Submodule path: `kernel/`
+- Kernel target: `beryllium_defconfig`
+- Device tree: `arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts`
 
-## Build framework
+### AnyKernel3
 
-- Compiler: Neutron Clang, pinned by default to release `06092026` through AntMan.
-- LLVM tools: Clang, LLD, LLVM AR/NM/OBJCOPY/OBJDUMP/STRIP.
-- Cross tools: bundled AArch64 and ARM 32-bit toolchains.
-- Build scripts: `.github/scripts/prepare-neutron-clang.sh` and `.github/scripts/build-beryllium.sh`.
-- Build flags: `ARCH=arm64 LLVM=1 LLVM_IAS=1`, with explicit `CC`, `LD`, `CROSS_COMPILE` and `CROSS_COMPILE_COMPAT`.
-- Default parallelism: 2 jobs in Actions to keep memory pressure predictable; can be overridden with `JOBS`.
+- Upstream: https://github.com/osm0sis/AnyKernel3
+- **Pinned commit:** `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`
+- Complete installer source path: `packaging/AnyKernel3/`
+- Device-specific SynThink notes/template: `packaging/anykernel3/`
 
-The Neutron release is pinned rather than tracking a moving latest build. Change `neutron_clang_tag` in workflow dispatch only when deliberately testing another release.
+The AnyKernel3 upstream tree includes the installer entry point, update-binary,
+core installer functions, tools, and license. The SynThink device template is
+not a release ZIP and must not be flashed as-is. Boot partition, image header,
+DTB/DTBO, ramdisk preservation, and recovery behavior still require hardware
+validation on beryllium.
 
-## Build
+## Required checkout
 
-GitHub Actions → **Build SynThink Kernel 5.10 - POCO F1** → Run workflow.
+Always initialize submodules recursively so the full source trees are present:
 
-The build currently targets these outputs:
+```sh
+git clone --recurse-submodules https://github.com/synarwars/SynThink-5.10.git
+cd SynThink-5.10
+git submodule status --recursive
+```
+
+The exact commit IDs are pinned in the gitlinks and documented in
+`SOURCE_MANIFEST.md`. The branch names are provenance only; builds must use
+the pinned commits, not moving upstream branch heads.
+
+## Toolchain
+
+- Compiler distribution: Neutron Clang via Neutron AntMan.
+- Neutron Clang release selector: `06092026`.
+- Catalogue record: https://github.com/Neutron-Toolchains/clang-build-catalogue/blob/main/06092026-info.txt
+- Catalogue version: Clang `24.0.0git`.
+- LLVM project commit recorded in catalogue:
+  `f42c87ba2c70219b1f4ad1f031a5b6a1ea6603fb`.
+- AntMan script pinned to commit:
+  `0b32c45e3ad83a953b4bc3fd2feb4ad3cc87c1e8`.
+- Host: Ubuntu 22.04; AntMan applies the Neutron glibc compatibility patch.
+- Cross tools: `aarch64-linux-gnu-` and `arm-linux-gnueabi-` GCC packages.
+- Required LLVM programs: Clang, LLD, LLVM AR, NM, OBJCOPY, OBJDUMP, STRIP.
+
+Build flags:
+
+- `ARCH=arm64`
+- `LLVM=1`
+- `LLVM_IAS=1`
+- `CC=clang`
+- `LD=ld.lld`
+- `CROSS_COMPILE=aarch64-linux-gnu-`
+- `CROSS_COMPILE_COMPAT=arm-linux-gnueabi-`
+
+Neutron release metadata lists a newer host glibc requirement than Ubuntu
+22.04. The compatibility patch is therefore an explicit setup step. Do not
+change the release selector without updating the source manifest and validating
+the new compiler and linker.
+
+## Source-first validation
+
+The **Audit SynThink 5.10 full source tree** workflow checks:
+
+1. Kernel submodule commit and Linux 5.10 version.
+2. Required kernel source directories, beryllium defconfig, and device tree.
+3. Complete AnyKernel3 installer files and pinned commit.
+4. Shell syntax of the build scripts.
+5. Source manifest consistency and submodule status.
+
+This audit does not compile the kernel. It is the gate before the build
+workflow is manually dispatched.
+
+## Build output stage (after source audit)
+
+The build workflow is manual only. It configures the pinned source with
+`beryllium_defconfig` and targets:
 
 - `Image.gz`
 - `sdm845-xiaomi-beryllium.dtb`
@@ -34,32 +96,29 @@ The build currently targets these outputs:
 - `source-commit.txt`
 - `SHA256SUMS`
 
-A diagnostic artifact is uploaded even when compilation fails, where available, so the failing log and partial outputs can be inspected.
+The workflow uploads diagnostics even if compilation fails. A successful
+compile is not proof of boot safety; physical POCO F1 testing is required
+before a flashable release is approved.
 
-## AnyKernel3 packaging scaffold
+## Current completion gates
 
-The device-specific template is in `packaging/anykernel3/`. It is deliberately not wired into a release ZIP yet.
-
-Before enabling a flashable ZIP, verify the actual boot partition path, recovery behavior, boot image header/version, ramdisk preservation, DTB/DTBO placement, and device guard on the target POCO F1 ROM. The template is not a flashable release and must not be installed as-is.
-
-## Bring-up and release gates
-
-- [x] Select a device-specific Linux 5.10 source branch.
-- [x] Add a pinned Neutron Clang/LLVM build toolchain.
-- [x] Separate toolchain preparation and kernel build scripts.
-- [x] Add an AnyKernel3 device-specific packaging scaffold.
-- [ ] Complete a successful build with the pinned toolchain.
-- [ ] Verify boot image layout, DTB handling, and recovery installer.
-- [ ] Validate boot on physical POCO F1 before claiming safe boot.
-- [ ] Port and validate SynThink features individually (NTSYNC, LZ4, memory management).
-
-A successful compile does not prove that the kernel boots or that all phone hardware works. Runtime testing on beryllium is required before a flashable release.
+- [x] Select and pin the beryllium Linux 5.10 source commit.
+- [x] Add the kernel source as a recursive submodule.
+- [x] Add the complete upstream AnyKernel3 source as a recursive submodule.
+- [x] Pin Neutron Clang release selector and AntMan script commit.
+- [x] Separate source audit from kernel build workflow.
+- [x] Repair the malformed build script structure.
+- [ ] Run and pass the source completeness audit on GitHub Actions.
+- [ ] Validate all compiler tools and complete the first build.
+- [ ] Produce and inspect Image.gz and beryllium DTB.
+- [ ] Validate AnyKernel3 boot image handling on device/recovery.
+- [ ] Boot-test on physical POCO F1 before claiming safe boot.
+- [ ] Port and validate additional kernel features individually.
 
 ## References
 
-- [SynThink 5.4 project](https://github.com/synarwars/SynThink-Kernel)
-- [SynThink 5.4 Test release](https://github.com/synarwars/SynThink-Kernel/releases/tag/Test)
-- [POCO F1 Linux 5.10 source branch](https://github.com/pundiramit/linux/tree/beryllium-android-5.10)
-- [Neutron Clang catalogue](https://github.com/Neutron-Toolchains/clang-build-catalogue)
-- [Neutron AntMan](https://github.com/Neutron-Toolchains/antman)
-- [AnyKernel3](https://github.com/osm0sis/AnyKernel3)
+- SynThink 5.4: https://github.com/synarwars/SynThink-Kernel
+- Linux 5.10 beryllium source: https://github.com/pundiramit/linux/tree/beryllium-android-5.10
+- Neutron Clang catalogue: https://github.com/Neutron-Toolchains/clang-build-catalogue
+- Neutron AntMan: https://github.com/Neutron-Toolchains/antman
+- AnyKernel3: https://github.com/osm0sis/AnyKernel3
