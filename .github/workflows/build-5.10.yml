@@ -41,6 +41,11 @@ jobs:
       - name: Checkout SynThink build framework
         uses: actions/checkout@v4
 
+      - name: Validate Beryllium backport patch format
+        run: |
+          set -euo pipefail
+          git apply --numstat .github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch
+
       - name: Install host dependencies
         run: |
           set -euo pipefail
