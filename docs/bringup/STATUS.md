@@ -1107,3 +1107,11 @@ Next gate: complete the in-flight CI checks, then continue the real DTS/SoC/pinc
 - The selected 5.10 power-supply Kconfig/Makefile scan does not expose the matching QPNP SMB2, FG Gen3, SMB1355 slave charger or QNOVO symbols; its Beryllium DTS only includes the PMIC base description, not the complete charger/battery overlay.
 - Current USB DWC3/configfs/Type-C config assertions are not sufficient to claim charging or battery support. The matching vendor charger stack and DTS are a major open port.
 - Detailed reference and safe port order: [USB_CHARGING_PORT_AUDIT.md](USB_CHARGING_PORT_AUDIT.md).
+
+
+## SDM845 thermal / CPUFreq hardware wiring audit
+
+- Confirmed source nodes in the selected `sdm845.dtsi`: TSENS compatibles, `cpufreq_hw@17d43000`, and thermal-zones.
+- Confirmed driver/config relationships: `QCOM_TSENS` depends on `QCOM_QFPROM`; `ARM_QCOM_CPUFREQ_HW` builds `qcom-cpufreq-hw.o`.
+- The build script now checks these source nodes and config symbols rather than relying on `THERMAL=y` / `CPU_FREQ=y` alone.
+- CI result is pending in [Build #164](https://github.com/synarwars/SynThink-5.10/actions/runs/49671857413). Even if it passes, sensor values, policy operation, thermal limits and cooling behavior still require device testing.
