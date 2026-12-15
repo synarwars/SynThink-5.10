@@ -81,7 +81,8 @@ bash scripts/config --file "$OUT_DIR/.config" --enable ZSMALLOC
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
 # ArrowOS fstab requests a 512 MiB backing file. Android 13 fs_mgr creates
 # /data/per_boot/zram_swap, attaches a loop device, and writes it to backing_dev.
-# Compile the interface, but never initiate page writeback automatically.
+# Compile the interface for fs_mgr compatibility. Kernel config alone does not
+# schedule page writeback; userspace must request it. Keep that policy off on eMMC.
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
 # ArrowOS userdata uses fileencryption=ice; enable the SDHCI MMC crypto hook.
 bash scripts/config --file "$OUT_DIR/.config" --enable MMC_CRYPTO
