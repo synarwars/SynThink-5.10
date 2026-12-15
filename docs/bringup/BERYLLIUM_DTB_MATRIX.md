@@ -94,3 +94,34 @@ The downstream files include vendor-only SoC descriptions such as `sdm845-v2.dts
 - [ ] Boot-test each board-revision selection and both panel families on real hardware.
 
 No all-five-DTB build or hardware boot success is claimed yet.
+
+
+## Downstream DTS layering audit — 2026-12-15
+
+The five downstream wrapper files were inspected directly, along with their include chains. Their board IDs are only the top-level selection layer; they pull in SoC-revision, board, pinctrl, display, PMIC, audio and camera descriptions.
+
+| Variant | SoC include | Board include | Pinctrl include | Additional wrapper include |
+|---|---|---|---|---|
+| P0 v2 | `sdm845-v2.dtsi` | `beryllium-p0.dtsi` | `beryllium-p0-pinctrl.dtsi` | `sdm845-sde-display.dtsi`, `beryllium-audio-overlay.dtsi` |
+| P0 v2.1 | `sdm845-v2.1.dtsi` | `beryllium-p0.dtsi` | `beryllium-p0-pinctrl.dtsi` | same display/audio overlays |
+| P1 v2.1 | `sdm845-v2.1.dtsi` | `beryllium-p1.dtsi` → P0 | `beryllium-p1-pinctrl.dtsi` → P0 | same display/audio overlays |
+| P2 v2.1 | `sdm845-v2.1.dtsi` | `beryllium-p2.dtsi` → P1 → P0 | `beryllium-p2-pinctrl.dtsi` → P1 → P0 | same display/audio overlays |
+| MP v2.1 | `sdm845-v2.1.dtsi` | `beryllium-mp.dtsi` → P2 → P1 → P0 | `beryllium-mp-pinctrl.dtsi` → P2 → P1 → P0 | same display/audio overlays |
+
+The common downstream P0 board include is substantial (939 lines in the inspected reference) and itself includes vendor PMIC/pinctrl overlays, Xiaomi common definitions and camera sensor data; it also defines board peripherals and memory adjustments. The downstream P1/P2/MP board includes are short inheritance wrappers, but their pinctrl inheritance chain must be preserved and reviewed rather than assumed identical.
+
+### Selected Linux 5.10 branch compatibility finding
+
+The selected `pundiramit/linux:beryllium-android-5.10` tree has `sdm845.dtsi` and the current `sdm845-xiaomi-beryllium.dts`, but the directly requested downstream include files `sdm845-v2.dtsi` and `sdm845-v2.1.dtsi` are absent at the corresponding paths. The vendor overlay files referenced by the downstream wrappers are also not drop-in equivalents of upstream-style 5.10 bindings.
+
+Consequences:
+- Do not create five wrappers that merely change `qcom,board-id` / `qcom,msm-id` while reusing the current MP v2.1 hardware description. That would satisfy a superficial identity check but would not port SoC-revision or pinctrl differences.
+- First map the downstream v2/v2.1 SoC and board deltas onto the selected 5.10 `sdm845.dtsi` model. Preserve the existing device-specific reserved-memory layout, UFS/ICE, PMIC regulators, pinctrl, display, touch, audio and camera nodes.
+- Port the P0 board baseline and pinctrl states as reviewed upstream-compatible nodes; then layer P1, P2 and MP deltas through explicit includes only where each delta is proven.
+- Add per-variant DTB compilation only after those includes exist and the identity/property checks can test the actual content.
+
+This is a source-structure audit, not a completed five-DTB port. Reference wrapper/include files:
+- https://github.com/Matheus-Garbelini/Kernel-Sphinx-Pocophone-F1/tree/master/arch/arm64/boot/dts/qcom
+- https://github.com/pundiramit/linux/tree/beryllium-android-5.10/arch/arm64/boot/dts/qcom
+
+Additional upstream touchscreen/board reference: the Beryllium upstream series splits common, Tianma and EBBG descriptions and separately adds QUPv3/GPI-DMA/pinctrl dependencies. This supports keeping board-revision identity and panel/touch selection as separate but coordinated dimensions.
