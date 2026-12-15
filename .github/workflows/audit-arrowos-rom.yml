@@ -1,6 +1,11 @@
 name: Audit ArrowOS 13 ROM for beryllium
 
 on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/audit-arrowos-rom.yml"
+      - "tools/rom-audit/**"
   workflow_dispatch:
 
 permissions:
@@ -48,8 +53,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ArrowOS13-beryllium-ROM-audit
-          path: |
-            rom-audit/report/**
-            rom-audit/source-romarrow13.zip
+          path: rom-audit/report/**
           if-no-files-found: warn
           retention-days: 7
