@@ -1,6 +1,6 @@
 # SynThink 5.10 Development Status
 
-Last updated: 2026-12-15 (KVM backport CI validation)
+Last updated: 2026-12-15 (Build #26 + source audit #23 passed)
 
 ## Primary objective
 
@@ -167,3 +167,21 @@ Current milestone remains baseline Linux 5.10 build with `CONFIG_EXT4_FS=y`, the
 
 
 Patch follow-up: the consolidated KVM hunk was reviewed against unified-diff line accounting. The blank separator between the new unconditional branch and local label was removed to match the upstream instruction sequence; hunk target counts and file-change summary now reflect four insertions and two deletions. The next CI run must validate both dry-run application and post-application instruction checks before any compile result is accepted.
+
+
+## Milestone — baseline Linux 5.10 build passed
+
+Validated on commit `26040e473efb18c7c635b990f8a4dfa6be2d9fac` (branch `work/full-source-bootstrap`):
+
+- Source audit #23: run `49617678215`, job `152804062887` — SUCCESS. Pinned Linux 5.10 source, 70,770 tracked kernel files, complete AnyKernel3 source, shell syntax, source manifest, and KVM patch dry-run all passed.
+- Build #26: run `49617678203`, job `152804070256` — SUCCESS. KVM relocation patch applied to `arch/arm64/kvm/hyp/entry.S`; complete `vmlinux` link, `Image.gz`, beryllium DTB, config assertions and artifact upload completed.
+- Artifact: `SynThink-5.10-beryllium-build-diagnostics`, ID `16917322539` (expires 2026-12-29). Contains `Image.gz` (14,359,873 bytes), `sdm845-xiaomi-beryllium.dtb` (87,814 bytes), `kernel.config`, `build.log`, source commit, submodule record and checksums.
+- SHA-256 Image.gz: `f550a5455aef87332d1d38e74f568f13cdc7fbf61429b2bcff5bde7285915e30`.
+- SHA-256 beryllium DTB: `075dd1eafd54f697f1aab1714ec448c5aebce6e82090e2c908fb3d48aca3a23a`. Both verified against the artifact checksum file.
+- Generated config confirms `CONFIG_EXT4_FS=y`, `CONFIG_EXT4_FS_SECURITY=y`, `CONFIG_ANDROID=y`, `CONFIG_KVM=y`, `CONFIG_BLK_DEV_DM=y`, `CONFIG_DM_CRYPT=y`, `CONFIG_DM_VERITY=y`; `CONFIG_EROFS_FS` is not set. The initial system-ext4 baseline is preserved.
+
+**Status: BUILD PASS; BOOT NOT TESTED.** The artifact is a build diagnostic bundle, not yet a device-tested flashable package. No claim is made that all Linux 4.9 ROMs will boot unchanged.
+
+## Next stage — ROM-specific system ext4 boot framework
+
+Do not add EROFS, dynamic-partition assumptions or unrelated kernel features yet. The next work is ROM integration evidence: choose an exact beryllium ROM/build that currently uses Linux 4.9, inspect its boot image and ramdisk, active fstab, first-stage init, system partition layout, DTB/DTBO and vendor module dependencies. Then create a reproducible boot-image packaging/test path with a verified rollback. Keep each ROM's result separate. Only a real POCO F1 boot plus proof that system mounted as ext4 can change status to BOOT PASS.
