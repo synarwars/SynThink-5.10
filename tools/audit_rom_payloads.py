@@ -1,85 +1,132 @@
 #!/usr/bin/env python3
-"""Inspect boot-image ramdisks and Android block-OTA metadata without modifying source ZIP."""
-import argparse, collections, gzip, json, struct, zipfile
+"""Reconstruct Android block-OTA payloads and inspect ext4 metadata and boot ramdisk fstab."""
+import argparse, collections, gzip, json, shutil, struct, subprocess, zipfile
 from pathlib import Path
 
-def align(n, page):
-    return (n + page - 1) // page * page
+BLOCK=4096
 
-def cpio_newc_names(data):
-    names=[]
+def align(n, page):
+    return (n+page-1)//page*page
+
+def parse_cpio(data):
+    out={}
     pos=0
-    while pos+110 <= len(data) and data[pos:pos+6] in (b"070701",b"070702"):
+    while pos+110<=len(data) and data[pos:pos+6] in (b"070701",b"070702"):
         try:
-            fields=[int(data[pos+6+i*8:pos+14+i*8],16) for i in range(13)]
-            filesize=fields[6]; namesize=fields[11]
-            pos += 110
-            name=data[pos:pos+namesize-1].decode("utf-8","replace")
-            pos=align(pos+namesize,4)
+            f=[int(data[pos+6+i*8:pos+14+i*8],16) for i in range(13)]
+            size,nsize=f[6],f[11]
+            pos+=110
+            name=data[pos:pos+nsize-1].decode("utf-8","replace")
+            pos=align(pos+nsize,4)
+            body=data[pos:pos+size]
+            pos=align(pos+size,4)
             if name=="TRAILER!!!": break
-            names.append(name)
-            pos=align(pos+filesize,4)
+            out[name]=body
         except (ValueError,IndexError):
             break
-    return names
+    return out
 
 def boot_audit(z, info, out):
     raw=z.read(info)
-    if raw[:8] != b"ANDROID!":
-        return {"name":info.filename,"valid_android_magic":False}
+    if raw[:8]!=b"ANDROID!": return {"name":info.filename,"valid_android_magic":False}
     ksize=struct.unpack_from("<I",raw,8)[0]
     rsize=struct.unpack_from("<I",raw,16)[0]
     page=struct.unpack_from("<I",raw,36)[0]
     version=struct.unpack_from("<I",raw,40)[0]
     hsize=1648 if version==1 else 1632
-    if page < 512 or page > 65536 or ksize<=0 or rsize<=0:
-        return {"name":info.filename,"valid_android_magic":True,"header_sane":False,"kernel_size":ksize,"ramdisk_size":rsize,"page_size":page,"header_version":version}
+    if page<512 or page>65536 or ksize<=0 or rsize<=0:
+        return {"name":info.filename,"header_sane":False,"kernel_size":ksize,"ramdisk_size":rsize,"page_size":page,"header_version":version}
     off=align(hsize,page)+align(ksize,page)
     ram=raw[off:off+rsize]
-    if len(ram)!=rsize:
-        return {"name":info.filename,"valid_android_magic":True,"header_sane":False,"reason":"ramdisk truncated"}
+    if len(ram)!=rsize: return {"name":info.filename,"header_sane":False,"reason":"ramdisk truncated"}
     out.mkdir(parents=True,exist_ok=True)
-    rp=out/(Path(info.filename).name+".ramdisk")
-    rp.write_bytes(ram)
-    cpio=ram
-    compression="unknown"
+    rp=out/(Path(info.filename).name+".ramdisk"); rp.write_bytes(ram)
+    compression="unknown"; cpio=ram
     if ram[:2]==b"\x1f\x8b":
         compression="gzip"
         try: cpio=gzip.decompress(ram)
         except Exception: cpio=b""
-    elif ram[:4]==b"\x04\x22\x4d\x18":
-        compression="lz4"
-    elif ram[:4]==b"\x28\xb5\x2f\xfd":
-        compression="zstd"
-    names=cpio_newc_names(cpio) if cpio else []
-    fstab=[n for n in names if "fstab" in n.lower()]
-    init=[n for n in names if n.endswith(".rc") and ("init" in n.lower() or "uevent" in n.lower())]
-    return {"name":info.filename,"valid_android_magic":True,"header_sane":True,"kernel_size":ksize,"ramdisk_size":rsize,"page_size":page,"header_version":version,"ramdisk_compression":compression,"ramdisk_path":str(rp),"cpio_entries":len(names),"fstab_candidates":fstab,"init_rc_candidates":init}
+    elif ram[:4]==b"\x04\x22\x4d\x18": compression="lz4"
+    elif ram[:4]==b"\x28\xb5\x2f\xfd": compression="zstd"
+    files=parse_cpio(cpio) if cpio else {}
+    fstab={}
+    for name,body in files.items():
+        if "fstab" in name.lower():
+            fstab[name]=body.decode("utf-8","replace")
+    init=[n for n in files if n.endswith(".rc") and ("init" in n.lower() or "uevent" in n.lower())]
+    return {"name":info.filename,"header_sane":True,"kernel_size":ksize,"ramdisk_size":rsize,"page_size":page,"header_version":version,"ramdisk_compression":compression,"ramdisk_path":str(rp),"cpio_entries":len(files),"fstab":fstab,"init_rc_candidates":init}
+
+def ranges(encoded):
+    nums=[int(x) for x in encoded.split(",") if x]
+    if not nums: return []
+    n=nums[0]
+    if n!=len(nums)-1 or n%2: raise ValueError("invalid transfer-list range encoding")
+    return [(nums[i],nums[i+1]) for i in range(1,len(nums),2)]
+
+def reconstruct(data_path, transfer_text, output_path):
+    lines=transfer_text.splitlines()
+    if len(lines)<4 or lines[0].strip()!="4": raise ValueError("Only transfer-list version 4 is accepted")
+    total=int(lines[1]); expected=total*BLOCK
+    output_path.parent.mkdir(parents=True,exist_ok=True)
+    written=0; counts=collections.Counter(); intervals=[]
+    with open(data_path,"rb") as src, open(output_path,"wb") as dst:
+        dst.truncate(expected)
+        for line in lines[4:]:
+            if not line.strip(): continue
+            cmd,_,arg=line.partition(" ")
+            counts[cmd]+=1
+            if cmd not in ("new","zero","erase"):
+                raise ValueError("unsupported transfer-list command: "+cmd)
+            for start,end in ranges(arg):
+                if start<0 or end<start or end>total: raise ValueError("transfer range outside image")
+                if cmd=="new":
+                    dst.seek(start*BLOCK)
+                    left=(end-start)*BLOCK
+                    while left:
+                        chunk=src.read(min(left,8*1024*1024))
+                        if not chunk: raise ValueError("new.dat ended before transfer-list ranges")
+                        dst.write(chunk); left-=len(chunk); written+=len(chunk)
+                intervals.append((start,end,cmd))
+        if src.read(1): raise ValueError("new.dat contains unconsumed bytes after transfer-list commands")
+    return {"total_blocks":total,"image_bytes":expected,"new_data_bytes_written":written,"command_counts":dict(counts),"output":str(output_path)}
+
+def debugfs(image, command):
+    p=subprocess.run(["debugfs","-R",command,str(image)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    return p.stdout.strip()
 
 p=argparse.ArgumentParser()
 p.add_argument("--zip",required=True)
 p.add_argument("--out",required=True)
 a=p.parse_args()
 out=Path(a.out); out.mkdir(parents=True,exist_ok=True)
-result={"boot_images":[],"transfer_lists":[],"payloads":[],"notes":[]}
+result={"boot_images":[],"partitions":[],"notes":[]}
 with zipfile.ZipFile(a.zip) as z:
-    for info in z.infolist():
-        base=Path(info.filename).name.lower()
-        if base=="boot.img" or base.startswith("boot-") or base=="vendor_boot.img":
+    byname={Path(i.filename).name:i for i in z.infolist()}
+    for name,info in byname.items():
+        low=name.lower()
+        if low=="boot.img" or low.startswith("boot-") or low=="vendor_boot.img":
             result["boot_images"].append(boot_audit(z,info,out/"boot"))
-        if base.endswith(".transfer.list"):
-            lines=z.read(info).decode("ascii","replace").splitlines()
-            counts=collections.Counter()
-            for line in lines[4:]:
-                cmd=line.split(" ",1)[0] if line else ""
-                counts[cmd]+=1
-            result["transfer_lists"].append({"name":info.filename,"header_lines":lines[:4],"command_counts":dict(counts),"line_count":len(lines)})
-        if base.endswith(".new.dat.br"):
-            result["payloads"].append({"name":info.filename,"compressed_size":info.file_size,"requires_brotli_decode":True})
-result["notes"] += [
- "Boot ramdisk offsets are parsed from the Android boot header; compression is identified but non-gzip ramdisks need an external decoder.",
- "Transfer-list commands are inventoried only; no partition image is reconstructed by this script.",
- "A valid boot header or presence of a ramdisk does not prove device boot compatibility."
+    for part in ("system","system_ext","vendor"):
+        dat_name=part+".new.dat.br"; tl_name=part+".transfer.list"
+        if dat_name not in byname or tl_name not in byname: continue
+        compressed=out/(part+".new.dat.br"); data=out/(part+".new.dat"); image=out/(part+".img")
+        with z.open(byname[dat_name]) as src, open(compressed,"wb") as dst: shutil.copyfileobj(src,dst,8*1024*1024)
+        with open(data,"wb") as dst:
+            subprocess.run(["brotli","-d","-c",str(compressed)],check=True,stdout=dst)
+        transfer=z.read(byname[tl_name]).decode("ascii","replace")
+        rec=reconstruct(data,transfer,image)
+        blkid=subprocess.run(["blkid","-p","-o","export",str(image)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        fs=blkid.stdout.strip()
+        header=debugfs(image,"stats")
+        root=debugfs(image,"ls -p /")
+        etc=debugfs(image,"ls -p /etc")
+        fstab=debugfs(image,"cat /etc/fstab.qcom")
+        result["partitions"].append({"name":part,"reconstruction":rec,"blkid":fs,"debugfs_superblock":header[:6000],"root_listing":root[:12000],"etc_listing":etc[:12000],"etc_fstab_qcom":fstab[:20000]})
+        data.unlink(missing_ok=True); compressed.unlink(missing_ok=True)
+result["notes"]=[
+ "Partition payloads are reconstructed from Brotli-decoded new.dat streams and Android transfer-list v4 commands. Any unsupported command or byte-count mismatch fails the audit.",
+ "Filesystem identification and debugfs output are static image evidence; they do not prove the device partition map or first-stage mount succeeds.",
+ "Boot ramdisk fstab text is extracted only when the ramdisk is gzip-compressed newc CPIO."
 ]
-(out/"payload-audit.json").write_text(json.dumps(result,indent=2)+"\n")
-print(json.dumps(result,indent=2))
+(out/"partition-audit.json").write_text(json.dumps(result,indent=2)+"\n")
+print(json.dumps({"boot_images":result["boot_images"],"partitions":[{"name":x["name"],"reconstruction":x["reconstruction"],"blkid":x["blkid"]} for x in result["partitions"]],"notes":result["notes"]},indent=2))
