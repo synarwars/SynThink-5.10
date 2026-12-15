@@ -1,0 +1,59 @@
+# Thermal, CPU and memory-management audit — Beryllium Linux 5.10
+
+Updated: 2026-12-15
+
+## Scope and evidence
+
+This audit compares the selected `pundiramit/linux:beryllium-android-5.10` source branch, its Beryllium defconfig and shared SDM845 DTSI. It distinguishes Kconfig/source presence from a successful build and from runtime behavior on ArrowOS 13.
+
+## Thermal findings
+
+- The Beryllium defconfig enabled the generic `CONFIG_THERMAL`, user-space thermal governor, CPU thermal cooling and devfreq thermal framework.
+- The shared `arch/arm64/boot/dts/qcom/sdm845.dtsi` contains `tsens0` and `tsens1` nodes (`qcom,sdm845-tsens`, `qcom,tsens-v2`) and many thermal zones that reference these sensors.
+- The original Beryllium defconfig did **not** enable `CONFIG_QCOM_TSENS`. This is a real gap: generic `THERMAL=y` alone cannot register the Qualcomm temperature sensors described by the DTS.
+- `QCOM_TSENS` depends on `QCOM_QFPROM` and `ARCH_QCOM`; the Beryllium defconfig already enables QCOM_QFPROM.
+- The build script has now been updated to enable and require `QCOM_TSENS`, and to require `THERMAL_OF`, `THERMAL_GOV_USER_SPACE`, `CPU_THERMAL` and `DEVFREQ_THERMAL`. It also asserts the expected TSENS and thermal-zone source nodes are present in the shared SDM845 DTSI.
+- This new config change is **not yet CI-verified**. The next non-documentation build must run the updated script and confirm the resolved config retains all these symbols.
+- Still required after compile: inspect each thermal zone's trip points/cooling maps, CPU/GPU cooling-device binding, PMIC thermal sensor support and vendor thermal userspace expectations. Test throttling, emergency shutdown and sustained load on device.
+
+## CPU frequency and idle
+
+- The Beryllium defconfig enables `CONFIG_CPU_FREQ`, `CONFIG_ARM_QCOM_CPUFREQ_HW`, `CONFIG_CPU_FREQ_STAT`, `CONFIG_CPU_FREQ_TIMES`, powersave and conservative governors.
+- The shared SDM845 DTSI defines `cpufreq_hw` and assigns both CPU frequency domains through `qcom,freq-domain` references.
+- The build script now explicitly requires `ARM_QCOM_CPUFREQ_HW`; this catches accidental loss of the actual Qualcomm hardware driver while `CPU_FREQ` remains enabled.
+- The DTSI also defines PSCI CPU idle states. Runtime validation still needs frequency transitions, policy domains, OPP tables, idle residency, suspend/resume, thermal throttling and scheduler interaction.
+- Do not tune governor defaults or voltage/frequency tables until stock ArrowOS policy and thermal behavior are understood.
+
+## Memory pressure and stutter
+
+Already present in the current build/config contract:
+- ZRAM, ZSMALLOC and SWAP.
+- ZRAM writeback interface and loop-device support for Android 13 fs_mgr backing-device setup. This only exposes the interface; it does not enable automatic writeback policy.
+- PSI, memcg, cgroups, cpusets, freezer, CPU accounting and UCLAMP task/group support.
+- BFQ and blkio group scheduling support for the ROM's blkio controls.
+
+Not yet integrated or validated:
+- Multi-Gen LRU (MGLRU) is not present as an enabled/configurable option in the selected 5.10 branch's `mm/Kconfig` scan. A compatible backport would need to be sourced and reviewed separately.
+- Simple LMK is not integrated. ArrowOS includes userspace `lmkd`; preserve PSI/memcg integration and audit the exact LMKD policy before considering a competing in-kernel killer.
+- Android `schedtune` compatibility is not yet ported. UCLAMP is present but is not automatically a drop-in replacement for every vendor schedtune interface.
+- No claim of reduced stutter, improved app retention or battery gains is valid until runtime tests measure app switching, memory pressure, foreground latency, storage contention and thermal throttling.
+
+## Charging and USB power path
+
+- The build baseline checks USB DWC3, configfs and Type-C framework symbols. These are not proof of charging or battery-management support.
+- Qualcomm PMIC charger/fuel-gauge driver selection, USB role/charger detection, battery properties, thermal charging limits, USB-PD/Type-C policy and vendor sysfs ABI still need a device-tree-to-driver audit.
+- Do not enable an unrelated generic charger driver merely to make a Kconfig symbol green. Match the actual Beryllium PMIC, regulator, USB controller and ROM power-supply node graph.
+
+## Current status
+
+- [x] Identify TSENS nodes and thermal zones in the SDM845 DTSI.
+- [x] Identify missing QCOM_TSENS in the original Beryllium defconfig.
+- [x] Update build script to enable/require QCOM_TSENS and require Qualcomm CPUFreq hardware plus thermal framework dependencies.
+- [ ] Run CI against the updated build script and verify all resolved thermal/CPU symbols.
+- [ ] Audit and validate trip points, cooling maps, PMIC thermal and charger/battery nodes.
+- [ ] Backport and validate MGLRU if it is compatible with this 5.10 base.
+- [ ] Decide on LMKD strategy from the ROM's actual policy; do not add Simple LMK blindly.
+- [ ] Port/validate schedtune compatibility if vendor services require it.
+- [ ] Run device tests for throttling, memory pressure, charging, USB data/OTG and suspend/resume.
+
+No thermal, CPU, charging or memory-management runtime success is claimed by this document.
