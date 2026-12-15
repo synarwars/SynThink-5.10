@@ -297,3 +297,19 @@ The next audit exposed an additional important blocker: the generic ION UAPI in 
 Before KGSL memory import is enabled, add a dedicated 32/64-bit ION UAPI probe and inventory the actual Arrosos13 vendor callers. Preserve old ION ioctl semantics in a deliberate compatibility path if required; do not replace the target UAPI header wholesale. Secure-buffer and QTEE operations remain fail-closed until real providers are integrated.
 
 Current safe next sequence: (1) add compiled ION UAPI probes, (2) finish KGSL UAPI/compat and provider patch design, (3) compile isolated KGSL core/A630 patches, (4) continue SDE Stage B only after the internal-panel dependency subset is confirmed. Keep the Build #26 ext4-first baseline unchanged. No physical boot has been performed.
+
+
+## Build #165 and current Image.gz hold — 2026-12-15
+
+Build #165 ([run 49673989226](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226)) completed successfully using pinned Linux 5.10.3 source. It generated and verified `vmlinux`, Beryllium DTB, resolved config, module inventory and checksums. The generated DTB identity is MP v2.1 / board ID 0x45. This is a compile/config/DTB pass only.
+
+The current user-requested staging framework compiles `vmlinux dtbs` only and does not assert/copy Image.gz. The historical Build #26 Image.gz remains a separate baseline and is not being replaced.
+
+Before Image.gz work:
+- Confirm physical board revision; MP v2.1 is the generated DTB identity, not yet proven to match the user's handset.
+- Review reserved-memory carveouts against the exact Arrosos13 FDT/firmware.
+- Resolve UFS/early ext4 and Android first-stage provider dependencies.
+- Resolve vendor KGSL/SDE vs target DRM/DPU and legacy ION ABI blockers.
+- Complete NVT/FTS/panel and power/USB/media dependency mapping.
+- Preserve original boot image and establish tested recovery/fastboot rollback.
+- No physical boot has been attempted. Do not flash the current vmlinux/DTB artifacts.
