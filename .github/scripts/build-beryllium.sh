@@ -118,11 +118,8 @@ for symbol in \
     exit 1
   fi
 done
-if grep -qx "CONFIG_ZRAM_WRITEBACK=y" "$OUT_DIR/.config"; then
-  echo "ZRAM backing contract: writeback interface enabled; no automatic writeback policy is applied."
-else
-  echo "WARNING: CONFIG_ZRAM_WRITEBACK was pruned by olddefconfig; continuing core build for full diagnostics."
-fi
+grep -qx "CONFIG_ZRAM_WRITEBACK=y" "$OUT_DIR/.config"
+echo "ZRAM backing contract: writeback interface enabled; no automatic writeback policy is applied."
 
 echo "Resolved storage/root config:"
 grep -E '^CONFIG_(MODULES|SWAP|ZSMALLOC|ZRAM|ZRAM_WRITEBACK|EXT4_FS|F2FS_FS|VFAT_FS|DM_VERITY|DM_CRYPT|FS_ENCRYPTION|FS_ENCRYPTION_INLINE_CRYPT|BLK_INLINE_ENCRYPTION)=' "$OUT_DIR/.config"
