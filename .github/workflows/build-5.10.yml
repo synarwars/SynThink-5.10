@@ -4,11 +4,6 @@ name: Build SynThink Kernel 5.10 - POCO F1
 # requesting a kernel build. A push must never start a build unexpectedly.
 on:
   workflow_dispatch:
-    inputs:
-      neutron_clang_tag:
-        description: "Pinned Neutron Clang release selector"
-        required: true
-        default: "06092026"
 
 permissions:
   contents: read
@@ -24,7 +19,7 @@ jobs:
     timeout-minutes: 180
     env:
       TOOLCHAIN_DIR: ${{ github.workspace }}/.toolchains/neutron-clang
-      NEUTRON_CLANG_TAG: ${{ inputs.neutron_clang_tag || '06092026' }}
+      NEUTRON_CLANG_TAG: "06092026"
       KERNEL_DIR: ${{ github.workspace }}/kernel
       OUT_DIR: ${{ github.workspace }}/kernel/out
       JOBS: "2"
