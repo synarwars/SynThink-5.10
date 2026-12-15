@@ -123,3 +123,12 @@ Detailed findings are recorded in [TOUCHSCREEN_PANEL_AUDIT.md](TOUCHSCREEN_PANEL
 - The ROM selected FDT also advertises focaltech,focal. The pinned tree contains the generic EDT-FT5x06 FocalTech driver, but it is not enabled in beryllium_defconfig and its binding does not include focaltech,focal. No dedicated vendor FocalTech FTS driver was found in the pinned touchscreen directory.
 - STMFTS is a separate STMicroelectronics driver, not FocalTech. Do not count it as FocalTech support.
 - Decision: NVT is configured but not runtime verified; FocalTech support remains unproven. Physical panel/touch IC IDs are needed before any DTS or driver changes.
+
+
+## Board/reserved-memory closure update — 2026-12-15
+
+- Added `docs/BERYLLIUM_BOARD_RESERVED_MEMORY_AUDIT.md`.
+- Confirmed static match: supplied Beryllium P2 v2.1 boot-4.9-gua DTB candidate and Build #165 Linux 5.10 DTB both report board ID (69,0) and MSM ID (321,0x20001). Physical handset-selected board/revision is still unknown; another supplied boot.img contains generic SDM845 QRD DTB and must not be assumed correct.
+- Reviewed the XBL carveout change: 2 MiB at 0x85d00000 is corroborated by an upstream Beryllium-specific Linux patch describing later XBL firmware needing the extra MiB below the older 1 MiB reservation. The current SynThink patch changes the generic sdm845.dtsi node; upstream uses a Beryllium-specific override. Placement review remains open before changing the DTS.
+- This only closes the XBL reference comparison. Full reserved-memory overlap, firmware load spans, TZ/QSEE, remoteproc, CMA and splash/framebuffer ownership remain unaccepted.
+- No DTS/source/firmware/partition change was made in this audit update.
