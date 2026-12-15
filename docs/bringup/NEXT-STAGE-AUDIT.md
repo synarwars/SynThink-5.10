@@ -48,9 +48,10 @@ Direct comparison of `arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts` and 
 
 ## Touch/display/board work remaining
 - ROM DTBs contain five Beryllium board variants: P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1. Current 5.10 DTS board ID selects MP v2.1 only. P0 v2 differs in SoC-compatible/workaround properties; do not duplicate a DTB blindly.
-- ROM DTB has Novatek `novatek,NVT-ts` and FocalTech `focaltech,focal` I2C nodes. Current 5.10 Novatek OF table and FocalTech driver coverage do not prove compatibility with those nodes.
+- ROM DTB node `/soc/i2c@a98000/novatek@62` uses `compatible = "novatek,NVT-ts"`, `vddio-supply`, `lab-supply`, `ibb-supply`, custom `novatek,reset-gpio` and `novatek,irq-gpio`, plus firmware names `novatek_nt36672_e10_hw01.fw` and `...hw02.fw`. The in-tree 5.10 driver instead matches `novatek,nt36525`, requests `vdd` + `vio`, and gets a generic `reset-gpios` descriptor. It is not a compatible drop-in; port the vendor Novatek implementation and firmware/property handling.
+- ROM DTB node `/soc/i2c@a98000/focaltech@38` uses `compatible = "focaltech,focal"`, `vddio-supply`, `lab-supply`, `ibb-supply`, `focaltech,reset-gpio`, `focaltech,irq-gpio`, `focaltech,max-touch-number`, `focaltech,display-coords`, and project name `e10`. The in-tree generic EDT FT5x06 driver is not a substitute; port the Beryllium vendor driver and preserve these power/IRQ/config semantics.
 - Reference Beryllium 4.9 drivers are available in https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/drivers/input/touchscreen/focaltech_touch and https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/drivers/input/touchscreen/nt36xxx.
-- Tianma NT36672A panel is selected in the current 5.10 DTS, but DSI/panel reset, regulators, timing and board-specific sequencing still need validation.
+- ROM DTBs contain legacy MDSS definitions for both Tianma FHD RM69299 command mode and Tianma FHD NT36672A video mode, with different reset sequences. The current 5.10 DTS selects a DRM Tianma NT36672A panel; do not assume it is the active physical panel until the selected ROM panel and actual device panel ID are established. DSI timing, reset, regulators and backlight sequencing still need validation.
 
 ## Root and performance gates
 - KernelSU can be integrated manually into a custom/non-GKI kernel, but this source tree has not yet been integrated or tested. See https://kernelsu.org/guide/faq.html.
