@@ -656,3 +656,15 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Important known blockers remain: physical board revision unknown; reserved-memory range acceptance pending; KGSL/SDE vendor ABI mismatch; legacy ION incompatibility; KGSL compat/sparse ioctl gaps; runtime probe and physical boot not tested.
 - BakaSU release tag is pinned to exact GitHub tag commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. The exact release kernel tree/hook sites still need auditing; no root code is integrated. Magisk is a separate ramdisk path.
 - Current stage is audit/closure only. No Image.gz, repackaging, flashable ZIP, firmware write or system/vendor write.
+
+
+## Verified current checkpoint — 2026-12-15 (session continuation)
+
+- Main Build #165 ([run 49673989226](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226)) is now confirmed COMPLETED / SUCCESS. Steps 1–10 all passed: source checkout, pinned toolchain, Linux 5.10.3 compilation, Beryllium DTB, resolved config/output verification, diagnostics and artifact upload. This build outputs `vmlinux` + DTB only; no Image.gz and no boot image.
+- Staging source audit #339 ([run 49674205164](https://github.com/synarwars/SynThink-5.10/actions/runs/49674205164)) COMPLETED / SUCCESS. It passed pinned source-tree completeness, GPU/Android ABI static inventory, kernel structure audit, upstream AnyKernel3 template validation, build-script syntax and KVM patch dry-run.
+- Staging source-audit runs #340–#342 were cancelled by newer pushes under the workflow's `cancel-in-progress` policy. Run #343 is queued for the newer documentation/source-manifest commits. These are not kernel build failures.
+- Current staging HEAD when checked: `5c2fde7f4373147a1f8d4fd9f660adcfc0296cb9`.
+- The Arrosos13 boot-critical closure document now records the critical unresolved risks: physical board ID, reserved-memory range review, UFS/PHY/provider runtime validation, KGSL/SDE versus DRM/DPU vendor ABI, legacy ION semantics, FTS driver evidence, Magisk/BakaSU and physical boot. Build success does not close these gates.
+- Source manifest corrected to reflect the actual staging target `vmlinux dtbs` (not `modules`) and the actual host/target compiler split.
+- BakaSU audit formatting corrected; exact tag commit remains pinned at `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. No BakaSU kernel code is integrated.
+- No kernel source, defconfig, DTS, firmware or ROM partition was modified in this continuation. Image.gz, boot repacking and flashable ZIP remain deferred.
