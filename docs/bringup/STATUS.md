@@ -539,3 +539,11 @@ The known Beryllium donor tree `LineageOS/android_kernel_xiaomi_sdm845` branch `
 4. Keep the current mainline DRM MSM, V4L2/DRM and generic ASoC paths only where they are compatible or useful; do not count them as replacements for missing vendor ABI.
 
 Until these ports are present, the current build is only a 5.10 core/DTB build milestone. It is **not** a full-functionality ArrowOS kernel and may lack GPU acceleration, camera, hardware video, audio DSP or connectivity features even if Linux reaches userspace. The build pipeline must not mark device bring-up complete based solely on `vmlinux` and DTB success.
+
+
+## Vendor ABI and firmware inventory — audit #28 — 2026-12-15
+
+- ROM audit #28 completed successfully: https://github.com/synarwars/SynThink-5.10/actions/runs/49666043513. It now captures vendor VINTF manifest, vendor `ueventd.rc`, vendor build properties, firmware inventory, system cgroups/init references, and system/vendor module path inventories.
+- Vendor VINTF exposes audio 6.0/effects 6.0, Bluetooth HCI/audio, camera provider 2.4, graphics allocator/composer/mapper, memtrack, sensors, GNSS, fingerprint extensions, Qualcomm radio/IMS, VPP and vendor display color/config/postproc services. These HALs rely on the kernel device nodes and interfaces from the vendor image.
+- Vendor firmware payloads found include Adreno A630 GMU/SQE/ZAP (`a630_gmu.bin`, `a630_sqe.fw`, `a630_zap.*`), camera ICP (`CAMERA_ICP.elf`), IPA (`ipa_fws.*`) and TAS2559 DSP (`tas2559_uCDSP.bin`). The `ueventd.rc` firmware search path includes `/vendor/firmware_mnt/image/`, which is mounted from the device's separate modem partition by `fstab.qcom`; the ROM ZIP does not carry that modem image. Preserve the device's modem/firmware partitions and validate firmware request names/search paths during driver porting.
+- The vendor image contains no kernel `.ko` files; system `/system_dlkm` is empty and system/vendor/odm module metadata paths are absent. The legacy vendor stack is therefore expected to rely primarily on built-in kernel drivers plus firmware blobs. A 5.10 kernel with missing vendor ABI cannot be rescued by expecting modules from this ROM.
