@@ -8,7 +8,7 @@ on:
       - "tools/audit_kgsl_platform_providers.py"
       - "tools/audit_kgsl_uapi.py"
       - "tools/audit_kgsl_uapi_layout.py"
-      - "tools/audit_kgsl_compat.py"
+      - "tools/audit_kgsl_compat.py tools/audit_sde_reference.py"
       - "docs/KGSL_DEPENDENCY_MATRIX.md"
       - "docs/KGSL_BACKPORT_PLAN.md"
       - "docs/KGSL_API_DEPENDENCY_MATRIX.md"
@@ -40,7 +40,7 @@ jobs:
           git -C reference-54 remote add origin https://github.com/umrsrn1318/akedore-neo.git
           git -C reference-54 fetch --filter=blob:none --depth 1 origin 435c610eeec8938f69134a63e7723fdb9c8fe6ed
           git -C reference-54 sparse-checkout init --cone
-          git -C reference-54 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux include/soc drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware drivers/nvmem drivers/staging/android/ion drivers/staging/android/uapi techpack/display/msm arch/arm64/configs arch/arm64/boot/dts/xiaomi/beryllium arch/arm64/boot/dts/qcom
+          git -C reference-54 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux include/soc drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware drivers/nvmem drivers/staging/android/ion drivers/staging/android/uapi techpack/display/msm techpack/display/include techpack/display/config techpack/display/rotator techpack/display/hdcp arch/arm64/configs arch/arm64/boot/dts/xiaomi/beryllium arch/arm64/boot/dts/qcom
           git -C reference-54 checkout --detach FETCH_HEAD
           test "$(git -C reference-54 rev-parse HEAD)" = "435c610eeec8938f69134a63e7723fdb9c8fe6ed"
           grep -q '^PATCHLEVEL = 4$' reference-54/Makefile
@@ -79,8 +79,10 @@ jobs:
           python3 tools/audit_kgsl_uapi_layout.py --rom reference-49 --beryllium reference-54 --same-major reference-510 --report audit/kgsl/KGSL_UAPI_LAYOUT.json
           python3 tools/audit_kgsl_platform_providers.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_PLATFORM_PROVIDER_AUDIT.json
           python3 tools/audit_kgsl_compat.py --rom reference-49 --donor reference-54 --target-defconfig kernel/arch/arm64/configs/beryllium_defconfig --report audit/kgsl/KGSL_COMPAT_DISPATCH.json
+          python3 tools/audit_sde_reference.py --target kernel --reference reference-54 --report audit/kgsl/SDE_REFERENCE_AUDIT.json
           cat audit/kgsl/KGSL_UAPI_COMPATIBILITY.md >> "$GITHUB_STEP_SUMMARY"
           cat audit/kgsl/KGSL_COMPAT_DISPATCH.md >> "$GITHUB_STEP_SUMMARY"
+          cat audit/kgsl/SDE_REFERENCE_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
       - name: Validate compiled 4.9 KGSL UAPI ABI against Beryllium donor
         run: |
           set -euo pipefail
