@@ -140,3 +140,40 @@ References:
 - BakaSU build guide: https://bakasu.org/guide/build
 - Pinned BakaSU v4.2.0-rc3: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
 - Selected kernel branch: https://github.com/pundiramit/linux/tree/beryllium-android-5.10
+
+
+## Revalidation after Build #157 — 2026-12-16
+
+The base Linux 5.10 build is now green, so the BakaSU work can move from planning into a controlled integration stage. It is still not safe to enable BakaSU in the production defconfig before the kernel has a known-good boot and the required hook points are verified.
+
+### Release and hook-mode confirmation
+
+- The requested `v4.2.0-rc3` release resolves to commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. It is a release candidate, not a final stable 4.2.0 release.
+- BakaSU's published compatibility notes state that Manual Hook supports Linux 3.4+, while Tracepoint Syscall Redirect is restricted to GKI 2.0. This Beryllium 5.10 source is a device-specific **non-GKI** kernel; Linux version 5.10 alone does not make it GKI.
+- Therefore the only approved initial integration mode is `CONFIG_KSU=y` + `CONFIG_KSU_MANUAL_HOOK=y`; Tracepoint and SUSFS remain disabled.
+- The tag's Kconfig defaults its hook choice to Tracepoint, so the build must explicitly select Manual Hook and assert the resolved config after `olddefconfig`.
+- The BakaSU integration guide's Manual Hook checker is mandatory. Do not bypass its checks or mark the integration complete based only on linking the source directory.
+- Do not execute the tagged setup script unmodified: its historical clone path can pull a moving ReSukiSU repository/branch instead of the requested Baka-SU tag. CI must clone Baka-SU at the exact pinned commit and preserve the clone's Git metadata required by its Kbuild logic.
+
+### Safe sequence
+
+1. Preserve the Build #157 baseline and capture a known-good device boot/rollback path before changing root hooks.
+2. Clone Baka-SU at the pinned commit in a dedicated build step; do not vendor a floating branch.
+3. Inspect the exact Linux 5.10 call sites and the Manual Hook checker requirements for setuid, init.rc read, input event and other version-gated hooks.
+4. Apply only the required 5.10-compatible hook patches. Keep each patch isolated and use `git diff --check`.
+5. Enable Manual Hook only in a dedicated CI config variant; assert Tracepoint and SUSFS are not selected.
+6. Run the upstream Manual Hook validation, then compile `vmlinux` and all configured built-in/module targets.
+7. Test BakaSU manager detection, su grant/revoke, SELinux enforcing, app launch, input, suspend/resume and reboot on the physical phone.
+8. Test Magisk ramdisk preservation separately. Only after each mode works alone should a combined setup be tested; keep one module/mount manager active at a time until conflicts are ruled out.
+
+### Current status after Build #157
+
+- [x] Base Linux 5.10.3 AArch64 `vmlinux` and current MP v2.1 DTB compile.
+- [x] Pinned BakaSU tag and source commit are recorded.
+- [ ] BakaSU source is not yet linked into the kernel tree.
+- [ ] Manual Hook call sites have not yet been ported or validated against the exact 5.10 branch.
+- [ ] No `CONFIG_KSU=y` or `CONFIG_KSU_MANUAL_HOOK=y` production build has been produced.
+- [ ] No BakaSU manager/root runtime test has been performed.
+- [ ] Magisk ramdisk preservation and Magisk module behavior have not been tested on device.
+
+References: [BakaSU compatibility and hook modes](https://github.com/Baka-SU/BakaSU), [official build/integration guide](https://bakasu.org/guide/build), [v4.2.0-rc3 release](https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3), [Build #157](https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538).
