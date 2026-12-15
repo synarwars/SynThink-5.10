@@ -210,3 +210,8 @@ The 5.4 donor's `subsystem_get(name)` call is used to load `a630_zap.mdt`. The p
 ## GPU firmware loader and platform providers
 
 Provider audit [run 49642399799](https://github.com/synarwars/SynThink-5.10/actions/runs/49642399799) confirms target MDT loader and SCM PAS auth/shutdown APIs are present, while MSM QMP mailbox and Qualcomm clock helper APIs are absent. Use the MDT/PAS ZAP loader adaptation only after the measured reserved-memory region is added. Port the actual MSM QMP controller for GMU; do not substitute the separate AOSS QMP driver.
+
+
+## ROM-matched firmware baseline
+
+The ROM vendor fingerprint is V12.0.3.0.QEJMIXM. Use the matching V12.0.3.0 POCO F1 firmware package as the compatibility reference; the V12.0.1.0 `moded.mi.8` package is older. The package's installer writes boot-chain, secure-world, modem and DSP partitions, so no firmware flashing is part of the kernel bring-up workflow. The vendor partition's A630 GMU/SQE/ZAP firmware is separately inventoried for KGSL.
