@@ -7,10 +7,11 @@ This document is the integration gate for moving the Beryllium Linux 5.10 source
 | Area | Evidence / current state | Required gate |
 |---|---|---|
 | SoC | Qualcomm SDM845 / Beryllium | Keep Qualcomm clock, interconnect, pinctrl, regulator, power-domain and firmware dependencies enabled. |
+| Primary storage | UFS 2.1 | Boot cmdline explicitly names `androidboot.boot_devices=soc/1d84000.ufshc`; require UFSHCD, platform, Qualcomm and UFS crypto support, then validate ICE/fscrypt mounts at runtime. |
 | Existing ROM kernel | Linux 4.9.337 | Do not assume Linux 4.9 vendor kernel modules can load on 5.10. Rebuild any required external module against this exact 5.10 tree and config. |
 | Boot image | Android boot header v1, gzip kernel payload, appended FDT collection | Preserve ramdisk, cmdline, AVB/vbmeta behavior and select a DTB matching the physical board revision. Image.gz packaging remains deferred. |
 | Filesystems | ROM mounts system/system_ext/vendor as EXT4; userdata supports EXT4/F2FS | Require EXT4, F2FS, VFAT, dm-verity, dm-crypt, default-key, fscrypt inline crypto and OverlayFS; validate real mount/encryption after boot. |
-| Vendor modules | Reconstructed vendor EXT4 passed e2fsck; no .ko/.ko.xz/.ko.gz/.ko.zst found in vendor, vendor_dlkm or odm_dlkm scan | Continue checking boot ramdisk and system-side module paths; do not infer ABI compatibility from an empty vendor module scan. |
+| Removable storage | ROM fstab exposes `/storage/sdcard1` through `8804000.sdhci` | Keep MMC/SDHCI support for the removable SD slot; this is not the primary `/data` storage path. |
 
 ## Device revision and panel variants
 
@@ -56,7 +57,7 @@ Reference discussion: https://lists.openwall.net/linux-kernel/2024/10/08/111 and
 ## Memory, performance and stability
 
 - ArrowOS fstab requests a 3 GiB ZRAM device and 512 MiB backing store.
-- The exact ROM fstab requests `/dev/block/zram0` with `zramsize=3221225472`, `max_comp_streams=8`, and `zram_backingdev_size=512M`. Android 13 fs_mgr's `PrepareZramBackingDevice()` creates `/data/per_boot/zram_swap`, attaches it to a loop device, then writes that loop path to `/sys/block/zram0/backing_dev`. Therefore the kernel must provide built-in `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_ZRAM=y`, `CONFIG_ZRAM_WRITEBACK=y`, and `CONFIG_BLK_DEV_LOOP=y`, plus BLOCK/SYSFS/CRYPTO and the required compression backends. Enabling the interface does not automatically perform writeback; userspace controls idle/writeback operations. Protect eMMC endurance and foreground I/O latency with a conservative runtime policy.
+- The exact ROM fstab requests `/dev/block/zram0` with `zramsize=3221225472`, `max_comp_streams=8`, and `zram_backingdev_size=512M`. Android 13 fs_mgr's `PrepareZramBackingDevice()` creates `/data/per_boot/zram_swap`, attaches it to a loop device, then writes that loop path to `/sys/block/zram0/backing_dev`. Therefore the kernel must provide built-in `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_ZRAM=y`, `CONFIG_ZRAM_WRITEBACK=y`, and `CONFIG_BLK_DEV_LOOP=y`, plus BLOCK/SYSFS/CRYPTO and the required compression backends. Enabling the interface does not automatically perform writeback; userspace controls idle/writeback operations. Protect UFS endurance and foreground I/O latency with a conservative runtime policy.
 - Keep PSI, memcg/cgroups, CPUFreq/CPUIdle, thermal, devfreq and Energy Model dependencies. Avoid arbitrary scheduler, CPU boost or thermal changes before a stable baseline boot.
 - This source branch does not expose the MGLRU option expected by newer kernels, and it does not include the older Android in-kernel lowmemorykiller path. MGLRU/Simple-LMK work must be a deliberate compatible backport, not a guessed Kconfig toggle.
 - Validate stutter with repeatable app launch, multitasking, memory-pressure, sustained I/O and thermal tests. No zero-stutter claim is valid from compile-only evidence.
@@ -80,7 +81,7 @@ Reference discussion: https://lists.openwall.net/linux-kernel/2024/10/08/111 and
 1. Build `vmlinux`, all configured modules and all Beryllium DTBs; validate required config and checksums.
 2. Resolve the actual board ID and panel variant, then test the corresponding DTB selection.
 3. Verify storage and encryption prerequisites against ArrowOS fstab, including the fs_mgr-created loop backing device for ZRAM; keep automatic writeback policy disabled until runtime measurements justify it.
-4. Port and compile the correct touchscreen driver(s), display/panel support and all device-specific dependencies.
+4. Validate UFS/ICE encryption for userdata and SDHCI removable-card support; port and compile the correct touchscreen driver(s), display/panel support and all device-specific dependencies.
 5. Review boot header, ramdisk, init, SELinux, AVB/vbmeta and cmdline preservation.
 6. Package only after the above gates pass; perform a recoverable first boot and test storage, display, touch, radio, Wi-Fi, Bluetooth, audio, USB, sensors, root and suspend/resume.
 
