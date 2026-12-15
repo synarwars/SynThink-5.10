@@ -68,3 +68,20 @@ Reference trees:
 4. Port NVT/FTS and the correct fingerprint variant.
 5. Validate audio, sensors, Bluetooth/Wi-Fi, thermal and charging interfaces.
 6. Only after all required vendor nodes exist, perform full Android boot and HAL tests on the physical POCO F1.
+
+
+## Build #155 compile evidence — 2026-12-15
+
+The build framework completed the vmlinux, modules and current Beryllium dtbs targets successfully. The output verifier confirmed AArch64 ELF vmlinux, a valid MP v2.1 FDT and SHA-256 manifests.
+
+The produced module inventory contains zero .ko files (modules.count=0). This means the current configuration selected built-in drivers; it is not evidence that a loadable module set is ready. For Android early boot, storage, filesystem, crypto, display and input dependencies must remain built-in unless a verified ramdisk module-loading path and dependency order are deliberately added.
+
+The driver ABI table above remains the actual compatibility gate. In particular:
+- DRM_MSM is not KGSL and does not satisfy the vendor Adreno 630 KGSL ioctl/device-node contract.
+- Generic V4L2/CAMSS is not the vendor SDM845 camera_v2 stack.
+- ION presence alone does not prove allocator heap ABI compatibility.
+- FastRPC/SMEM/SMD presence does not prove IPA/RMNET modem data ABI.
+- Audio framework symbols do not prove DSP firmware/routing.
+- Config symbols do not prove the expected /dev nodes or vendor HAL operation.
+
+No vendor HAL runtime path is marked complete by Build #155.
