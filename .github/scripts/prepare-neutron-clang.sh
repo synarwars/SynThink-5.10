@@ -15,17 +15,33 @@ if [[ ! -x ./antman ]]; then
 fi
 
 ./antman "-S=$NEUTRON_CLANG_TAG"
-test -x bin/clang
-test -x bin/ld.lld
-test -x bin/llvm-ar
-test -x bin/llvm-nm
-test -x bin/llvm-objcopy
-test -x bin/llvm-objdump
-test -x bin/llvm-strip
+
+# AntMan extracts the toolchain in the current directory. Resolve its bin
+# directory instead of assuming an archive layout silently.
+CLANG_PATH="$(find -L "$TOOLCHAIN_DIR" -maxdepth 5 -type f -name clang -perm /111 -print -quit)"
+if [[ -z "$CLANG_PATH" ]]; then
+  echo "ERROR: clang executable not found after AntMan sync." >&2
+  find "$TOOLCHAIN_DIR" -maxdepth 3 -type d -print >&2
+  exit 1
+fi
+TOOLCHAIN_BIN="$(dirname "$CLANG_PATH")"
+export TOOLCHAIN_BIN
+for tool in clang ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-strip; do
+  if [[ ! -x "$TOOLCHAIN_BIN/$tool" ]]; then
+    echo "ERROR: required Neutron LLVM tool missing: $TOOLCHAIN_BIN/$tool" >&2
+    find "$TOOLCHAIN_DIR" -maxdepth 3 -type f -o -type l >&2
+    exit 1
+  fi
+done
 
 echo "Neutron Clang release: $NEUTRON_CLANG_TAG"
-bin/clang --version
-bin/ld.lld --version
-for tool in llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-strip; do
-  test -x "bin/$tool"
-done
+echo "Neutron toolchain bin: $TOOLCHAIN_BIN"
+"$TOOLCHAIN_BIN/clang" --version
+"$TOOLCHAIN_BIN/ld.lld" --version
+
+if [[ -n "${GITHUB_ENV:-}" ]]; then
+  echo "TOOLCHAIN_BIN=$TOOLCHAIN_BIN" >> "$GITHUB_ENV"
+fi
+if [[ -n "${GITHUB_PATH:-}" ]]; then
+  echo "$TOOLCHAIN_BIN" >> "$GITHUB_PATH"
+fi
