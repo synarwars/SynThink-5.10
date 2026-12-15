@@ -134,7 +134,9 @@ def parse_fdt_root(blob: bytes):
         value = root.get(key)
         if value is None:
             continue
-        if value.endswith(bytes((0,))) and all(byte == 0 or 32 <= byte < 127 for byte in value):
+        if key in ("qcom,board-id", "qcom,msm-id") and len(value) % 4 == 0:
+            result[key] = list(struct.unpack(">" + "I" * (len(value) // 4), value))
+        elif value.endswith(bytes((0,))) and all(byte == 0 or 32 <= byte < 127 for byte in value):
             result[key] = [item.decode("ascii", errors="replace") for item in value.rstrip(bytes((0,))).split(bytes((0,)))]
         elif len(value) % 4 == 0:
             result[key] = list(struct.unpack(">" + "I" * (len(value) // 4), value))
