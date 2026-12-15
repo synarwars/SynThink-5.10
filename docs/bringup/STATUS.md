@@ -415,11 +415,13 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 - Do not assume the upstream NT36672A/FT8719 pair covers RM69299/FT8716. Keep the four panel variants as explicit compatibility targets until the device's panel ID is known.
 
 
-## Latest kernel build observation — 2026-12-15 22:42 UTC
+## Latest kernel build observation — 2026-12-15 22:50 UTC
 
-- Build run #80: https://github.com/synarwars/SynThink-5.10/actions/runs/49664557062 is actively compiling the full kernel core, modules and Beryllium DTB. The host/toolchain/source checkout stages all passed.
-- Its live log confirms `CONFIG_ZRAM_WRITEBACK=y` and `CONFIG_FS_ENCRYPTION_INLINE_CRYPT=y`. Compilation has reached networking and DRM objects; the log contains non-fatal Clang warnings in `include/net/ip6_fib.h` (`-Wdefault-const-init-var-unsafe`) and no fatal compiler/linker error at the last log read.
-- Build #80 is not yet a success: `vmlinux`, DTB, modules and the final verifier have not completed. The newer UFS validation build #120 is pending behind the Actions queue: https://github.com/synarwars/SynThink-5.10/actions/runs/49665740414.
+- Build run #80: https://github.com/synarwars/SynThink-5.10/actions/runs/49664557062 completed the full `vmlinux` link, modules target and Beryllium DTB build. The build step itself passed.
+- The diagnostic artifact confirms: `vmlinux` reached final LLD link + sorttable + System.map; Beryllium DTB is 87,814 bytes; `modules.list` and `modules.count` are valid (0 loadable modules, all selected drivers built-in); config and DTB SHA256 checks passed.
+- The overall job failed only because the subsequent verifier still asserted `# CONFIG_ZRAM_WRITEBACK is not set`, while the built config correctly had `CONFIG_ZRAM_WRITEBACK=y`. This is a stale CI assertion from the old policy; the ROM fstab and Android 13 fs_mgr audit now justify the backing-device interface. It is not a compiler or linker failure.
+- Non-fatal warnings remain in the legacy kernel sources (Clang `-Wdefault-const-init-var-unsafe`, unused variables and DTC prerequisite warnings); no fatal compiler/linker error occurred in run #80.
+- The current build validation #129 (Actions ID `49666565706`) includes the corrected ZRAM check plus UFS crypto, BFQ/cgroups, ramdisk and KernelSU kprobe prerequisite gates. It is pending/queued; do not claim its success yet.
 
 
 ## Android init scheduler / blkio compatibility follow-up — 2026-12-15
