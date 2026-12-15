@@ -59,6 +59,13 @@ test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
 test -s arch/arm64/configs/beryllium_defconfig
 test -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 
+# The shared SDM845 DTSI wires CPU domains to cpufreq_hw and defines
+# TSENS sensors/thermal-zones. THERMAL=y alone does not provide sensor readings.
+SDM845_DTSI="arch/arm64/boot/dts/qcom/sdm845.dtsi"
+grep -Fq 'cpufreq_hw: cpufreq@17d43000 {' "$SDM845_DTSI"
+grep -Fq 'compatible = "qcom,sdm845-tsens", "qcom,tsens-v2";' "$SDM845_DTSI"
+grep -Fq 'thermal-zones {' "$SDM845_DTSI"
+
 # Neutron prints "Neutron LLD 24.0.0", while this older 5.10 branch's
 # lld-version.sh assumes the version is the second whitespace-separated word.
 # Normalize only the version parser; actual linker invocations still use LLD.
@@ -111,6 +118,9 @@ bash scripts/config --file "$OUT_DIR/.config" --enable BFQ_GROUP_IOSCHED
 # Android 13 bpfloader requires the eBPF JIT and its sysctl interfaces.
 bash scripts/config --file "$OUT_DIR/.config" --enable BPF_JIT
 bash scripts/config --file "$OUT_DIR/.config" --enable I2C
+# Enable the Qualcomm TSENS driver used by the SDM845 thermal-sensor nodes.
+# QCOM_TSENS depends on QCOM_QFPROM, enabled by the Beryllium defconfig.
+bash scripts/config --file "$OUT_DIR/.config" --enable QCOM_TSENS
 # ArrowOS fstab requests zram swap. Build it in so early init can use it
 # without depending on a vendor module loader.
 bash scripts/config --file "$OUT_DIR/.config" --enable SWAP
@@ -157,7 +167,8 @@ for symbol in \
   ANDROID_BINDER_IPC ANDROID_BINDERFS ASHMEM SECURITY_SELINUX \
   USB_DWC3 USB_CONFIGFS TYPEC INPUT_EVDEV \
   I2C I2C_QUP QCOM_GPI_DMA PINCTRL_SDM845 REGULATOR_QCOM_LABIBB TOUCHSCREEN_NT36XXX \
-  DRM_PANEL_TIANMA_FHD_NT36672A THERMAL CPU_FREQ PSI CGROUPS MEMCG CPUSETS CGROUP_SCHED UCLAMP_TASK UCLAMP_TASK_GROUP \
+  DRM_PANEL_TIANMA_FHD_NT36672A THERMAL THERMAL_OF THERMAL_GOV_USER_SPACE CPU_THERMAL DEVFREQ_THERMAL QCOM_QFPROM QCOM_TSENS \
+  CPU_FREQ ARM_QCOM_CPUFREQ_HW PSI CGROUPS MEMCG CPUSETS CGROUP_SCHED UCLAMP_TASK UCLAMP_TASK_GROUP \
   BLK_CGROUP CGROUP_FREEZER CGROUP_CPUACCT BPF BPF_SYSCALL BPF_JIT HAVE_EBPF_JIT CGROUP_BPF NET_CLS_BPF SCHEDSTATS DEBUG_KERNEL SCHED_DEBUG \
   QCOM_LLCC QCOM_RPMH QCOM_GENI_SE QCOM_SMEM QCOM_SMP2P \
   OVERLAY_FS; do
