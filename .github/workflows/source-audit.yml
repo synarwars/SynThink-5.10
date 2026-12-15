@@ -13,6 +13,10 @@ on:
       - "kernel"
       - "packaging/AnyKernel3"
       - "packaging/anykernel3/**"
+      - "config/**"
+      - "docs/**"
+      - "roms/**"
+      - "tests/**"
   workflow_dispatch:
 
 permissions:
@@ -73,4 +77,11 @@ jobs:
           patch --directory=kernel -p1 --dry-run --batch < patches/0001-KVM-arm64-avoid-short-range-hyp-panic-relocations.patch
           grep -q '8675b51ec28a3feafed4e230dd9f62f11b3d8903' SOURCE_MANIFEST.md
           grep -q '41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1' SOURCE_MANIFEST.md
+          test -s docs/DEVELOPMENT_STATUS.md
+          test -s docs/ROM_4.9_COMPATIBILITY.md
+          test -s docs/SDM845_PLATFORM_FEATURE_AUDIT.md
+          test -s roms/README.md
+          test -s roms/arrowos-extended-android13-2025-06-22/README.md
+          test -s config/README.md
+          test -s tests/README.md
           git submodule status --recursive
