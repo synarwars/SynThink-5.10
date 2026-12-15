@@ -221,3 +221,11 @@ This section supersedes earlier conflicting notes below it. Always use the lates
 - Xiaomi's official POCO F1 specification lists 64/128 GB storage as UFS 2.1: https://www.mi.co.id/id/poco-f1/specs/ . Earlier notes describing the primary storage as eMMC/SDHCI were incorrect and are superseded by this correction.
 - The 5.10 defconfig enables `CONFIG_SCSI_UFSHCD`, `CONFIG_SCSI_UFSHCD_PLATFORM`, `CONFIG_SCSI_UFS_QCOM`, `CONFIG_SCSI_UFS_CRYPTO`, `CONFIG_BLK_INLINE_ENCRYPTION` and `CONFIG_FS_ENCRYPTION_INLINE_CRYPT`. The build gate now checks the Qualcomm UFS host/crypto path and removes the unsupported `CONFIG_MMC_CRYPTO` symbol.
 - `CONFIG_BLK_DEV_LOOP` and `CONFIG_ZRAM_WRITEBACK` remain required for ArrowOS's 512 MiB ZRAM backing file; this loop device is created on `/data` and does not change the underlying UFS requirement. Enabling the kernel interface alone does not initiate writeback; keep any automatic policy disabled until runtime measurements.
+
+
+## Primary storage correction — 2026-12-15
+
+- Corrected earlier eMMC assumption: the audited ArrowOS boot command line contains `androidboot.boot_devices=soc/1d84000.ufshc`, identifying the Qualcomm UFS host as the primary boot/userdata storage path.
+- The ROM fstab separately exposes `/storage/sdcard1` through `/devices/platform/soc/8804000.sdhci/mmc_host*`; keep MMC/SDHCI enabled for removable SD, but do not treat it as the `/data` path.
+- The Beryllium defconfig has `CONFIG_SCSI_UFSHCD=y`, `CONFIG_SCSI_UFSHCD_PLATFORM=y`, `CONFIG_SCSI_UFS_QCOM=y`, `CONFIG_SCSI_UFS_CRYPTO=y`, `CONFIG_BLK_INLINE_ENCRYPTION=y` and fallback support. This is the correct compile-time baseline for the ROM's `fileencryption=ice` request; actual ICE hardware behavior and encrypted userdata mount still require a device test.
+- ZRAM's 512 MiB backing file resides under `/data/per_boot`, so its runtime I/O lands on UFS. Keep the kernel writeback interface available for fs_mgr compatibility, but do not schedule automatic writeback until UFS latency/endurance are measured.
