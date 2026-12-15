@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/kgsl-reference-audit.yml"
       - "tools/audit_kgsl_reference.py"
+      - "tools/audit_kgsl_uapi.py"
+      - "docs/KGSL_DEPENDENCY_MATRIX.md"
       - "docs/KGSL_BACKPORT_PLAN.md"
       - "docs/KGSL_API_DEPENDENCY_MATRIX.md"
       - "references/gpu/README.md"
@@ -52,6 +54,76 @@ jobs:
           test "$(git -C reference-510 rev-parse HEAD)" = "906ca150c6ae88737b629521205fa3c445238c99"
           grep -q '^PATCHLEVEL = 10$' reference-510/Makefile
           grep -q '^SUBLEVEL = 251$' reference-510/Makefile
+      - name: Fetch Linux 4.9.337 Beryllium ROM KGSL/UAPI baseline
+        run: |
+          set -euo pipefail
+          git init reference-49
+          git -C reference-49 remote add origin https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium.git
+          git -C reference-49 fetch --filter=blob:none --depth 1 origin 49ad7e7fe816d44bc99f6cacd21c142e79e04e66
+          git -C reference-49 sparse-checkout init --cone
+          git -C reference-49 sparse-checkout set drivers/gpu/msm include/linux include/uapi/linux
+          git -C reference-49 checkout --detach FETCH_HEAD
+          test "$(git -C reference-49 rev-parse HEAD)" = "49ad7e7fe816d44bc99f6cacd21c142e79e04e66"
+          grep -q '^PATCHLEVEL = 9        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/audit_kgsl_reference.py tools/audit_kgsl_uapi.py
+          python3 tools/audit_kgsl_reference.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.json
+          python3 tools/audit_kgsl_reference.py --target kernel --reference reference-510 --report audit/kgsl/KGSL_510_A630_AUDIT.json
+          python3 tools/audit_kgsl_uapi.py --rom reference-49 --beryllium reference-54 --same-major reference-510 --target kernel --report audit/kgsl/KGSL_UAPI_COMPATIBILITY.json
+          cat audit/kgsl/KGSL_UAPI_COMPATIBILITY.md >> "$GITHUB_STEP_SUMMARY"
+          cat audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+          cat audit/kgsl/KGSL_510_A630_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate Beryllium A630 Kbuild coverage and donor roles
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          b=json.load(open('audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.json'))
+          n=json.load(open('audit/kgsl/KGSL_510_A630_AUDIT.json'))
+          assert b['reference']['a6xx_kbuild_included'] is True, 'Beryllium donor must compile A6xx objects'
+          assert b['reference']['adreno_a630_gpudev_present'] is True, 'Beryllium donor lacks A630 GPU device data'
+          assert not b['dependency_probe']['unresolved_makefile_objects'], 'Unresolved Beryllium Kbuild objects'
+          assert n['reference']['adreno_a630_gpudev_present'] is True, '5.10 API donor A630 data missing'
+          assert n['reference']['a6xx_kbuild_included'] is False, 'Re-evaluate donor role: expected no A6xx objects in 5.10.251 Makefile'
+          print('PASS: 5.4 Beryllium donor builds A6xx/A630; 5.10.251 is API reference only.')
+          PY
+      - name: Publish KGSL dependency comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-5.10-KGSL-dual-donor-audit
+          path: audit/kgsl/*
+          if-no-files-found: error
+          retention-days: 30
+ reference-49/Makefile
+          grep -q '^SUBLEVEL = 337        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/audit_kgsl_reference.py
+          python3 tools/audit_kgsl_reference.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.json
+          python3 tools/audit_kgsl_reference.py --target kernel --reference reference-510 --report audit/kgsl/KGSL_510_A630_AUDIT.json
+          cat audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+          cat audit/kgsl/KGSL_510_A630_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate Beryllium A630 Kbuild coverage and donor roles
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          b=json.load(open('audit/kgsl/KGSL_54_BERYLLIUM_AUDIT.json'))
+          n=json.load(open('audit/kgsl/KGSL_510_A630_AUDIT.json'))
+          assert b['reference']['a6xx_kbuild_included'] is True, 'Beryllium donor must compile A6xx objects'
+          assert b['reference']['adreno_a630_gpudev_present'] is True, 'Beryllium donor lacks A630 GPU device data'
+          assert not b['dependency_probe']['unresolved_makefile_objects'], 'Unresolved Beryllium Kbuild objects'
+          assert n['reference']['adreno_a630_gpudev_present'] is True, '5.10 API donor A630 data missing'
+          assert n['reference']['a6xx_kbuild_included'] is False, 'Re-evaluate donor role: expected no A6xx objects in 5.10.251 Makefile'
+          print('PASS: 5.4 Beryllium donor builds A6xx/A630; 5.10.251 is API reference only.')
+          PY
+      - name: Publish KGSL dependency comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-5.10-KGSL-dual-donor-audit
+          path: audit/kgsl/*
+          if-no-files-found: error
+          retention-days: 30
+ reference-49/Makefile
       - name: Compare both donors with pinned Linux 5.10.3
         run: |
           set -euo pipefail
