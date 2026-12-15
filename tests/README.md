@@ -59,3 +59,9 @@ including device-mapper targets, LP metadata and Android first-stage init.
 The next test must name an exact POCO F1 ROM/build currently on Linux 4.9 and
 record its boot image, ramdisk, fstab, first-stage init, partition layout,
 DTB/DTBO and vendor module requirements before packaging a test boot image.
+
+## Generated ext4 configuration audit — 2026-12-15
+
+The downloaded Build #26 artifact was checked independently. The generated config has built-in ext4 and journal support (CONFIG_EXT4_FS=y, CONFIG_JBD2=y), Android support, MMC and device-mapper foundation, plus DM crypt/verity and common fs encryption/verity options. EROFS is not set. The Image.gz and Beryllium DTB SHA-256 checksums match the artifact's SHA256SUMS.
+
+This does not complete the ROM compatibility test. Next, inspect an exact Linux 4.9 POCO F1 ROM's boot/ramdisk, active fstab, first-stage init, system partition mapping, DTB/DTBO and vendor module ABI. No flashable release or physical boot pass is claimed.
