@@ -7,7 +7,9 @@ The ArrowOS release ZIP contains two boot images. The alternate `boot-4.9-gua.im
 
 ## Parsed image facts
 
-- Android boot image magic: `ANDROID!`
+- Android boot image magic: `ANDROID!`.
+- Android boot header version: 1; page size: 4096 bytes. The kernel is gzip compressed and carries its DTB variants appended to the kernel payload; the ramdisk is a separate gzip-compressed CPIO archive.
+- The primary `boot.img` uses the same header version and page size, but has a 17-DTB tail containing 12 Qualcomm reference DTBs plus the five Beryllium variants.
 - Kernel payload: 16,749,844 bytes, gzip compressed.
 - Ramdisk: 1,362,149 bytes, gzip compressed.
 - Kernel banner: `Linux version 4.9.337-SynThink (xMikkkaa@Sunny) (Ubuntu clang version 18.1.3 (1ubuntu1)) #0 SMP PREEMPT Sun Dec 13 01:19:45 UTC 2026`.
