@@ -128,28 +128,6 @@ jobs:
           /build.prop:system-build.prop
           FILES
           echo "System init/security files extracted: $(wc -l < rom-audit/report/system-audit/extracted-files.list)"
-          # Android 13 may ship kernel modules in system_dlkm or vendor_dlkm
-          # rather than the vendor partition root. Inventory every likely location.
-          for path in /system_dlkm /system_dlkm/lib /system_dlkm/lib/modules /system_dlkm/etc /vendor_dlkm /vendor_dlkm/lib/modules /vendor_dlkm/etc /vendor/lib/modules /lib/modules; do
-            echo "### $path" >> rom-audit/report/system-audit/module-paths.txt
-            debugfs -R "ls -l $path" rom-audit/work/system.img >> rom-audit/report/system-audit/module-paths.txt 2>&1 || true
-          done
-          mkdir -p rom-audit/work/system-modules
-          for path in /system_dlkm/lib/modules /vendor_dlkm/lib/modules /vendor/lib/modules /lib/modules; do
-            debugfs -R "rdump $path rom-audit/work/system-modules" rom-audit/work/system.img >/dev/null 2>&1 || true
-          done
-          find rom-audit/work/system-modules -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.gz' -o -name '*.ko.zst' \) -print | sort > rom-audit/report/system-audit/modules.list
-          : > rom-audit/report/system-audit/module-vermagic.txt
-          while IFS= read -r module; do
-            [ -n "$module" ] || continue
-            printf '%s\t' "$module" >> rom-audit/report/system-audit/module-vermagic.txt
-            modinfo -F vermagic "$module" >> rom-audit/report/system-audit/module-vermagic.txt 2>&1 || echo "unreadable" >> rom-audit/report/system-audit/module-vermagic.txt
-          done < rom-audit/report/system-audit/modules.list
-          echo "System-side kernel module count: $(wc -l < rom-audit/report/system-audit/modules.list)"
-          for path in /vendor/firmware /vendor/firmware_mnt /lib/firmware /system/etc/firmware; do
-            echo "### $path" >> rom-audit/report/system-audit/firmware-paths.txt
-            debugfs -R "ls -l $path" rom-audit/work/system.img >> rom-audit/report/system-audit/firmware-paths.txt 2>&1 || true
-          done
           # System-side modules may live in system_dlkm or legacy system paths.
           for path in /system_dlkm /lib/modules /system/lib/modules /vendor_dlkm /odm_dlkm /system/vendor_dlkm /system/odm_dlkm; do
             echo "### $path" >> rom-audit/report/system-audit/module-paths.txt
@@ -176,6 +154,8 @@ jobs:
           done
           find rom-audit/work/system-firmware -type f -print | sort > rom-audit/report/system-audit/firmware-files.list
           echo "System-side kernel modules: $(wc -l < rom-audit/report/system-audit/modules.list)"
+          grep -RniE 'lmkd|psi|zram|backing_dev|loop|swap|writeback' rom-audit/work/system-init/init \
+            > rom-audit/report/system-audit/init-memory-storage-references.txt || true
           echo "System-side firmware files: $(wc -l < rom-audit/report/system-audit/firmware-files.list)"
 
       - name: Upload ROM and vendor audit report
