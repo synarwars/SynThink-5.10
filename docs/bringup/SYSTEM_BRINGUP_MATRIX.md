@@ -88,3 +88,10 @@ A later direct check of GitHub Actions run `49668790538` and job `152987016851` 
 Build #155, #156 and #157 are green full builds. Build #157 still produces only the MP v2.1 DTB and zero loadable modules; no physical boot is established. The five-board validator is `.github/scripts/verify-beryllium-dtb-matrix.sh` (added in commit `ae53ce71b4136a6d5ceb2d9ca12275715278b5ae`); it is a future identity check for five DTB files and does not create or port the four missing DTBs.
 
 At the latest poll (2026-12-15 23:15 UTC), runs #158 (`49671448896`), #159 (`49671511631`), #160 (`49671658711`), #161 (`49671824061`), #162 (`49671837908`), #163 (`49671855463`) and #164 (`49671857413`) were still in progress. Their results must be checked independently before updating any gate to PASS.
+
+
+## Latest validation gate — 2026-12-15
+
+- A reusable five-variant DTB identity validator is now in the repository. It currently runs against the only built DTB, MP v2.1; the four other board targets still require real DTS/SoC/pinctrl ports.
+- CI now installs `fdtget` and the latest run [#164](https://github.com/synarwars/SynThink-5.10/actions/runs/49671857413) also requires SDM845 TSENS and Qualcomm CPUFreq hardware support. At the time of this note, the toolchain install step was in progress.
+- Until Build #164 completes, the new validator and thermal/CPUFreq config gates are pending, not verified.
