@@ -131,3 +131,8 @@ The `boot-4.9-gua.img` ramdisk also contains an `init.tuna.rc` file with an unre
 Transfer lists are version 4. Headers report total block counts: system 393,672; system_ext 102,716; vendor 173,278. The first reconstruction attempt failed closed because one transfer-list range exceeded the declared total block count. The failure is being diagnosed with the exact offending command before any reconstructed image or filesystem claim is accepted. No raw partition image has been accepted yet.
 
 Current gates: release ZIP hash/CRC PASS; boot header and ramdisk extraction PASS; declared system/system_ext/vendor ext4 fstab PASS; partition payload reconstruction NOT YET PASS; filesystem superblock / vendor content / module ABI PENDING; physical boot NOT TESTED.
+
+
+### Transfer-list reconstruction diagnosis — 2026-12-15
+
+The first partition reconstruction attempt failed on an `erase` command: `erase 4,379706,753152,754177,773491` while the new system image declares 393,672 blocks. This is an old-layout erase range and can legitimately refer to blocks beyond the new image geometry. Since the reconstruction output is pre-zeroed and erase commands carry no new payload bytes, the auditor now ignores erase ranges while strictly validating all `new` and `zero` ranges against the new image block count. This correction is being re-tested; no partition image is marked reconstructed until the exact byte count and filesystem probes pass.
