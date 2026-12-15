@@ -1,0 +1,101 @@
+# SDM845 platform feature audit and integration roadmap
+
+## Objective and guardrails
+
+Bring SynThink Linux 5.10 up on POCO F1 (beryllium) with ROMs whose shipped kernel is Linux 4.9. The first boot target remains system ext4. CPU, GPU, thermal and peripheral work must not destabilize that boot path.
+
+This is an audit plan, not a claim that every feature is currently enabled or working. Every item must be checked against the pinned kernel commit, generated Build #26 config, beryllium DTS, ROM 4.9 interfaces and physical-device logs before being marked complete.
+
+## Current evidence
+
+- Source audit #27: run 49620903487, commit 3e5697d93201e526f2e561b063f4d651d4ef3488 — SUCCESS. It checks pinned source/submodules, required source paths, scripts, manifest and KVM patch dry-run. It does not validate the ROM image or prove device boot.
+- Build #26: run 49617678203, commit 26040e473efb18c7c635b990f8a4dfa6be2d9fac — SUCCESS. It produced Image.gz and the beryllium DTB with generated config. This is a baseline artifact, not a boot test.
+- ROM profile: ArrowOS Extended Android 13 (22 June 2025) is only a user-supplied reference. The 34.7 MB release asset has not been inspected and is not established as a complete ROM package.
+- Physical boot on POCO F1: NOT TESTED.
+
+## Integration order
+
+### Stage 0 — ROM and boot-chain evidence (blocking)
+
+- Identify exact installed ROM, build fingerprint/date and uname -a.
+- Obtain complete ROM package or extracted boot.img, dtbo.img, vbmeta.img (if present), vendor image/tree and partition metadata.
+- Extract active vendor fstab and first-stage init rc files; map system/system_ext/vendor logical or physical partitions and confirm actual filesystem type.
+- Inspect boot header, page size, offsets, cmdline, bootconfig, ramdisk compression and DTB/DTBO placement.
+- Inventory vendor modules, modules.load, firmware and symbol dependencies. Linux 4.9 binary modules must not be assumed compatible with 5.10.
+- Record original boot image and a tested rollback path before any flash.
+- Acceptance: exact ROM profile complete; ext4 and first-stage mount dependencies identified. No flash package before this gate.
+
+### Stage 1 — CPU frequency, idle and power
+
+Audit first, do not tune blindly:
+- CPU topology and OPP tables for all eight Kryo 385 cores (little/big clusters).
+- cpufreq driver and policy registration; verify supported frequencies/voltage interfaces and firmware dependencies.
+- cpuidle states, PSCI suspend/resume and scheduler capacity/energy model.
+- CPU cooling-device linkage to thermal zones and frequency caps.
+- Qualcomm RPMh, power domains, clocks, regulators and interconnect dependencies.
+- Compare the 5.10 DTS and driver bindings with the actual beryllium 4.9 device tree/vendor expectations.
+
+Acceptance: all cores online, valid frequency tables, idle/suspend/resume stable, no thermal safety regression. Only then consider governor defaults or optional tuning.
+
+### Stage 2 — Thermal and sensors (safety-critical)
+
+Audit:
+- TSENS sensor driver and sensor channels; PMIC thermal/ADC sensors where used.
+- Thermal framework, thermal zones, trips, polling, cooling maps and CPU/GPU cooling devices.
+- Qualcomm thermal-engine userspace/vendor integration and expected sysfs nodes.
+- Battery/charging temperature reporting and shutdown/skin/SoC safety limits.
+- Verify DTS sensor phandles and trips against the actual board/ROM.
+
+Acceptance: sensor values are plausible and stable, trips throttle correctly under controlled load, charging and suspend thermal behavior is safe. Do not disable thermal protection, raise trip limits or add aggressive OC/UV.
+
+### Stage 3 — GPU / display
+
+Audit:
+- Adreno 630 KGSL driver path used by this kernel tree and required GPU firmware.
+- GMU, OPP, regulators, power domains, clocks, IOMMU/SMMU and memory/interconnect bandwidth.
+- GPU devfreq/governor interfaces and thermal cooling linkage.
+- Display stack, MDSS/DSI, panel and touch dependencies; distinguish GPU rendering from display bring-up.
+- Android userspace/vendor blobs and kernel ioctl/sysfs ABI expectations.
+
+Acceptance: KGSL probes without firmware/GMU errors, renderer initializes, display and touch work, GPU load scales and thermal throttling functions. Do not mix a GPU driver replacement with initial boot fixes.
+
+### Stage 4 — Memory, storage and Android kernel interfaces
+
+Audit separately:
+- LMK/LMKD ownership and Android userspace interface; avoid conflicting kernel LMK and userspace lmkd policies.
+- MGLRU applicability to this 5.10 tree and backport dependencies; measure before enabling.
+- ZRAM, swap, reclaim, PSI and memory cgroup options.
+- NTSYNC source compatibility and config/build tests; keep optional until baseline boot.
+- LZ4 version/source provenance, kernel API compatibility and actual use-sites. Compression support is not proof every filesystem/image uses LZ4.
+- ext4 first-stage mount, F2FS data if relevant, EROFS only as a later separate target.
+- Device mapper targets and logical-partition/LP metadata first-stage mount path. CONFIG_BLK_DEV_DM=y alone is insufficient.
+
+### Stage 5 — Remaining hardware and vendor ABI
+
+Audit in dependency order:
+- UFS/storage, USB, charging/PMIC, audio/LPASS, Wi-Fi/Bluetooth, modem/subsystems, camera and sensors.
+- IOMMU, SMMU, interconnect, clocks, regulators, pinctrl, GPIO and power domains.
+- Firmware loading paths, SELinux policy expectations, module signing/versioning and exported symbols.
+- Preserve device-specific panel/touch variants and board revision differences.
+
+Acceptance: each subsystem has probe logs, functional test and suspend/resume validation. Vendor 4.9 modules are rebuilt/ported for 5.10 where required; never bypass ABI checks.
+
+## Required evidence format
+
+For each feature record:
+1. Pinned source file/driver and relevant commit.
+2. Generated .config symbols and built-in/module state.
+3. Beryllium DTS node, compatible string, phandles and status.
+4. ROM 4.9 counterpart and vendor/userspace dependency.
+5. Build log and artifact hash if code/config changes.
+6. Device log (dmesg, sysfs, Android service state) and test result.
+7. Status: NOT AUDITED, SOURCE FOUND, CONFIGURED, BUILT, DEVICE TESTED, PASS, FAIL.
+
+## Change policy
+
+- Keep each feature in an isolated patch/commit and update this document plus docs/DEVELOPMENT_STATUS.md.
+- Never change multiple high-risk subsystems in one experiment.
+- Keep the pinned kernel submodule immutable; use documented root-level patches only when necessary.
+- Preserve stock thermal safety limits and recoverability.
+- Do not call a feature working because its config symbol exists or the kernel compiles.
+- No tuning/overclocking before baseline boot, sensor validation and throttling tests.
