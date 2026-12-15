@@ -91,3 +91,6 @@ The vendor build fingerprint confirms the ROM's firmware baseline is MIUI V12.0.
 
 
 The pinned 5.10 source versus 4.9/5.4 KGSL references and the safe porting sequence are documented in [KGSL_BACKPORT_PLAN.md](KGSL_BACKPORT_PLAN.md).
+
+
+The pinned KGSL donor comparison is documented in [KGSL_BACKPORT_PLAN.md](KGSL_BACKPORT_PLAN.md). The chosen Beryllium-specific source is Akedore-neo 5.4.302; the newer arter97 5.10.251 tree is used only to cross-check Adreno A630 support and 5.10-era KGSL APIs.
