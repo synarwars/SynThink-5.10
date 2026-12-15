@@ -36,3 +36,10 @@ No ROM profile is marked compatible until it has device evidence.
 The kernel-side prerequisite is now BUILD PASS on Linux 5.10: Source audit #23 and Build #26 passed, with ext4 and JBD2 built in and EROFS disabled. The generated configuration also contains DM crypt/verity and common filesystem encryption/verification options. See docs/ROM_4.9_COMPATIBILITY.md for the exact config audit and docs/DEVELOPMENT_STATUS.md for run IDs and artifact checksums.
 
 No target ROM profile exists yet because no exact ROM name/build or ROM image has been selected. Do not create a generic compatibility claim. The next profile must be based on one actual Linux 4.9 beryllium ROM and its boot image/ramdisk, active fstab, first-stage init, partition metadata, DTB/DTBO and vendor modules. Until those files are inspected, profile status remains UNKNOWN and device boot remains NOT TESTED.
+
+
+## User-supplied ArrowOS reference — audit in progress
+
+A ROM reference was supplied from [SynThink-5.15 release SourceArrow](https://github.com/synarwars/SynThink-5.15/releases/tag/SourceArrow). Its project README identifies ArrowOS Extended Android 13 for POCO F1, updated 22 June 2025, and records a System-Ext recovery requirement. GitHub lists an attached `arrowos.zip` asset of 34,681,579 bytes with SHA-256 `679d3f6f860628d770bc15411174af0baebaf7922aa0c9a2f3a02ce7848da77d`.
+
+A dedicated profile is recorded at [roms/arrowos-extended-android13-2025-06-22/README.md](arrowos-extended-android13-2025-06-22/README.md). The 34.7 MB asset's contents are not yet inspected; do not treat it as the complete ROM ZIP or infer boot.img/fstab/partition facts from the release label. Confirm the exact currently installed ROM and its Linux 4.9 kernel before treating this reference as the active target.
