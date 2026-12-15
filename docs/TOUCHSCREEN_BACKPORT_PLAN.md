@@ -93,3 +93,18 @@ References:
 - [ ] Validate both variants on hardware.
 
 No runtime or build success is claimed by this plan.
+
+
+## Build #155 evidence update — 2026-12-15
+
+The pinned Linux 5.10.3 build path applied the tracked NT36672A OF-compatible patch and completed compilation of the kernel core plus the current MP v2.1 DTB. The Actions log confirms the resulting driver/DTS compatible strings passed the build-script assertions and the DTB passed FDT header/size verification.
+
+This closes the compile-path gate for the alias patch only. It does not prove a successful touchscreen probe, firmware load, IRQ operation, panel sequencing, gesture wake or suspend/resume on hardware. It also does not mean the full NT36672A vendor driver behavior has been ported.
+
+Corrected status:
+- [x] Execute the NT36672A OF alias patch in GitHub Actions and compile the current driver/kernel + MP v2.1 DTB.
+- [ ] Validate NVT I2C probe, reset/IRQ polarity, regulator sequencing, firmware load and suspend/resume on device.
+- [ ] Backport and review EBBG FT8719 FocalTech driver support.
+- [ ] Add matching EBBG panel driver and separate EBBG DTS/DTB.
+- [ ] Add board-revision-specific DTS targets and compare all five ROM golden FDTs.
+- [ ] Validate both panel families on physical hardware.
