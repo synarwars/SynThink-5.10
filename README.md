@@ -77,6 +77,10 @@ Before enabling a flashable ZIP, verify the actual boot partition path, recovery
 
 A successful compile does not prove that the kernel boots or that all phone hardware works. Runtime testing on beryllium is required before a flashable release.
 
+## Detailed bring-up audit
+
+The current subsystem status, confirmed gaps, compatibility risks and next work items are tracked in [docs/BERYLLIUM_BRINGUP_AUDIT.md](docs/BERYLLIUM_BRINGUP_AUDIT.md). This audit distinguishes implemented configuration checks from runtime-verified functionality; no boot-safety claim is made before physical-device testing.
+
 ## References
 
 - [SynThink 5.4 project](https://github.com/synarwars/SynThink-Kernel)
