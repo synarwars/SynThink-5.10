@@ -101,6 +101,12 @@ jobs:
           done
           find rom-audit/work/vendor-firmware -type f -print | sort > rom-audit/report/vendor-audit/firmware-files.list
           echo "Vendor firmware files: $(wc -l < rom-audit/report/vendor-audit/firmware-files.list)"
+          : > rom-audit/report/vendor-audit/firmware-sha256.txt
+          while IFS= read -r firmware; do
+            [ -n "$firmware" ] || continue
+            sha256sum "$firmware" >> rom-audit/report/vendor-audit/firmware-sha256.txt
+          done < rom-audit/report/vendor-audit/firmware-files.list
+          echo "Vendor firmware hashes: $(wc -l < rom-audit/report/vendor-audit/firmware-sha256.txt)"
 
       - name: Reconstruct Android system EXT4 image and inspect boot-critical metadata
         run: |
