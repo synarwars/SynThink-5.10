@@ -165,3 +165,12 @@ The pinned source comparison [run 49638598947](https://github.com/synarwars/SynT
 ## KGSL/SDE donor selection
 
 The dual-reference audit [run 49639230650](https://github.com/synarwars/SynThink-5.10/actions/runs/49639230650) passed. Akedore-neo 5.4.302 is selected as the device-specific base (Beryllium DTS + SDE + KGSL, 11 missing target headers); arter97 5.10.251 is the same-major KGSL/A630 API reference (15 missing target headers, no Beryllium SDE/DTS). The next patch must isolate KGSL/A630 first; SDE/display remains separate. No donor code has been merged.
+
+
+## Verified firmware and GPU dependency gates — 2026-12-15
+
+Firmware audit #7 [run 49636705971](https://github.com/synarwars/SynThink-5.10/actions/runs/49636705971) passed; original ZIPs artifact `16926505412`, reports artifact `16926115473`. Arrosos13 vendor fingerprint matches MIUI Global V12.0.3.0.QEJMIXM. V12.0.1.0 is a different older set. Both packages write low-level firmware partitions and shared payload hashes differ. No firmware was flashed.
+
+KGSL/SDE reference audit #2 [run 49638803629](https://github.com/synarwars/SynThink-5.10/actions/runs/49638803629) passed; artifact `16926622490`. The pinned 5.10.3 target lacks the 5.4.302 reference KGSL and SDE trees. Corrected inventory leaves 11 missing KGSL headers and zero unresolved Makefile objects. The API-level matrix is in `docs/KGSL_API_DEPENDENCY_MATRIX.md`; this remains inventory, not compile evidence.
+
+Immediate next gate: classify the 11 missing APIs from actual KGSL call sites and 5.10 providers, then port/compile the minimal KGSL/A6xx set in isolation. Keep SDE/display separate. Preserve Arrosos13 ext4 fstab/ramdisk, obtain actual board ID and boot partition geometry before packaging, and retain rollback. Do not flash firmware or write system/vendor. Physical boot remains NOT TESTED.
