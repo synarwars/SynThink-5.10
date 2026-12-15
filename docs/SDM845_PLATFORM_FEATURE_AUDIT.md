@@ -123,7 +123,7 @@ Source references:
 The boot compatibility scan found the following differences between the stock Arrosos13 Beryllium vendor DTB and the Build #26 upstream-style Beryllium DTB:
 
 - Stock ROM DTB candidates advertise `qcom,kgsl-3d0`, `qcom,kgsl-busmon`, `qcom,gpu-gmu`, and `qcom,sde-kms` / Qualcomm DSI vendor nodes.
-- Build #26 DTB advertises `qcom,adreno-630.2` / `qcom,adreno` and `qcom,sdm845-dpu`; generated config enables `CONFIG_DRM_MSM=y` and contains no `CONFIG_MSM_KGSL` entry.
+- Build #26 DTB advertises `qcom,adreno-630.2` / `qcom,adreno` and `qcom,sdm845-dpu`; generated config enables `CONFIG_DRM_MSM=y` and contains no `CONFIG_QCOM_KGSL` entry.
 - These represent different driver and userspace interfaces. Do not treat DRM MSM as a drop-in replacement for the ROM's KGSL/SDE Android HAL. Android SurfaceFlinger and proprietary Adreno userspace compatibility remain unproven.
 - Stock ROM includes vendor camera, VIDC, audio, IPA and thermal-engine extensions. Build DTB uses upstream bindings for several subsystems; the upstream IPA node is disabled. Each needs a targeted driver, DTB and userspace ABI check.
 - Build #26 DTB board-id 0x45 matches only the stock appended Beryllium MP v2.1 FDT candidate. Other ROM candidates use board IDs 0x3e, 0x3d and 0x3c. The user's physical board ID has not yet been obtained.
