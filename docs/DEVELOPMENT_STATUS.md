@@ -377,7 +377,7 @@ Boot Compatibility Audit #1 ([run 49634564809](https://github.com/synarwars/SynT
 
 The `boot-4.9-gua.img` kernel contains five concatenated Beryllium DTBs for board IDs 0x3e (P2), 0x3d (P1), 0x3c (P0), 0x45 (MP v2.1), and 0x3c (P0 v2.1). Build #26 DTB uses MSM ID 0x141/0x20001 and board ID 0x45, matching MP v2.1 only. The user's physical board ID is unknown; do not assume MP v2.1.
 
-Important Android vendor ABI gap: the ROM DTB advertises Qualcomm KGSL/SDE interfaces (`qcom,kgsl-3d0`, `qcom,sde-kms`) while Build #26 advertises Adreno DRM/DPU (`qcom,adreno`, `qcom,sdm845-dpu`). Build config has `CONFIG_DRM_MSM=y`, no `CONFIG_MSM_KGSL` entry. The two GPU/display interfaces are not interchangeable for the ROM's Android vendor userspace. IPA, camera, video and audio bindings also need comparison. This is a likely full-Android compatibility blocker, not proof that the kernel cannot reach early init.
+Important Android vendor ABI gap: the ROM DTB advertises Qualcomm KGSL/SDE interfaces (`qcom,kgsl-3d0`, `qcom,sde-kms`) while Build #26 advertises Adreno DRM/DPU (`qcom,adreno`, `qcom,sdm845-dpu`). Build config has `CONFIG_DRM_MSM=y`, no `CONFIG_QCOM_KGSL` entry. The two GPU/display interfaces are not interchangeable for the ROM's Android vendor userspace. IPA, camera, video and audio bindings also need comparison. This is a likely full-Android compatibility blocker, not proof that the kernel cannot reach early init.
 
 New automated follow-up added:
 - `tools/compare_device_trees.py` — compare ROM appended Beryllium DTBs with Build #26 by MSM/board IDs and compatible strings.
@@ -391,7 +391,7 @@ Detailed results and next acceptance gates: [docs/BOOT_CHAIN_BRINGUP.md](BOOT_CH
 
 Boot Compatibility Audit #2 ([run 49635867533](https://github.com/synarwars/SynThink-5.10/actions/runs/49635867533)) completed SUCCESS and published artifact `16923209307`. The comparison script matches Build #26's MSM ID/board ID to the ROM's Beryllium MP v2.1 FDT (board ID `0x45`) only. The user's actual device board revision is still unknown.
 
-The static comparison shows stock Android vendor KGSL/SDE compatibles versus Build #26 Adreno DRM/DPU compatibles; `CONFIG_DRM_MSM=y`, no `CONFIG_MSM_KGSL` config entry. UFS and TSENS compatible families overlap; the Build DTB's IPA node is disabled. Camera/VIDC/audio vendor interfaces remain unverified. This is a full Android userspace ABI gap to investigate, not a physical boot failure.
+The static comparison shows stock Android vendor KGSL/SDE compatibles versus Build #26 Adreno DRM/DPU compatibles; `CONFIG_DRM_MSM=y`, no `CONFIG_QCOM_KGSL` config entry. UFS and TSENS compatible families overlap; the Build DTB's IPA node is disabled. Camera/VIDC/audio vendor interfaces remain unverified. This is a full Android userspace ABI gap to investigate, not a physical boot failure.
 
 Next stage is vendor module and ABI inventory. ROM Release Audit has been extended to inspect module directories, module load/dependency files, vendor build properties, VINTF, init and firmware paths. The rerun is in progress. Physical POCO F1 boot remains NOT TESTED; no flashable image has been created.
 
