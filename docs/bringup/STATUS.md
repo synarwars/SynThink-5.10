@@ -962,3 +962,22 @@ The CI result is a successful **build baseline**, not a bootable/release-ready k
 - [ ] Magisk ramdisk-preservation and BakaSU Manual Hook integration/build/runtime tests.
 - [ ] LMKD/PSI/zram/cgroup behavior and stutter benchmarking.
 - [ ] Physical boot, recovery rollback, suspend/resume, charging, camera, display and soak tests.
+
+
+## Verified baseline update — Build #157 and ROM audit #48
+
+Updated: 2026-12-16 UTC
+
+- [x] Build #157 passed completely: https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538
+- Build commit: `5d9c3819fad84bc1d0f5694ffc769d22d2185f7f`.
+- Kernel source commit recorded by the job: `8675b51ec28a3feafed4e230dd9f62f11b3d8903`, branch `beryllium-android-5.10`.
+- Verified: patch-format and shell syntax preflight, host/toolchain setup, source checkout, Kconfig resolution, `vmlinux`, current MP v2.1 DTB, required config assertions, FDT header/total-size validation, SHA256 verification and diagnostic artifact upload.
+- Current DTB size: 87,818 bytes. The build still produces only `sdm845-xiaomi-beryllium.dtb` (MP v2.1).
+- `CONFIG_MODULES=y`; modules target succeeds, but `modules.count=0` and `modules.list` is empty. The selected drivers are built-in; there are no loadable .ko outputs in this build.
+- Build artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538/artifacts/16940648694 (expires 2026-12-29).
+- [x] ROM audit #48 completed: https://github.com/synarwars/SynThink-5.10/actions/runs/49669703894. It uploaded artifact 16940603745. Its system_ext graphics scan found zero graphics binaries in the searched directories; this is not evidence that DRM is the vendor ABI and does not supersede the vendor KGSL evidence.
+- [ ] Five-revision DTB port/compile/semantic comparison remains outstanding.
+- [ ] No physical boot, Magisk, BakaSU, panel, camera, GPU, USB/charging, thermal or sustained-performance test has been performed.
+- `Image.gz` remains intentionally deferred.
+
+The consolidated per-subsystem implementation and acceptance status is now tracked in [SYSTEM_BRINGUP_MATRIX.md](SYSTEM_BRINGUP_MATRIX.md). This section supersedes earlier historical notes that Build #157 was still running or that no post-fix green build existed.
