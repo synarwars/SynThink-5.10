@@ -60,3 +60,16 @@ The XBL match is one carveout only. It does not close the remaining TrustZone/QS
 7. Keep original boot and firmware partitions untouched; physical boot remains a later controlled test.
 
 No kernel source, DTS, firmware or ROM partition was changed by this document.
+
+
+## Build #165 actual DTB comparison — 2026-12-15
+
+The Build #165 diagnostic artifact (ID 16942089491) was downloaded and its DTB parsed against the selected Arrosos13 MP v2.1 FDT candidate from Boot Compatibility Audit #7.
+
+- Build #165 and the ROM selected candidate both report MSM ID (321, 0x20001) and board ID (69, 0). This confirms static identity match only.
+- Build #165's actual DTB still contains the old XBL reservation `0x85e00000 + 0x100000`; it does **not** contain the newer ROM 2 MiB XBL range. The XBL patch was introduced after Build #165 and must not be reported as already verified.
+- Build #165's actual DTB retains the removed-region split through `0x8ab00000`, while the ROM's single removed_region ends at `0x8a900000`; the 2 MiB endpoint difference remains unresolved.
+- The current main build script now points the XBL patch at the repository-root `patches/beryllium/` directory. Build #168 and #169 failed before compilation because the previous script revision pointed at the wrong relative path. Build #170 is the first run using the corrected path; wait for its DTB artifact and parse the output before closing the XBL gate.
+- The staging branch has a separate manual-only `vmlinux dtbs` workflow; it has not yet been dispatched to validate its independent framework.
+
+Decision: board identity is statically matched; reserved-memory remains BLOCKED. The current XBL correction is pending Build #170 output and full carveout review. No physical board ID or bootloader-selected live FDT has been obtained.
