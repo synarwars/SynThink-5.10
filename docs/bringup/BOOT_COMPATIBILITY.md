@@ -79,7 +79,7 @@ Upstream reference series:
 
 ### Display / DSI
 
-The current 5.10 DTS selects the Tianma NT36672A panel. The ROM also has panel-dependent DT data. Verify actual panel ID, DSI lanes/timings, reset sequence, LAB/IBB and IO regulators, backlight and panel suspend/resume before claiming both panel variants work.
+The ROM's five Beryllium FDTs carry four panel descriptors: Tianma NT36672A video (1080x2246), Tianma RM69299 command mode (1080x2248), EBBG FT8716 video (1080x2160), and EBBG FT8719 video (1080x2246). The Qualcomm MDSS multi-panel descriptor database contains all four, but the boot command line does not expose an obvious panel override and the audit cannot prove which one is selected at runtime. The current 5.10 DTS selects Tianma NT36672A only and one board ID (MP v2.1). Resolve the actual panel ID/MDSS selection before final DTS; verify DSI lanes/timings, reset sequence, LAB/IBB and IO regulators, panel-specific supply, backlight and suspend/resume for each target. Do not claim support for the other three panel variants from the presence of their ROM descriptors.
 
 ## Root and Android userspace compatibility
 
