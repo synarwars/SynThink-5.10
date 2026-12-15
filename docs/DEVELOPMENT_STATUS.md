@@ -731,3 +731,10 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Main Build #168 and #169 failed before compilation because the XBL patch path was one directory too shallow. Main commit `6af10b2f56df5d29d79aea16f34b6841f979d646` corrected it to `$SCRIPT_DIR/../../patches/beryllium/...`.
 - Later main validation run #177 passed patch-format validation, dependency/toolchain installation and pinned source checkout; compile was in progress at the last check. Run #180 was in source checkout. Neither is a successful build yet. Main build workflow was changed to manual-dispatch only to prevent repeated expensive builds on every push.
 - No physical boot, Image.gz, boot image repacking, flashable ZIP, firmware or ROM partition write is claimed.
+
+
+## Device-specific XBL correction and fast patch gate — 2026-12-15
+
+- Revised the main XBL patch to the upstream Beryllium-specific method: delete the generic xbl_mem node only from sdm845-xiaomi-beryllium.dts and add the 0x85d00000 + 0x200000 node there. The shared sdm845.dtsi remains unchanged.
+- Added .github/workflows/beryllium-patch-check.yml on main. It fetches exact Linux 5.10.3 SHA, applies NVT + XBL patches, checks binding/DTS symbols, and asserts the generic SDM845 DTSI has no diff. This is a quick patch-validation gate, not a kernel compile or boot.
+- Main kernel build remains manual-only and Image.gz remains deferred. A new full compile using the revised device-specific XBL patch must be manually dispatched after the lightweight patch gate passes.
