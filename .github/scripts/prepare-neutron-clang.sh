@@ -18,8 +18,6 @@ fi
 # Neutron builds may require a newer glibc than Ubuntu 22.04 provides.
 ./antman --patch=glibc
 
-# AntMan extracts the toolchain in the current directory. Resolve its bin
-# directory instead of assuming an archive layout silently.
 CLANG_PATH="$(find -L "$TOOLCHAIN_DIR" -maxdepth 5 -type f -name clang -perm /111 -print -quit)"
 if [[ -z "$CLANG_PATH" ]]; then
   echo "ERROR: clang executable not found after AntMan sync." >&2
@@ -28,7 +26,8 @@ if [[ -z "$CLANG_PATH" ]]; then
 fi
 TOOLCHAIN_BIN="$(dirname "$CLANG_PATH")"
 export TOOLCHAIN_BIN
-for tool in clang ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-strip; do
+
+for tool in clang ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do
   if [[ ! -x "$TOOLCHAIN_BIN/$tool" ]]; then
     echo "ERROR: required Neutron LLVM tool missing: $TOOLCHAIN_BIN/$tool" >&2
     find "$TOOLCHAIN_DIR" -maxdepth 3 -type f -o -type l >&2
