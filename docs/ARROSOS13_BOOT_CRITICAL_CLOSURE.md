@@ -132,3 +132,10 @@ Detailed findings are recorded in [TOUCHSCREEN_PANEL_AUDIT.md](TOUCHSCREEN_PANEL
 - Reviewed the XBL carveout change: 2 MiB at 0x85d00000 is corroborated by an upstream Beryllium-specific Linux patch describing later XBL firmware needing the extra MiB below the older 1 MiB reservation. The current SynThink patch changes the generic sdm845.dtsi node; upstream uses a Beryllium-specific override. Placement review remains open before changing the DTS.
 - This only closes the XBL reference comparison. Full reserved-memory overlap, firmware load spans, TZ/QSEE, remoteproc, CMA and splash/framebuffer ownership remain unaccepted.
 - No DTS/source/firmware/partition change was made in this audit update.
+
+
+## Candidate patch status — 2026-12-15
+
+- Main branch has a CI-only XBL reservation candidate matching the selected ROM MP v2.1 FDT and an NVT NT36672A compatible/schema candidate. These are not accepted until patch-format validation, kernel/DTB build and a new reserved-memory/compatible audit pass.
+- Runs #173–#176 failed at the early patch-format step, not during kernel compilation. Corrected validation runs #177–#180 were pending at the latest check.
+- Main build workflow now uses manual dispatch and pins the exact Linux source SHA to avoid repeated builds and branch drift.
