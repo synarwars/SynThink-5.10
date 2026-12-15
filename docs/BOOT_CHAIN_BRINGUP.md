@@ -75,7 +75,7 @@ Physical POCO F1 boot status remains **NOT TESTED** until the user confirms a su
 | Arrosos13 release ZIP integrity and payload reconstruction | PASS |
 | ext4 declarations and reconstructed ext4 signatures | PASS |
 | Firmware ZIP and installer target audit | PASS |
-| Boot v1 headers, kernel/ramdisk offsets and appended FDT scan | PASS (static) |\n| Board-ID and semantic DTB comparison | PENDING CI / device revision confirmation |
+| Boot v1 headers, kernel/ramdisk offsets and appended FDT scan | PASS (static) |\n| Static board-ID and semantic DTB comparison | PASS (device revision confirmation pending) |
 | Vendor module/ABI inventory | PENDING |
 | Physical boot partition geometry | PENDING |
 | Boot image repackaging and flashable test artifact | NOT STARTED |
@@ -115,11 +115,11 @@ Therefore the current Build #26 board-id matches the ROM's **MP v2.1** FDT candi
 
 ### Device-tree and Android vendor ABI mismatch
 
-The Build #26 DTB is 87,814 bytes and has 808 nodes. The stock Beryllium FDT candidates are about 446 KB and have 2,881 nodes. This is a significant source-family difference, not by itself proof that all extra nodes are required. A semantic comparison is being added to separate essential platform nodes from vendor-specific extensions.
+The Build #26 DTB is 87,814 bytes and has 808 nodes. The stock Beryllium FDT candidates are about 446 KB and have 2,881 nodes. This is a significant source-family difference, not by itself proof that all extra nodes are required. The automated semantic comparison now passes in Boot Compatibility Audit #2 (run 49635867533, artifact 16923209307). It identifies the board-ID match and reports compatible-string differences; node-count differences alone are not treated as a hardware completeness score.
 
 The ROM's stock DTB advertises Android vendor interfaces including `qcom,kgsl-3d0`, `qcom,sde-kms`, vendor camera/video/audio nodes and a legacy IPA binding. Build #26 advertises upstream `qcom,adreno` / `qcom,sdm845-dpu` DRM bindings; its generated config has `CONFIG_DRM_MSM=y` and no `CONFIG_MSM_KGSL` entry. These are not interchangeable Android GPU/display ABIs. A kernel can potentially reach early userspace without KGSL, but this evidence does not establish SurfaceFlinger, hardware rendering or full Android UI compatibility.
 
-The current 5.10 DTB also marks the upstream IPA node disabled, while the ROM's 4.9 DTB exposes the vendor IPA node. Camera, video and audio vendor ABI differences require separate checks. Do not try to fix these by blindly copying the entire 4.9 DTB into the 5.10 kernel.
+The current 5.10 DTB includes an upstream IPA node marked disabled, while the ROM's 4.9 DTB exposes the vendor IPA node. Camera, video and audio vendor ABI differences require separate checks. Do not try to fix these by blindly copying the entire 4.9 DTB into the 5.10 kernel.
 
 ### Immediate next actions
 
@@ -130,3 +130,16 @@ The current 5.10 DTB also marks the upstream IPA node disabled, while the ROM's 
 5. Keep the initial experiment kernel-only and reversible; no firmware flash, no system/vendor writes, no optional feature backports yet.
 
 The physical device boot remains **NOT TESTED**.
+
+
+## Automated semantic DTB comparison result — 2026-12-15
+
+Boot Compatibility Audit #2: [run 49635867533](https://github.com/synarwars/SynThink-5.10/actions/runs/49635867533), SUCCESS. Artifact: `16923209307`.
+
+- The build DTB's MSM ID and board ID match exactly one appended ROM FDT: **Beryllium MP v2.1**, board ID `0x45`. The other ROM FDT candidates are P2 `0x3e`, P1 `0x3d`, and P0 `0x3c`. The actual device revision still needs device-side confirmation.
+- The stock Beryllium FDT has 2,881 nodes; Build #26 DTB has 808. Different upstream/vendor DT source families mean this count difference is a triage signal, not a percentage of missing hardware.
+- ROM GPU/display ABI: `qcom,kgsl-3d0`, `qcom,kgsl-busmon`, `qcom,gpu-gmu`, `qcom,sde-kms`, vendor DSI nodes.
+- Build #26 GPU/display ABI: `qcom,adreno`, `qcom,adreno-630.2`, `qcom,sdm845-dpu`, with `CONFIG_DRM_MSM=y` and no `CONFIG_MSM_KGSL` config entry.
+- UFS and TSENS compatible families overlap; IPA is present in the Build DTB but its node is disabled. Vendor camera and VIDC compatibles are not represented by equivalent build-tree compatibles in this comparison.
+
+This closes the static DTB scan but does not close Android vendor ABI, module compatibility, or physical boot. The next blocking work is vendor module/firmware inventory and driver/userspace ABI triage.
