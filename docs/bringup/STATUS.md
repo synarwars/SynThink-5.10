@@ -374,3 +374,12 @@ The earlier note describing SDHCI/eMMC as the primary ZRAM backing path was inco
 ### Android userspace ZRAM writeback confirmation
 
 The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write access to `/sys/block/zram0/idle` and `/sys/block/zram0/writeback` and states that System Server manages ZRAM writeback. This confirms the kernel must expose the `ZRAM_WRITEBACK` sysfs interface. `CONFIG_ZRAM_WRITEBACK=y` provides that interface; it does not force a writeback policy at boot. Android userspace controls when idle pages are written back. Kernel 5.10's `ZRAM_WRITEBACK` Kconfig description explicitly documents `/sys/block/zramX/{idle,writeback}` and backing-device setup.
+
+
+## Panel and touchscreen matrix — ROM DTB audit #23
+
+- Audit run #23 (`49665453146`) completed successfully after inspecting every appended FDT in the ArrowOS boot kernel.
+- All five Beryllium FDTs (P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1) contain both touch nodes: Novatek `novatek,NVT-ts` at I2C 0x62 with status `ok`, and FocalTech `focaltech,focal` at I2C 0x38 with no explicit status (DT default is enabled).
+- Every Beryllium FDT also carries four panel descriptions: Tianma RM69299 command mode 1080x2248; Tianma NT36672A video 1080x2246; EBBG FT8716 video 1080x2160; EBBG FT8719 video 1080x2246. The audit cannot infer which panel the bootloader/MDSS selects at runtime.
+- Current 5.10 DTS only describes the Tianma NT36672A video panel and one board ID (MP v2.1). This is not yet a complete replacement for the ROM's panel matrix. The next display/touch task must determine the selection mechanism and preserve matching controller, regulator, reset, IRQ, timing and backlight configuration for the actual panel.
+- Do not assume the upstream NT36672A/FT8719 pair covers RM69299/FT8716. Keep the four panel variants as explicit compatibility targets until the device's panel ID is known.
