@@ -13,6 +13,7 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 - [Adreno 630 KGSL/GMU backport plan](GPU_KGSL_PORT_PLAN.md)
 - [Android cgroup/schedtune/LMKD compatibility](ANDROID_CGROUP_COMPAT.md)
 - [BakaSU v4.2.0-rc3 root integration audit](../BAKASU_INTEGRATION.md)
+- [BakaSU v4.2.0-rc3 exact Linux 5.10.3 Manual Hook map](BAKASU_5_10_HOOK_MAP.md)
 - [Legacy 4.9 GUA boot reference](REFERENCE-BOOT-4.9-GUA.md)
 - [Embedded 4.9 kernel configs and feature delta](EMBEDDED-4.9-CONFIG-AUDIT.md)
 - [Chimera 4.9 driver/BakaSU reference](REFERENCE-CHIMERA-4.9.md)
