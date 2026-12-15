@@ -116,6 +116,9 @@ bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
 # Keep MMC/SDHCI built-in for the removable microSD path; internal /data uses UFS 2.1.
 bash scripts/config --file "$OUT_DIR/.config" --enable MMC_BLOCK
+# ArrowOS hw-init.rc writes scheduler sysctls gated by CONFIG_SCHED_DEBUG.
+bash scripts/config --file "$OUT_DIR/.config" --enable DEBUG_KERNEL
+bash scripts/config --file "$OUT_DIR/.config" --enable SCHED_DEBUG
 # POCO F1 uses UFS 2.1; the storage inline-crypto path is SCSI UFS, not MMC crypto.
 make "${MAKE_ARGS[@]}" olddefconfig
 
@@ -139,6 +142,7 @@ for symbol in \
   USB_DWC3 USB_CONFIGFS TYPEC INPUT_EVDEV \
   I2C I2C_QUP QCOM_GPI_DMA PINCTRL_SDM845 REGULATOR_QCOM_LABIBB TOUCHSCREEN_NT36XXX \
   DRM_PANEL_TIANMA_FHD_NT36672A THERMAL CPU_FREQ PSI CGROUPS MEMCG CPUSETS CGROUP_SCHED UCLAMP_TASK UCLAMP_TASK_GROUP \
+  BLK_CGROUP CGROUP_FREEZER CGROUP_CPUACCT SCHEDSTATS DEBUG_KERNEL SCHED_DEBUG \
   QCOM_LLCC QCOM_RPMH QCOM_GENI_SE QCOM_SMEM QCOM_SMP2P \
   OVERLAY_FS; do
   if ! grep -qx "CONFIG_${symbol}=y" "$OUT_DIR/.config"; then
