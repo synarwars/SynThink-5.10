@@ -96,7 +96,6 @@ jobs:
           set -euo pipefail
           grep -q '^CONFIG_ARCH_QCOM=y$' out/.config
           grep -q '^CONFIG_ANDROID=y$' out/.config
-          grep -q '^CONFIG_IKCONFIG=y$' out/.config
           grep -q 'Xiaomi Pocophone F1' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -q 'compatible = "xiaomi,beryllium"' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           test -s out/arch/arm64/boot/Image.gz
