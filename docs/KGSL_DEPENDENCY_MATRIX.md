@@ -46,7 +46,7 @@ The static audit found 11 headers not present in the target's sparse include pat
 | `uapi/linux/msm_kgsl.h` | KGSL headers/compat | Required Android KGSL ioctl UAPI; preserve vendor ABI |
 | `uapi/linux/msm_ion.h` | KGSL core | Donor ION UAPI; target has `CONFIG_ION=y`, but this does not provide the Qualcomm UAPI header |
 | `soc/qcom/secure_buffer.h` | KGSL IOMMU/shared memory | Secure/protected memory path; do not stub until secure-buffer use is understood |
-| `soc/qcom/subsystem_restart.h` | Adreno recovery | SSR/recovery integration; target lacks the matching vendor symbol |
+| `soc/qcom/subsystem_restart.h` | `adreno.c` uses `subsystem_get()` for ZAP loading | Can be removed only after replacing ZAP loading with the target's MDT/PAS APIs; do not bulk-port SSR solely for this call |
 | `linux/qtee_shmbridge.h` | Adreno TZ governor | Can be deferred only if the matching governor is disabled and no runtime path requires it |
 | `soc/qcom/boot_stats.h` | Adreno/GMU/KGSL | Boot statistics instrumentation; likely separable from initial GPU operation |
 | `soc/qcom/minidump.h` | KGSL snapshot | Diagnostic/minidump integration; can be isolated from initial probe |
@@ -112,3 +112,14 @@ This corrects the earlier shorthand that described the 5.10.251 repository as an
 ## ZAP loading and SSR dependency
 
 The donor's `subsystem_get(name)` call loads the A630 ZAP firmware; it is not an arbitrary recovery call. The target 5.10.3 source has the MDT loader and SCM PAS auth/shutdown APIs, and the vendor image contains `a630_zap.mdt` plus its segments. The proposed adaptation is to port the 5.10.251 generic KGSL MDT/PAS loader pattern, add a reserved-memory region to the Beryllium DTS using the measured MDT load span, and then remove `MSM_SUBSYSTEM_RESTART` from KGSL Kconfig if no other SSR call remains. Do not disable the ZAP load or silently return success.
+
+
+## Platform provider audit — run 49642399799
+
+[KGSL source/UAPI/provider audit](https://github.com/synarwars/SynThink-5.10/actions/runs/49642399799) passed; artifact `16928282591`.
+
+- Target already contains `qcom_mdt_get_size`, `qcom_mdt_load`, `qcom_scm_pas_auth_and_reset` and `qcom_scm_pas_shutdown`. These can replace the donor's `subsystem_get()` ZAP load path after reserved-memory and firmware checks.
+- Target lacks the donor's `drivers/mailbox/msm_qmp.c` and `include/linux/mailbox/qmp.h`. The existing `qcom_aoss.c` QMP interface is not the same MSM QMP mailbox controller required by A6xx GMU.
+- Target lacks `include/linux/clk/qcom.h` and donor helper implementations `qcom_clk_set_flags`, `qcom_clk_get_voltage`, `qcom_clk_dump` and `qcom_clk_bulk_dump`.
+- Target lacks the donor secure-buffer provider/header (`hyp_assign_table`, `msm_secure_vmid_to_string`). The target has `qcom_scm_assign_mem`, but not the donor's `qcom_scm_assign_mem_regions`; secure-buffer support needs a deliberate API adaptation, not a stub.
+- `qtee_shmbridge` is used by the Adreno TZ devfreq governor; keep that governor out of the first KGSL compile only if the generic governor path is explicitly selected and tested.
