@@ -720,3 +720,14 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Main build workflow is now manual-dispatch only and fetches the pinned Linux commit 8675b51ec28a3feafed4e230dd9f62f11b3d8903 by exact SHA. This prevents repeated expensive builds from every patch push and avoids moving-branch source drift.
 - The NVT candidate does not resolve the ROM's separate novatek,NVT-ts compatible string; the exact vendor controller binding still needs device evidence. The XBL candidate does not resolve the other reserved-memory differences (removed_region, splash, ramoops, ramdump and RMTFS).
 - No physical boot, Image.gz, boot image, firmware write or system/vendor write is claimed.
+
+
+## Evidence correction and latest validation queue — 2026-12-15
+
+- Added `docs/ARROSOS13_UFS_EXT4_BOOT_PATH_AUDIT.md`: Arrosos13 boot command line selects `soc/1d84000.ufshc`; first-stage fstab declares system/system_ext/vendor ext4; pinned Beryllium DTS enables UFS controller/QMP PHY and required PMIC rails; Build #165 resolved config has UFS core/QCOM/ICE, QMP PHY, reset/SCM, inline crypto and ext4 dependencies. This is static closure only; UFS link, ICE and actual mounts are not runtime-tested.
+- Added `docs/BAKASU_MANUAL_HOOK_SOURCE_AUDIT.md`: exact v4.2.0-rc3 Manual Hook site names were checked against the pinned 5.10.3 source. Hook patches/prototype comparison, auto-hook validation, manager handshake and device tests remain pending. No BakaSU code is integrated.
+- Downloaded Build #165 diagnostics and parsed its actual DTB against the Arrosos13 MP v2.1 candidate. Board/MSM identity matches, but Build #165 still contains XBL 0x85e00000 + 0x100000. It predates the XBL patch; do not claim the 2 MiB correction has passed until a newer build artifact proves it.
+- Correct arithmetic from Boot Compatibility Audit #7: ROM `removed_region` is `0x85fc0000 + 0x4940000`, ending at `0x8a900000`. Build-side split reservations are contiguous through `0x8ab00000`; the Build-side aggregate span is `0x4b40000`. Do not assign the Build aggregate size to the ROM node. This remains a 2 MiB endpoint difference and the reserved-memory gate remains BLOCKED.
+- Main Build #168 and #169 failed before compilation because the XBL patch path was one directory too shallow. Main commit `6af10b2f56df5d29d79aea16f34b6841f979d646` corrected it to `$SCRIPT_DIR/../../patches/beryllium/...`.
+- Later main validation run #177 passed patch-format validation, dependency/toolchain installation and pinned source checkout; compile was in progress at the last check. Run #180 was in source checkout. Neither is a successful build yet. Main build workflow was changed to manual-dispatch only to prevent repeated expensive builds on every push.
+- No physical boot, Image.gz, boot image repacking, flashable ZIP, firmware or ROM partition write is claimed.
