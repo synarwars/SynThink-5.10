@@ -60,12 +60,12 @@ jobs:
             rom-audit/work/vendor.new.dat \
             rom-audit/work/vendor.img | tee rom-audit/report/vendor-audit/reconstruction.txt
           debugfs -R 'ls -l /' rom-audit/work/vendor.img > rom-audit/report/vendor-audit/root-list.txt 2>&1
-          for path in /lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules /etc/modules.load /etc/modules.load.recovery /etc/modules.dep; do
+          for path in /lib /lib/modules /vendor/lib/modules /vendor_dlkm /vendor_dlkm/lib/modules /odm_dlkm /odm_dlkm/lib/modules /etc/modules.load /etc/modules.load.recovery /etc/modules.dep; do
             echo "### $path" >> rom-audit/report/vendor-audit/module-paths.txt
             debugfs -R "ls -l $path" rom-audit/work/vendor.img >> rom-audit/report/vendor-audit/module-paths.txt 2>&1 || true
           done
           mkdir -p rom-audit/work/vendor-modules
-          for path in /lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules; do
+          for path in /lib/modules /vendor/lib/modules /vendor_dlkm /odm_dlkm; do
             debugfs -R "rdump $path rom-audit/work/vendor-modules" rom-audit/work/vendor.img >/dev/null 2>&1 || true
           done
           find rom-audit/work/vendor-modules -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.gz' \) -print | sort > rom-audit/report/vendor-audit/modules.list
