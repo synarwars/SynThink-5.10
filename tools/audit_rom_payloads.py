@@ -131,8 +131,12 @@ def inspect_vendor_binary(image, internal_path, temp_dir):
     dynamic=subprocess.run(["readelf","-d",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     result["needed_libraries"]=re.findall(r"Shared library: \[(.*?)\]",dynamic.stdout)
     strings=subprocess.run(["strings","-a",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    patterns=re.compile(r"kgsl|kgsl-3d0|mdss|sde|/dev/dri|drm|fb0|msm_fb|adreno|gmu|ion|dma_buf|gralloc|composer|display",re.I)
-    result["interface_strings"]=list(dict.fromkeys(x.strip() for x in strings.stdout.splitlines() if patterns.search(x)))[:160]
+    string_lines=list(dict.fromkeys(x.strip() for x in strings.stdout.splitlines() if x.strip()))
+    device_patterns=re.compile(r"/dev/|kgsl|mdss|sde|/dri|drm|fb0|msm_fb|adreno|gmu|ion|dma_buf|dpu|mdp|mixer|overlay|rotator",re.I)
+    display_patterns=re.compile(r"sdm|composer|gralloc|panel|dsi|qservice|qcom",re.I)
+    result["device_interface_strings"]=[x for x in string_lines if device_patterns.search(x)][:120]
+    result["display_interface_strings"]=[x for x in string_lines if display_patterns.search(x)][:100]
+    result["interface_strings"]=result["device_interface_strings"]+result["display_interface_strings"]
     result["dump_status"]="PASS"
     return result
 
@@ -222,7 +226,7 @@ with zipfile.ZipFile(a.zip) as z:
             binary_paths=(
                 "/lib64/hw/hwcomposer.sdm845.so",
                 "/lib64/hw/gralloc.sdm845.so",
-                "/lib64/hw/vulkan.adreno.so",
+                "/lib64/hw/vulkan.adreno.so",\n                "/lib64/libsdmcore.so",\n                "/lib64/libsdmutils.so",\n                "/lib64/libqservice.so",\n                "/lib64/libqdutils.so",\n                "/lib64/libdisplayconfig.qti.so",
                 "/lib64/libgsl.so",
                 "/lib64/libadreno_utils.so",
                 "/lib64/egl/libEGL_adreno.so",
