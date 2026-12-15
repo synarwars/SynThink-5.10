@@ -51,3 +51,14 @@ Do not test charging with arbitrary PMIC settings, guessed current limits or cop
 - [ ] Test battery reporting, USB data/OTG, charging and thermal safety on physical Beryllium.
 
 No USB charging or battery-management runtime success is claimed.
+
+
+## Additional Qualcomm source references
+
+The Android Qualcomm kernel power-supply tree provides a concrete reference layout for the missing pieces:
+- QPNP FG Gen3, SMB1355 slave charger, QPNP SMB2, QPNP QNOVO and their shared helper objects are listed in the Qualcomm power-supply Makefile: https://android.googlesource.com/kernel/msm/+/e1e85fa160463d8c5e55c58c1806668e9740a117/drivers/power/supply/qcom/Makefile
+- The matching Kconfig definitions describe QPNP FG Gen3 and SMB1355 slave charger dependencies: https://android.googlesource.com/kernel/msm/+/755b1152b3b234ed64da60208635f1d391d49381/drivers/power/supply/qcom/Kconfig
+- The QPNP SMB2 driver registers USB/battery power supplies and VBUS/VCONN regulators; this is why DWC3/Type-C symbols alone are insufficient: https://android.googlesource.com/kernel/msm/+/c6fa99b59dd60ef2123883f6571d8e897fe76620/drivers/power/qpnp-smb2.c
+- QPNP FG Gen3 is a separate battery fuel-gauge driver and consumes battery-data/thermal/IIO resources: https://android.googlesource.com/kernel/msm/+/6289dd9905d07b82140a93f31229e967a75e595f/drivers/power/supply/qcom/qpnp-fg-gen3.c
+
+These are porting references only. Their API age and dependencies must be checked against the selected Linux 5.10.3 branch before use; do not copy the subtree blindly.
