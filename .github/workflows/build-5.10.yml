@@ -129,7 +129,7 @@ jobs:
           actual_count="$(wc -l < out/dist/modules.list | tr -d ' ')"
           test "$module_count" = "$actual_count"
           sha256sum -c out/dist/SHA256SUMS
-          grep -qx "CONFIG_ZRAM_WRITEBACK=y" out/.config
+          grep -qx "# CONFIG_ZRAM_WRITEBACK is not set" out/.config
           echo "Verified loadable module inventory: $module_count module(s)."
           file out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
           readelf -h out/vmlinux | grep -Fq 'Machine:                           AArch64'
