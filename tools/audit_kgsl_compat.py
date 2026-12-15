@@ -19,8 +19,8 @@ def read(path):
 def table(path, name):
     source = read(path)
     match = re.search(
-        r"static\\s+(?:const\\s+)?struct\\s+kgsl_ioctl\\s+" + re.escape(name)
-        + r"\\s*\\[\\s*\\]\\s*=\\s*\\{(.*?)\\n\\};",
+        r"static\s+(?:const\s+)?struct\s+kgsl_ioctl\s+" + re.escape(name)
+        + r"\s*\[\s*\]\s*=\s*\{(.*?)\n\};",
         source, re.S)
     if not match:
         return {}
@@ -28,19 +28,19 @@ def table(path, name):
     return {
         ioctl: handler
         for ioctl, handler in re.findall(
-            r"KGSL_IOCTL_FUNC\\(\\s*(IOCTL_[A-Za-z0-9_]+)\\s*,\\s*([A-Za-z_][A-Za-z0-9_]*|NULL)\\s*\\)",
+            r"KGSL_IOCTL_FUNC\(\s*(IOCTL_[A-Za-z0-9_]+)\s*,\s*([A-Za-z_][A-Za-z0-9_]*|NULL)\s*\)",
             body, re.S)
     }
 
 def adreno_table(path):
     source = read(path)
     match = re.search(
-        r"static\\s+(?:const\\s+)?struct\\s+kgsl_ioctl\\s+adreno_compat_ioctl_funcs\\s*\\[\\s*\\]\\s*=\\s*\\{(.*?)\\n\\};",
+        r"static\s+(?:const\s+)?struct\s+kgsl_ioctl\s+adreno_compat_ioctl_funcs\s*\[\s*\]\s*=\s*\{(.*?)\n\};",
         source, re.S)
     if not match:
         return {}
     return dict(re.findall(
-        r"\\{\\s*(IOCTL_[A-Za-z0-9_]+)\\s*,\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\}",
+        r"\{\s*(IOCTL_[A-Za-z0-9_]+)\s*,\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}",
         match.group(1), re.S))
 
 rom = Path(args.rom)
@@ -78,7 +78,7 @@ result = {
 }
 out = Path(args.report)
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(json.dumps(result, indent=2) + "\\n")
+out.write_text(json.dumps(result, indent=2) + "\n")
 lines = [
     "# KGSL 32-bit compat ioctl dispatch comparison", "",
     f"- Target CONFIG_COMPAT: {result['target_config_compat']}", "",
@@ -94,5 +94,5 @@ for name in ("kgsl_compat", "adreno_compat"):
               f"- ROM handlers missing or NULL in donor: {item['rom_handlers_missing_or_null_in_donor']}",
               f"- Donor NULL handlers: {item['donor_null_handlers']}", ""]
 lines += ["## Notes", ""] + ["- " + x for x in result["notes"]]
-out.with_suffix(".md").write_text("\\n".join(lines) + "\\n")
+out.with_suffix(".md").write_text("\n".join(lines) + "\n")
 print(json.dumps(result, indent=2))
