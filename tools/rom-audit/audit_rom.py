@@ -85,7 +85,7 @@ def parse_fstab(path: pathlib.Path):
 
 def parse_fdt_root(blob: bytes):
     """Read the root-node model, compatible, board-id and msm-id properties."""
-    if len(blob) < 40 or blob[:4] != b"\\xd0\\x0d\\xfe\\xed":
+    if len(blob) < 40 or blob[:4] != bytes((0xD0, 0x0D, 0xFE, 0xED)):
         return {}
     total, off_struct, off_strings, off_rsv, version, last_comp, boot_cpu, size_strings, size_struct = struct.unpack_from(">9I", blob, 4)
     if total > len(blob) or off_struct + size_struct > total or off_strings + size_strings > total:
@@ -99,7 +99,7 @@ def parse_fdt_root(blob: bytes):
         token = struct.unpack_from(">I", structure, pos)[0]
         pos += 4
         if token == 1:
-            end = structure.find(b"\\0", pos)
+            end = structure.find(bytes((0,)), pos)
             if end < 0:
                 break
             pos = align(end + 1, 4)
@@ -114,7 +114,7 @@ def parse_fdt_root(blob: bytes):
             value = structure[pos:pos + length]
             pos = align(pos + length, 4)
             if depth == 0 and name_offset < len(strings):
-                end = strings.find(b"\\0", name_offset)
+                end = strings.find(bytes((0,)), name_offset)
                 key = strings[name_offset:end].decode("ascii", errors="replace")
                 root[key] = value
         elif token == 4:
@@ -129,8 +129,8 @@ def parse_fdt_root(blob: bytes):
         value = root.get(key)
         if value is None:
             continue
-        if value.endswith(b"\\0") and all(byte == 0 or 32 <= byte < 127 for byte in value):
-            result[key] = [item.decode("ascii", errors="replace") for item in value.rstrip(b"\\0").split(b"\\0")]
+        if value.endswith(bytes((0,))) and all(byte == 0 or 32 <= byte < 127 for byte in value):
+            result[key] = [item.decode("ascii", errors="replace") for item in value.rstrip(bytes((0,))).split(bytes((0,)))]
         elif len(value) % 4 == 0:
             result[key] = list(struct.unpack(">" + "I" * (len(value) // 4), value))
         else:
