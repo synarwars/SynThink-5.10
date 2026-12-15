@@ -200,3 +200,8 @@ The detailed Kbuild audit [run 49640721362](https://github.com/synarwars/SynThin
 Dual-donor audit [run 49640721362](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362) passed; artifact `16927802345`. The Git-tree-backed Kbuild check now reports zero unresolved source objects. Akedore-neo 5.4.302 includes the Beryllium A6xx/KGSL objects and seven board DTS variants; arter97 5.10.251 has A6xx-named source files but no A6xx object in its KGSL Makefile at the pinned commit, so it is API/source comparison only. Use Akedore as the device-specific base.
 
 No KGSL code has been ported into the pinned 5.10.3 tree yet. Next gate is resolve the 11 missing headers/provider APIs individually and compile an isolated KGSL/A630 patch series. Preserve ext4 fstab/ramdisk, no firmware flash, no system/vendor writes. Board revision and boot partition geometry remain unknown; physical boot remains NOT TESTED.
+
+
+## A630 ZAP loader path
+
+The 5.4 donor's `subsystem_get(name)` call is used to load `a630_zap.mdt`. The pinned 5.10.3 tree already exposes QCOM MDT loading and SCM PAS auth/shutdown, so the preferred port is the 5.10.251 generic KGSL MDT/PAS loader pattern plus a measured reserved-memory DT region. This can avoid importing the full MSM SSR/PIL framework, but only after the MDT load span and PAS flow are validated.
