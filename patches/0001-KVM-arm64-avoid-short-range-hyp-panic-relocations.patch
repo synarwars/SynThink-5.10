@@ -20,7 +20,6 @@ index b0afad7a99c6..c62265951467 100644
 -	cbz	x0, hyp_panic
 +	cbnz	x0, 1f
 +	b	hyp_panic
-+
 +1:
  
  	// The hyp context is saved so make sure it is restored to allow
