@@ -315,3 +315,14 @@ A second audit stage has been added: `tools/audit_rom_payloads.py` parses boot h
 Important remaining gap: the three `.new.dat.br` payloads have not yet been decompressed/reconstructed into partition images, and the current ZIP does not expose a standalone DTBO. Need inspect actual ramdisk fstab/init, decode transfer payloads, determine ext4 image metadata and partition mapping, inspect vendor modules/firmware, then compare ABI against the pinned Linux 5.10 build. Do not add EROFS/dynamic partition assumptions or feature tuning before system-ext4 boot path is validated.
 
 Current gates: SOURCE AUDIT PASS (#49); BASELINE BUILD PASS (#26); FULL ROM ZIP DOWNLOAD/HASH/CRC PASS (#4); BOOT RAMDISK/TRANSFER COMMAND AUDIT ADDED AND RUN PENDING; SYSTEM EXT4 PARTITION/ABI AUDIT PENDING; PHYSICAL POCO F1 BOOT NOT TESTED.
+
+
+## Arrosos13 boot ramdisk and ext4 fstab evidence — 2026-12-15
+
+Boot/payload audit run `49629207909` completed successfully. Artifact `16921812325` contains extracted ramdisk bytes and a report. Both boot images have valid Android v1 headers, 4096-byte pages and gzip CPIO ramdisks. Direct CPIO inspection found matching `fstab.qcom` entries in both ramdisks: `/dev/block/by-name/system` -> `/system` ext4; `/dev/block/by-name/cust` -> `/system_ext` ext4; `/dev/block/by-name/vendor` -> `/vendor` ext4. All three use `wait,first_stage_mount` and `ro,barrier=1,discard`. This supports the ext4-first approach and establishes `cust` as the declared system_ext block path. It does not prove the actual device partition map or runtime mounts.
+
+The `boot-4.9-gua.img` ramdisk also has an `init.tuna.rc` line referencing an OMAP path for userdata; this appears unrelated to the Beryllium mount entries and must not be used as the board partition mapping.
+
+Next stage added transfer-list v4 reconstruction for the three Brotli `.new.dat.br` payloads. First run `49629645979` failed closed on a range exceeding the transfer list's declared total blocks. The script now reports the exact command/range instead of accepting out-of-bounds writes. No reconstructed partition or filesystem type is claimed until the next run passes byte-count and range validation.
+
+Current status: baseline kernel BUILD PASS (#26); source audit #49 PASS; release ZIP SHA-256/CRC PASS (#4); boot ramdisk/fstab extraction PASS (payload audit #3); system/system_ext/vendor declared ext4 first-stage mounts identified; partition image reconstruction PENDING; vendor ABI PENDING; physical POCO F1 BOOT NOT TESTED.
