@@ -74,6 +74,10 @@ make "${MAKE_ARGS[@]}" beryllium_defconfig
 # This ROM uses vendor/device services that may need loadable modules.
 # The base defconfig has CONFIG_MODULES disabled; explicitly enable it.
 bash scripts/config --file "$OUT_DIR/.config" --enable MODULES
+bash scripts/config --file "$OUT_DIR/.config" --enable BLOCK
+bash scripts/config --file "$OUT_DIR/.config" --enable SYSFS
+bash scripts/config --file "$OUT_DIR/.config" --enable CRYPTO
+bash scripts/config --file "$OUT_DIR/.config" --enable I2C
 # ArrowOS fstab requests zram swap. Build it in so early init can use it
 # without depending on a vendor module loader.
 bash scripts/config --file "$OUT_DIR/.config" --enable SWAP
