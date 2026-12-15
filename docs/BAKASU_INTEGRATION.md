@@ -13,6 +13,14 @@ Requested root target: [BakaSU v4.2.0-rc3](https://github.com/Baka-SU/BakaSU/rel
 
 The tag is pinned by commit SHA so future tag movement or default-branch changes cannot silently alter the kernel source used in a reproducible build.
 
+## Original ROM root evidence
+
+The dual-boot-image audit recovered the embedded configs:
+- Primary ArrowOS `boot.img` config (Linux 4.9.337): `CONFIG_KSU=y` and `CONFIG_KSU_LSM_SECURITY_HOOKS=y`.
+- Alternate `boot-4.9-gua.img` embedded config (header identifies Linux 4.9.230): `CONFIG_KSU` is not set, despite KernelSU-family strings in the decompressed kernel. Do not treat those strings alone as proof of active root hooks.
+
+This confirms the primary ROM kernel used a KSU-family kernel root path. The 5.10 target still needs its own pinned BakaSU/KSU integration and manual-hook compatibility work; copying the config symbol alone is insufficient.
+
 ## Correct hook mode for this target
 
 BakaSU's tagged Kconfig offers Tracepoint Syscall Redirect, Manual Hook, and SUSFS Inline Hook. Its documentation says Tracepoint Syscall Redirect is for GKI 2.0 kernels, while Manual Hook supports non-GKI kernels from Linux 3.4 onward. This project is a non-GKI device kernel, not an Android GKI 2.0 kernel.
