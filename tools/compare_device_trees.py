@@ -48,7 +48,52 @@ def parse_tree(buf):
     return {"total_size":total,"version":version,"nodes":nodes,"node_count":len(nodes),
       "root_model":strings_prop("model"),"root_compatible":strings_prop("compatible"),
       "msm_id":cells("qcom,msm-id"),"board_id":cells("qcom,board-id"),
-      "compatible_counts":dict(comps)}
+      "compatible_counts":dict(comps),"root_address_cells":cells("#address-cells"),"root_size_cells":cells("#size-cells)}
+
+def reserved_regions(tree):
+    if not tree: return []
+    nodes=tree["nodes"]
+    parent=nodes.get("/reserved-memory",{})
+    def cell_count(props,key,default):
+        raw=props.get(key,b"")
+        return int.from_bytes(raw[:4],"big") if len(raw)>=4 else default
+    ac=cell_count(parent,"#address-cells",tree["root_address_cells"][0] if tree["root_address_cells"] else 2)
+    sc=cell_count(parent,"#size-cells",tree["root_size_cells"][0] if tree["root_size_cells"] else 2)
+    stride=ac+sc
+    out=[]
+    for path,props in nodes.items():
+        if not path.startswith("/reserved-memory/") or "reg" not in props or stride<=0: continue
+        raw=props["reg"]
+        cells=[int.from_bytes(raw[i:i+4],"big") for i in range(0,len(raw)-3,4)]
+        if len(cells)%stride: 
+            out.append({"path":path,"malformed_reg_cells":len(cells),"expected_stride":stride})
+            continue
+        compat=[x for x in props.get("compatible",b"").decode("utf-8","replace").split("\\0") if x]
+        for n in range(0,len(cells),stride):
+            addr=sum(cells[n+i] << (32*(ac-i-1)) for i in range(ac))
+            size=sum(cells[n+ac+i] << (32*(sc-i-1)) for i in range(sc))
+            out.append({"path":path,"name":path.rsplit("/",1)[-1],"start":addr,"size":size,
+                        "end_exclusive":addr+size,"no_map":"no-map" in props,
+                        "reusable":"reusable" in props,"compatible":compat})
+    return out
+
+def compare_reserved_memory(rom,build):
+    rr=reserved_regions(rom); br=reserved_regions(build)
+    exact=[]; overlaps=[]
+    for r in rr:
+        for b in br:
+            if r.get("start") is None or b.get("start") is None: continue
+            if r["start"]==b["start"] and r["size"]==b["size"]:
+                exact.append({"rom":r["path"],"build":b["path"],"start":r["start"],"size":r["size"]})
+            elif max(r["start"],b["start"]) < min(r["end_exclusive"],b["end_exclusive"]):
+                overlaps.append({"rom":r["path"],"build":b["path"],
+                    "rom_range":[r["start"],r["end_exclusive"]],
+                    "build_range":[b["start"],b["end_exclusive"]]})
+    exact_rom={x["rom"] for x in exact}; exact_build={x["build"] for x in exact}
+    return {"rom_regions":rr,"build_regions":br,"exact_matches":exact,"overlaps":overlaps,
+            "rom_without_exact_match":[x for x in rr if x.get("path") not in exact_rom],
+            "build_without_exact_match":[x for x in br if x.get("path") not in exact_build],
+            "note":"Address overlap is a review blocker, not proof of corruption; regions must be reconciled against the actual board firmware map."}
 
 def find_trees(data):
     out=[]; pos=0
@@ -110,7 +155,7 @@ result={"rom_fdt_candidates":[{"offset":x["offset"],"model":x["tree"]["root_mode
  "selected_rom_dtb":{"offset":selected["offset"],"model":rom_tree["root_model"],
  "compatible":rom_tree["root_compatible"],"msm_id":rom_tree["msm_id"],
  "board_id":rom_tree["board_id"],"node_count":rom_tree["node_count"]} if selected else None,
- "build_config":config_flags,"critical_compatible_audit":critical,
+ "build_config":config_flags,"critical_compatible_audit":critical,"reserved_memory_comparison":compare_reserved_memory(rom_tree,build_tree),
  "rom_only_compatible":rom_only[:120],"build_only_compatible":build_only[:120],
  "notes":[
   "DTB matching here uses qcom,msm-id and qcom,board-id values only; the user's physical board ID still must be read from the device or bootloader.",
@@ -140,6 +185,21 @@ lines += ["","## ROM-only compatible strings","","| Compatible | Count |","|---|
 lines += [f"| {k} | {v} |" for k,v in rom_only[:80]]
 lines += ["","## Build-only compatible strings","","| Compatible | Count |","|---|---:|"]
 lines += [f"| {k} | {v} |" for k,v in build_only[:80]]
+lines += ["","## Reserved-memory range comparison","",
+ "| Side | Region | Start | Size | no-map | Compatible |",
+ "|---|---|---:|---:|---|---|"]
+rm=result["reserved_memory_comparison"]
+for side,key in (("ROM","rom_regions"),("Build #26","build_regions")):
+ for x in rm[key]:
+  if "start" not in x:
+   lines.append(f"| {side} | {x['path']} | malformed | - | - | - |")
+  else:
+   lines.append(f"| {side} | {x['path']} | 0x{x['start']:x} | 0x{x['size']:x} | {x['no_map']} | {', '.join(x['compatible'])} |")
+lines += ["","- Exact address+size matches: "+str(len(rm["exact_matches"])),
+          "- Overlapping but non-identical ranges: "+str(len(rm["overlaps"])),
+          "- ROM regions without exact Build #26 match: "+str(len(rm["rom_without_exact_match"])),
+          "- Build #26 regions without exact ROM match: "+str(len(rm["build_without_exact_match"])),
+          "- "+rm["note"]]
 lines += ["","## Notes",""]+["- "+x for x in result["notes"]]
 (out/"DEVICE_TREE_COMPATIBILITY.md").write_text("\n".join(lines)+"\n")
 print(json.dumps({"build_dtb":result["build_dtb"],"rom_candidates":result["rom_fdt_candidates"],
