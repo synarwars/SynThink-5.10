@@ -30,45 +30,28 @@ MAKE_ARGS=(
 )
 
 make "${MAKE_ARGS[@]}" beryllium_defconfig
-grep -q '^CONFIG_ARCH_QCOM=y$' "$OUT_DIR/.config"
-grep -q '^CONFIG_ANDROID=y$' "$OUT_DIR/.config"
-grep -q '^CONFIG_DRM_MSM=y
 
-make -j"$JOBS" "${MAKE_ARGS[@]}" Image.gz dtbs
+# Core Android + Qualcomm + system-storage requirements for the first bring-up.
+for symbol in \
+  ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
+  EXT4_FS EXT4_FS_SECURITY BLK_DEV_DM DM_VERITY DM_CRYPT OVERLAY_FS; do
+  if ! grep -qx "CONFIG_${symbol}=y" "$OUT_DIR/.config"; then
+    echo "ERROR: required kernel option is not enabled: CONFIG_${symbol}=y" >&2
+    exit 1
+  fi
+done
 
-IMAGE="$OUT_DIR/arch/arm64/boot/Image.gz"
+# Build the kernel core, loadable modules and device trees first.
+# Image.gz is intentionally deferred until the kernel structure is validated.
+make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux modules dtbs
+
+VMLINUX="$OUT_DIR/vmlinux"
 DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-test -s "$IMAGE"
+test -s "$VMLINUX"
 test -s "$DTB"
 mkdir -p "$OUT_DIR/dist"
-cp "$IMAGE" "$DTB" "$OUT_DIR/dist/"
 cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-sha256sum "$OUT_DIR/dist/"* > "$OUT_DIR/dist/SHA256SUMS"
-echo "Build outputs verified: $OUT_DIR/dist"
- "$OUT_DIR/.config"
-grep -q '^CONFIG_SDM_GPUCC_845=y
-
-make -j"$JOBS" "${MAKE_ARGS[@]}" Image.gz dtbs
-
-IMAGE="$OUT_DIR/arch/arm64/boot/Image.gz"
-DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-test -s "$IMAGE"
-test -s "$DTB"
-mkdir -p "$OUT_DIR/dist"
-cp "$IMAGE" "$DTB" "$OUT_DIR/dist/"
-cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-sha256sum "$OUT_DIR/dist/"* > "$OUT_DIR/dist/SHA256SUMS"
-echo "Build outputs verified: $OUT_DIR/dist"
- "$OUT_DIR/.config"
-
-make -j"$JOBS" "${MAKE_ARGS[@]}" Image.gz dtbs
-
-IMAGE="$OUT_DIR/arch/arm64/boot/Image.gz"
-DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-test -s "$IMAGE"
-test -s "$DTB"
-mkdir -p "$OUT_DIR/dist"
-cp "$IMAGE" "$DTB" "$OUT_DIR/dist/"
-cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-sha256sum "$OUT_DIR/dist/"* > "$OUT_DIR/dist/SHA256SUMS"
-echo "Build outputs verified: $OUT_DIR/dist"
+cp "$DTB" "$OUT_DIR/dist/"
+find "$OUT_DIR" -type f -name '*.ko' -print | sort > "$OUT_DIR/dist/modules.list"
+sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" > "$OUT_DIR/dist/SHA256SUMS"
+echo "Kernel core, modules and beryllium DTB verified. Image.gz remains deferred."
