@@ -812,3 +812,10 @@ A local synthetic fixture test exposed one more issue before the next kernel run
 - Build #151 (`49668267558`) remains in the configure/compile step. Host setup, patch-format preflight, toolchain install and source checkout have passed; final `vmlinux`, modules, DTB and checksum verification are still pending.
 - New validation work is running for the build-script syntax gate (#157, `49668790538`), Android 13 eBPF loader/JIT prerequisites (#156, `49668557227`), and NT36672A patch context (#155, `49668538969`). These are not green build results yet.
 - The current source still has major Android vendor ABI gaps listed in `REFERENCE-KERNEL-4.9.md`; the current NT36672A alias is only an OF binding correction, not a full touch port. KGSL, FTS, Spectra camera, QCA CLD/WCN3990 and legacy scheduler compatibility remain staged work.
+
+
+## Build queue update — 2026-12-15 23:02 UTC
+
+- Build #151 (`49668267558`) remains in `Configure and compile kernel core, modules and beryllium DTB`; all preflight, host/toolchain setup and source checkout steps passed. No final build artifacts or verification result are available yet.
+- Builds #155 (`49668538969`) and #156 (`49668557227`) are also in the compile step with the later NT36672A patch-context and Android 13 eBPF/JIT config changes.
+- Latest build #157 (`49668790538`) has passed framework checkout, patch-format validation and host dependencies; Neutron Clang installation is in progress. This is the newest candidate and includes the current build-script syntax changes. Treat no run as green until `vmlinux`, required DTB, modules inventory, config assertions, hashes and artifact upload all succeed.
