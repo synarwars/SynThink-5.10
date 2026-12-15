@@ -359,3 +359,13 @@ These findings define the next framework: complete the ROM system/init/VINTF/fir
 ### Storage-path correction
 
 The earlier note describing SDHCI/eMMC as the primary ZRAM backing path was incorrect. The ROM boot command line explicitly sets `androidboot.boot_devices=soc/1d84000.ufshc`, and the primary userdata path is UFS 2.1. The current CI now checks the Qualcomm UFS host and UFS crypto symbols. MMC/SDHCI remains enabled only for the removable microSD card mount. Do not add or require an MMC inline-crypto symbol for `/data`; the encryption path is UFS crypto + blk-crypto + fscrypt.
+
+
+## Detailed panel DTB audit #23 — 2026-12-15
+
+- Audit run #23 passed: https://github.com/synarwars/SynThink-5.10/actions/runs/49665453146. The new artifact confirms that every Beryllium DTB variant carries both touch-controller nodes and all four panel descriptors.
+- Novatek NVT node: I2C address `0x62`, compatible `novatek,NVT-ts`, explicit `status = "ok"`, vddio/lab/ibb regulator phandles and `pmx_ts_active`/`pmx_ts_suspend` pinctrl states.
+- FocalTech node: I2C address `0x38`, compatible `focaltech,focal`, IRQ cells `<31 0>`, the same vddio/lab/ibb regulators and active/suspend pinctrl states; status is implicit (DT default enabled).
+- Panel descriptors: Tianma NT36672A video (reset sequence `0,10,1,10`); Tianma RM69299 command mode (`1,1,0,1,1,10`); EBBG FT8716 video (`1,5,0,2,1,6`); EBBG FT8719 video (`1,4,0,1,1,15`). EBBG FT8719 has a distinct panel-supply entry and reset GPIO reference.
+- The ROM DTB carries a Qualcomm MDSS multi-panel descriptor database. Presence of all descriptors does not prove which panel is selected at runtime. The boot cmdline contains no obvious `mdss_dsi` panel override, so selection still needs to be resolved from the MDSS driver path or actual device panel ID before final 5.10 DTS selection.
+- The 5.10 DTS currently targets Tianma NT36672A. EBBG display support remains unimplemented; both touchscreen drivers and at least two distinct display variants must be covered if the project is to support both hardware revisions.
