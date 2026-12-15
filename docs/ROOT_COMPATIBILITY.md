@@ -23,7 +23,7 @@ Magisk's official installation guide says custom kernels should be installed aft
 
 The requested BakaSU release is pinned at tag `v4.2.0-rc3`, commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. For this non-GKI device kernel, the candidate is `CONFIG_KSU=y` with `CONFIG_KSU_MANUAL_HOOK=y`; the Tracepoint hook is documented for GKI2 and is not selected. SUSFS is deferred because non-GKI support requires a separate manual kernel-side backport.
 
-Do not run the tagged setup script unmodified: it contains legacy ReSukiSU repository naming and moving-branch behavior. CI must clone Baka-SU/BakaSU and checkout the exact commit, then add the kernel link/Kconfig/Makefile references reproducibly. The BakaSU source is not yet linked into this kernel and no BakaSU build or runtime test has passed. See [docs/BAKASU_INTEGRATION.md](BAKASU_INTEGRATION.md).
+Do not run the tagged setup script unmodified: it contains legacy ReSukiSU repository naming and moving-branch behavior. CI must clone Baka-SU/BakaSU and checkout the exact commit, then add the kernel link/Kconfig/Makefile references reproducibly. The BakaSU source is not yet linked into this kernel. A source scan found that this 5.10 branch is missing the required manual hooks in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, and `kernel/reboot.c`; BakaSU's own Kbuild checks will reject integration until these are ported. No BakaSU build or runtime test has passed. See [docs/BAKASU_INTEGRATION.md](BAKASU_INTEGRATION.md).
 
 ## KernelSU on this non-GKI kernel
 
