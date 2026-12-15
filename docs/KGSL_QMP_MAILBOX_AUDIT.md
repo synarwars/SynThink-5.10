@@ -38,3 +38,8 @@ No QMP controller source, Kconfig, Makefile or DT node has been imported into th
 ## Same-major QMP source cross-check
 
 The arter97 Linux 5.10.251 reference also contains `msm_qmp.c`, `qmp.h`, and `MSM_QMP` Kconfig/Kbuild wiring. Its newer controller adds optional SMEM fallback (`qcom,remote-pid`, SMEM item 629), AOSS/shim mailbox handling and extra suspend/hibernate paths. The Beryllium 5.4.302 donor controller directly matches the Arrosos SDM845 QMP AOP node with explicit `msgram` and `irq-reg-base` resources and does not require the newer SMEM fallback. Therefore use the Beryllium 5.4 controller as the device-specific source, while comparing the 5.10.251 fixes/API changes before porting; do not blindly transplant the SM8475 shim/SMEM path.
+
+
+### ZAP PAS API detail
+
+The pinned target 5.10.3 exports `qcom_scm_pas_auth_and_reset()` and `qcom_scm_pas_shutdown()`, plus `qcom_mdt_get_size()` and `qcom_mdt_load()`. It does not expose the 5.10.251 reference's convenience helper `qcom_scm_pas_shutdown_retry()`. The backport should call the target shutdown API with explicit, bounded retry/error handling if the GPU PAS requires retry; do not import a second SCM implementation or pretend the helper already exists.
