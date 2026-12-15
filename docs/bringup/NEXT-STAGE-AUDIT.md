@@ -55,6 +55,15 @@ Bring up the device-specific Linux 5.10 kernel on POCO F1 (beryllium) with the A
 - The audit tool also extracts embedded IKCONFIG payloads when present, allowing direct comparison of the actual 4.9 kernel config rather than relying only on the reference source defconfig.
 - A new audit run is queued after this parser correction; wait for its JSON report before treating the decoded board IDs/config as fully automated audit output.
 
+
+## Build Run #150 — shell/Python heredoc failure
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49668265610
+- Patch-format preflight, host dependencies, toolchain and source checkout all passed.
+- The build stopped before Kconfig because an earlier revision of `.github/scripts/build-beryllium.sh` omitted the closing `PY` marker for a Python heredoc. Two shell `grep` checks were consequently parsed as Python and raised `SyntaxError`.
+- The current main-branch script uses the reviewed unified patch flow and has no malformed heredoc. CI now runs `bash -n .github/scripts/build-beryllium.sh` in the preflight step before toolchain setup.
+- New Run #157 is testing this correction: https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538. Wait for its patch application, compile and post-build checks before calling the workflow green.
+
 ## Source config audit
 The source branch `pundiramit/linux:beryllium-android-5.10` defconfig has these relevant options enabled:
 - UFS: `CONFIG_SCSI_UFSHCD=y`, `CONFIG_SCSI_UFS_QCOM=y`, UFS platform and crypto support.
