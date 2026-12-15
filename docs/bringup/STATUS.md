@@ -247,7 +247,7 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 - ROM hw-init.rc writes scheduler sysctls sched_tunable_scaling, sched_latency_ns, sched_wakeup_granularity_ns and sched_child_runs_first. In this 5.10 branch, the first three are registered only with CONFIG_SCHED_DEBUG; sched_child_runs_first is unconditional. The build script now enables DEBUG_KERNEL and SCHED_DEBUG, and CI verifies both.
 - ROM hw-init.rc creates /dev/blkio/background and writes blkio.weight, blkio.bfq.weight and blkio.group_idle. The build script now enables and checks BLK_CGROUP, IOSCHED_BFQ and BFQ_GROUP_IOSCHED, plus CPUSETS, CGROUP_SCHED, CGROUP_FREEZER, CGROUP_CPUACCT, UCLAMP_TASK, UCLAMP_TASK_GROUP and SCHEDSTATS.
 - Legacy /dev/stune remains a separate gap: the 5.10 tree does not contain schedtune.c/cgroup support. UCLAMP and scheduler debug sysctls do not implement schedtune.boost/prefer_idle. The port plan is in docs/bringup/SCHEDULER_COMPATIBILITY.md; do not claim complete scheduler compatibility until it is implemented or a tested init adaptation is available.
-- Build runs #123 (49666088005) and #124 (49666113023) were cancelled before a job was provisioned; neither provides validation. Latest run #127, ID 49666289116, is pending: https://github.com/synarwars/SynThink-5.10/actions/runs/49666289116. Wait for its actual job and logs before calling the expanded baseline green.
+- Build runs #123 (49666088005) and #124 (49666113023) were cancelled before a job was provisioned; neither provides validation. Latest run #127, ID 49666289116, was cancelled before a job was provisioned: https://github.com/synarwars/SynThink-5.10/actions/runs/49666289116. No compile/config result exists for this run; the expanded baseline still needs a non-cancelled Actions execution.
 - The latest workflow summary now reports cgroups/uclamp/scheduler sysctl checks and keeps Image.gz deferred.
 
 
@@ -259,6 +259,15 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 - The vendor audit found camera.qcom.so plus IMX363/OV7251/S5K3T1/S5K5E8YX sensor modules and device nodes /dev/msm_camera, /dev/video, /dev/media, /dev/v4l-subdev, /dev/jpeg and /dev/cvp. The current 5.10 branch has no MSMB_CAMERA/camera_v2 stack, so camera support is not present merely because generic V4L2 or CAMSS exists.
 - Vendor fingerprint HALs include FPC and Goodix implementations; VINTF exposes Goodix fingerprint extensions and SELinux contexts for /dev/vfsspi and /dev/goodix_fp. The current 5.10 source has no matching FPC1020/Goodix/QBT1000 driver in the checked-out tree. Battery/charger/haptics also need specific driver inventory; only generic QCOM PON/regulator support is confirmed.
 - Full HAL ↔ kernel mapping is documented in docs/bringup/VENDOR_HAL_DRIVER_MATRIX.md.
+
+
+## Vendor HAL inventory #33 completed — 2026-12-15
+
+- Audit #33 (49666658601) completed successfully. Artifact includes vendor VINTF manifest, vendor init rc files, ueventd rules, SELinux contexts, build.prop and HAL directory listings.
+- The vendor manifest declares camera provider 2.4, audio 6.0, Bluetooth 1.0/2.1, GNSS 2.1, sensors 1.0, graphics composer 2.3, health 2.1, keymaster 3.0, gatekeeper 1.0, neural networks 1.3, radio/IMS, Goodix fingerprint extension and QTI power/sensor services.
+- Vendor camera stack includes camera.qcom.so and sensor module descriptors for IMX363, OV7251, S5K3T1 and S5K5E8YX. Ueventd expects /dev/msm_camera, /dev/video, /dev/media, /dev/v4l-subdev, /dev/jpeg and /dev/cvp nodes. Current 5.10 source lacks MSMB_CAMERA/camera_v2 and a confirmed SDM845 VFE stack.
+- Fingerprint vendor support includes FPC and Goodix HAL libraries, Goodix extension VINTF and SELinux labels for /dev/vfsspi and /dev/goodix_fp; the 5.10 tree currently has no matching FPC/Goodix/QBT1000 driver. Sensor and power/charger/haptics interfaces also need device-specific driver mapping.
+- Full subsystem mapping and port order: docs/bringup/VENDOR_HAL_DRIVER_MATRIX.md.
 
 ## Explicitly deferred
 
