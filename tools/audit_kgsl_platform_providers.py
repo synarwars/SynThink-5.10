@@ -64,7 +64,7 @@ SYMBOLS = {
     "MDT size/load API": r"qcom_mdt_get_size|qcom_mdt_load",
     "SCM PAS auth/reset": r"qcom_scm_pas_auth_and_reset",
     "SCM PAS shutdown": r"qcom_scm_pas_shutdown",
-    "ZAP subsystem loader": r"subsystem_get[[:space:]]*\\(",
+    "ZAP subsystem loader": r"subsystem_get[[:space:]]*[(]",
     "ION cached flag": r"ION_FLAG_CACHED",
     "ION CP_PIXEL flag": r"ION_FLAG_CP_PIXEL",
     "subsystem restart API": r"subsystem_restart|subsys_notif_|subsys_get",
