@@ -73,3 +73,16 @@ No Magisk, KernelSU or BakaSU integration or runtime success is claimed yet.
 Build #155 is now green: the base 5.10.3 kernel, current MP v2.1 DTB and config/output/checksum gates completed successfully. This removes the previous prerequisite that the base compile must first be proven. It does not establish physical bootability or driver/vendor ABI completeness.
 
 The BakaSU v4.2.0-rc3 integration remains unimplemented. The correct initial hook mode for this device-specific non-GKI kernel is Manual Hook, not the GKI2 Tracepoint path. Before enabling `CONFIG_KSU`, port and pass the pinned BakaSU source's manual-hook checker for the missing syscall call sites, then compile and test root grant/revoke, SELinux, boot and suspend/resume. SUSFS remains separate and disabled. Magisk remains a boot-ramdisk installation path; preserve the ArrowOS boot metadata and test it separately from BakaSU. Do not combine their module managers without explicit compatibility testing.
+
+
+## Updated verification — Build #157
+
+Build #157 (run `49668790538`, commit `5d9c3819fad84bc1d0f5694ffc769d22d2185f7f`) completed successfully after the baseline Build #155. The latest workflow also passed the Android 13 BPF/BPF_JIT/CGROUP_BPF configuration assertions, kernel compile, current MP v2.1 DTB validation and checksum/artifact gates. This improves confidence in the build configuration, but not in runtime compatibility.
+
+The BakaSU official non-GKI guide explicitly requires a bootable kernel baseline before adding BakaSU. It documents Manual Hook with `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`; SUSFS requires a separate manual kernel-side backport on non-GKI and is not part of this stage. Accordingly, keep BakaSU source integration disabled until the 5.10 kernel has a verified device boot path and the pinned Manual Hook patch set passes its own checker. Reference: https://bakasu.org/guide/build.
+
+Current root state remains unchanged:
+- Magisk: preserve/patch the ArrowOS boot ramdisk and validate boot metadata/AVB; no installer or physical test yet.
+- BakaSU v4.2.0-rc3: pinned and source-audited; not linked, not enabled in defconfig, not compiled, not runtime-tested.
+- KernelSU legacy v0.9.5: optional alternative only; do not combine two KSU-family kernel trees.
+- Magisk + BakaSU module managers: no dual-manager compatibility claim; test root mechanisms separately and use one module manager at a time initially.
