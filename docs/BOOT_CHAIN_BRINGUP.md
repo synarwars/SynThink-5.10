@@ -160,3 +160,8 @@ KGSL/SDE source references and isolated backport acceptance criteria are tracked
 ## KGSL/SDE donor-source audit — 2026-12-15
 
 The pinned source comparison [run 49638598947](https://github.com/synarwars/SynThink-5.10/actions/runs/49638598947) passed. The 5.4.302 Beryllium donor has 105 KGSL files and 227 SDE display files; the pinned 5.10.3 target has DRM MSM but neither KGSL nor techpack SDE. The donor also has seven Beryllium board DTS variants. This is not a small config patch. The backport plan keeps KGSL and SDE separate and requires compile validation before packaging. The initial dependency scan is being corrected for ARM64 include lookup and composite Makefile objects.
+
+
+## KGSL/SDE donor selection
+
+The dual-reference audit [run 49639230650](https://github.com/synarwars/SynThink-5.10/actions/runs/49639230650) passed. Akedore-neo 5.4.302 is selected as the device-specific base (Beryllium DTS + SDE + KGSL, 11 missing target headers); arter97 5.10.251 is the same-major KGSL/A630 API reference (15 missing target headers, no Beryllium SDE/DTS). The next patch must isolate KGSL/A630 first; SDE/display remains separate. No donor code has been merged.
