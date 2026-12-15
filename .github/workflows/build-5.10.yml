@@ -146,7 +146,7 @@ jobs:
           fi
           echo "Verified loadable module inventory: $module_count module(s)."
           file out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
-          readelf -h out/vmlinux | grep -Fq 'Machine:                           AArch64'
+          readelf -h out/vmlinux | grep -Eq 'Machine:[[:space:]]+AArch64'
           python3 - out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb <<'PY'
           import pathlib
           import sys
