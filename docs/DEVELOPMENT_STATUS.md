@@ -587,3 +587,11 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Added the probe to KGSL/SDE CI and artifact reporting. The CI result is pending; do not call this gate passed until both ROM and donor compile for both ABIs and the report is inspected.
 - The probe is intentionally audit-only. It does not port ION, enable KGSL imports, or prove proprietary vendor ioctl semantics.
 - Current verified milestones remain Build #26 PASS and source audits #283 / KGSL-SDE #83 PASS. Physical POCO F1 boot remains NOT TESTED.
+
+
+## ION ABI probe status — 2026-12-15
+
+- First ARM32/ARM64 ION probe attempt: KGSL/SDE run [49651731157](https://github.com/synarwars/SynThink-5.10/actions/runs/49651731157) — FAILED at the new ION cross-compile step. The preceding KGSL UAPI checks passed; the ION probes did not compile, so no ION ABI comparison is accepted.
+- The probe now prints captured compiler diagnostics, and the workflow fetches full ARM architecture include trees. These corrective changes are committed, but a new successful run has not yet been verified.
+- Do not proceed to KGSL memory-import or SDE source integration based on this failed probe. Keep the ION ABI gate closed; no fake-success stubs or secure allocation paths.
+- Baseline Build #26 remains unchanged and passed. Physical POCO F1 boot remains NOT TESTED.
