@@ -81,6 +81,10 @@ A successful compile does not prove that the kernel boots or that all phone hard
 
 - Beryllium NT36672A touchscreen compatible correction: `patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch`. The build script applies and verifies this patch before configuration/build. It is not yet CI- or hardware-validated.
 
+## Touchscreen and panel backport plan
+
+The two-variant Tianma/Novatek and EBBG/FocalTech driver, DTS, panel power-sequencing and validation plan is tracked in [docs/TOUCHSCREEN_BACKPORT_PLAN.md](docs/TOUCHSCREEN_BACKPORT_PLAN.md). This is a source port plan; EBBG/FT8719 is not yet implemented or validated in the selected 5.10 branch.
+
 ## Detailed bring-up audit
 
 The current subsystem status, source-level findings (upstream 5.10.3 baseline, Tianma/Novatek DTS state, missing EBBG/FT8719 integration, UFS path and remaining compatibility risks) are tracked in [docs/BERYLLIUM_BRINGUP_AUDIT.md](docs/BERYLLIUM_BRINGUP_AUDIT.md). This audit distinguishes source/config presence from successful builds and runtime-verified functionality.
