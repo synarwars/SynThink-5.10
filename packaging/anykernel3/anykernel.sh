@@ -1,6 +1,8 @@
 ### SynThink 5.10 - POCO F1 (beryllium)
-## AnyKernel3 installer template; not release-ready until partition validation.
+## Device-specific AnyKernel3 installer configuration.
+## This file is an overlay/reference; it is not flashable by itself.
 
+### AnyKernel setup
 properties() { '
 kernel.string=SynThink 5.10 for POCO F1
 do.devicecheck=1
@@ -18,21 +20,24 @@ supported.patchlevels=
 supported.vendorpatchlevels=
 '; }
 
+### AnyKernel install
 boot_attributes() {
   set_perm_recursive 0 0 755 644 "$RAMDISK"/*
   set_perm_recursive 0 0 750 750 "$RAMDISK"/init* "$RAMDISK"/sbin
 }
 
-# POCO F1 is an A-only target. Verify this path on the actual recovery before
-# enabling a public flashable release.
+# POCO F1 is an A-only device. Confirm this block path against the actual
+# recovery environment before creating or distributing a flashable ZIP.
 BLOCK=/dev/block/bootdevice/by-name/boot;
 IS_SLOT_DEVICE=0;
 RAMDISK_COMPRESSION=auto;
 PATCH_VBMETA_FLAG=auto;
 
+# Import the complete upstream installer functions from the pinned template.
 . tools/ak3-core.sh;
 
-# boot install
+# Boot install: preserve the existing ramdisk and only replace the boot image
+# components handled by AnyKernel3. Do not add vendor/modem/firmware writes.
 dump_boot;
 write_boot;
 ## end boot install
