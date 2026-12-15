@@ -369,3 +369,19 @@ The next task is boot-image compatibility, not optional kernel features: compare
 Detailed gate and acceptance criteria: [docs/BOOT_CHAIN_BRINGUP.md](BOOT_CHAIN_BRINGUP.md).
 
 Current objective remains unchanged: **get this Linux 5.10 kernel to boot on the POCO F1 ROM environment currently shipping Linux 4.9, with the existing system ext4 path first.** Physical device boot remains NOT TESTED. No flashable package is claimed or authorized yet.
+
+
+## Boot compatibility scan findings — 2026-12-15
+
+Boot Compatibility Audit #1 ([run 49634564809](https://github.com/synarwars/SynThink-5.10/actions/runs/49634564809)) passed and published artifact `16922953837`. Both full-release boot candidates are Android boot v1 with 4096-byte pages, gzip ramdisks and no second stage. The Build #26 Image.gz (14,359,873 bytes) plus standalone DTB (87,814 bytes) fits within the old kernel-region byte count for both candidates. This is not a boot-partition geometry check or repackaging approval.
+
+The `boot-4.9-gua.img` kernel contains five concatenated Beryllium DTBs for board IDs 0x3e (P2), 0x3d (P1), 0x3c (P0), 0x45 (MP v2.1), and 0x3c (P0 v2.1). Build #26 DTB uses MSM ID 0x141/0x20001 and board ID 0x45, matching MP v2.1 only. The user's physical board ID is unknown; do not assume MP v2.1.
+
+Important Android vendor ABI gap: the ROM DTB advertises Qualcomm KGSL/SDE interfaces (`qcom,kgsl-3d0`, `qcom,sde-kms`) while Build #26 advertises Adreno DRM/DPU (`qcom,adreno`, `qcom,sdm845-dpu`). Build config has `CONFIG_DRM_MSM=y`, no `CONFIG_MSM_KGSL` entry. The two GPU/display interfaces are not interchangeable for the ROM's Android vendor userspace. IPA, camera, video and audio bindings also need comparison. This is a likely full-Android compatibility blocker, not proof that the kernel cannot reach early init.
+
+New automated follow-up added:
+- `tools/compare_device_trees.py` — compare ROM appended Beryllium DTBs with Build #26 by MSM/board IDs and compatible strings.
+- `.github/workflows/boot-compatibility-audit.yml` — downloads the selected ROM release and successful build artifact, audits boot offsets, DTB placement and board-specific compatibility, and publishes reports.
+- `tools/audit_android_boot.py` now preserves the original boot filename in report output.
+
+Detailed results and next acceptance gates: [docs/BOOT_CHAIN_BRINGUP.md](BOOT_CHAIN_BRINGUP.md). The immediate objective remains Linux 5.10 boot on the existing Linux 4.9 POCO F1 ROM with ext4 first; no flashable image or physical boot PASS is claimed.
