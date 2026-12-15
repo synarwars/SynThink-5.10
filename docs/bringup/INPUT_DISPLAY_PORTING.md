@@ -73,7 +73,15 @@ References:
 - EBBG + FocalTech DTS patch: https://lkml.iu.edu/hypermail/linux/kernel/2412.1/00174.html
 - Novatek NT36672A I2C driver and regulator binding: https://lists.openwall.net/linux-kernel/2024/05/27/85
 
-The current build DTS selects Tianma only. Do not claim EBBG support until its panel node and FT8719 driver are ported and compiled. Do not enable both controller nodes blindly on every physical device; use a correct board/panel selection mechanism.
+The ROM's five Beryllium FDTs contain four panel descriptors, not just two:
+- Tianma NT36672A video, 1080x2246.
+- Tianma RM69299 command mode, 1080x2248.
+- EBBG FT8716 video, 1080x2160.
+- EBBG FT8719 video, 1080x2246.
+
+The ROM also carries a Qualcomm MDSS multi-panel descriptor database. The fact that all four descriptors are present does not prove which panel is selected at runtime. The boot command line does not expose an obvious panel override. Resolve the panel selection from the MDSS driver path or physical panel ID before selecting the final DTS. EBBG FT8719 has a distinct panel-supply entry and reset GPIO reference; preserve its power sequencing.
+
+The current build DTS selects Tianma NT36672A only and a single board ID (MP v2.1). Do not claim support for RM69299, FT8716 or EBBG FT8719 until each panel/touch pair is represented in a tested DTS variant and its driver is built. Do not enable all controller/panel combinations blindly; use a correct board/panel selection mechanism.
 
 ## Port order
 
