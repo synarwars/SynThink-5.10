@@ -155,3 +155,8 @@ The vendor image contains Adreno 630 firmware and proprietary Adreno EGL/GLES/Vu
 
 
 KGSL/SDE source references and isolated backport acceptance criteria are tracked in [KGSL_BACKPORT_PLAN.md](KGSL_BACKPORT_PLAN.md) and [references/gpu/README.md](../references/gpu/README.md).
+
+
+## KGSL/SDE donor-source audit — 2026-12-15
+
+The pinned source comparison [run 49638598947](https://github.com/synarwars/SynThink-5.10/actions/runs/49638598947) passed. The 5.4.302 Beryllium donor has 105 KGSL files and 227 SDE display files; the pinned 5.10.3 target has DRM MSM but neither KGSL nor techpack SDE. The donor also has seven Beryllium board DTS variants. This is not a small config patch. The backport plan keeps KGSL and SDE separate and requires compile validation before packaging. The initial dependency scan is being corrected for ARM64 include lookup and composite Makefile objects.
