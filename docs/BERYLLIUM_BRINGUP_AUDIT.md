@@ -132,3 +132,21 @@ The selected 5.10 branch's `edt-ft5x06.c` currently matches EDT FT5206/5306/5406
 ## Root integration plan
 
 Magisk and KernelSU requirements are tracked in [docs/ROOT_COMPATIBILITY.md](ROOT_COMPATIBILITY.md). The selected tree is device-specific/non-GKI: the archived KernelSU guide identifies v0.9.5 as the last non-GKI-supported version, so no latest-version setup script should be used. Magisk is a ramdisk/boot-image integration and requires preserving boot metadata and AVB behavior. KernelSU root and Magisk can coexist only with the documented module-manager limitations; full dual module-manager compatibility is not claimed.
+
+
+## BakaSU / ReSukiSU root target update (2026-12-15)
+
+The requested BakaSU v4.2.0-rc3 release was inspected directly. Its tag resolves to commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. This is a non-GKI device kernel, so the candidate integration mode is `CONFIG_KSU=y` + `CONFIG_KSU_MANUAL_HOOK=y`; the GKI2 Tracepoint Syscall Redirect mode is not the correct first choice. SUSFS remains disabled because BakaSU's integration guide says non-GKI SUSFS requires a separate manual kernel-side backport.
+
+The tagged setup script is not being run as-is: it uses legacy ReSukiSU repository naming and can track a moving branch. A deterministic CI integration must clone Baka-SU/BakaSU and checkout the exact tag commit, then link its kernel subtree and Kconfig/Makefile entries idempotently. This integration is deliberately not yet applied while the base kernel build is still unverified.
+
+Status:
+- BakaSU tag and commit pinned: DONE.
+- Hook-mode suitability assessed: DONE (manual hook candidate).
+- Reproducible integration procedure documented: DONE.
+- BakaSU source linked into SynThink kernel: NOT DONE.
+- Manual hook code compiled and validated: NOT DONE.
+- Manager/root/SELinux/runtime tests: NOT DONE.
+- Magisk + BakaSU coexistence: NOT TESTED; initially plan Magisk ramdisk plus BakaSU root only, one module manager at a time.
+
+See [docs/BAKASU_INTEGRATION.md](BAKASU_INTEGRATION.md). References: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3 and https://bakasu.org/guide/build.
