@@ -127,3 +127,18 @@ No "zero stutter" or battery-life claim is valid until the device passes repeata
 - `Image.gz` generation.
 - AnyKernel/flashable ZIP packaging.
 - Runtime tuning intended to promise no stutter.
+
+
+## Verified build checkpoint — Build #155 (2026-12-15)
+
+The latest non-cancelled build is now green: https://github.com/synarwars/SynThink-5.10/actions/runs/49668538969
+
+- vmlinux linked successfully as AArch64 ELF.
+- The current MP v2.1 Beryllium DTB compiled and passed FDT magic/total-size validation.
+- The configured UFS/ICE, EXT4/F2FS/VFAT, Binder/Ashmem, SELinux, ZRAM, PSI/memcg/cgroups/UCLAMP, USB DWC3/Type-C, I2C/QUP/GPI-DMA and thermal/CPUFreq symbols passed the workflow assertions.
+- SHA-256 verification and diagnostic artifact upload succeeded.
+- The module target completed but produced zero loadable .ko files. Do not claim loadable module coverage.
+- Only one MP v2.1 DTB was built. The four other board revisions and EBBG panel/touch path remain unimplemented.
+- No boot image was packaged, no Image.gz was generated, and no physical boot was attempted.
+
+This supersedes the older note below that a non-cancelled green baseline build was still pending. Historical run notes are retained as historical records, not current status.
