@@ -78,6 +78,23 @@ jobs:
           python3 tools/audit_kgsl_uapi_layout.py --rom reference-49 --beryllium reference-54 --same-major reference-510 --report audit/kgsl/KGSL_UAPI_LAYOUT.json
           python3 tools/audit_kgsl_platform_providers.py --target kernel --reference reference-54 --report audit/kgsl/KGSL_PLATFORM_PROVIDER_AUDIT.json
           cat audit/kgsl/KGSL_UAPI_COMPATIBILITY.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate compiled 4.9 KGSL UAPI ABI against Beryllium donor
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          d=json.load(open('audit/kgsl/KGSL_UAPI_LAYOUT.json'))
+          assert all(v.get('available') for v in d['probes'].values()), 'Every 4.9/5.4/5.10 KGSL UAPI probe must compile'
+          pairs={(x['left'],x['right']):x for x in d['comparisons']}
+          p=pairs[('rom_4_9','beryllium_5_4')]
+          assert p['available'] and p['common_ioctl_count']==55, 'Expected 55 common ROM/donor ioctls'
+          assert p['common_ioctl_values_unchanged']==55 and not p['changed_ioctl_values'], 'ROM ioctl numbers changed'
+          assert p['common_struct_count']==50 and not p['changed_struct_sizes'], 'Common ROM struct size changed'
+          q=pairs[('rom_4_9','same_major_5_10')]
+          assert q['available'] and q['common_ioctl_count']==55 and q['common_ioctl_values_unchanged']==55, 'ROM/5.10 ioctl ABI mismatch'
+          assert q['common_struct_count']==50 and not q['changed_struct_sizes'], 'ROM/5.10 common struct layout mismatch'
+          print('PASS: 55 common ROM KGSL ioctl numbers and 50 common struct sizes match both donors.')
+          PY
           cat audit/kgsl/KGSL_UAPI_LAYOUT.md >> "$GITHUB_STEP_SUMMARY"
           python3 - <<'PY'
           import json
