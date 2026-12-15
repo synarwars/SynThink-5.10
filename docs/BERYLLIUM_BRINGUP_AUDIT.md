@@ -65,3 +65,43 @@ Do not package or flash an image until the boot chain, DTB selection, vendor dep
 - AnyKernel3 upstream: https://github.com/osm0sis/AnyKernel3
 
 References are leads for source comparison, not proof that the current 5.10 branch contains or correctly integrates those patches.
+
+## Source-level verification update (2026-12-15)
+
+The selected upstream branch `pundiramit/linux:beryllium-android-5.10` was inspected directly, not inferred from README alone.
+
+### Confirmed source facts
+
+- Upstream root Makefile reports Linux `VERSION=5`, `PATCHLEVEL=10`, `SUBLEVEL=3` (Linux 5.10.3). Record the exact branch commit in every CI build; do not assume this branch is a current 5.10.y stable point.
+- Upstream defconfig blob: `b14610d8e24c936d43e6ba0d20748e99ed9b0de5`. It enables `CONFIG_TOUCHSCREEN_NT36XXX=y`, `CONFIG_DRM_PANEL_TIANMA_FHD_NT36672A=y`, `CONFIG_ARM_QCOM_CPUFREQ_HW=y`, UFS host/QCOM/crypto, Qualcomm GPI DMA, SDM845 display/GPU clocks, thermal core, Android Binder, ashmem, ION, EXT4/F2FS, inline encryption, SELinux and zram-related baseline support as visible in the file.
+- Upstream Beryllium DTS blob: `711b0696eea3e6488e9f865f55fb20cb1ef0dc62`. It contains one combined `sdm845-xiaomi-beryllium.dts`, a Tianma NT36672A display path and a Novatek touchscreen node on I2C14.
+- That Novatek node currently declares `compatible = "novatek,nt36525"` and has an explicit source TODO saying it should be `novatek,nt36672A`. This mismatch must be resolved against the actual NT36xxx driver's OF match table before trusting touch probe.
+- The same DTS enables `&gpi_dma1` and `&qupv3_id_1`, which are required infrastructure for the touchscreen I2C path.
+- This selected branch does not contain separate `sdm845-xiaomi-beryllium-ebbg.dts` or `sdm845-xiaomi-beryllium-tianma.dts` at the checked paths. Its current DTS therefore does not establish support for both panel variants.
+- The selected branch touchscreen Kconfig does not define `CONFIG_TOUCHSCREEN_FTS` or `CONFIG_TOUCHSCREEN_FOCALTECH`; the defconfig has NT36XXX only. Do not add a guessed config symbol. Port the actual FocalTech FT8719 driver/compatible/bindings and EBBG DTS as a coherent patch series, or explicitly scope this build to Tianma until EBBG support is complete.
+- The upstream DTS exposes `&ufs_mem_hc` and `&ufs_mem_phy`; internal storage is UFS. The build script's MMC options relate to SD/MMC support and must not be described as the internal /data storage path. Retain UFS controller, PHY and crypto requirements for internal storage.
+- The selected tree contains `ARM_QCOM_CPUFREQ_HW` and its driver, plus `QCOM_TSENS` and `QCOM_SPMI_TEMP_ALARM` Kconfig/Makefile entries. Their actual enabled state and DTS thermal sensor/zone wiring still require resolved-config and DTS validation. Generic `THERMAL=y` alone is insufficient.
+- The 5.10 branch contains the Tianma panel Kconfig symbol. EBBG FT8719 panel support is found in newer upstream kernel sources, but cannot be assumed present in this 5.10.3 branch. Porting it requires the panel driver, Kconfig/Makefile, bindings and matching EBBG DTS/power sequencing.
+
+### Touchscreen and panel reference design
+
+The upstream Beryllium touchscreen patch series documents the shared QUPv3/GPI DMA and pinctrl requirements and separate device descriptions for Tianma/Novatek and EBBG/FocalTech. The EBBG FT8719 touchscreen is panel-coupled and requires correct power sequencing. Use these as porting references, not as proof they are already present in the selected branch.
+
+References:
+- https://lists.openwall.net/linux-kernel/2024/10/08/111
+- https://lore-kernel.gnuweeb.org/lkml/20241208-pocof1-touchscreen-support-v2-3-5a6e7739ef45%40joelselvaraj.com/T/
+- https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/master/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dts
+- https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/master/drivers/gpu/drm/panel/Kconfig
+- https://kernelsu.org/guide/faq.html
+
+### Revised next gates
+
+1. Pin and report the upstream source commit SHA used by CI; confirm whether the project intentionally remains on 5.10.3 or will move to a selected later 5.10.y revision without losing device patches.
+2. Correct the Novatek OF compatible only after checking the exact NT36xxx driver match table and device firmware expectations.
+3. Port EBBG FT8719 touchscreen + panel as a complete patch series (driver, Kconfig, Makefile, DT binding, shared GPIO/pinctrl/GPI-DMA, EBBG panel power sequencing and separate DTB). Do not fake this with a config-only change.
+4. Add a preflight audit that checks actual Kconfig symbol definitions, defconfig states, DTS compatibles, DTB targets and source commit. Fail early on missing required pieces with a useful message.
+5. Validate UFS + inline crypto/ICE path, TSENS/PMIC thermal sensors and QCOM CPUFreq HW in the resolved config and DTS.
+6. Audit KGSL separately from DRM/MSM display. The presence of `DRM_MSM` and GPU clock-controller support does not prove Android vendor KGSL compatibility or Adreno 630 firmware/GMU operation.
+7. Integrate KernelSU only after choosing a compatible non-GKI integration revision for this legacy 5.10 device tree. Magisk compatibility remains a boot-ramdisk/AVB/package validation, not a kernel config switch.
+
+No successful compile, touchscreen runtime, root runtime, or physical boot is claimed by this source inspection.
