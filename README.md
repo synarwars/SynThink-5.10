@@ -144,6 +144,21 @@ kernel and AnyKernel3 trees remain pinned recursive submodules; they are not
 replaced by empty placeholder directories. Generated build outputs belong in
 CI artifacts or ignored output directories, not committed binaries.
 
+## Project directories
+
+- `.github/scripts/`: pinned toolchain setup and beryllium build/diagnostic scripts.
+- `.github/workflows/`: source completeness audit and kernel build workflows.
+- `kernel/`: complete Linux 5.10 source submodule; keep its commit pinned.
+- `packaging/AnyKernel3/`: complete upstream AnyKernel3 submodule.
+- `packaging/anykernel3/`: SynThink's beryllium-specific installer overlay and notes.
+- `config/`: configuration policy; the pinned beryllium defconfig remains authoritative.
+- `docs/`: development status, compatibility decisions and implementation roadmap.
+- `tests/`: reproducible build, ext4 mount and physical-device validation records.
+
+Do not create empty feature directories or duplicate upstream source trees.
+Populate new directories with working code or a clear README before treating
+them as part of the project structure.
+
 ## Current completion gates
 
 - [x] Select and pin the beryllium Linux 5.10 source commit.
@@ -153,8 +168,10 @@ CI artifacts or ignored output directories, not committed binaries.
 - [x] Separate source audit from kernel build workflow.
 - [x] Repair the malformed build script structure.
 - [x] Run and pass the source completeness audit on GitHub Actions (run #7; 70,770 tracked kernel files).
-- [ ] Validate all compiler tools and complete the first build.
+- [ ] Resolve the host `fixdep` SIGSEGV and complete the first build.
+- [ ] Confirm generated config retains `CONFIG_EXT4_FS=y` for the first system-filesystem baseline.
 - [ ] Produce and inspect Image.gz and beryllium DTB.
+- [ ] Validate system ext4 boot on a specific POCO F1 ROM that currently ships Linux 4.9.
 - [ ] Validate AnyKernel3 boot image handling on device/recovery.
 - [ ] Boot-test on physical POCO F1 before claiming safe boot.
 - [ ] Port and validate additional kernel features individually.
