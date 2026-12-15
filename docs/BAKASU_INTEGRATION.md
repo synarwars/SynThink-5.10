@@ -109,3 +109,34 @@ Official references rechecked:
 - Tagged hook-mode Kconfig: https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/Kconfig
 
 Status remains: source pin audited; source not linked; manual hooks not ported; BakaSU not compiled; no runtime root validation.
+
+
+## Exact Linux 5.10 manual-hook port map — 2026-12-15
+
+The BakaSU Manual Integrate reference was checked against the actual selected `pundiramit/linux:beryllium-android-5.10` source files. This is the target-specific port map; do not copy snippets from older kernels without matching the 5.10 function signatures.
+
+| Hook | Target 5.10 location | Current source finding | Required action |
+|---|---|---|---|
+| execve | `fs/exec.c`, `do_execveat_common()` | Function exists with `struct filename *`, `struct user_arg_ptr` argv/envp and `int flags`; no BakaSU hook | Add pre/post hooks using the exact 5.10+ `execveat` form; ensure post hook runs on every `out_ret` path and does not bypass cleanup |
+| faccessat | `fs/open.c`, `SYSCALL_DEFINE3(faccessat, ...)` | Wrapper calls `do_faccessat(dfd, filename, mode, 0)`; no BakaSU hook | Add `ksu_handle_faccessat(&dfd, &filename, &mode, NULL)` before dispatch; keep `faccessat2` behavior unchanged unless BakaSU reference requires it |
+| stat | `fs/stat.c`, `newfstatat` and return paths | `newfstatat`, `newfstat`, and compat `fstat64`/`fstatat64` paths exist; no BakaSU hooks | Add `ksu_handle_stat` to path-based stat syscalls and the correct post-return hooks to descriptor stat calls; verify 32-bit compat guards and pointer types |
+| reboot | `kernel/reboot.c`, `SYSCALL_DEFINE4(reboot, ...)` | Exact syscall exists; no BakaSU hook | Add `ksu_handle_sys_reboot(magic1, magic2, cmd, &arg)` before permission/magic validation, matching BakaSU reference |
+| input | `drivers/input/input.c`, `input_event()` | Standard input handler is intact; no BakaSU hook | Prefer BakaSU's automatic input-handler route if its Kconfig option works; only add manual input hook if compile/runtime audit proves automatic route unsuitable |
+| setuid | LSM `task_fix_setuid` route / `kernel/sys.c` | `__sys_setresuid()` exists | For this 5.10 kernel, retain automatic LSM setuid hook; test root transitions. Do not add duplicate manual hook by default |
+| init.rc read | LSM `file_permission` route / `fs/read_write.c` | `SYSCALL_DEFINE3(read, ...)` exists | Retain automatic LSM init.rc hook; test manager installation and init.rc read behavior |
+
+Additional confirmed details:
+- The target `fs/exec.c` uses the modern `do_execveat_common()` path, so the BakaSU 3.14+ `ksu_handle_execveat` / `ksu_handle_post_execveat` pattern is the relevant family, not the deprecated `do_execve` form.
+- The target `fs/open.c` exposes both `faccessat` and `faccessat2`; the BakaSU reference hook explicitly targets `faccessat`. Do not silently rewrite the `faccessat2` semantics.
+- The target `fs/stat.c` contains compat stat64 code. Since Android userspace may run 32-bit processes, the final patch must cover the required compat stat path and be built with `CONFIG_COMPAT` rather than merely adding 64-bit hooks.
+- `security/selinux/selinuxfs.c` currently defines `write_op` and `sel_handle_status_ops` as static, but the build uses `CONFIG_KALLSYMS_ALL=y`; BakaSU's documented static-symbol export patch list can therefore be avoided according to its manual integration guide. Keep `KALLSYMS_ALL` enabled and verify resolved config.
+- `drivers/input/input.c` has the normal `input_event()` implementation. BakaSU's manual integration guide says this hook is generally unnecessary when `CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y`; verify the tagged Kconfig and runtime before deciding to add it manually.
+- The BakaSU guide says setuid and init.rc read hooks can be automatically applied via LSM for kernels up to 6.8. For this 5.10 target, use that route initially and avoid duplicate call sites.
+
+**Not implemented:** no BakaSU source checkout/link, no hook patch, no `CONFIG_KSU` enablement, no BakaSU build or runtime test. This map is an audit result only. The next implementation must be a separately reviewable patch set, followed by the exact BakaSU `manual_hook_check.mk` and a fresh complete kernel build. Do not enable root in the production defconfig until that gate passes.
+
+References:
+- BakaSU Manual Integrate: https://bakasu.org/guide/manual-integrate
+- BakaSU build guide: https://bakasu.org/guide/build
+- Pinned BakaSU v4.2.0-rc3: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
+- Selected kernel branch: https://github.com/pundiramit/linux/tree/beryllium-android-5.10
