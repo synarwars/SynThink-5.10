@@ -58,6 +58,7 @@ Before enabling a flashable ZIP, verify the actual boot partition path, recovery
 
 ## Bring-up and release gates
 
+- [Whole-kernel integration master audit](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md) — verified baseline and remaining subsystem gaps.
 - [x] Select a device-specific Linux 5.10 source branch.
 - [x] Add a pinned Neutron Clang/LLVM build toolchain.
 - [x] Separate toolchain preparation and kernel build scripts.
