@@ -142,3 +142,8 @@ Important scope limits:
 Build #157 (run `49668790538`, commit `5d9c3819fad84bc1d0f5694ffc769d22d2185f7f`) also completed successfully. All 12 job steps passed, including the current BPF/BPF_JIT and cgroup-BPF config gates, `vmlinux`, the existing MP v2.1 DTB, FDT size validation, checksum verification and diagnostic artifact upload. Artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538/artifacts/16940648694.
 
 This supersedes Build #155 as the latest green build checkpoint. It still compiles only the MP v2.1 DTB, produces zero loadable `.ko` files, and does not include BakaSU, full NVT/FTS drivers, KGSL, camera_v2 or physical boot tests. ROM audit #48 is also complete; see [bring-up status](docs/bringup/STATUS.md) and [system matrix](docs/bringup/SYSTEM_BRINGUP_MATRIX.md).
+
+
+## BakaSU Manual Hook source map
+
+The exact v4.2.0-rc3 Manual Hook requirements have been mapped to the selected Linux 5.10.3 syscall paths. The map records required native/compat hooks and the remaining integration gates: [BakaSU 5.10 hook map](docs/bringup/BAKASU_5_10_HOOK_MAP.md). No BakaSU hook code is enabled yet.
