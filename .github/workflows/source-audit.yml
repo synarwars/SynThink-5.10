@@ -6,6 +6,7 @@ on:
     paths:
       - ".gitmodules"
       - "SOURCE_MANIFEST.md"
+      - "README.md"
       - ".github/scripts/**"
       - ".github/workflows/source-audit.yml"
       - "kernel"
