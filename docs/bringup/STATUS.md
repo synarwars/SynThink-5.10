@@ -855,3 +855,11 @@ User explicitly requested DTBs for all POCO F1 Beryllium revisions, not only the
 - Current 5.10 build still compiles only `sdm845-xiaomi-beryllium.dtb` (MP v2.1 identity). The five board-specific DTS wrappers, pinctrl/reserved-memory port, Makefile targets and CI checks remain TODO.
 - No claim that all five DTBs are built or boot-tested. Existing MP v2.1 DTB must not be treated as safe for P0/P1/P2 devices.
 - Acceptance criteria: compile all five DTBs; assert exact board-id + msm-id for each; compare reserved-memory, PMIC/pinctrl, touch/panel/regulator properties against ROM golden DTBs; then validate bootloader selection on physical hardware.
+
+
+## Android 13 BPF/network baseline update
+
+- The audited ArrowOS init tree includes the Android 13 BPF loader and creates /dev/net/tun. The checked-in Beryllium defconfig has TUN, VETH, netfilter/conntrack and the main network filtering stack.
+- Run #83's older config had BPF_JIT disabled. The current build script explicitly enables and checks BPF, BPF_SYSCALL, BPF_JIT, HAVE_EBPF_JIT, CGROUP_BPF and NET_CLS_BPF; the workflow now verifies the same symbols.
+- Build #157 (Actions ID 49668790538) is the first current candidate with the BPF_JIT gate and latest touchscreen patch/script checks. Its compile step is in progress; the log currently shows normal kernel compilation with no kernel compiler errors (the only error-pattern lines are host ldd broken-pipe diagnostics). Final vmlinux/DTB/config/checksum verification is still pending.
+- Do not mark Android 13 BPF support complete until bpfloader starts and loads the ROM's BPF programs on the physical device.
