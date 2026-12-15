@@ -156,7 +156,7 @@ def parse_fdt(blob: bytes):
             key = strings[name_offset:end].decode("ascii", errors="replace")
             if key not in wanted:
                 continue
-            decoded = decode_fdt_value(value)
+            decoded = decode_fdt_value(value, key)
             if stack:
                 stack[-1]["properties"][key] = decoded
         elif token == 4:
