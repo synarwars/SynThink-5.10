@@ -85,3 +85,11 @@ The driver ABI table above remains the actual compatibility gate. In particular:
 - Config symbols do not prove the expected /dev nodes or vendor HAL operation.
 
 No vendor HAL runtime path is marked complete by Build #155.
+
+
+## Additional graphics scan — ROM audit #48 (2026-12-15)
+
+- Audit #48 completed successfully and uploaded artifact [16940603745](https://github.com/synarwars/SynThink-5.10/actions/runs/49669703894/artifacts/16940603745).
+- The audit's system_ext reconstruction found zero graphics binaries in the searched `/lib64/egl`, `/lib64/hw`, `/lib/egl` and `/lib/hw` paths. This is a scoped negative result: it does not identify the graphics implementation and does not prove a DRM-based vendor ABI.
+- The KGSL requirement remains grounded in the vendor partition's ueventd/device-node contract and the audited Adreno 630 firmware inventory. The selected 5.10 source still has no KGSL subtree/config and must not be considered graphics-HAL compatible based on `CONFIG_DRM_MSM=y`.
+- Build #157 passed the base compile, but it does not change this vendor ABI gap. KGSL/GMU remains a required port before validating the normal Android graphics stack.
