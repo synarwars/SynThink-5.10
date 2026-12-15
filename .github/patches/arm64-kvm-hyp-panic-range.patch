@@ -6,14 +6,13 @@ The conditional branch and ADR immediate cannot reach hyp_panic when
 the linker places the symbol outside their +/-1 MiB range.
 
 ---
- arch/arm64/kvm/hyp/entry.S | 7 +++++--
- 1 file changed, 3 insertions(+), 1 deletion(-)
+ arch/arm64/kvm/hyp/entry.S | 3 +-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm64/kvm/hyp/entry.S b/arch/arm64/kvm/hyp/entry.S
 --- a/arch/arm64/kvm/hyp/entry.S
 +++ b/arch/arm64/kvm/hyp/entry.S
-@@ -84,14 +84,16 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
- 
+@@ -86,4 +86,6 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
  	// If the hyp context is loaded, go straight to hyp_panic
  	get_loaded_vcpu x0, x1
 -	cbz	x0, hyp_panic
@@ -21,13 +20,8 @@ diff --git a/arch/arm64/kvm/hyp/entry.S b/arch/arm64/kvm/hyp/entry.S
 +	b	hyp_panic
 +1:
  
- 	// The hyp context is saved so make sure it is restored to allow
-@@ -101,7 +104,7 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
- 	// current state is saved to the guest context but it will only
- 	// be accurate if the guest had been completely restored.
+@@ -97,3 +99,3 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
  	adr_this_cpu x0, kvm_hyp_ctxt, x1
 -	adr	x1, hyp_panic
 +	adr_l	x1, hyp_panic
  	str	x1, [x0, #CPU_XREG_OFFSET(30)]
- 
- 	get_vcpu_ptr	x1, x0
