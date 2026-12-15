@@ -1,6 +1,6 @@
 # ArrowOS 13 source ROM — release Arrosos13
 
-Status: **ASSET IDENTIFIED — ARCHIVE CONTENTS NOT YET INSPECTED**
+Status: **ZIP DOWNLOAD + SHA-256 + CRC AUDIT PASS; BOOT/PARTITION AUDIT IN PROGRESS**
 
 ## Release asset identity
 
@@ -38,7 +38,7 @@ Then extract only required evidence into a controlled audit directory. Hash ever
 
 ## Current inspection limitation
 
-The release metadata is accessible, but the 1.16 GB binary asset has not been downloaded or opened in the current inspection environment. GitHub release metadata access is not the same as ZIP-content access. Therefore no archive listing, integrity test, image extraction, fstab finding, ext4 confirmation or boot-chain conclusion is claimed yet.
+The full 1.166 GB asset was downloaded by GitHub Actions, SHA-256 matched the release digest, and ZIP CRC validation passed. The ZIP contains nine entries, including two boot images and system/system_ext/vendor Brotli-compressed block payloads plus transfer lists. The initial audit does not yet reconstruct partition images or verify the live partition map, vendor modules, or runtime mount state. Boot ramdisk extraction and transfer-list command inspection have been added as the next automated audit stage.
 
 If direct asset retrieval remains unavailable, provide the ZIP as a conversation attachment or provide a smaller evidence bundle containing the archive listing plus extracted boot image, DTBO, vendor fstab/init, partition metadata and modules inventory. Do not re-upload or replace the release asset solely to work around this limitation.
 
@@ -92,3 +92,26 @@ The first Actions execution has not yet been validated. Do not mark the 1.16 GB 
 The first automatic push-triggered run (49627652350) failed before download. Its job log showed that `inputs.release_tag` and `inputs.asset_name` are empty for a `push` event; workflow_dispatch defaults do not populate those fields on push. The resulting release API URL had an empty tag and returned HTTP 404. This was a workflow input-context bug, not a ZIP integrity failure.
 
 The workflow now applies explicit expression fallbacks for both event types and downloads the selected asset through the GitHub Release Asset API using its resolved asset ID and the octet-stream response. This avoids relying on the browser-download URL. The correction is awaiting a fresh Actions run; archive contents remain uninspected until that run succeeds.
+
+
+## Full release archive audit — PASS (2026-12-15)
+
+ROM Release Audit #4: run [49628484810](https://github.com/synarwars/SynThink-5.10/actions/runs/49628484810), commit `8a2ab79a2cf86eee66fe8791c0a89d947a8638f6` — SUCCESS. The workflow downloaded the complete release asset and published both the source ZIP and audit report artifacts.
+
+Verified archive facts:
+- Asset `source-romarrow13.zip`, 1,166,800,305 bytes.
+- SHA-256 `fe4bc469ca706968d47273c42056d69520efd8e52b4fe9e3e1f34810f9852da1`, exactly matching GitHub release metadata.
+- ZIP CRC test PASS; 9 entries.
+- Members: `boot.img`, `boot-4.9-gua.img`, `system.new.dat.br`, `system.transfer.list`, `system_ext.new.dat.br`, `system_ext.transfer.list`, `vendor.new.dat.br`, `vendor.transfer.list`, `vbmeta.img`.
+- Both boot candidates have Android boot magic and 4096-byte page size. `boot.img`: kernel 22,779,258 bytes, ramdisk 1,364,576 bytes. `boot-4.9-gua.img`: kernel 16,749,844 bytes, ramdisk 1,362,149 bytes.
+- No standalone `dtbo.img`, raw `system.img` or raw `vendor.img` in the ZIP. The three `.new.dat.br` payloads are present; transfer lists are metadata and need reconstruction to inspect filesystem contents.
+
+Artifacts from run #4:
+- Original ZIP: artifact ID `16922351438`, expires 2026-12-22.
+- Initial audit report: artifact ID `16922421435`, expires 2027-01-14.
+
+The new payload audit stage extracts Android boot ramdisks and inventories transfer-list commands. It does not yet reconstruct .new.dat.br payloads into ext4 images; therefore actual filesystem type, partition size/layout, fstab content and vendor module ABI remain pending. Do not mark system-ext4 compatibility as passed from ZIP contents alone.
+
+Source Audit #49: run [49628484982](https://github.com/synarwars/SynThink-5.10/actions/runs/49628484982) — SUCCESS. This verifies pinned source and scripts, not ROM boot compatibility.
+
+Current gates: BASELINE KERNEL BUILD PASS; FULL ROM ZIP HASH/CRC PASS; BOOT RAMDISK + TRANSFER METADATA AUDIT IN PROGRESS; EXT4 IMAGE/PARTITION AUDIT PENDING; PHYSICAL POCO F1 BOOT NOT TESTED.
