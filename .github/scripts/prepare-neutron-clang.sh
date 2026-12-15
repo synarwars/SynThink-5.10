@@ -22,11 +22,10 @@ test -x bin/llvm-nm
 test -x bin/llvm-objcopy
 test -x bin/llvm-objdump
 test -x bin/llvm-strip
-test -x bin/aarch64-linux-gnu-gcc
-test -x bin/arm-linux-gnueabi-gcc
 
 echo "Neutron Clang release: $NEUTRON_CLANG_TAG"
 bin/clang --version
 bin/ld.lld --version
-bin/aarch64-linux-gnu-gcc --version | head -n 1
-bin/arm-linux-gnueabi-gcc --version | head -n 1
+for tool in llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-strip; do
+  test -x "bin/$tool"
+done
