@@ -1,0 +1,38 @@
+From dbaee836d60a8e1b03e7d53a37893235662ba124 Mon Sep 17 00:00:00 2001
+From: Sami Tolvanen <samitolvanen@google.com>
+Date: Fri, 5 Mar 2021 12:21:24 -0800
+Subject: [PATCH] KVM: arm64: Don't use cbz/adr with external symbols
+
+Avoid short-range conditional branch and ADR relocations to hyp_panic.
+Use an unconditional branch and adr_l for the external symbol.
+
+Upstream commit: dbaee836d60a8e1b03e7d53a37893235662ba124
+---
+ arch/arm64/kvm/hyp/entry.S | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/kvm/hyp/entry.S b/arch/arm64/kvm/hyp/entry.S
+index b0afad7a99c6..c62265951467 100644
+--- a/arch/arm64/kvm/hyp/entry.S
++++ b/arch/arm64/kvm/hyp/entry.S
+@@ -85,8 +85,10 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
+ 	// If the hyp context is loaded, go straight to hyp_panic
+ 	get_loaded_vcpu x0, x1
+-	cbz	x0, hyp_panic
++	cbnz	x0, 1f
++	b	hyp_panic
++
++1:
+ 	// The hyp context is saved so make sure it is restored to allow
+ 	// hyp_panic to run at hyp and, subsequently, panic to run in the host.
+ 	// This makes use of __guest_exit to avoid duplication but sets the
+@@ -94,7 +96,7 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
+ 	// current state will only be accurate if the guest had been completely restored.
+ 	adr_this_cpu x0, kvm_hyp_ctxt, x1
+-	adr	x1, hyp_panic
++	adr_l	x1, hyp_panic
+ 	str	x1, [x0, #CPU_XREG_OFFSET(30)]
+ 
+ 	get_vcpu_ptr	x1, x0
+-- 
+2.39.2
