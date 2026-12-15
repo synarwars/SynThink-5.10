@@ -390,3 +390,11 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 - Build run #80: https://github.com/synarwars/SynThink-5.10/actions/runs/49664557062 is actively compiling the full kernel core, modules and Beryllium DTB. The host/toolchain/source checkout stages all passed.
 - Its live log confirms `CONFIG_ZRAM_WRITEBACK=y` and `CONFIG_FS_ENCRYPTION_INLINE_CRYPT=y`. Compilation has reached networking and DRM objects; the log contains non-fatal Clang warnings in `include/net/ip6_fib.h` (`-Wdefault-const-init-var-unsafe`) and no fatal compiler/linker error at the last log read.
 - Build #80 is not yet a success: `vmlinux`, DTB, modules and the final verifier have not completed. The newer UFS validation build #120 is pending behind the Actions queue: https://github.com/synarwars/SynThink-5.10/actions/runs/49665740414.
+
+
+## Android init scheduler / blkio compatibility follow-up — 2026-12-15
+
+- Audit #20 extracted the actual system hw-init.rc. It creates /dev/blkio groups and writes blkio.weight, blkio.group_idle and blkio.bfq.weight for the background group.
+- The selected 5.10 source has BLK_CGROUP and the BFQ scheduler implementation, but the Beryllium defconfig did not enable BFQ. The build script now enables and verifies CONFIG_BLK_CGROUP=y, CONFIG_IOSCHED_BFQ=y and CONFIG_BFQ_GROUP_IOSCHED=y so the vendor BFQ cgroup interface is compiled. This does not force BFQ as the active UFS scheduler; scheduler selection and runtime latency remain separate tests.
+- The same init tree creates /dev/stune groups and writes schedtune.boost and schedtune.prefer_idle. This 5.10 source has no legacy schedtune implementation. UCLAMP_TASK/UCLAMP_TASK_GROUP are enabled but are not a guaranteed ABI replacement. Keep this as an explicit performance compatibility gap; do not claim the ROM's scheduler tuning is fully supported.
+- The updated build workflow now checks the BFQ symbols. Existing build runs #78 and #81 were started before this BFQ change and cannot validate it. A fresh CI run is required for the BFQ-enabled baseline.
