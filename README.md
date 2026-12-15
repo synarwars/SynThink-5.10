@@ -163,3 +163,8 @@ A comparison against the ArrowOS-era Beryllium Linux 4.9.337 reference found tha
 The SDM845 DTSI has TSENS sensor nodes, thermal zones and cpufreq_hw domains. The original Beryllium defconfig omitted QCOM_TSENS, so the build framework now enables and checks QCOM_TSENS and ARM_QCOM_CPUFREQ_HW explicitly. Runs #161–#164 are still in progress at the latest poll; these config gates are not yet marked passed.
 
 A reusable five-variant DTB identity validator is present, and the current MP v2.1 build path is being strengthened with an FDT identity check. This does not port the four missing board DTS files or validate hardware-content deltas. Preserve the Android lmkd/PSI/memcg/ZRAM contract; MGLRU, Simple LMK, schedtune and real stutter benchmarks remain open. Image.gz and physical boot remain deferred.
+
+
+## ROM golden DTB and SoC revision checks
+
+The extracted ArrowOS 13 golden FDTs are now compared against the compiled MP v2.1 DTB. The report records the five board hashes, the exact v2/v2.1 deltas, and boot-critical reserved-memory mismatches: [ROM golden DTB comparison](docs/bringup/ROM_GOLDEN_DTB_COMPARISON.md). The selected 5.10 GCC/SPMI/TLMM/PDC/SMMU match-table gaps are tracked separately in [SDM845 revision driver-match audit](docs/bringup/SDM845_REVISION_DRIVER_MATCH_AUDIT.md). These are open blockers, not completed ports.
