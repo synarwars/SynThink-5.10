@@ -7,13 +7,12 @@ the linker places the symbol outside their +/-1 MiB range.
 
 ---
  arch/arm64/kvm/hyp/entry.S | 7 +++++--
- 1 file changed, 5 insertions(+), 2 deletions(-)
+ 1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm64/kvm/hyp/entry.S b/arch/arm64/kvm/hyp/entry.S
-index 000000000000..000000000000 100644
 --- a/arch/arm64/kvm/hyp/entry.S
 +++ b/arch/arm64/kvm/hyp/entry.S
-@@ -84,13 +84,16 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
+@@ -84,14 +84,16 @@ SYM_INNER_LABEL(__guest_exit_panic, SYM_L_GLOBAL)
  
  	// If the hyp context is loaded, go straight to hyp_panic
  	get_loaded_vcpu x0, x1
