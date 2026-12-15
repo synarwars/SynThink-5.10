@@ -245,6 +245,37 @@ jobs:
             > rom-audit/report/system-audit/init-memory-storage-references.txt || true
           echo "System-side firmware files: $(wc -l < rom-audit/report/system-audit/firmware-files.list)"
 
+      - name: Reconstruct Android system_ext EXT4 image and inspect framework extensions
+        run: |
+          set -euo pipefail
+          mkdir -p rom-audit/work rom-audit/report/system-ext-audit
+          test -s rom-audit/report/partitions/system_ext.new.dat.br
+          test -s rom-audit/report/partitions/system_ext.transfer.list
+          brotli --decompress --stdout rom-audit/report/partitions/system_ext.new.dat.br > rom-audit/work/system_ext.new.dat
+          python3 tools/rom-audit/sdat2img.py \
+            rom-audit/report/partitions/system_ext.transfer.list \
+            rom-audit/work/system_ext.new.dat \
+            rom-audit/work/system_ext.img | tee rom-audit/report/system-ext-audit/reconstruction.txt
+          debugfs -R 'ls -l /' rom-audit/work/system_ext.img > rom-audit/report/system-ext-audit/root-list.txt 2>&1
+          set +e
+          e2fsck -fn rom-audit/work/system_ext.img > rom-audit/report/system-ext-audit/e2fsck.txt 2>&1
+          fsck_status=$?
+          set -e
+          echo "e2fsck_exit=$fsck_status" >> rom-audit/report/system-ext-audit/e2fsck.txt
+          for path in /etc /etc/init /etc/vintf /etc/selinux /etc/permissions /etc/security /framework /priv-app /lib/modules /system_ext/lib/modules /lib/firmware /etc/firmware; do
+            echo "### $path" >> rom-audit/report/system-ext-audit/paths.txt
+            debugfs -R "ls -l $path" rom-audit/work/system_ext.img >> rom-audit/report/system-ext-audit/paths.txt 2>&1 || true
+          done
+          mkdir -p rom-audit/work/system-ext-files
+          for path in /etc/init /etc/vintf /etc/selinux /etc/permissions /lib/modules /system_ext/lib/modules /lib/firmware /etc/firmware; do
+            debugfs -R "rdump $path rom-audit/work/system-ext-files" rom-audit/work/system_ext.img >/dev/null 2>&1 || true
+          done
+          find rom-audit/work/system-ext-files -type f | sort > rom-audit/report/system-ext-audit/extracted-files.list
+          find rom-audit/work/system-ext-files -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.gz' -o -name '*.ko.zst' \) -print | sort > rom-audit/report/system-ext-audit/modules.list
+          find rom-audit/work/system-ext-files -type f -path '*/firmware/*' -print | sort > rom-audit/report/system-ext-audit/firmware-files.list
+          echo "system_ext modules: $(wc -l < rom-audit/report/system-ext-audit/modules.list)"
+          echo "system_ext firmware files: $(wc -l < rom-audit/report/system-ext-audit/firmware-files.list)"
+
       - name: Upload ROM and vendor audit report
         if: always()
         uses: actions/upload-artifact@v4
@@ -259,5 +290,6 @@ jobs:
             rom-audit/report/metadata/**
             rom-audit/report/vendor-audit/**
             rom-audit/report/system-audit/**
+            rom-audit/report/system-ext-audit/**
           if-no-files-found: warn
           retention-days: 7
