@@ -1164,3 +1164,17 @@ Branch: `work/full-source-bootstrap`.
 - The staging branch was then corrected: compile target is `vmlinux dtbs`, the build script has no `Image.gz` references, artifact collection is for `vmlinux` + DTB + config, and the workflow is manual-dispatch only.
 - The corrected staging branch head at this checkpoint is recorded in the repository's branch history. It has not yet been manually dispatched and revalidated after the correction. Do not treat the earlier #166 failure as a failure of Build #165 or as evidence against the current corrected staging script.
 - The main branch already builds `vmlinux modules dtbs` and records `Image.gz` as deferred. Keep this distinction clear when reporting Actions results.
+
+
+## Boot-critical XBL reservation correction — 2026-12-15
+
+A direct comparison of the pinned Beryllium Linux 4.9.337 `sdm845.dtsi` and selected Linux 5.10.3 source found one exact fixed-range mismatch:
+- Vendor 4.9 XBL: `0x85d00000 + 0x200000`.
+- Unpatched 5.10 base: `0x85e00000 + 0x100000`.
+- The 5.10 hyp reservation ends at `0x85d00000`; vendor XBL begins exactly there and ends at `0x85f00000`.
+
+Added `patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch` and wired the build script to apply it idempotently and verify both node name and exact `reg` range. The patch's hunk syntax/context passed a synthetic `git apply --check` test. It still requires a full pinned-source Actions run and compiled-DTB inspection before marking the fix verified.
+
+Reserved-memory arithmetic was also corrected in the audit: the vendor `removed_region` is `0x85fc0000 + 0x4b40000`; current 5.10 split AOP/CMD-DB/SMEM/TZ spans sum to the same total. This fixes an audit-text typo, not a kernel code change.
+
+Main Actions runs #167–#169 were triggered by successive patch/script commits. Their final conclusions must be checked individually; only a completed green run containing the XBL patch application and DTB verification can close this gate. No Image.gz is built, and no physical boot is claimed.
