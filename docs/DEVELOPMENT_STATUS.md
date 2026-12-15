@@ -1,6 +1,6 @@
 # SynThink 5.10 Development Status
 
-Last updated: 2026-12-15 (Build #19 diagnosis)
+Last updated: 2026-12-15 (Build #20 KVM link diagnosis)
 
 ## Primary objective
 
@@ -25,7 +25,7 @@ is ready for device testing.
 | #15 — 49600987980 | Failed | Workflow environment did not expose `TOOLCHAIN_BIN`; kernel configuration did not start. |
 | #16 — 49603889950 | Failed | `scripts/basic/fixdep` stage ended with SIGSEGV / exit 139. |
 | #17 — 49608592336 | Failed | Neutron Clang installation and a simple host executable probe passed, but make still failed at `HOSTCC scripts/basic/fixdep` with SIGSEGV / exit 139. |
-| #18 — 49609790743 | Failed | Verbose log captured Neutron Clang SIGSEGV while compiling host `fixdep`; no kernel configuration or image. |\n| #19 — 49610928058 | Failed | GCC successfully ran the host probe, but `LLVM=1` injected Clang-only `-fuse-ld=lld --rtlib=compiler-rt` flags into the GCC `fixdep` command. GCC rejected `--rtlib=compiler-rt`; defconfig did not complete. |
+| #18 — 49609790743 | Failed | Verbose log captured Neutron Clang SIGSEGV while compiling host `fixdep`; no kernel configuration or image. |\n| #19 — 49610928058 | Failed | GCC host probe passed, but global `LLVM=1` injected Clang-only flags into GCC `fixdep`; defconfig did not complete. |\n| #20 — 49611808730 | Failed at final link | GCC host tools, defconfig, ARM64 object compilation and DTB generation progressed. LLD failed linking `vmlinux` because `__guest_enter` had short-range relocations to distant `hyp_panic`. The artifact confirms `CONFIG_EXT4_FS=y` and `CONFIG_KVM=y`; no `Image.gz` was produced. |
 
 Run #17 proves the generic host compiler probe is insufficient to isolate the
 fixdep crash. It does **not** prove that Clang itself is defective or that
@@ -76,6 +76,44 @@ This is an experiment until the next Actions run confirms `fixdep`, defconfig,
 Image.gz and the beryllium DTB. No build or boot success is claimed yet.
 
 Run #19: https://github.com/synarwars/SynThink-5.10/actions/runs/49610928058
+
+## Build #20 — KVM ARM64 relocation diagnosis
+
+Run #20 resolved the previous host compiler flag failure. The log reached the
+final `vmlinux` link and reported:
+
+```text
+R_AARCH64_CONDBR19 out of range ... references 'hyp_panic'
+R_AARCH64_ADR_PREL_LO21 out of range ... references 'hyp_panic'
+```
+
+The pinned `arch/arm64/kvm/hyp/entry.S` still uses `cbz x0, hyp_panic` and
+`adr x1, hyp_panic`. Upstream commit
+`dbaee836d60a8e1b03e7d53a37893235662ba124` fixes these exact relocations by
+using `cbnz` plus an unconditional `b hyp_panic`, and `adr_l` for the
+address materialization. This patch is applied as a separate root-level patch;
+the pinned kernel submodule commit remains unchanged.
+
+Patch file:
+`patches/0001-KVM-arm64-avoid-short-range-hyp-panic-relocations.patch`
+
+Build script checks the expected original source context, applies the patch,
+and verifies both resulting instructions before starting make. It fails closed
+if the pinned source differs. The generated configuration from Build #20
+confirmed `CONFIG_EXT4_FS=y` and `CONFIG_KVM=y`; KVM is preserved rather than
+disabled as a workaround.
+
+Correction commits:
+- Patch: `b05d592258f9a708994879ee5f69737c23b6f63a`
+- Build script: `6cceaf776165d572dddd1097ffae9a7a2f59da8e`
+
+This is not yet a confirmed fix. Next gate is successful patch application,
+then complete `vmlinux`, `Image.gz`, DTB and config verification. After a
+successful baseline build, continue ROM 4.9 compatibility work for system ext4:
+fstab, first-stage init, vendor modules, boot image and DTB/DTBO. No physical
+boot claim until tested on POCO F1.
+
+Build #20: https://github.com/synarwars/SynThink-5.10/actions/runs/49611808730
 
 ## Filesystem-first plan
 
