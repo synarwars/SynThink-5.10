@@ -11,7 +11,10 @@ roots={"rom_4_9":Path(a.rom),"beryllium_5_4":Path(a.beryllium),"target_5_10_3":P
 known=("ion_allocation_data","ion_fd_data","ion_handle_data","ion_custom_data",
        "ion_heap_data","ion_heap_query","ion_prefetch_data","msm_ion_prefetch_data")
 def probe(root,arch):
-    uapi=root/"include/uapi"; archinc=root/("arch/arm/include/uapi" if arch=="arm32" else "arch/arm64/include/uapi")
+    uapi=root/"include/uapi"; archname="arm" if arch=="arm32" else "arm64"
+    archroot=root/"arch"/archname
+    archinc=archroot/"include/uapi"
+    archgeneric=archroot/"include"
     paths=[uapi/"linux/ion.h",uapi/"linux/msm_ion.h",uapi/"linux/msm_ion_ids.h"]
     if not paths[0].is_file(): return {"available":False,"reason":"generic ion.h missing"}
     texts=[x.read_text(errors="ignore") for x in paths if x.is_file()]
@@ -38,7 +41,7 @@ def probe(root,arch):
         src.write_text("\n".join(lines))
         target="armv7a-linux-gnueabi" if arch=="arm32" else "aarch64-linux-gnu"
         cmd=["clang",f"--target={target}","-std=gnu11","-ffreestanding","-fno-pic","-fno-pie","-c"]
-        for inc in (archinc,uapi,root/"include"):
+        for inc in (archinc,archgeneric,root/"include/generated/uapi",root/"include/uapi",root/"include/generated",root/"include"):
             if inc.is_dir(): cmd += ["-I",str(inc)]
         cmd += [str(src),"-o",str(obj)]
         r=subprocess.run(cmd,capture_output=True,text=True)
