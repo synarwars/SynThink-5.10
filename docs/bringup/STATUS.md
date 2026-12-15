@@ -891,3 +891,13 @@ Updated: 2026-12-15 UTC
 - [ ] Physical boot and soak testing on the target phone.
 
 Older run-state notes below are historical snapshots. Build #155 supersedes the prior statement that no successful current baseline build was available.
+
+
+## DTB source-layer audit — 2026-12-15
+
+- Inspected all five downstream Beryllium wrapper DTS files and their board/pinctrl include inheritance.
+- Confirmed that P1, P2 and MP inherit the P0 board DTSI and progressively inherit the P0 pinctrl definitions; P0 v2 is the only variant using the separate v2 SoC include, while all later revisions use v2.1.
+- Confirmed that the selected 5.10 branch does not contain downstream `sdm845-v2.dtsi` or `sdm845-v2.1.dtsi` at the expected paths. The downstream vendor PMIC/pinctrl/display/audio/camera overlay files cannot be copied as-is into the selected upstream-style 5.10 tree.
+- Decision: no placeholder DTB wrappers will be added. Port the SoC and pinctrl deltas first, preserving current reserved-memory and UFS/ICE configuration, then build and validate the five board variants.
+- Build #155 log additionally confirms `modules.list` is empty with count 0. The modules target completed successfully; the current selected configuration built all selected drivers in-kernel rather than producing loadable `.ko` files. Do not claim loadable module coverage from this run.
+
