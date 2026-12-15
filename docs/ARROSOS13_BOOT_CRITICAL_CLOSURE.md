@@ -102,3 +102,24 @@ Do not resume Image.gz, repackaging or flashable ZIP until packages A–F have e
 - [BakaSU v4.2.0-rc3](https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3)
 - [BakaSU non-GKI integration guide](https://bakasu.org/guide/build)
 - [AOSP Android common kernel documentation](https://source.android.com/docs/core/architecture/kernel/android-common)
+
+
+## Reserved-memory reconciliation — 2026-12-15
+
+Detailed range comparison is recorded in [RESERVED_MEMORY_RECONCILIATION.md](RESERVED_MEMORY_RECONCILIATION.md), using Boot Compatibility Audit #7 (run 49653499413, artifact 16933861045).
+
+- Fourteen ROM/Build #26 reserved-memory regions have exact address+size matches.
+- The ROM XBL region is 0x85d00000 + 0x200000; Build #26 reserves 0x85e00000 + 0x100000. The lower 1 MiB of the ROM declaration is not represented in the Build #26 range.
+- The ROM removed_region spans 0x85fc0000 through 0x8a900000. Build #26's split reservations span 0x85fc0000 through 0x8ab00000, extending 2 MiB farther.
+- ROM-only continuous-splash, ramdump-framebuffer and ramoops regions need ownership review. Build-only RMTFS reservation also needs ROM/firmware consumer reconciliation.
+- These are cross-DTB differences, not proof of a runtime collision or proof that either map is correct. Actual board ID and bootloader/firmware memory map remain unknown.
+- Decision: reserved-memory gate BLOCKED. No DT reservation was changed.
+
+## Panel / touchscreen source audit — 2026-12-15
+
+Detailed findings are recorded in [TOUCHSCREEN_PANEL_AUDIT.md](TOUCHSCREEN_PANEL_AUDIT.md).
+
+- NVT NT36xxx source is present and CONFIG_TOUCHSCREEN_NT36XXX=y in the pinned Beryllium defconfig. Its chip table includes NT36672A, but its OF match is novatek,nt36525. The pinned Beryllium DTS uses that match with a TODO comment questioning the NT36672A variant. The ROM selected FDT uses novatek,NVT-ts, so exact ROM binding compatibility is not proven.
+- The ROM selected FDT also advertises focaltech,focal. The pinned tree contains the generic EDT-FT5x06 FocalTech driver, but it is not enabled in beryllium_defconfig and its binding does not include focaltech,focal. No dedicated vendor FocalTech FTS driver was found in the pinned touchscreen directory.
+- STMFTS is a separate STMicroelectronics driver, not FocalTech. Do not count it as FocalTech support.
+- Decision: NVT is configured but not runtime verified; FocalTech support remains unproven. Physical panel/touch IC IDs are needed before any DTS or driver changes.
