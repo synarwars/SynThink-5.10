@@ -3,6 +3,13 @@ name: Build SynThink Kernel 5.10 - POCO F1
 # Intentionally manual: source bootstrap and audit must be completed before
 # requesting a kernel build. A push must never start a build unexpectedly.
 on:
+  push:
+    branches: ["work/full-source-bootstrap"]
+    paths:
+      - ".github/workflows/build-5.10.yml"
+      - ".github/scripts/**"
+      - "SOURCE_MANIFEST.md"
+      - ".gitmodules"
   workflow_dispatch:
 
 permissions:
