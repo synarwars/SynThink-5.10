@@ -1,0 +1,83 @@
+# Beryllium kernel 5.10 structural completeness plan
+
+Last updated: 2026-12-15
+
+## Objective and non-goals
+
+The objective is a complete, device-correct Linux 5.10 kernel source/configuration/device-tree framework for POCO F1 (Beryllium) running Arrosos13 Android 13 with a Linux 4.9 vendor environment. The first boot target retains the ROM's existing ext4 first-stage mounts.
+
+Image.gz generation, boot-image repacking and flashable packaging are deliberately deferred until the source, device-tree, boot-critical driver and Android vendor ABI gates are understood. This document does not claim a boot pass.
+
+## Pinned source baselines
+
+- Target: pundiramit/linux, commit 8675b51ec28a3feafed4e230dd9f62f11b3d8903 (Linux 5.10.3).
+- Device configuration: arch/arm64/configs/beryllium_defconfig.
+- Board DTS: arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts.
+- Shared SoC DTSI: arch/arm64/boot/dts/qcom/sdm845.dtsi.
+- Android 4.9 comparison: Kaiyaa77Ar/aozora_kernel_beryllium, commit 49ad7e7fe816d44bc99f6cacd21c142e79e04e66 (Linux 4.9.337).
+- Beryllium 5.4 donor: umrsrn1318/akedore-neo, commit 435c610eeec8938f69134a63e7723fdb9c8fe6ed (Linux 5.4.302).
+- Same-major API cross-check: arter97/android_kernel_nothing_sm8475, commit 906ca150c6ae88737b629521205fa3c445238c99 (Linux 5.10.251). This is an API reference, not a Beryllium device source.
+
+Do not copy a donor driver wholesale. Compare Kconfig, Makefile/Kbuild, structures, callbacks, clocks, regulators, IOMMU, interconnect, firmware and device-tree bindings against the exact target commit.
+
+## Structural inventory
+
+| Subsystem | Why it matters | Current evidence | Required next gate |
+|---|---|---|---|
+| ARM64 core, MMU, IRQ, SMP, PSCI | Kernel entry, memory management, CPU bring-up | Full Linux 5.10 source pinned; board DTSI describes eight Kryo385 CPUs and PSCI | Verify all eight CPUs, PSCI, interrupt controller and reserved memory on actual board |
+| SDM845 board identity and DTB selection | Bootloader must select a DTB for the physical revision | Build #26 DTB reports board ID 0x45; ROM boot-4.9-gua contains P2/P1/P0/MP/P0 candidates | Read physical board ID; do not ship a single revision-specific DTB until confirmed |
+| Reserved memory / firmware carveouts | Secure world, modem, ADSP, WLAN, Venus, CDSP and remote filesystems must not overlap normal RAM | Board DTS deletes and redefines several shared SDM845 carveouts; exact ROM DTB is a different downstream tree | Compare every region address/size/VMID/client-id against the ROM-selected FDT and firmware map |
+| UFS / block / device mapper | Required to access system, system_ext and vendor partitions | Defconfig enables UFS core, UFS Qualcomm, block DM, dm-verity; board DTS enables UFS host and PHY | Check exact UFS PHY/clock/reset/regulator/pinctrl dependencies and first-stage device nodes |
+| ext4 / fscrypt / AVB / dm-verity | Required for current ROM's first-stage ext4 mount and verified partitions | Build #26 config audit records EXT4, JBD2, DM, dm-crypt and dm-verity built in | Match fstab flags, encryption mode, AVB/verity targets and kernel crypto algorithms to ROM |
+| Qualcomm clocks, resets, regulators, pinctrl, GPIO, SPMI/PMIC | Required by UFS, USB, display, sensors, audio and power rails | SDM845 clock/PMIC sources and Beryllium PM8998/PMI8998 DTS references exist | Trace every enabled critical DT node to a matching driver, clock/reset provider and regulator |
+| Interconnect, RPMh, mailbox, SCM | Required for SoC bandwidth, power and secure firmware interfaces | Defconfig enables Qualcomm interconnect providers; DTSI has interconnect references | Validate provider registration, RPMh transport, mailbox channels and SCM calls; no placeholder providers |
+| IOMMU/SMMU and DMA-BUF | Required for GPU, camera, video and multimedia DMA | Apps SMMU node enabled; target source includes ARM SMMU and DMA-BUF frameworks | Map all device stream IDs, context banks, IOVA domains, heaps and attachment semantics |
+| Android core ABI | Binder and shared-memory interfaces are used by Android userspace | Defconfig selects Android, Binder IPC and ashmem | Verify Binder device nodes, binderfs policy, ashmem/ashmem-to-memfd expectations and SELinux policy |
+| GPU and display | Required for SurfaceFlinger, composer and hardware acceleration | Target currently selects DRM/MSM; ROM vendor ships Adreno 630 proprietary userspace and downstream KGSL/SDE nodes | Resolve KGSL/SDE versus DRM/DPU userspace contract; audit ION/DMA-BUF and clock/QMP dependencies before enabling |
+| Touch and input | Required for user interaction after Android starts | Board DTS has Novatek touchscreen node; defconfig enables EVDEV and NT36XXX family support | Match exact compatible, panel revision, IRQ/reset GPIO, regulators and driver probe path |
+| USB / Type-C / charging | Needed for recovery, USB gadget, data and charging functions | Board DTS enables USB controller and PHY nodes; defconfig enables DWC3 | Trace QMP PHY, role switch, extcon/Type-C, charger/PMIC and gadget configuration |
+| Thermal / CPUFreq / CPUIdle / battery | Required for safe sustained operation and suspend | Defconfig enables thermal, CPU thermal, CPUFreq and CPUIdle; SoC DTSI has CPU OPP/idle/thermal data | Verify PMIC/battery/skin sensors, trip points, cooling maps and throttling on device before tuning |
+| Wi-Fi / Bluetooth / modem / IPA | Needed for connectivity, not required to mount system | Board DTS includes Wi-Fi and WCN3990 BT; vendor firmware mounts include modem, BT and DSP | Match firmware names, subsystem restart, QRTR/SMD/GLINK, IPA and WLAN transport to ROM services |
+| Audio / ADSP / codecs | Needed for audio after Android starts | Board DTS defines Q6 audio links and TAS2559; ADSP firmware name present | Verify APR/GLINK, AFE/ASM, codec, machine driver, firmware and sound card registration |
+| Camera / video / FastRPC | Needed for camera and media acceleration | SDM845 SoC tree defines camera/CDSP/Venus carveouts; defconfig enables FastRPC | Compare camera/ISP/ICP/CDSP/Venus firmware, IOMMU mappings and vendor HAL interfaces |
+| Sensors / haptics / NFC | Device feature completeness | Not yet fully mapped in this pass | Inventory ROM sensor HAL devices, DT nodes, I2C/SPI drivers, IRQs, regulator rails and firmware |
+| Modules / firmware delivery | Early boot must not depend on absent modules | Arrosos13 audit found no standard module/DLKM set in the release payload | Keep boot-critical drivers built-in; scan non-standard .ko paths and verify firmware mounts before final decision |
+
+## Current hard blockers
+
+1. **Board revision and DTB selection.** Build #26's board-id 0x45 matches the ROM's MP v2.1 FDT candidate, but the physical handset revision is unknown. A successful compile cannot resolve this.
+2. **Reserved-memory map.** The board DTS redefines TrustZone, ADSP, WLAN MSA, modem, Venus, CDSP, MBA, SLPI, SPSS and RMTFS regions. These must match the actual bootloader/firmware/ROM FDT; overlapping carveouts can cause memory corruption or subsystem failures.
+3. **Graphics vendor ABI.** Arrosos13 ships proprietary Adreno 630 userspace. Target DRM/MSM is not automatically compatible with the ROM's KGSL/SDE interfaces. Existing KGSL audit found 32-bit compat dispatch gaps and missing platform providers.
+4. **Legacy ION ABI.** The new ARM32/ARM64 probe previously failed because architecture asm headers were not in the include path. This is an audit-tool failure, not evidence of ABI compatibility. The include-path correction is committed; the gate must be rerun and compiler diagnostics inspected.
+5. **Display SDE dependency closure.** The Beryllium 5.4 donor has a large techpack/display tree. The target's current DRM path lacks that SDE tree; a port requires call-site, Kconfig, Kbuild, clocks, regulators, DSI/PLL, IOMMU and panel dependency closure. Do not copy all files blindly.
+6. **Runtime boot-critical driver validation.** Source presence and defconfig selection do not prove successful probe. UFS, PMIC, clocks, regulators, interconnect, SMMU, ext4, dm-verity and Android init must be tested on the exact ROM and physical board.
+
+## Safe integration order
+
+1. Lock the physical board revision and compare the ROM-selected DTB to the pinned Beryllium DTS. Reconcile reserved-memory, regulator, clock, reset, pinctrl and IOMMU maps first.
+2. Verify boot-critical storage path: UFS host/PHY, clocks/resets/regulators, block layer, partition discovery, ext4, crypto, dm-verity and first-stage fstab.
+3. Verify Android core ABI: Binder, ashmem, SELinux, namespaces/cgroups, procfs/sysfs and init expectations.
+4. Resolve platform service providers: RPMh, clocks, resets, interconnect, mailbox, SCM, SMMU and subsystem restart. Never add fake-success stubs.
+5. Decide and implement the graphics ABI path: KGSL/SDE compatibility for existing proprietary userspace, or a separately proven userspace migration. Resolve ION/DMA-BUF semantics first.
+6. Integrate touch, USB/Type-C, thermal/power, Wi-Fi/BT, audio, camera/video and sensors in isolated stages.
+7. Run static audits, config resolution, Kbuild object closure and targeted compile checks after each stage. Only then resume Image.gz and boot-image work.
+
+## Acceptance criteria before Image.gz work resumes
+
+- All hard blockers above have evidence-backed resolutions or are explicitly scoped as non-boot-critical with a recovery-safe first-boot plan.
+- Physical board revision and correct DTB selection are known.
+- Reserved-memory ranges and critical DT dependencies match the ROM/firmware baseline.
+- Boot-critical drivers are built in, not assumed to arrive as Linux 4.9 modules.
+- UFS, ext4, crypto and dm-verity configuration matches the actual Arrosos13 fstab/AVB path.
+- Android Binder/ashmem interfaces are audited against vendor/userspace expectations.
+- KGSL/SDE/DRM decision and legacy memory ABI are resolved before claiming Android graphics readiness.
+- Every added driver has Kconfig and Kbuild closure; no unresolved local headers, undefined symbols or fake provider stubs.
+- Build #26 remains immutable as the known compile baseline. No flash or system/vendor/firmware writes are part of this stage.
+
+## Evidence status
+
+- Build #26: compile PASS; physical boot NOT TESTED.
+- ROM release/partition/boot audit: static audit PASS.
+- KGSL/SDE source inventory: static audit PASS, integration BLOCKED.
+- ION compiled ABI probe: FAIL on initial attempt; corrected include paths committed; rerun pending.
+- Full structural completeness: IN PROGRESS.
