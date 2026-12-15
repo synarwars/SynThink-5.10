@@ -31,6 +31,7 @@ mkdir -p "$OUT_DIR"
 
 MAKE_ARGS=(
   "O=$OUT_DIR"
+  V=1
   ARCH=arm64
   CC=clang
   HOSTCC=clang
@@ -48,6 +49,8 @@ clang "$OUT_DIR/.host-compiler-probe.c" -o "$HOST_PROBE"
 "$HOST_PROBE"
 rm -f "$OUT_DIR/.host-compiler-probe.c" "$HOST_PROBE"
 
+echo "HOSTCC resolves to: $(command -v clang)"
+echo "HOSTCC version: $(clang --version | head -n 1)"
 echo "== Configure beryllium_defconfig with Neutron Clang as HOSTCC =="
 make "${MAKE_ARGS[@]}" beryllium_defconfig
 
