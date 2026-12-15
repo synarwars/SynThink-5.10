@@ -324,3 +324,8 @@ These findings define the next framework: complete the ROM system/init/VINTF/fir
 - The earlier vendor-image scan also found zero loadable kernel modules in `/lib/modules`, `/vendor/lib/modules`, `/vendor_dlkm` or `/odm_dlkm`.
 - System image firmware scan found zero files under `/lib/firmware`, `/etc/firmware`, `/vendor/firmware` and `/odm/firmware`. The ROM fstab instead mounts firmware from separate `modem` and `bluetooth` partitions as VFAT (`/vendor/firmware_mnt` and `/vendor/bt_firmware`); those raw partition images are not present in the supplied ROM ZIP, so their contents still need device/partition-level audit.
 - Current implication: the ROM appears to rely on built-in kernel drivers rather than vendor/system loadable modules. This is a strong inventory finding, not proof that every driver is built-in or that firmware loading succeeds. The new 5.10 kernel must retain the required built-in hardware drivers and mount/firmware paths.
+
+
+### Storage-path correction
+
+The earlier note describing SDHCI/eMMC as the primary ZRAM backing path was incorrect. The ROM boot command line explicitly sets `androidboot.boot_devices=soc/1d84000.ufshc`, and the primary userdata path is UFS 2.1. The current CI now checks the Qualcomm UFS host and UFS crypto symbols. MMC/SDHCI remains enabled only for the removable microSD card mount. Do not add or require an MMC inline-crypto symbol for `/data`; the encryption path is UFS crypto + blk-crypto + fscrypt.
