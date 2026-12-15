@@ -130,7 +130,7 @@ def parse_fdt_root(blob: bytes):
             break
 
     result = {}
-    for key in ("model", "compatible", "qcom,board-id", "qcom,msm-id"):
+    for key in ("model", "compatible", "qcom,board-id", "qcom,msm-id", "qcom,mdss-dsi-panel-name"):
         value = root.get(key)
         if value is None:
             continue
@@ -157,6 +157,11 @@ def parse_fdt_device_nodes(blob: bytes):
         "compatible", "status", "reg", "interrupts", "interrupts-extended",
         "reset-gpios", "irq-gpio", "vddio-supply", "lab-supply", "ibb-supply",
         "pinctrl-names", "touchscreen-size-x", "touchscreen-size-y", "panel",
+        "qcom,mdss-dsi-panel-name", "qcom,mdss-dsi-panel-model",
+        "qcom,mdss-dsi-panel-type", "qcom,mdss-dsi-reset-sequence",
+        "qcom,panel-supply-entries", "qcom,platform-reset-gpio",
+        "qcom,mdss-dsi-bl-pmic-control-type", "qcom,mdss-dsi-panel-width",
+        "qcom,mdss-dsi-panel-height",
     }
     stack = []
     nodes = []
@@ -183,7 +188,7 @@ def parse_fdt_device_nodes(blob: bytes):
             if stack:
                 node = stack.pop()
                 path = "/" + "/".join(item["name"] for item in stack + [node] if item["name"])
-                if any(key in path.lower() for key in ("novatek@62", "focaltech@38", "display_panel", "panel@")):
+                if any(key in path.lower() for key in ("novatek@62", "focaltech@38", "display_panel", "panel@", "mdss_dsi_tianma", "mdss_dsi_ebbg")):
                     nodes.append({"path": path, "properties": node["properties"]})
         elif token == 3:
             if pos + 8 > len(structure):
