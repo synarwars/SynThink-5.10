@@ -79,7 +79,7 @@ jobs:
           lines=["# POCO F1 firmware release audit","",
                  "Release: "+json.load(open("audit/release.json")).get("html_url",""),"",
                  "Both firmware archives are downloaded as original ZIP files and audited without extraction or execution.",""]
-          for path in sorted(glob.glob("audit/firmware/*.json")):
+          for path in sorted(glob.glob("audit/firmware/*.zip.json")):
               r=json.load(open(path))
               lines += ["## "+r["release"]["asset"],"",
                         "- Asset ID: "+str(r["release"]["asset_id"]),
