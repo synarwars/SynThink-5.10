@@ -275,3 +275,14 @@ The Arrosos13 vendor ELF audit confirms the SDM845 HWC/gralloc/SDM user stack, w
 4. Only then begin isolated Stage B compile patches. Keep Build #26 immutable as the baseline and test each patch series independently.
 
 The first boot experiment remains ext4-first and kernel-only. Do not flash firmware or write system/vendor. Actual board revision and boot partition geometry are still unverified. Physical POCO F1 boot remains **NOT TESTED**.
+
+
+## SDE Stage A verified — 2026-12-15
+
+[KGSL/SDE reference audit #82](https://github.com/synarwars/SynThink-5.10/actions/runs/49649113363) completed successfully. The donor inventory contains 227 techpack display files and 141 C/ASM sources; 139/139 Kbuild object sources resolve, with zero unresolved local includes. The donor has 52 SDE core objects. The target remains unchanged on upstream DRM/MSM with SDE absent/disabled. The report identifies 30 missing external headers; they are triaged in `docs/SDE_DEPENDENCY_CLASSIFICATION.md`, but call-site/config-guard classification is not yet complete and no SDE code has been ported.
+
+The stricter CI check now pins the expected SDE inventory, 52 core objects, and exact 30-header missing set so donor drift forces re-audit. It is implemented in commit `a6bed1a50473f1f8a053766df2354d181064b757`; its Actions result must be checked before calling this additional gate PASS.
+
+[Full source tree audit #283](https://github.com/synarwars/SynThink-5.10/actions/runs/49649176347) also passed: pinned Linux 5.10.3 source/submodules, GPU/Android ABI source inventory, AnyKernel3 template, shell syntax, Python audit scripts, KVM patch dry-run, and source manifest checks all completed. This is source completeness, not a new kernel build or device boot.
+
+Next work remains narrow: finish exact SDE header call-site/config classification, then prepare a separate Stage B compile-only patch series. KGSL's 64-bit UAPI layout check passed, but seven KGSL compat/sparse handlers and provider integrations remain open. Preserve Build #26 as the baseline; no hardware boot claim.
