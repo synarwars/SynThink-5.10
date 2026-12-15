@@ -31,7 +31,34 @@ MAKE_ARGS=(
 make "${MAKE_ARGS[@]}" beryllium_defconfig
 grep -q '^CONFIG_ARCH_QCOM=y$' "$OUT_DIR/.config"
 grep -q '^CONFIG_ANDROID=y$' "$OUT_DIR/.config"
-grep -q '^CONFIG_DRM_MSM=y$' "$OUT_DIR/.config"
+grep -q '^CONFIG_DRM_MSM=y
+
+make -j"$JOBS" "${MAKE_ARGS[@]}" Image.gz dtbs
+
+IMAGE="$OUT_DIR/arch/arm64/boot/Image.gz"
+DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
+test -s "$IMAGE"
+test -s "$DTB"
+mkdir -p "$OUT_DIR/dist"
+cp "$IMAGE" "$DTB" "$OUT_DIR/dist/"
+cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
+sha256sum "$OUT_DIR/dist/"* > "$OUT_DIR/dist/SHA256SUMS"
+echo "Build outputs verified: $OUT_DIR/dist"
+ "$OUT_DIR/.config"
+grep -q '^CONFIG_SDM_GPUCC_845=y
+
+make -j"$JOBS" "${MAKE_ARGS[@]}" Image.gz dtbs
+
+IMAGE="$OUT_DIR/arch/arm64/boot/Image.gz"
+DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
+test -s "$IMAGE"
+test -s "$DTB"
+mkdir -p "$OUT_DIR/dist"
+cp "$IMAGE" "$DTB" "$OUT_DIR/dist/"
+cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
+sha256sum "$OUT_DIR/dist/"* > "$OUT_DIR/dist/SHA256SUMS"
+echo "Build outputs verified: $OUT_DIR/dist"
+ "$OUT_DIR/.config"
 
 make -j"$JOBS" "${MAKE_ARGS[@]}" Image.gz dtbs
 
