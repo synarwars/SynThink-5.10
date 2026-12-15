@@ -33,7 +33,7 @@ jobs:
           git -C kernel remote add origin https://github.com/pundiramit/linux.git
           git -C kernel fetch --filter=blob:none --depth 1 origin 8675b51ec28a3feafed4e230dd9f62f11b3d8903
           git -C kernel sparse-checkout init --cone
-          git -C kernel sparse-checkout set arch/arm/include/uapi arch/arm64/include/uapi drivers/gpu/msm drivers/gpu/drm/msm techpack/display/msm include/drm drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware drivers/nvmem drivers/staging/android/ion include/linux include/uapi/linux include/soc arch/arm64/include/asm arch/arm64/configs
+          git -C kernel sparse-checkout set arch/arm/include arch/arm64/include drivers/gpu/msm drivers/gpu/drm/msm techpack/display/msm include/drm drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware drivers/nvmem drivers/staging/android/ion include/linux include/uapi/linux include/soc arch/arm64/include/asm arch/arm64/configs
           git -C kernel checkout --detach FETCH_HEAD
           test "$(git -C kernel rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
       - name: Fetch Beryllium Linux 5.4.302 KGSL and SDE reference (sparse)
@@ -43,7 +43,7 @@ jobs:
           git -C reference-54 remote add origin https://github.com/umrsrn1318/akedore-neo.git
           git -C reference-54 fetch --filter=blob:none --depth 1 origin 435c610eeec8938f69134a63e7723fdb9c8fe6ed
           git -C reference-54 sparse-checkout init --cone
-          git -C reference-54 sparse-checkout set arch/arm/include/uapi arch/arm64/include/uapi drivers/gpu/msm include/linux include/uapi/linux include/soc drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware drivers/nvmem drivers/staging/android/ion drivers/staging/android/uapi techpack/display/msm techpack/display/include techpack/display/config techpack/display/rotator techpack/display/hdcp arch/arm64/configs arch/arm64/boot/dts/xiaomi/beryllium arch/arm64/boot/dts/qcom
+          git -C reference-54 sparse-checkout set arch/arm/include arch/arm64/include drivers/gpu/msm include/linux include/uapi/linux include/soc drivers/clk/qcom drivers/mailbox drivers/soc/qcom drivers/firmware drivers/nvmem drivers/staging/android/ion drivers/staging/android/uapi techpack/display/msm techpack/display/include techpack/display/config techpack/display/rotator techpack/display/hdcp arch/arm64/configs arch/arm64/boot/dts/xiaomi/beryllium arch/arm64/boot/dts/qcom
           git -C reference-54 checkout --detach FETCH_HEAD
           test "$(git -C reference-54 rev-parse HEAD)" = "435c610eeec8938f69134a63e7723fdb9c8fe6ed"
           grep -q '^PATCHLEVEL = 4$' reference-54/Makefile
@@ -67,7 +67,7 @@ jobs:
           git -C reference-49 remote add origin https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium.git
           git -C reference-49 fetch --filter=blob:none --depth 1 origin 49ad7e7fe816d44bc99f6cacd21c142e79e04e66
           git -C reference-49 sparse-checkout init --cone
-          git -C reference-49 sparse-checkout set arch/arm/include/uapi arch/arm64/include/uapi drivers/gpu/msm include/linux include/uapi/linux drivers/staging/android/uapi
+          git -C reference-49 sparse-checkout set arch/arm/include arch/arm64/include drivers/gpu/msm include/linux include/uapi/linux drivers/staging/android/uapi
           git -C reference-49 checkout --detach FETCH_HEAD
           test "$(git -C reference-49 rev-parse HEAD)" = "49ad7e7fe816d44bc99f6cacd21c142e79e04e66"
           grep -q '^PATCHLEVEL = 9$' reference-49/Makefile
