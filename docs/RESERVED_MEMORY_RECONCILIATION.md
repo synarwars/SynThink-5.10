@@ -1,0 +1,84 @@
+# Arrosos13 / Build #26 reserved-memory reconciliation
+
+Last updated: 2026-12-15
+
+## Scope and evidence
+
+- Comparison source: Boot Compatibility Audit #7, run https://github.com/synarwars/SynThink-5.10/actions/runs/49653499413, artifact 16933861045.
+- ROM candidate selected by MSM ID + board ID: Beryllium MP v2.1, board ID 0x45. This is a DTB identity match only; the physical phone's board ID has not been read.
+- Kernel-side comparison: historical Build #26 Beryllium DTB, not a device-tested handoff.
+- The parser reports 14 exact address+size matches, 5 cross-tree intersections with non-identical ranges, 5 ROM regions without exact Build #26 matches and 6 Build #26 regions without exact ROM matches.
+- These are differences between two DTBs. Cross-tree intersections are not proof that two reservations collide at runtime. Runtime ownership depends on bootloader, firmware, memory map and the exact FDT actually passed to Linux.
+
+## Exact findings
+
+### Matching ranges
+
+The following ranges have exact start and size matches: HYP, QSEECom, camera, IPS firmware, IPA GSI, GPU, ADSP, WLAN firmware, modem, Venus/video, CDSP, MBA, SLPI and SPSS. Names and compatible strings differ for several nodes, so address/size equality alone does not prove the consumers or no-map semantics are identical.
+
+### XBL region discrepancy — BLOCKER
+
+| Tree | Start | Size | End (exclusive) |
+|---|---:|---:|---:|
+| Arrosos13 ROM | 0x85d00000 | 0x200000 | 0x85f00000 |
+| Build #26 | 0x85e00000 | 0x100000 | 0x85f00000 |
+
+Build #26 covers only the upper 1 MiB of the ROM-declared 2 MiB range. The lower 1 MiB at 0x85d00000–0x85e00000 is not represented by an exact Build #26 reservation. Do not infer this is safe or harmless without bootloader/firmware ownership evidence.
+
+### Removed-region discrepancy — BLOCKER
+
+ROM declares one no-map range:
+- Start 0x85fc0000
+- Size 0x4940000
+- End exclusive 0x8a900000
+
+Build #26 splits the area into:
+- 0x85fc0000 + 0x20000
+- 0x85fe0000 + 0x20000 (qcom,cmd-db)
+- 0x86000000 + 0x200000
+- 0x86200000 + 0x4900000
+
+These Build #26 ranges form a contiguous reservation from 0x85fc0000 through 0x8ab00000. This is 2 MiB larger than the ROM's removed_region endpoint (0x8a900000). The ROM's QSEECom range begins at 0x8ab00000, leaving a 2 MiB gap between the end of its removed_region and QSEECom; Build #26 reserves through that gap. This needs reconciliation against the exact bootloader memory map and firmware carveout definitions before modifying anything.
+
+### ROM-only regions requiring explanation
+
+| Region | Start | Size | no-map | Required investigation |
+|---|---:|---:|---|---|
+| continuous splash | 0x9d400000 | 0x2400000 | no | Boot splash / display handoff and whether the 5.10 DRM/DPU or future SDE path consumes it |
+| ramdump framebuffer | 0xaf000000 | 0x1000000 | yes | Crash/ramdump ownership and whether the region must remain reserved |
+| ramoops | 0xb0000000 | 0x400000 | no | Persistent crash log/ramoops availability and boot-time ownership |
+
+Do not simply copy these nodes. First identify the firmware and kernel consumers and whether the memory is available on the actual hardware revision.
+
+### Build-only RMTFS region
+
+Build #26 declares:
+- Start 0xf6301000
+- Size 0x200000
+- Compatible qcom,rmtfs-mem
+- no-map
+
+The ROM selected FDT does not contain an exact matching reserved-memory entry in this comparison. Verify whether the ROM supplies RMTFS through a different FDT node, shared-memory service, bootloader reservation or firmware path. Do not remove or resize it without evidence.
+
+## Required closure work
+
+1. Obtain actual board ID / revision from the device or bootloader and confirm the bootloader-selected FDT.
+2. Obtain the actual firmware/bootloader memory map, including XBL, HYP, QSEE, ADSP, modem, CDSP, SLPI, SPSS, Venus, GPU, splash, ramoops, ramdump and RMTFS.
+3. Check every region's start, size, end, alignment, no-map/reusable flags, compatible, consumer phandle and firmware-loader expectations.
+4. Prove there are no same-tree overlaps or unreserved firmware carveouts; distinguish intentional aliases/subranges from collisions.
+5. Compare the exact appended FDT selected by the Arrosos13 boot chain against the generated 5.10 DTB and its overlays.
+6. Only after the map is reconciled, prepare an isolated DT-only change and rerun DTB validation. No kernel source or DTB change is authorized by this report alone.
+
+## Status
+
+- [x] Static ROM/Build #26 range extraction and comparison completed.
+- [x] Exact-match and non-identical-range counts recorded.
+- [x] XBL 1 MiB start discrepancy identified.
+- [x] Removed-region 2 MiB end discrepancy identified.
+- [ ] Actual physical board ID confirmed.
+- [ ] Bootloader/firmware memory map obtained.
+- [ ] Splash, ramoops, ramdump and RMTFS ownership resolved.
+- [ ] All ranges accepted against actual hardware.
+- [ ] Device boot test.
+
+**Decision:** reserved-memory gate remains BLOCKED. Do not change DT reserved-memory nodes, enable new secure memory consumers, or proceed to flashable packaging based on static DTB comparison alone.
