@@ -58,8 +58,8 @@ def probe(root, label):
         "#include <linux/types.h>",
         "#include <linux/ioctl.h>",
         '#include "msm_kgsl.h"',
-        "#define ABI_IOCTL(x) printf(\\"IOCTL %s %llu\\\\n\\", #x, (unsigned long long)(x))",
-        "#define ABI_STRUCT(x) printf(\\"STRUCT %s %llu\\\\n\\", #x, (unsigned long long)sizeof(struct x))",
+        '#define ABI_IOCTL(x) printf("IOCTL %s %llu\\n", #x, (unsigned long long)(x))',
+        '#define ABI_STRUCT(x) printf("STRUCT %s %llu\\n", #x, (unsigned long long)sizeof(struct x))',
         "int main(void) {",
     ]
     for name in sorted(macros):
