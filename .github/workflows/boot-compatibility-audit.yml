@@ -1,5 +1,10 @@
 name: Audit Arrosos13 boot compatibility
 on:
+  push:
+    branches: ["work/full-source-bootstrap"]
+    paths:
+      - ".github/workflows/boot-compatibility-audit.yml"
+      - "tools/audit_android_boot.py"
   workflow_dispatch:
     inputs:
       release_tag:
@@ -33,8 +38,8 @@ jobs:
       - name: Download exact ROM release asset
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          ROM_ASSET: ${{ inputs.rom_asset }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'Arrosos13' }}
+          ROM_ASSET: ${{ inputs.rom_asset || 'source-romarrow13.zip' }}
         run: |
           set -euo pipefail
           mkdir -p input/rom input/build audit
@@ -60,7 +65,7 @@ jobs:
       - name: Download successful kernel build artifact
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id || '49617678203' }}
         run: |
           set -euo pipefail
           curl -fsSL \
@@ -88,7 +93,7 @@ jobs:
           set -euo pipefail
           python3 -m py_compile tools/audit_android_boot.py
           python3 tools/audit_android_boot.py \
-            --rom-zip "input/rom/${{ inputs.rom_asset }}" \
+            --rom-zip "input/rom/${{ inputs.rom_asset || 'source-romarrow13.zip' }}" \
             --build-artifact input/build/build-diagnostics.zip \
             --out audit/boot-compatibility
       - name: Publish boot compatibility evidence
