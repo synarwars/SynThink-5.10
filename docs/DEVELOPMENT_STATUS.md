@@ -708,3 +708,15 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Patch hunk syntax/context passed a synthetic `git apply --check` fixture. Full pinned-source application and compiled-DTB verification remain pending a manual staging build.
 - Corrected the earlier audit arithmetic: vendor `removed_region` is 0x85fc0000 + 0x4b40000. The AOP/CMD-DB/SMEM/TZ split in the Beryllium 5.10 DTS sums to the same total. This is an audit-text correction; do not change the TZ size based on the previous typo.
 - No Image.gz target, assertion or artifact is added to this staging workflow. Physical boot remains NOT TESTED.
+
+
+## Candidate compatibility patches and CI correction — 2026-12-15
+
+- Main branch has experimental, isolated patch candidates for the NVT controller compatible and the XBL reserved range. They are applied only in the CI build workspace, not committed into the pinned kernel submodule:
+  - NVT: add novatek,nt36672a OF match, change the Beryllium DTS node to that compatible, and extend the NT36xxx binding schema while retaining novatek,nt36525.
+  - XBL: change the shared SDM845 XBL reservation from 0x85e00000 + 0x100000 to 0x85d00000 + 0x200000, matching the selected ROM MP v2.1 FDT.
+- The first patch attempts (main build #173–#176) failed at the early patch-format validation step with "corrupt patch" at the NT36xxx binding hunk. This was patch metadata/hunk-count formatting, before kernel source checkout or compilation; it is not a kernel compile failure.
+- Corrected hunk counts and synchronized the active .github/patches copy with the reference patches/ copy. Validation builds #177–#180 are in progress at this checkpoint; no patch is accepted until a full build/DTB audit passes.
+- Main build workflow is now manual-dispatch only and fetches the pinned Linux commit 8675b51ec28a3feafed4e230dd9f62f11b3d8903 by exact SHA. This prevents repeated expensive builds from every patch push and avoids moving-branch source drift.
+- The NVT candidate does not resolve the ROM's separate novatek,NVT-ts compatible string; the exact vendor controller binding still needs device evidence. The XBL candidate does not resolve the other reserved-memory differences (removed_region, splash, ramoops, ramdump and RMTFS).
+- No physical boot, Image.gz, boot image, firmware write or system/vendor write is claimed.
