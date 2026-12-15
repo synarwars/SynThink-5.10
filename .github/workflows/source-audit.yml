@@ -16,6 +16,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: synthink-510-source-audit-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   source-audit:
     name: Verify pinned kernel and installer sources
