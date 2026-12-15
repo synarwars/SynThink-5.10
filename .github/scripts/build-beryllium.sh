@@ -29,6 +29,13 @@ echo "Host compiler sanity check passed: $(gcc -dumpfullversion)"
 
 cd "$KERNEL_DIR"
 
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "Kernel source revision: $(git rev-parse HEAD)"
+  echo "Kernel source branch: $(git branch --show-current)"
+else
+  echo "WARNING: kernel source checkout has no Git metadata; exact revision cannot be recorded."
+fi
+
 # Apply the reviewed Beryllium NT36672A OF-match correction before Kconfig/build.
 # Keep the legacy nt36525 alias in the driver for compatibility with older DTS.
 PATCH_FILE="$SCRIPT_DIR/../../patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
