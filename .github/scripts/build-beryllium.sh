@@ -34,7 +34,7 @@ MAKE_ARGS=(
   V=1
   ARCH=arm64
   CC=clang
-  HOSTCC=clang
+  HOSTCC=gcc
   LD=ld.lld
   LLVM=1
   LLVM_IAS=1
@@ -42,16 +42,19 @@ MAKE_ARGS=(
   CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
 )
 
-echo "== Verify host compiler can execute generated binaries =="
+echo "== Verify system GCC host compiler can execute generated binaries =="
+HOSTCC_BIN="$(command -v gcc)"
 HOST_PROBE="$OUT_DIR/.host-compiler-probe"
-printf '#include <stdio.h>\nint main(void) { puts("host compiler ok"); return 0; }\n' > "$OUT_DIR/.host-compiler-probe.c"
-clang "$OUT_DIR/.host-compiler-probe.c" -o "$HOST_PROBE"
+printf '#include <stdio.h>\nint main(void) { puts("host gcc ok"); return 0; }\n' > "$OUT_DIR/.host-compiler-probe.c"
+gcc "$OUT_DIR/.host-compiler-probe.c" -o "$HOST_PROBE"
 "$HOST_PROBE"
 rm -f "$OUT_DIR/.host-compiler-probe.c" "$HOST_PROBE"
 
-echo "HOSTCC resolves to: $(command -v clang)"
-echo "HOSTCC version: $(clang --version | head -n 1)"
-echo "== Configure beryllium_defconfig with Neutron Clang as HOSTCC =="
+echo "HOSTCC resolves to: $HOSTCC_BIN"
+echo "HOSTCC version: $(gcc --version | head -n 1)"
+echo "Target compiler remains: $(command -v clang)"
+echo "Target compiler version: $(clang --version | head -n 1)"
+echo "== Configure beryllium_defconfig with system GCC for host tools =="
 make "${MAKE_ARGS[@]}" beryllium_defconfig
 
 grep -q '^CONFIG_ARCH_QCOM=y$' "$OUT_DIR/.config" || fail "CONFIG_ARCH_QCOM is not enabled"
