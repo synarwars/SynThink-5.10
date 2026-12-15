@@ -465,3 +465,8 @@ Detailed audit [run 49640721362](https://github.com/synarwars/SynThink-5.10/acti
 Akedore-neo 5.4.302 has 105 KGSL files, 227 SDE files, seven Beryllium DTS variants, 18 A6xx source files and 11 A6xx Kbuild objects including `adreno_a6xx`; A630 device symbol is present. Its missing target header count is 11. arter97 5.10.251 has 133 KGSL files and 19 A6xx-named source files, but zero A6xx Kbuild objects at this pinned commit; its 15 missing headers make it a source/API comparison only, not a verified active A630 donor. Akedore remains the Beryllium base.
 
 The per-header triage is tracked in `docs/KGSL_DEPENDENCY_MATRIX.md`. Before Stage B, finish clock-provider API mapping, QMP controller/binding verification, ION import semantics and secure-buffer provider dependencies. No KGSL code has been imported or compiled. Build #26 remains the only baseline build PASS; physical boot remains NOT TESTED.
+
+
+## ZAP loader dependency decision — 2026-12-15
+
+The Beryllium 5.4 KGSL donor uses `subsystem_get(name)` to load the A630 ZAP shader. Rather than bulk-porting MSM subsystem restart/PIL, the plan is to adapt the 5.10.251 generic KGSL MDT/PAS loader (`qcom_mdt_load` + `qcom_scm_pas_auth_and_reset` + target `qcom_scm_pas_shutdown`). Those APIs exist in the pinned 5.10.3 source; Arrosos13 vendor contains `a630_zap.mdt` and its segment files. A reserved-memory DT region must be sized from MDT program headers before the code is enabled. This is a planned adaptation, not yet implemented.
