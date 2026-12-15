@@ -88,7 +88,7 @@ buildc=collections.Counter(build_tree["compatible_counts"])
 rom_only=sorted((romc-buildc).items(),key=lambda x:(-x[1],x[0]))
 build_only=sorted((buildc-romc).items(),key=lambda x:(-x[1],x[0]))
 config_flags={k:next((line.split("=",1)[1] for line in config.splitlines() if line.startswith(k+"=")),None)
- for k in ("CONFIG_DRM_MSM","CONFIG_MSM_KGSL","CONFIG_QCOM_KGSL")}
+ for k in ("CONFIG_DRM_MSM","CONFIG_QCOM_KGSL")}
 critical={}
 for label,terms in {
  "Android GPU ABI":["qcom,kgsl-3d0","qcom,kgsl-busmon","qcom,gpu-gmu"],
@@ -127,7 +127,7 @@ lines=["# Arrosos13 Beryllium DTB comparison","",
  f"- Build qcom,board-id cells: {build_tree['board_id']}",
  f"- Build DTB nodes: {build_tree['node_count']}",
  f"- Build config DRM_MSM: {config_flags['CONFIG_DRM_MSM']}",
- f"- Build config MSM_KGSL: {config_flags['CONFIG_MSM_KGSL'] or 'not present'}",
+ f"- Build config QCOM_KGSL: {config_flags['CONFIG_QCOM_KGSL'] or 'not present'}",
  "", "## ROM appended DTB candidates","",
  "| Offset | Model | MSM ID | Board ID | Nodes | Matches Build IDs |",
  "|---:|---|---|---|---:|---|"]
