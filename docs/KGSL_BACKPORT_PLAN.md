@@ -161,3 +161,17 @@ Stage A static classification is complete. Provider/API verification remains ope
 ## Kbuild verification correction — 2026-12-15
 
 The detailed dual audit [run 49640721362](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362), artifact `16927802345`, confirms that the 5.4.302 Beryllium donor links 11 A6xx objects in its KGSL composite. The 5.10.251 arter97 donor has 19 A6xx source files and an A630 symbol, but **zero A6xx objects in its active Kbuild**; it builds Gen7. Therefore only the 5.4.302 Beryllium tree is currently a verified active A630/KGSL donor. Keep 5.10.251 as a core/API comparison only.
+
+
+## Corrected dual-donor Kbuild and A630 audit — 2026-12-15
+
+[Dual-donor audit #6](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362) completed SUCCESS; artifact `16927802345`. The Kbuild checker now reads the pinned Git tree and reports zero unresolved standalone objects for both donors.
+
+| Reference | KGSL files | SDE files | Beryllium DTS variants | A6xx source files | A6xx Kbuild objects | Missing target headers | Unresolved objects |
+|---|---:|---:|---:|---:|---|---:|---:|
+| Akedore-neo 5.4.302 | 105 | 227 | 7 | 18 | 11, including `adreno_a6xx` | 11 | 0 |
+| arter97 5.10.251 | 133 | 0 | 0 | 19 | none detected | 15 | 0 |
+
+Important correction: the 5.10.251 tree contains A630-related source and a `a630v1` GPU-list entry, but the audit finds no `adreno_a6xx` object in its KGSL Makefile. Therefore it is **not** verified as an active A630 A6xx Kbuild donor at this pinned commit. Treat it as an API/source comparison reference only until its actual A630 binding and compiled driver path are proven. The 5.4.302 Beryllium donor does include A6xx objects in Kbuild and is the correct device-specific base.
+
+The generated dependency matrix `docs/KGSL_DEPENDENCY_MATRIX.md` also records the Build #26 config gates and call-site triage. Remaining blockers before Stage B: validate target QCOM clock provider compatibility, identify the actual QMP mailbox controller/binding, compare ION import semantics and secure-buffer provider requirements. No KGSL source has been copied or compiled into the target yet.
