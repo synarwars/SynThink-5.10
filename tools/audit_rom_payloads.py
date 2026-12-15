@@ -250,7 +250,9 @@ result["notes"]=[
  "Partition payloads are reconstructed from Brotli-decoded new.dat streams and Android transfer-list v4 commands. Any unsupported command or byte-count mismatch fails the audit.",
  "Filesystem identification and debugfs output are static image evidence; they do not prove the device partition map or first-stage mount succeeds.",
  "Boot ramdisk fstab text is extracted only when the ramdisk is gzip-compressed newc CPIO.",
- "Module directories and vendor ABI files are inspected read-only with debugfs; missing paths are reported as missing and do not prove a module is absent from another partition."
+ "Module directories and vendor ABI files are inspected read-only with debugfs; missing paths are reported as missing and do not prove a module is absent from another partition.",
+ "Vendor ELF libraries are parsed with readelf and strings only; they are never executed.",
+ "Adreno firmware files are hashed and MDT program headers are inspected only; no firmware is executed or flashed."
 ]
 (out/"partition-audit.json").write_text(json.dumps(result,indent=2)+"\n")
 print(json.dumps({"boot_images":result["boot_images"],"partitions":[{"name":x["name"],"reconstruction":x["reconstruction"],"blkid":x["blkid"]} for x in result["partitions"]],"notes":result["notes"]},indent=2))
