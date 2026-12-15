@@ -9,11 +9,10 @@ occupies the following 2 MiB through 0x85f00000.
  arch/arm64/boot/dts/qcom/sdm845.dtsi | 4 ++--
  1 file changed, 2 insertions(+), 2 deletions(-)
 
-diff --git a/arch/arm64/boot/dts/qcom/sdm845.dtsi b/arch/arm64/boot/dts/qcom/sdm845.dtsi
-index 000000000000..111111111111 100644
 --- a/arch/arm64/boot/dts/qcom/sdm845.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sdm845.dtsi
-@@ -83,9 +83,9 @@
+@@ -3,8 +3,8 @@
+ 			no-map;
  		};
  
 -		xbl_mem: memory@85e00000 {
