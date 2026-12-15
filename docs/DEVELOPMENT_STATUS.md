@@ -1,6 +1,6 @@
 # SynThink 5.10 Development Status
 
-Last updated: 2026-12-15
+Last updated: 2026-12-15 (Build #18 diagnosis)
 
 ## Primary objective
 
@@ -25,6 +25,7 @@ is ready for device testing.
 | #15 — 49600987980 | Failed | Workflow environment did not expose `TOOLCHAIN_BIN`; kernel configuration did not start. |
 | #16 — 49603889950 | Failed | `scripts/basic/fixdep` stage ended with SIGSEGV / exit 139. |
 | #17 — 49608592336 | Failed | Neutron Clang installation and a simple host executable probe passed, but make still failed at `HOSTCC scripts/basic/fixdep` with SIGSEGV / exit 139. |
+| #18 — 49609790743 | Failed | Verbose log captured the exact command: Neutron `clang` compiles `scripts/basic/fixdep.c`, then exits via SIGSEGV (139). Source checkout, compiler setup, and GCC cross-tool checks passed; kernel configuration did not complete. No Image.gz/DTB artifact was produced. |
 
 Run #17 proves the generic host compiler probe is insufficient to isolate the
 fixdep crash. It does **not** prove that Clang itself is defective or that
@@ -33,15 +34,26 @@ must be captured before choosing a fix.
 
 ## Current investigation
 
-Commit `8733819d4b876c9cee89411961d7c1f7ed6f4689` adds verbose make output
-(`V=1`) and records the resolved host compiler/version. Build run #18 is
-tracking this diagnostic change:
+Build #18 (`8733819d4b876c9cee89411961d7c1f7ed6f4689`) provided the missing
+verbose command. The failing line was:
 
-https://github.com/synarwars/SynThink-5.10/actions/runs/49609790743
+```text
+clang ... -fuse-ld=lld --rtlib=compiler-rt -o scripts/basic/fixdep ../scripts/basic/fixdep.c
+Segmentation fault (core dumped)
+```
 
-Next decision must be based on the actual compiler command and the first
-failing process in run #18. Do not paper over the crash by disabling fixdep or
-changing kernel logic without evidence.
+The crash occurs while the Neutron Clang host compiler is invoked for a host
+utility. The simple probe did not exercise the same compilation path. The
+next controlled experiment is to set `HOSTCC=gcc` from Ubuntu build-essential
+while keeping `CC=clang`, `LD=ld.lld`, and the ARM cross compilers unchanged.
+This isolates host-tool compilation from the ARM64 kernel compiler without
+changing kernel source or defconfig.
+
+The experiment is committed in `6b4afd51444d9b6558c54ff10adea021e1424c43`.
+Its CI result is pending; do not call it a fix until `fixdep`, defconfig,
+Image.gz, and the beryllium DTB all pass.
+
+Run #18: https://github.com/synarwars/SynThink-5.10/actions/runs/49609790743
 
 ## Filesystem-first plan
 
