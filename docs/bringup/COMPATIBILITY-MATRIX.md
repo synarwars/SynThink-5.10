@@ -1,0 +1,77 @@
+# SynThink 5.10 — POCO F1 / ArrowOS 13 compatibility matrix
+
+This document is the integration gate for moving the Beryllium Linux 5.10 source onto the ArrowOS 13 userspace currently shipped with a Linux 4.9 boot image. A successful compile is necessary, but it is not proof of boot compatibility.
+
+## Platform baseline
+
+| Area | Evidence / current state | Required gate |
+|---|---|---|
+| SoC | Qualcomm SDM845 / Beryllium | Keep Qualcomm clock, interconnect, pinctrl, regulator, power-domain and firmware dependencies enabled. |
+| Existing ROM kernel | Linux 4.9.337 | Do not assume Linux 4.9 vendor kernel modules can load on 5.10. Rebuild any required external module against this exact 5.10 tree and config. |
+| Boot image | Android boot header v1, gzip kernel payload, appended FDT collection | Preserve ramdisk, cmdline, AVB/vbmeta behavior and select a DTB matching the physical board revision. Image.gz packaging remains deferred. |
+| Filesystems | ROM mounts system/system_ext/vendor as EXT4; userdata supports EXT4/F2FS | Require EXT4, F2FS, VFAT, dm-verity, dm-crypt, default-key, fscrypt inline crypto and OverlayFS; validate real mount/encryption after boot. |
+| Vendor modules | Reconstructed vendor EXT4 passed e2fsck; no .ko/.ko.xz/.ko.gz/.ko.zst found in vendor, vendor_dlkm or odm_dlkm scan | Continue checking boot ramdisk and system-side module paths; do not infer ABI compatibility from an empty vendor module scan. |
+
+## Device revision and panel variants
+
+ArrowOS boot image audit found five Beryllium FDT variants: P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1. The current 5.10 DTS board ID `<69 0>` corresponds to MP v2.1 only. Keep board-specific differences; do not duplicate a single DTB under several board IDs.
+
+The upstream POCO F1 touchscreen patch series separates shared prerequisites from panel-specific touch support:
+
+- Shared QUPv3/GPI-DMA and pinctrl requirements.
+- Novatek NT36672A touchscreen for the Tianma panel variant.
+- FocalTech FT8719 touchscreen for the EBBG panel variant.
+
+The patch series was accepted upstream as:
+- Common touchscreen infrastructure: `424246ed3e5d1d7b4a33e2b13a30c8d1b284fad5`
+- Tianma touchscreen node: `2be670d00b4002f56b11a57a510540001ef1cacb`
+- EBBG touchscreen node: `a18226be95c7ae7c9ec22fd31a6124bef5675c64`
+
+Reference discussion: https://lists.openwall.net/linux-kernel/2024/10/08/111 and acceptance: https://lists.openwall.net/linux-kernel/2025/05/11/431.
+
+## Touchscreen driver compatibility blockers
+
+### Novatek
+
+- ArrowOS ROM DTB node currently advertises `novatek,NVT-ts`.
+- The selected 5.10 `nt36xxx.c` OF match table advertises only `novatek,nt36525`, even though the driver has an NT36672A chip ID path.
+- The current driver requests generic `reset` GPIO and supplies `vdd` / `vio`. The ROM node uses vendor-specific reset properties and `vddio`, `lab`, `ibb` supplies.
+- Therefore adding `novatek,NVT-ts` to the OF table alone is unsafe. Port the proper Beryllium NT36672A integration or reconcile the DTB properties, power sequencing, firmware loading, IRQ polarity and suspend/resume behavior as one tested change.
+
+### FocalTech
+
+- ROM DTB advertises `focaltech,focal`; upstream POCO F1 EBBG support uses the FT8719 controller and a dedicated `focaltech,fts` binding.
+- The in-tree EDT FT5x06 driver is not a drop-in replacement for the vendor FT8719 controller.
+- Port and review the matching FT8719 driver, including regulators, reset/IRQ GPIOs, firmware, gesture wake, suspend/resume and panel coordinate range. Enable it only for the matching EBBG variant.
+
+## Display and graphics
+
+- Keep MSM DRM, DSI host/PHY, MDSS/SDE, GPU/GMU, clocks, regulators, IOMMU, interconnect and backlight dependencies coherent.
+- Confirm actual panel vendor (Tianma vs EBBG) before selecting panel DTS and driver.
+- Compare DSI lane count, mode timings, reset sequence, power rails, backlight and touch coordinate dimensions with the matching ROM DTB and physical device.
+- A successful DTB compile does not establish that the panel initializes or that touch coordinates are correct.
+
+## Memory, performance and stability
+
+- ArrowOS fstab requests a 3 GiB ZRAM device and 512 MiB backing store.
+- Build gate requires `CONFIG_SWAP=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_ZRAM=y` and `CONFIG_ZRAM_WRITEBACK=y`, plus BLOCK/SYSFS/CRYPTO dependencies.
+- Keep PSI, memcg/cgroups, CPUFreq/CPUIdle, thermal, devfreq and Energy Model dependencies. Avoid arbitrary scheduler, CPU boost or thermal changes before a stable baseline boot.
+- This source branch does not expose the MGLRU option expected by newer kernels, and it does not include the older Android in-kernel lowmemorykiller path. MGLRU/Simple-LMK work must be a deliberate compatible backport, not a guessed Kconfig toggle.
+- Validate stutter with repeatable app launch, multitasking, memory-pressure, sustained I/O and thermal tests. No zero-stutter claim is valid from compile-only evidence.
+
+## Root and module management
+
+- Magisk is primarily a boot/ramdisk and init integration. Preserve the original ArrowOS ramdisk, init scripts, SELinux policy and AVB behavior; validate Magisk only after a working boot image is produced.
+- KernelSU current official integration is GKI-oriented. The official non-GKI guide is archival and identifies v0.9.5 as the last non-GKI integration path. If KernelSU is required, pin the exact legacy version and verify its hooks/KPROBES against this 5.10 tree; do not install current mainline KernelSU blindly.
+- `CONFIG_MODULES=y` only enables loadable module infrastructure. It does not make 4.9 modules ABI-compatible with 5.10.
+
+## Acceptance gates before boot-image packaging
+
+1. Build `vmlinux`, all configured modules and all Beryllium DTBs; validate required config and checksums.
+2. Resolve the actual board ID and panel variant, then test the corresponding DTB selection.
+3. Verify storage and encryption prerequisites against ArrowOS fstab, including ZRAM writeback.
+4. Port and compile the correct touchscreen driver(s), display/panel support and all device-specific dependencies.
+5. Review boot header, ramdisk, init, SELinux, AVB/vbmeta and cmdline preservation.
+6. Package only after the above gates pass; perform a recoverable first boot and test storage, display, touch, radio, Wi-Fi, Bluetooth, audio, USB, sensors, root and suspend/resume.
+
+`Image.gz` generation and flashable packaging remain explicitly deferred until the structural and compatibility gates are complete.
