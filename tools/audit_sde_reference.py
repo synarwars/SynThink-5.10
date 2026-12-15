@@ -33,12 +33,18 @@ missing=[]
 for obj in all_objects:
     if obj=="msm_drm":
         continue
-    candidate=posixpath.normpath(posixpath.join("techpack/display/msm",obj))
-    stem=candidate
-    if stem in source_stems:
-        resolved.append(obj)
+    # Kbuild paths are relative to techpack/display/msm, but several
+    # composite objects intentionally live in sibling display subtrees
+    # (notably techpack/display/rotator and techpack/display/hdcp).
+    candidates=[
+        posixpath.normpath(posixpath.join("techpack/display/msm",obj)),
+        posixpath.normpath(posixpath.join("techpack/display",obj)),
+    ]
+    found=next((candidate for candidate in candidates if candidate in source_stems),None)
+    if found:
+        resolved.append({"object":obj,"source":found+".c/.S"})
     else:
-        missing.append({"object":obj,"expected_source":stem+".c/.S"})
+        missing.append({"object":obj,"searched_sources":[x+".c/.S" for x in candidates]})
 
 # Collect external kernel include dependencies and their exact source users.
 header_users={}
@@ -52,7 +58,7 @@ for rel in source_paths + [x for x in paths if Path(x).suffix==".h"]:
         if name.startswith(("linux/","uapi/","soc/","asm/","drm/","dt-bindings/","video/","media/","sound/","net/","crypto/")):
             header_users.setdefault(name,[]).append(f"{rel}:{no}")
         elif line.lstrip().startswith('#include "') and "/" in name:
-            candidates=[source.parent/name,reference/"techpack/display/msm"/name,reference/"techpack/display"/name,reference/"techpack/display/include"/name,reference/"techpack/display/hdcp"/name,reference/"techpack/display/rotator"/name,reference/"include"/name]
+            candidates=[source.parent/name,reference/"techpack/display/msm"/name,reference/"techpack/display"/name,reference/"techpack/display/include"/name,reference/"techpack/display/hdcp"/name,reference/"techpack/display/rotator"/name,reference/"techpack/display"/name/name,reference/"include"/name]
             if not any(x.is_file() for x in candidates):
                 local_missing.append({"include":name,"user":f"{rel}:{no}"})
 
