@@ -109,6 +109,9 @@ grep -qx "CONFIG_ZRAM_WRITEBACK=y" "$OUT_DIR/.config" || {
   exit 1
 }
 
+echo "Resolved storage/root config:"
+grep -E '^CONFIG_(MODULES|SWAP|ZSMALLOC|ZRAM|ZRAM_WRITEBACK|EXT4_FS|F2FS_FS|VFAT_FS|DM_VERITY|DM_CRYPT|FS_ENCRYPTION|FS_ENCRYPTION_INLINE_CRYPT|BLK_INLINE_ENCRYPTION)=' "$OUT_DIR/.config"
+
 # Build the kernel core, loadable modules and device trees first.
 # Image.gz is intentionally deferred until the kernel structure is validated.
 make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux modules dtbs
