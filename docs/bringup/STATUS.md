@@ -756,7 +756,7 @@ A second exact line-count review caught an off-by-one in the canonical patch's d
 ## Current run state — 2026-12-15 22:57 UTC
 
 - Build run #151: https://github.com/synarwars/SynThink-5.10/actions/runs/49668267558. Patch-format preflight passed, host dependencies passed, pinned Neutron toolchain installation is in progress. Source checkout and compile have not started yet.
-- The current main build script uses exact idempotent Python replacements for the NT36672A OF/DTS compatible strings, avoiding the repeated unified-diff hunk failures. It verifies both resulting strings before Kconfig.
+- The current main build script uses `git apply --check` followed by `git apply` against the canonical NT36672A patch with sufficient context, then verifies both resulting compatible strings. Run #148 (49668049281) failed before Kconfig because an intermediate Python replacement block was missing its heredoc terminator; no compile ran.
 - ROM audit run #46: https://github.com/synarwars/SynThink-5.10/actions/runs/49668271675. Parser preflight passed; ROM download/inventory is in progress, with system_ext reconstruction/metadata inspection queued.
 
 
