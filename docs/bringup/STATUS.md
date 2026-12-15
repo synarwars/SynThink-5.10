@@ -187,7 +187,7 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 
 - Run #92, ID 49664849624, completed with failure in the configuration gate before compilation: the workflow required CONFIG_MMC_CRYPTO=y. That symbol is not defined in the checked-out beryllium-android-5.10 branch's drivers/mmc/core/Kconfig. The failure is a bad requirement, not a compiler error.
 - POCO F1 internal storage is UFS 2.1, confirmed by Xiaomi's official specifications and the ROM boot command line androidboot.boot_devices=soc/1d84000.ufshc. The correct ICE path to gate is SCSI_UFSHCD + SCSI_UFS_QCOM + SCSI_UFS_CRYPTO + block inline encryption; MMC/SDHCI is for removable-card/peripheral support. Do not re-add MMC_CRYPTO to this branch's requirements.
-- Current build script/workflow use the UFS crypto path, zram writeback plus loop support, and check touchscreen prerequisites. Run #106, ID 49665200306, is pending in Actions; no result is available yet. Treat it as the current validation gate, not as a success.
+- Current build script/workflow use the UFS crypto path, zram writeback plus loop support, and check touchscreen prerequisites. Run #106, ID 49665200306, was later cancelled before a job was provisioned; it provides no validation.
 
 ### ROM system/DLKM audit #20
 
@@ -205,7 +205,7 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 ### Current truth status
 
 - Kernel compile: run #43 compiled vmlinux, modules target and one DTB; its old final verification failed on empty modules.list.
-- Full green baseline: not yet proven. Run #106 is pending; previous config gates have been diagnosed and corrected.
+- Full green baseline: not yet proven. Runs #106, #123 and #124 were cancelled before a job completed. Latest run #127 (49666289116) is pending; no build result is claimed.
 - ROM partition audit: system and vendor EXT4 checks pass; no loadable kernel modules found in the inspected DLKM paths.
 - Touchscreen/display: prerequisites configured, actual controller bindings/drivers still need porting and device tests.
 - Scheduler compatibility: uclamp available; legacy schedtune interface missing.
@@ -249,6 +249,13 @@ Audit run #23: https://github.com/synarwars/SynThink-5.10/actions/runs/496654531
 - Legacy /dev/stune remains a separate gap: the 5.10 tree does not contain schedtune.c/cgroup support. UCLAMP and scheduler debug sysctls do not implement schedtune.boost/prefer_idle. The port plan is in docs/bringup/SCHEDULER_COMPATIBILITY.md; do not claim complete scheduler compatibility until it is implemented or a tested init adaptation is available.
 - Build runs #123 (49666088005) and #124 (49666113023) were cancelled before a job was provisioned; neither provides validation. Latest run #127, ID 49666289116, is pending: https://github.com/synarwars/SynThink-5.10/actions/runs/49666289116. Wait for its actual job and logs before calling the expanded baseline green.
 - The latest workflow summary now reports cgroups/uclamp/scheduler sysctl checks and keeps Image.gz deferred.
+
+
+## Camera and final ROM service inventory — 2026-12-15
+
+- The checked-out 5.10 tree has no MSMB_CAMERA/camera_v2 vendor stack and no enabled SDM845 camera VFE path. Its generic CAMSS Makefile contains VFE 4.1/4.7 objects, not proof of SDM845 VFE 480 support. The Beryllium 4.9 reference has the downstream MSM camera_v2 tree (CCI, CSIPHY, CSID, ISP/VFE, CPP, JPEG, sensors, actuator/EEPROM/OIS/flash). Do not enable generic CAMSS blindly; map the vendor camera HAL, sensor graph, CSI lanes, clocks, regulators and firmware first.
+- The ROM vendor metadata audit was expanded to extract vendor init/VINTF/SELinux metadata and inventory /lib/hw, /lib64/hw and camera/service references. Audit run #33 (49666658601) is currently reconstructing vendor; its report is not yet available.
+- Camera is a feature-completeness gap rather than an immediate boot-to-system blocker. Keep camera porting after the base kernel, display/touch and storage paths are validated.
 
 ## Explicitly deferred
 
