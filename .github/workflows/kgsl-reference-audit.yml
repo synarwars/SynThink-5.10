@@ -67,7 +67,7 @@ jobs:
           git -C reference-49 remote add origin https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium.git
           git -C reference-49 fetch --filter=blob:none --depth 1 origin 49ad7e7fe816d44bc99f6cacd21c142e79e04e66
           git -C reference-49 sparse-checkout init --cone
-          git -C reference-49 sparse-checkout set arch/arm/include arch/arm64/include drivers/gpu/msm include/linux include/uapi/linux drivers/staging/android/uapi
+          git -C reference-49 sparse-checkout set arch/arm/include arch/arm64/include drivers/gpu/msm include/linux include/uapi/linux include/uapi/asm-generic drivers/staging/android/uapi
           git -C reference-49 checkout --detach FETCH_HEAD
           test "$(git -C reference-49 rev-parse HEAD)" = "49ad7e7fe816d44bc99f6cacd21c142e79e04e66"
           grep -q '^PATCHLEVEL = 9$' reference-49/Makefile
