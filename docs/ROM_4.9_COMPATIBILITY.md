@@ -155,3 +155,12 @@ Firmware audit [#3](https://github.com/synarwars/SynThink-5.10/actions/runs/4963
 The current Build #26 output is a successful `Image.gz` plus standalone Beryllium DTB, not a repacked Android boot image. The next gate is to compare the full release boot candidates' kernel/ramdisk/DTB placement and generated DTB compatibility, inventory vendor modules and ABI, and establish actual boot partition geometry. Only then may a reversible kernel-only test package be built.
 
 See [BOOT_CHAIN_BRINGUP.md](BOOT_CHAIN_BRINGUP.md) for the exact next-stage acceptance criteria. The first target remains the existing ext4 boot path; no EROFS/dynamic-partition redesign or optional feature integration should delay it. Physical POCO F1 boot is still NOT TESTED.
+
+
+## Boot DTB and Android vendor ABI comparison — 2026-12-15
+
+Boot Compatibility Audit #1 ([run 49634564809](https://github.com/synarwars/SynThink-5.10/actions/runs/49634564809)) parsed both full-release boot headers and extracted the original kernel and ramdisk regions. The `boot-4.9-gua.img` kernel region contains five Beryllium FDTs. Build #26's board-id 0x45 matches the stock MP v2.1 candidate; P2/P1/P0 use different board IDs. The actual board ID of the user's POCO F1 is still unknown.
+
+Build #26's DTB is much smaller (87,814 bytes, 808 nodes) than the stock vendor DTB (about 446 KB, 2,881 nodes). This requires semantic comparison; it is not a direct completeness percentage. More importantly, the stock vendor DTB advertises KGSL/SDE Android interfaces, while Build #26 uses Adreno DRM/DPU. The generated kernel config enables `CONFIG_DRM_MSM=y` but has no `CONFIG_MSM_KGSL` entry. Do not assume Android vendor graphics HAL compatibility.
+
+The boot compatibility workflow is being extended with an automated compatible-string and board-ID comparison. The next gates are the full semantic DTB diff, vendor module/ABI inventory, actual device board ID and boot partition geometry. Keep the system ext4 first-stage paths unchanged. No boot image has been repacked or flashed.
