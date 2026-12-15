@@ -92,7 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           required_options=(
-            CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM
+            CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM CONFIG_ZRAM_WRITEBACK
             CONFIG_BLOCK CONFIG_SYSFS CONFIG_CRYPTO
             CONFIG_ARCH_QCOM CONFIG_ANDROID CONFIG_DRM_MSM CONFIG_SDM_GPUCC_845
             CONFIG_EXT4_FS CONFIG_EXT4_FS_SECURITY CONFIG_F2FS_FS CONFIG_VFAT_FS
@@ -114,7 +114,6 @@ jobs:
             fi
             echo "OK config: ${option}=y"
           done
-          grep -qx "# CONFIG_ZRAM_WRITEBACK is not set" out/.config || { echo "::error::ZRAM writeback must remain disabled until ArrowOS init/backing-device semantics are verified"; exit 1; }
           grep -Fq 'model = "Xiaomi Pocophone F1";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'compatible = "xiaomi,beryllium", "qcom,sdm845";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           for artifact in out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/modules.count out/dist/SHA256SUMS; do
@@ -134,7 +133,7 @@ jobs:
           actual_count="$(wc -l < out/dist/modules.list | tr -d ' ')"
           test "$module_count" = "$actual_count"
           sha256sum -c out/dist/SHA256SUMS
-          grep -qx "# CONFIG_ZRAM_WRITEBACK is not set" out/.config
+          grep -qx "CONFIG_ZRAM_WRITEBACK=y" out/.config
           echo "Verified loadable module inventory: $module_count module(s)."
           file out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
           readelf -h out/vmlinux | grep -Fq 'Machine:                           AArch64'
@@ -156,7 +155,7 @@ jobs:
             echo "- vmlinux: present"
             echo "- Beryllium DTB: present"
             echo "- Loadable modules: $module_count"
-            echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK: deliberately disabled"
+            echo "- ZRAM/ZSMALLOC/ZRAM_WRITEBACK/SWAP: enabled (writeback remains userspace-controlled)"
             echo "- SHA256SUMS: passed"
             echo "- Image.gz: intentionally deferred"
           } >> "$GITHUB_STEP_SUMMARY"
