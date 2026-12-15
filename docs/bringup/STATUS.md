@@ -164,3 +164,41 @@ The earlier core compile and DTB generation have succeeded, but the complete cur
 - ArrowOS fstab requests `fileencryption=ice` for `/data`. This kernel branch's `drivers/mmc/core/Kconfig` does not expose `CONFIG_MMC_CRYPTO`, and its `sdhci-msm.c` does not currently provide a confirmed MMC crypto-engine integration. Do not add a nonexistent symbol to CI.
 - The 5.10 config does provide `CONFIG_FS_ENCRYPTION`, `CONFIG_FS_ENCRYPTION_INLINE_CRYPT`, `CONFIG_BLK_INLINE_ENCRYPTION` and `CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK`. The fallback is a candidate path for encrypted userdata compatibility, but it must be validated with the ROM's actual fscrypt policy and a real encrypted `/data` mount.
 - UFS crypto symbols in the generic defconfig are not evidence of hardware crypto on POCO F1; Beryllium's primary storage path is SDHCI/eMMC. Keep the MMC host/block and loop-device checks as the hardware path gates, and leave ICE hardware acceleration as an explicit unresolved item until a matching 5.10 SDHCI integration is found or fallback mount testing succeeds.
+
+
+## Authoritative status update — 2026-12-15 (latest recheck)
+
+This section supersedes earlier conflicting notes below it. Always use the latest CI runs and config source, not older historical status statements.
+
+### CI results and current runs
+
+- Run #43, ID `49661218037`: the compile step successfully built and linked `vmlinux`, the modules target and the Beryllium DTB. The overall workflow failed afterward because its old verification step used `test -s out/dist/modules.list`; the inventory file was correctly present but empty. This is not proof of a fully green workflow, and the #43 config did not yet include the later ZRAM baseline.
+- Run #71, ID `49664360967`: cancelled during source checkout before compilation.
+- Run #83, ID `49664636452`: was observed in the compile/configure step. It was triggered before the unsupported `MMC_CRYPTO` symbol was removed from the 5.10 branch requirements; do not count it as final validation.
+- Run #85, ID `49664651881`: cancelled during host dependency setup before compilation.
+- Run #103, ID `49665073501`: queued/pending after the MMC symbol cleanup and CI checks update. This is the current clean validation candidate: https://github.com/synarwars/SynThink-5.10/actions/runs/49665073501
+- No successful full green build of the expanded configuration is claimed yet. Check the exact step result and artifacts before advancing the compile gate.
+
+### Current ZRAM and eMMC contract
+
+- ArrowOS fstab entry is `/dev/block/zram0 none swap defaults zramsize=3221225472,max_comp_streams=8,zram_backingdev_size=512M`.
+- Android 13 fs_mgr creates `/data/per_boot/zram_swap`, attaches a loop device, then writes its path to `/sys/block/zram0/backing_dev`. Therefore the kernel needs built-in `CONFIG_ZRAM_WRITEBACK=y` and `CONFIG_BLK_DEV_LOOP=y` for this fstab backing-device path. Merely compiling this interface does not initiate page writeback; userspace must request that operation.
+- Current build script enables/checks `SWAP`, `ZSMALLOC`, `ZRAM`, `ZRAM_WRITEBACK`, `BLK_DEV_LOOP`, `MMC`, `MMC_BLOCK`, SDHCI MSM and the LZO/LZ4 crypto backends. The MMC block layer is required for early /data access.
+- `MMC_CRYPTO` was removed from the required list because it is not defined in the checked-out `beryllium-android-5.10` branch's `drivers/mmc/core/Kconfig`. Do not add a symbol merely because it exists in another kernel tree. Inline encryption must be validated against this branch's actual Qualcomm SDHCI/ICE implementation and runtime fstab.
+- On Beryllium eMMC, do not enable any automatic/per-process ZRAM writeback policy without device-side latency and flash-write measurements.
+
+### ROM boot, board and driver compatibility
+
+- The ROM boot image is Linux `4.9.337-Etude-Op.13-No.2`; target remains Linux 5.10 on the same ArrowOS 13 userspace/vendor environment. This is a cross-kernel bring-up, not a claim that 4.9 vendor kernel modules can be loaded into 5.10.
+- Vendor EXT4 reconstruction and `e2fsck` passed. No kernel modules were found in the audited vendor DLKM locations. The system image contains `system_dlkm` and `vendor_dlkm` directories; the downloaded combined audit artifact had ZIP local-header/CRC errors for some system-audit entries, so system-side module and init/VINTF/SELinux inventories must be rerun or read from a clean artifact before closing that audit.
+- The ROM boot image contains five Beryllium board DTB variants (P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1). The current 5.10 DTS board ID maps to MP v2.1 only. Confirm the actual phone board ID before final DTB selection; P0 v2 has additional SoC-compatible/property differences and must not be cloned blindly.
+- ROM DTBs include `novatek,NVT-ts` and `focaltech,focal` touchscreen compatibles. The current 5.10 DTS instead uses `novatek,nt36525`, which matches the in-tree NT36XXX driver's current OF table but is not the ROM compatible. The driver source has NT36525/NT36672A handling, but reset GPIO, regulator names, IRQ and suspend/resume behavior still need reconciliation.
+- The current 5.10 defconfig does not enable a Beryllium FocalTech driver matching `focaltech,focal`. A reference FocalTech driver exists in the Beryllium 4.9 tree, but it has not yet been ported or runtime-tested. Do not add a compatible alias without confirming controller/protocol and board variant.
+- The 5.10 DTS selects Tianma `tianma,nt36672a`; the physical panel and reset/power/DSI timing must be confirmed against the phone before treating display support as complete.
+
+### Root, boot and performance gates
+
+- Magisk is a boot/ramdisk/init integration, not a kernel config switch. KernelSU is not yet integrated and tested in this non-GKI Linux 5.10 tree. Root support is not claimed.
+- Keep Android boot-critical paths enabled and checked: EXT4/F2FS/VFAT, DM verity/crypt/default-key, fscrypt inline encryption, Binder/BinderFS, ashmem, SELinux, USB/DWC3/Type-C, Qualcomm RPMh/LLCC/GENI/SMEM/SMP2P, I2C/GPI-DMA, regulators, touchscreen and DRM panel.
+- MGLRU and Simple LMK are not yet ported into this source. Performance work must follow a successful base boot; no-stutter claims require actual device tests under memory pressure, thermal load and sustained storage I/O.
+- `Image.gz` generation, boot image repacking and flashable packaging remain deferred by instruction. No physical-device boot has been tested. Do not flash an unverified build.
