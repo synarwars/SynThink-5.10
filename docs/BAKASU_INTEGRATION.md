@@ -1,0 +1,72 @@
+# BakaSU / ReSukiSU v4.2.0-rc3 Integration Plan
+
+Updated: 2026-12-15
+
+## Target and pin
+
+Requested root target: [BakaSU v4.2.0-rc3](https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3).
+
+- Tag: `v4.2.0-rc3`
+- Resolved tag commit: `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`
+- Target architecture: arm64 POCO F1 / SDM845.
+- Kernel class: device-specific non-GKI Linux 5.10.3 source branch.
+
+The tag is pinned by commit SHA so future tag movement or default-branch changes cannot silently alter the kernel source used in a reproducible build.
+
+## Correct hook mode for this target
+
+BakaSU's tagged Kconfig offers Tracepoint Syscall Redirect, Manual Hook, and SUSFS Inline Hook. Its documentation says Tracepoint Syscall Redirect is for GKI 2.0 kernels, while Manual Hook supports non-GKI kernels from Linux 3.4 onward. This project is a non-GKI device kernel, not an Android GKI 2.0 kernel.
+
+Therefore the intended initial integration is:
+
+- `CONFIG_KSU=y`
+- `CONFIG_KSU_MANUAL_HOOK=y`
+- Tracepoint hook disabled.
+- SUSFS disabled initially.
+- Keep the KSU debug option disabled in production builds.
+
+BakaSU's manual-hook Kconfig has automatic setuid, init.rc/sys_read and input hooks. These are not assumed safe solely because Kconfig defaults are enabled: inspect the exact tagged hook implementation against this kernel's LSM, syscall and input APIs, compile, and then test root grant/revoke, boot, suspend/resume and SELinux on hardware.
+
+## Integration method
+
+Do not pipe an unpinned remote setup script into the kernel build. The v4.2.0-rc3 `kernel/setup.sh` contains legacy repository naming and tracks a moving default branch when called without a commit. For reproducibility, CI should instead:
+
+1. Clone `https://github.com/Baka-SU/BakaSU.git`.
+2. Checkout exact commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+3. Verify `kernel/Kconfig`, `kernel/Makefile` and expected hook source files exist.
+4. Link the tagged `kernel/` subtree into this kernel's `drivers/kernelsu` path.
+5. Add the Kconfig and Makefile references idempotently.
+6. Enable Manual Hook only after checking the tagged code's hook points and the selected 5.10 tree.
+7. Record the BakaSU commit in the build manifest and verify the linked sources and resolved config.
+
+The source link/config integration is not yet applied to the build tree. It is intentionally held behind the base-kernel CI gate so a root patch cannot obscure the first kernel-core build failure.
+
+## SUSFS
+
+Do not enable BakaSU SUSFS in the first integration. BakaSU's current integration guide explicitly says SUSFS is no longer supported out-of-the-box for non-GKI kernels and requires manually backporting the matching kernel-side patches (the guide points to a GKI Android 12 5.10 branch). That is a separate, high-risk patch series and must be version-matched, audited and tested independently. SUSFS is not required for basic BakaSU root access.
+
+## Magisk coexistence
+
+Magisk and BakaSU are separate root mechanisms: Magisk patches/preserves the boot ramdisk; BakaSU adds kernel-side root hooks. A dual-root setup is not considered verified until both are tested on the exact ArrowOS boot image. Their module systems may conflict; do not promise simultaneous Magisk modules and BakaSU metamodules/magic mount without explicit testing. The initial target should be Magisk ramdisk compatibility plus BakaSU `su` only, with one module manager active at a time.
+
+## Validation gates
+
+- [ ] Base Linux 5.10 `vmlinux`, modules and both device DTBs build cleanly before root integration.
+- [ ] Pinned BakaSU source is checked out at the exact commit above.
+- [ ] Kconfig/Makefile link integration is idempotent and passes `git diff --check`.
+- [ ] `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y` survive `olddefconfig`; Tracepoint and SUSFS are off.
+- [ ] BakaSU hook source compiles without warnings/errors that indicate API mismatch.
+- [ ] Manager recognizes the kernel and root grant/revoke works.
+- [ ] SELinux remains enforcing; verify init, input, app launch, suspend/resume and reboot.
+- [ ] Magisk patched ramdisk remains intact after kernel replacement and both root modes are tested separately.
+- [ ] Physical POCO F1 boot test with recovery/fastboot rollback available.
+
+## References
+
+- BakaSU v4.2.0-rc3 release: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
+- BakaSU integration guide: https://bakasu.org/guide/build
+- BakaSU install guide: https://bakasu.org/guide/install
+- Tagged source Kconfig: https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/Kconfig
+- Tagged source setup script: https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/setup.sh
+
+This document is a source-audit and implementation plan, not a claim that BakaSU is already integrated or working.
