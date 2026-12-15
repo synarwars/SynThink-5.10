@@ -251,6 +251,23 @@ jobs:
           grep -RniE 'lmkd|psi|zram|backing_dev|loop|swap|writeback' rom-audit/work/system-init/init \
             > rom-audit/report/system-audit/init-memory-storage-references.txt || true
           echo "System-side firmware files: $(wc -l < rom-audit/report/system-audit/firmware-files.list)"
+          # Android GLES/Vulkan libraries may be shipped in system rather than vendor.
+          for path in /system/lib64/egl /system/lib64/hw /system/lib/egl /system/lib/hw /system/vendor/lib64/egl /system/vendor/lib64/hw; do
+            echo "### $path" >> rom-audit/report/system-audit/graphics-paths.txt
+            debugfs -R "ls -l $path" rom-audit/work/system.img >> rom-audit/report/system-audit/graphics-paths.txt 2>&1 || true
+          done
+          mkdir -p rom-audit/work/system-graphics
+          for path in /system/lib64/egl /system/lib64/hw /system/lib/egl /system/lib/hw /system/vendor/lib64/egl /system/vendor/lib64/hw; do
+            debugfs -R "rdump $path rom-audit/work/system-graphics" rom-audit/work/system.img >/dev/null 2>&1 || true
+          done
+          find rom-audit/work/system-graphics -type f | grep -Ei '(composer|gralloc|egl|gles|vulkan|adreno|display)' | sort > rom-audit/report/system-audit/graphics-files.list || true
+          : > rom-audit/report/system-audit/graphics-kernel-abi.txt
+          while IFS= read -r binary; do
+            [ -s "$binary" ] || continue
+            strings "$binary" 2>/dev/null | grep -Ei '/dev/(kgsl|dri)|kgsl-3d0|msm_drm|renderD[0-9]+|DRM_IOCTL|KGSL_IOC|gpu_available_frequencies' | sort -u | sed "s#^#$binary: #" >> rom-audit/report/system-audit/graphics-kernel-abi.txt || true
+          done < rom-audit/report/system-audit/graphics-files.list
+          echo "System graphics binaries: $(wc -l < rom-audit/report/system-audit/graphics-files.list)"
+          echo "System graphics kernel ABI strings: $(wc -l < rom-audit/report/system-audit/graphics-kernel-abi.txt)"
 
       - name: Reconstruct Android system_ext EXT4 image and inspect framework extensions
         run: |
@@ -282,6 +299,22 @@ jobs:
           find rom-audit/work/system-ext-files -type f -path '*/firmware/*' -print | sort > rom-audit/report/system-ext-audit/firmware-files.list
           echo "system_ext modules: $(wc -l < rom-audit/report/system-ext-audit/modules.list)"
           echo "system_ext firmware files: $(wc -l < rom-audit/report/system-ext-audit/firmware-files.list)"
+          for path in /lib64/egl /lib64/hw /lib/egl /lib/hw; do
+            echo "### $path" >> rom-audit/report/system-ext-audit/graphics-paths.txt
+            debugfs -R "ls -l $path" rom-audit/work/system_ext.img >> rom-audit/report/system-ext-audit/graphics-paths.txt 2>&1 || true
+          done
+          mkdir -p rom-audit/work/system-ext-graphics
+          for path in /lib64/egl /lib64/hw /lib/egl /lib/hw; do
+            debugfs -R "rdump $path rom-audit/work/system-ext-graphics" rom-audit/work/system_ext.img >/dev/null 2>&1 || true
+          done
+          find rom-audit/work/system-ext-graphics -type f | grep -Ei '(composer|gralloc|egl|gles|vulkan|adreno|display)' | sort > rom-audit/report/system-ext-audit/graphics-files.list || true
+          : > rom-audit/report/system-ext-audit/graphics-kernel-abi.txt
+          while IFS= read -r binary; do
+            [ -s "$binary" ] || continue
+            strings "$binary" 2>/dev/null | grep -Ei '/dev/(kgsl|dri)|kgsl-3d0|msm_drm|renderD[0-9]+|DRM_IOCTL|KGSL_IOC|gpu_available_frequencies' | sort -u | sed "s#^#$binary: #" >> rom-audit/report/system-ext-audit/graphics-kernel-abi.txt || true
+          done < rom-audit/report/system-ext-audit/graphics-files.list
+          echo "system_ext graphics binaries: $(wc -l < rom-audit/report/system-ext-audit/graphics-files.list)"
+          echo "system_ext graphics kernel ABI strings: $(wc -l < rom-audit/report/system-ext-audit/graphics-kernel-abi.txt)"
 
       - name: Upload ROM and vendor audit report
         if: always()
