@@ -605,3 +605,16 @@ Run #83: https://github.com/synarwars/SynThink-5.10/actions/runs/49664636452
 - This run is triggered from the newer script/patch revision. It includes the Beryllium NT36672A binding patch, BFQ group I/O support, UFS crypto checks, ZRAM backing support and Android init prerequisites.
 - At the last status check it was still installing host dependencies; compile and final verification had not started. Do not call this run passed until all job steps finish successfully.
 - The NT36672A patch is deliberately only an OF/DTS binding correction. Vendor NVT firmware/config handling and FocalTech support remain separate port tasks; see [TOUCHSCREEN_PORT_PLAN.md](TOUCHSCREEN_PORT_PLAN.md).
+
+
+## Build #130 failure analysis and patch-path correction — 2026-12-15 22:50 UTC
+
+- Run #130: https://github.com/synarwars/SynThink-5.10/actions/runs/49666936547
+- Host toolchain setup and source checkout succeeded. The kernel source revision checked out was `8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
+- The build stopped before Kconfig or compilation. The NT36xxx driver hunk applied, but the DTS patch parser reported `malformed patch at line 29`.
+- Root cause: `.github/scripts/build-beryllium.sh` referenced the duplicate root-level `patches/beryllium` file, whose DTS hunk header claimed one context line while carrying multiple context lines. A separate, correctly counted patch already existed under `.github/patches/beryllium`, but the build script was not using it.
+- Corrective commit: `519488395ee2a19f456ebdd39f468f23f1dcc39d`. The script now uses the canonical `.github/patches/beryllium` file and runs `patch --dry-run` before the actual apply.
+- Follow-up commit: `2b5b134c8f3ffe0568fd5f1d630f3a1e78d920b2` synchronizes the root-level duplicate patch to the corrected hunk counts.
+- Candidate verification run #138: https://github.com/synarwars/SynThink-5.10/actions/runs/49667520691 (script-fix commit). At this checkpoint it had completed runner setup and was installing host dependencies; patch dry-run, Kconfig, compile and artifact verification were still pending.
+- Runs #134/#135 and #136 are older snapshots and must not be treated as validation of the corrected script. Do not claim a green build until a run containing commit #138 or later passes the patch stage, Kconfig gates, vmlinux/modules/DTB build and final artifact verification.
+- No Image.gz or flashable packaging has been generated.
