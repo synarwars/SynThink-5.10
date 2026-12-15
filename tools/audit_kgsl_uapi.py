@@ -2,7 +2,9 @@
 """Compare KGSL/ION userspace UAPI declarations across pinned Beryllium kernels."""
 import argparse
 import json
+import posixpath
 import re
+import subprocess
 from pathlib import Path
 
 parser = argparse.ArgumentParser()
@@ -24,9 +26,31 @@ headers = ("include/uapi/linux/msm_kgsl.h",
            "include/uapi/linux/msm_ion_ids.h",
            "include/uapi/linux/ion.h")
 
+def read_git_path(root, rel):
+    entry = subprocess.run(
+        ["git", "-C", str(root), "ls-tree", "HEAD", "--", rel],
+        capture_output=True, text=True, check=False,
+    )
+    if entry.returncode or not entry.stdout.strip():
+        return None
+    mode = entry.stdout.split(None, 1)[0]
+    blob = subprocess.run(
+        ["git", "-C", str(root), "show", f"HEAD:{rel}"],
+        capture_output=True, text=True, check=False,
+    )
+    if blob.returncode:
+        return None
+    if mode == "120000":
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), blob.stdout.strip()))
+        if target.startswith("../") or target == "..":
+            return None
+        return read_git_path(root, target)
+    return blob.stdout
+
 def read_header(root, rel):
-    p = root / rel
-    return p.read_text(errors="ignore") if p.is_file() else None
+    # Use the Git object database so sparse-checkout symlinks are followed
+    # even when their target lies outside the selected working-tree cone.
+    return read_git_path(root, rel)
 
 def strip_comments(text):
     text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
