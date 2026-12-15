@@ -41,6 +41,7 @@ def main():
 
     new_bytes = 0
     commands = 0
+    erase_ranges_skipped = 0
     with data_path.open("rb") as source, image_path.open("w+b") as output:
         output.truncate(total_blocks * BLOCK_SIZE)
         for line in lines[command_start:]:
@@ -63,9 +64,21 @@ def main():
             elif op in ("zero", "erase"):
                 ranges = parse_rangeset(fields[1])
                 for start, end in ranges:
-                    if start < 0 or end < start or end > total_blocks:
+                    if start < 0 or end < start:
                         raise SystemExit(f"ERROR: invalid {op} range {start}:{end}")
-                    zero_range(output, start, end)
+                    if op == "zero":
+                        if end > total_blocks:
+                            raise SystemExit(f"ERROR: invalid zero range {start}:{end}")
+                        zero_range(output, start, end)
+                    else:
+                        # erase may refer to blocks in the old partition tail,
+                        # beyond the new image size declared by total_blocks.
+                        # Those blocks do not exist in the reconstructed image.
+                        clipped_end = min(end, total_blocks)
+                        if start < total_blocks and clipped_end > start:
+                            zero_range(output, start, clipped_end)
+                        if end > total_blocks:
+                            erase_ranges_skipped += 1
             elif op in ("stash", "free"):
                 # Stash/free only manage source blocks for incremental commands.
                 continue
@@ -88,6 +101,7 @@ def main():
     print(f"image_bytes={total_blocks * BLOCK_SIZE}")
     print(f"new_data_bytes={new_bytes}")
     print(f"commands_applied={commands}")
+    print(f"erase_ranges_clipped_or_outside_image={erase_ranges_skipped}")
 
 
 if __name__ == "__main__":
