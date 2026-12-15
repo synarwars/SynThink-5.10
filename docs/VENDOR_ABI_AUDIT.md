@@ -72,3 +72,19 @@ The vendor image's `/firmware` directory includes GPU, IPA and camera firmware. 
 5. Only after these interfaces are understood, prepare a kernel-only reversible boot image. Keep ext4 first-stage mounts unchanged and do not flash firmware/system/vendor.
 
 Physical POCO F1 boot remains **NOT TESTED**.
+
+
+## Expanded module-root scan result — 2026-12-15
+
+ROM Release Audit #8: [run 49636666873](https://github.com/synarwars/SynThink-5.10/actions/runs/49636666873) — SUCCESS. Artifact: `16923639525`.
+
+The expanded scan inspected the parent mountpoints as well as `lib/modules` paths:
+- system image: `/system_dlkm` is empty; `/vendor_dlkm` and `/odm_dlkm` contain only an `etc` directory; `/lib/modules` and DLKM module paths are absent.
+- system_ext image: `/lib` contains Android shared libraries, not a `modules` directory; no DLKM module path was found.
+- vendor image: `/lib` contains vendor `.so` libraries; `/vendor_dlkm` and `/odm_dlkm` contain only `etc`; `/lib/modules`, `/vendor_dlkm/lib/modules`, `/odm_dlkm/lib/modules` and `/modules` are absent.
+- `modules.load`, `modules.dep` and related files were not found at the standard system/vendor/DLKM locations.
+- The release ZIP contains no separate `system_dlkm`, `vendor_dlkm` or `odm_dlkm` payload images.
+
+Conclusion limited to the audited release payload: **no external kernel module set was found in the standard module/DLKM locations**. This points toward a built-in-driver model for the shipped 4.9 ROM, but it does not prove there are no `.ko` files hidden at non-standard paths. The 5.10 bring-up should keep required storage, thermal and platform drivers built-in initially; do not create or assume a 4.9 module ABI dependency.
+
+The vendor build fingerprint confirms the ROM's firmware baseline is MIUI V12.0.3.0.QEJMIXM. The V12.0.3.0 firmware ZIP is release-matched; V12.0.1.0 is an older alternative and should not be selected for this ROM unless separate evidence requires it.
