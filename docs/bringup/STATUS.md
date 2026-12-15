@@ -618,3 +618,10 @@ Run #83: https://github.com/synarwars/SynThink-5.10/actions/runs/49664636452
 - Candidate verification run #138: https://github.com/synarwars/SynThink-5.10/actions/runs/49667520691 (script-fix commit). At this checkpoint it had completed runner setup and was installing host dependencies; patch dry-run, Kconfig, compile and artifact verification were still pending.
 - Runs #134/#135 and #136 are older snapshots and must not be treated as validation of the corrected script. Do not claim a green build until a run containing commit #138 or later passes the patch stage, Kconfig gates, vmlinux/modules/DTB build and final artifact verification.
 - No Image.gz or flashable packaging has been generated.
+
+
+### Touchscreen power-sequence ABI gap
+
+- The current 5.10 generic `nt36xxx.c` driver requests regulator supplies named `vdd` and `vio` and obtains a generic `reset` GPIO. The ArrowOS NVT DT node instead declares `novatek,vddio-reg-name = "vddio"`, `novatek,lab-reg-name = "lab"`, `novatek,ibb-reg-name = "ibb"`, `novatek,reset-gpio`, `novatek,irq-gpio`, and `pmx_ts_active`/`pmx_ts_suspend` pinctrl states.
+- Therefore the NT36672A compatible-string patch alone is only a compile/bind-name correction; it does not make the NVT controller power up correctly on the ROM's electrical sequence. Do not mark NVT touch functional until the 4.9 vendor regulator/pinctrl sequence is ported or the 5.10 driver is adapted and runtime-tested.
+- The 4.9.337 Beryllium donor contains the full NVT implementation at [drivers/input/touchscreen/nt36xxx](https://github.com/LineageOS/android_kernel_xiaomi_sdm845/tree/lineage-22.2/drivers/input/touchscreen/nt36xxx), including separate vddio/LAB/IBB regulators, GPIOs, pinctrl states and firmware/config selection. The same donor has [FocalTech driver source](https://github.com/LineageOS/android_kernel_xiaomi_sdm845/tree/lineage-22.2/drivers/input/touchscreen/focaltech_touch) for the other panel family.
