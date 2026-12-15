@@ -124,3 +124,12 @@ On 2026-12-15 the user supplied [SynThink-5.10 release Arrosos13](https://github
 The ZIP itself has not yet been opened or integrity-tested. Release metadata alone cannot establish its contents or whether it is a complete installer. Consequently Gate 1 remains incomplete: exact ROM build/kernel, boot image and ramdisk, active fstab, first-stage init, DTB/DTBO, logical/physical partition mapping, vendor modules and actual system filesystem are all pending direct inspection.
 
 Do not mark system ext4 confirmed until image/fstab/device evidence proves it. Do not generate a ROM-specific flashable package or start optional thermal/CPU/GPU tuning based only on this release metadata. The first required outcome remains a Linux 5.10 boot on this Linux 4.9 ROM environment with system ext4 mounted, validated on the physical POCO F1.
+
+
+## Arrosos13 uploaded ZIP — evidence update
+
+The user-uploaded `arrowos.zip` passed ZIP integrity testing. The archive contains `boot.img`, `boot-4.9-gua.img`, `vbmeta.img`, and transfer lists for system, system_ext and vendor; it does not contain corresponding system/vendor data payloads or partition images. See `roms/arrowos13-release-2026-12-15/UPLOAD_AUDIT.md`.
+
+The `boot.img` ramdisk `fstab.qcom` explicitly declares system, system_ext and vendor as ext4 with `first_stage_mount`. Both supplied boot images contain Linux 4.9.337. The DTB embedded in `boot-4.9-gua.img` identifies Beryllium P2 v2.1; the DTB in `boot.img` identifies generic SDM845 QRD. Use the device-specific Beryllium DTB as the reference and compare it to the pinned 5.10 DTS/DTB; do not blindly carry over the generic QRD DTB.
+
+The fstab proves the declared mount configuration, not actual device partition mapping or runtime mount success. Vendor modules, firmware and ABI are not included, so this gate remains partially blocked. No flashable ROM-specific package or physical BOOT PASS is claimed.
