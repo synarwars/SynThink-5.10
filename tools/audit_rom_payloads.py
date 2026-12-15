@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reconstruct Android block-OTA payloads and inspect ext4 metadata and boot ramdisk fstab."""
-import argparse, collections, gzip, json, shutil, struct, subprocess, zipfile
+import argparse, collections, gzip, hashlib, json, re, shutil, struct, subprocess, tempfile, zipfile
 from pathlib import Path
 
 BLOCK=4096
@@ -115,6 +115,27 @@ def debugfs(image, command):
     p=subprocess.run(["debugfs","-R",command,str(image)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     return p.stdout.strip()
 
+def inspect_vendor_binary(image, internal_path, temp_dir):
+    name=Path(internal_path).name
+    output=Path(temp_dir)/(name+".bin")
+    result={"path":internal_path}
+    proc=subprocess.run(["debugfs","-R",f"dump {internal_path} {output}",str(image)],
+                        text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    if not output.is_file():
+        result["dump_status"]="not found or not a regular file"
+        result["debugfs_output"]=proc.stdout.strip()[:1000]
+        return result
+    data=output.read_bytes()
+    result["size"]=len(data)
+    result["sha256"]=hashlib.sha256(data).hexdigest()
+    dynamic=subprocess.run(["readelf","-d",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    result["needed_libraries"]=re.findall(r"Shared library: \[(.*?)\]",dynamic.stdout)
+    strings=subprocess.run(["strings","-a",str(output)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    patterns=re.compile(r"kgsl|kgsl-3d0|mdss|sde|/dev/dri|drm|fb0|msm_fb|adreno|gmu|ion|dma_buf|gralloc|composer|display",re.I)
+    result["interface_strings"]=list(dict.fromkeys(x.strip() for x in strings.stdout.splitlines() if patterns.search(x)))[:160]
+    result["dump_status"]="PASS"
+    return result
+
 p=argparse.ArgumentParser()
 p.add_argument("--zip",required=True)
 p.add_argument("--out",required=True)
@@ -162,7 +183,7 @@ with zipfile.ZipFile(a.zip) as z:
         result["partitions"].append({"name":part,"reconstruction":rec,"blkid":fs,
             "debugfs_superblock":header[:6000],"root_listing":root[:12000],
             "etc_listing":etc[:12000],"etc_fstab_qcom":fstab[:20000],
-            "module_inventory":module_inventory,"vendor_abi_files":vendor_files})
+            "module_inventory":module_inventory,"vendor_abi_files":vendor_files,"vendor_binary_abi":vendor_binary_abi})
         data.unlink(missing_ok=True); compressed.unlink(missing_ok=True); image.unlink(missing_ok=True)
 result["notes"]=[
  "Partition payloads are reconstructed from Brotli-decoded new.dat streams and Android transfer-list v4 commands. Any unsupported command or byte-count mismatch fails the audit.",
