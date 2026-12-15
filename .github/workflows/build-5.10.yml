@@ -5,6 +5,8 @@ on:
     branches: ["main"]
     paths:
       - ".github/workflows/build-5.10.yml"
+      - ".github/scripts/**"
+      - "packaging/anykernel3/**"
       - "README.md"
   workflow_dispatch:
     inputs:
@@ -12,6 +14,10 @@ on:
         description: "beryllium-android-5.10 source branch, tag, or commit"
         required: true
         default: "beryllium-android-5.10"
+      neutron_clang_tag:
+        description: "Pinned Neutron Clang release tag"
+        required: true
+        default: "06092026"
 
 permissions:
   contents: read
@@ -25,11 +31,34 @@ jobs:
     name: Build Linux 5.10 for beryllium
     runs-on: ubuntu-22.04
     timeout-minutes: 180
+    env:
+      TOOLCHAIN_DIR: ${{ runner.temp }}/neutron-clang
+      NEUTRON_CLANG_TAG: ${{ inputs.neutron_clang_tag || '06092026' }}
+      KERNEL_DIR: ${{ github.workspace }}/kernel
+      OUT_DIR: ${{ github.workspace }}/kernel/out
+      JOBS: "2"
+
     steps:
-      - name: Install build dependencies
+      - name: Checkout SynThink build framework
+        uses: actions/checkout@v4
+
+      - name: Install host dependencies
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential flex gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi libelf-dev libncurses-dev libssl-dev lld llvm clang python3
+          sudo apt-get install -y bc bison build-essential curl flex git libelf-dev libncurses-dev libssl-dev python3 unzip zip zstd
+
+      - name: Install pinned Neutron Clang and bundled cross tools
+        run: |
+          set -euo pipefail
+          TOOLCHAIN_DIR="$TOOLCHAIN_DIR" NEUTRON_CLANG_TAG="$NEUTRON_CLANG_TAG" bash .github/scripts/prepare-neutron-clang.sh
+          echo "$TOOLCHAIN_DIR/bin" >> "$GITHUB_PATH"
+          {
+            echo "## Toolchain"
+            echo "- Neutron Clang release: $NEUTRON_CLANG_TAG"
+            "$TOOLCHAIN_DIR/bin/clang" --version | head -n 1
+            "$TOOLCHAIN_DIR/bin/ld.lld" --version
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout POCO F1 Linux 5.10 source
         env:
@@ -44,59 +73,13 @@ jobs:
           test -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           git rev-parse HEAD | tee ../source-commit.txt
 
-      - name: Normalize LLD version detection
-        working-directory: kernel
+      - name: Configure and build Image.gz plus beryllium DTB
         run: |
           set -euo pipefail
-          echo "Detected linker: $(ld.lld --version)"
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("scripts/lld-version.sh")
-          p.write_text("""#!/bin/sh
-          # SPDX-License-Identifier: GPL-2.0
-          linker_string="$($* --version)"
-          VERSION=$(printf '%s\\n' "$linker_string" | grep -oE '[0-9]+(\\.[0-9]+){1,2}' | head -n 1)
-          if [ -z "$VERSION" ]; then
-              echo "Unable to parse LLD version: $linker_string" >&2
-              exit 1
-          fi
-          MAJOR=$(printf '%s' "$VERSION" | cut -d . -f 1)
-          MINOR=$(printf '%s' "$VERSION" | cut -s -d . -f 2)
-          PATCHLEVEL=$(printf '%s' "$VERSION" | cut -s -d . -f 3)
-          : "${MINOR:=0}"
-          : "${PATCHLEVEL:=0}"
-          printf '%d%02d%02d\\n' "$MAJOR" "$MINOR" "$PATCHLEVEL"
-          """)
-          p.chmod(0o755)
-          PY
-          LLD_VERSION="$(scripts/lld-version.sh ld.lld)"
-          echo "Parsed LLD version: $LLD_VERSION"
-          case "$LLD_VERSION" in
-            ''|*[!0-9]*) echo "Invalid parsed LLD version"; exit 1 ;;
-          esac
-          test "$LLD_VERSION" -ge 100000
+          bash .github/scripts/build-beryllium.sh 2>&1 | tee build.log
 
-      - name: Configure beryllium
-        working-directory: kernel
-        run: |
-          set -euo pipefail
-          make O=out ARCH=arm64 beryllium_defconfig
-          grep -q '^CONFIG_ARCH_QCOM=y$' out/.config
-          grep -q '^CONFIG_ANDROID=y$' out/.config
-          grep -q '^CONFIG_DRM_MSM=y$' out/.config
-          grep -q '^CONFIG_SDM_GPUCC_845=y$' out/.config
-
-      - name: Build Image.gz and beryllium DTB
-        working-directory: kernel
-        run: |
-          set -euo pipefail
-          make -j"$(nproc)" O=out ARCH=arm64 CC=clang LD=ld.lld LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- Image.gz dtbs
-          test -s out/arch/arm64/boot/Image.gz
-          test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
-          file out/arch/arm64/boot/Image.gz
-          file out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
-
-      - name: Verify built kernel version and device tree
+      - name: Verify built kernel config and device tree
+        if: success()
         working-directory: kernel
         run: |
           set -euo pipefail
@@ -105,20 +88,34 @@ jobs:
           grep -q '^CONFIG_ANDROID=y$' out/kernel.config
           grep -q 'Xiaomi Pocophone F1' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -q 'compatible = "xiaomi,beryllium"' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          test -s out/arch/arm64/boot/Image.gz
+          test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
 
-      - name: Collect testable build artifacts
+      - name: Collect diagnostic build outputs
+        if: always()
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp kernel/out/arch/arm64/boot/Image.gz dist/
-          cp kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb dist/
-          cp source-commit.txt dist/
-          sha256sum dist/* | tee dist/SHA256SUMS
+          test ! -s source-commit.txt || cp source-commit.txt dist/
+          test ! -s build.log || cp build.log dist/
+          if [ -s kernel/out/arch/arm64/boot/Image.gz ]; then
+            cp kernel/out/arch/arm64/boot/Image.gz dist/
+          fi
+          if [ -s kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb ]; then
+            cp kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb dist/
+          fi
+          if [ -s kernel/out/.config ]; then
+            cp kernel/out/.config dist/kernel.config
+          fi
+          if [ -s dist/Image.gz ] && [ -s dist/sdm845-xiaomi-beryllium.dtb ]; then
+            sha256sum dist/Image.gz dist/sdm845-xiaomi-beryllium.dtb > dist/SHA256SUMS
+          fi
 
-      - name: Upload kernel image and DTB
+      - name: Upload diagnostic outputs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThink-5.10-beryllium-Image-DTB
+          name: SynThink-5.10-beryllium-build-diagnostics
           path: dist/*
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
