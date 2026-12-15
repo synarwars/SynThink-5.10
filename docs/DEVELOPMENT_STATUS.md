@@ -211,3 +211,16 @@ The user supplied [SynThink-5.15 release SourceArrow](https://github.com/synarwa
 A separate candidate profile was added: `roms/arrowos-extended-android13-2025-06-22/README.md`. This is a reference profile, not a compatibility result. The asset is not yet inspected, and its size does not establish that it is a complete ROM installer. The release metadata does not establish the actual system filesystem, partition mapping, boot image geometry, fstab, DTBO or vendor module ABI.
 
 Next work remains ROM evidence first: inspect the archive manifest, identify the exact active ROM/build and verify its current kernel is Linux 4.9, then inspect boot/ramdisk, fstab, first-stage init, partition metadata, DTB/DTBO and vendor modules. Preserve the objective: Linux 5.10 booting the user's Linux 4.9 ROM environment, with system ext4 first. Do not enable EROFS or broaden dynamic partition support before the ext4 boot path is understood. **Current status remains BUILD PASS; ROM STATIC AUDIT IN PROGRESS; PHYSICAL BOOT NOT TESTED.**
+
+
+## Current audit checkpoint — 2026-12-15
+
+- Branch head before this checkpoint: 3e5697d93201e526f2e561b063f4d651d4ef3488.
+- Source Audit #27: run 49620903487 — SUCCESS on that exact commit. Its successful job steps verified the pinned Linux 5.10 submodule and source completeness, AnyKernel3 source, build-script syntax, source manifest and KVM patch dry-run.
+- Build #26: run 49617678203 — SUCCESS on commit 26040e473efb18c7c635b990f8a4dfa6be2d9fac. The job completed configure/build, config/DTB verification and diagnostic artifact upload.
+- Scope limitation: Source Audit #27 is not a ROM compatibility audit. It does not inspect ArrowOS images, fstab, first-stage init, vendor modules or physical-device behavior. Build #26 is not a physical boot test.
+- New roadmap: docs/SDM845_PLATFORM_FEATURE_AUDIT.md defines the next staged audit for CPU/cpufreq/cpuidle, thermal/TSENS, Adreno 630 KGSL/GMU, memory/Android interfaces and remaining hardware/vendor ABI.
+- Feature implementation order remains gated: first exact ROM/boot-chain and system-ext4 evidence; then CPU power and thermal safety; then GPU/display; then memory/storage and remaining peripherals. No OC/UV, thermal-limit changes or feature mixing before stable baseline boot.
+- Current status: BASELINE BUILD PASS; ROM IMAGE AUDIT INCOMPLETE; PHYSICAL BOOT NOT TESTED; CPU/THERMAL/GPU FEATURE AUDIT NOT YET COMPLETED AGAINST THE PINNED SUBMODULE AND GENERATED CONFIG.
+
+The ArrowOS release asset remains uninspected. Obtain the complete ROM ZIP or extracted boot.img, dtbo.img, vendor fstab/init files, vendor modules and partition metadata before assigning it as the confirmed active ROM target.
