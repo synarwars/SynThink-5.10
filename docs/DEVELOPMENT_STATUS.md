@@ -202,3 +202,12 @@ The completed Source audit #23 and Build #26 were re-checked from their job logs
 The generic ROM profile template is in roms/templates/ROM_PROFILE.md. No specific ROM/build has been supplied or selected yet, so no per-ROM compatibility claim or boot image repack is possible. The next engineering gate is to inspect one exact ROM's extracted boot image, ramdisk, fstab, first-stage init, partition metadata, DTB/DTBO and vendor modules against this baseline. Keep system ext4 as the only first-stage filesystem target. Do not enable EROFS, add dynamic-partition assumptions, or integrate unrelated features until this per-ROM static audit is complete.
 
 Current state: SOURCE AUDIT PASS; BUILD PASS; ROM STATIC AUDIT NOT STARTED; PHYSICAL BOOT NOT TESTED.
+
+
+## User-supplied ROM reference — ArrowOS Extended Android 13
+
+The user supplied [SynThink-5.15 release SourceArrow](https://github.com/synarwars/SynThink-5.15/releases/tag/SourceArrow) as material from their ROM environment and a possible reference for the 5.10 bring-up. The 5.15 project README identifies ArrowOS Extended Android 13 for POCO F1 / Beryllium, updated 22 June 2025, and reports a System-Ext recovery requirement. GitHub release metadata lists `arrowos.zip` (34,681,579 bytes; SHA-256 `679d3f6f860628d770bc15411174af0baebaf7922aa0c9a2f3a02ce7848da77d`).
+
+A separate candidate profile was added: `roms/arrowos-extended-android13-2025-06-22/README.md`. This is a reference profile, not a compatibility result. The asset is not yet inspected, and its size does not establish that it is a complete ROM installer. The release metadata does not establish the actual system filesystem, partition mapping, boot image geometry, fstab, DTBO or vendor module ABI.
+
+Next work remains ROM evidence first: inspect the archive manifest, identify the exact active ROM/build and verify its current kernel is Linux 4.9, then inspect boot/ramdisk, fstab, first-stage init, partition metadata, DTB/DTBO and vendor modules. Preserve the objective: Linux 5.10 booting the user's Linux 4.9 ROM environment, with system ext4 first. Do not enable EROFS or broaden dynamic partition support before the ext4 boot path is understood. **Current status remains BUILD PASS; ROM STATIC AUDIT IN PROGRESS; PHYSICAL BOOT NOT TESTED.**
