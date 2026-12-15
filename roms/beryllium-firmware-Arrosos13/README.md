@@ -2,33 +2,66 @@
 
 Release: https://github.com/synarwars/SynThink-5.10/releases/tag/Arrosos13
 
-Two firmware ZIP assets were added to this release after the ROM-source audit was created. They are now tracked separately from the ROM payload:
+## Download and integrity result
 
-| Asset | GitHub asset ID | Size | SHA-256 |
-|---|---:|---:|---|
-| `fw_beryllium_miui_POCOF1Global_V12_0_3_0_QEJMIXM_cf3fccffce_10_0.zip` | `886835664` | `97,947,845` | `f54534b4c8f5672dbfea0d63d8a01a3ee344952d7fb2bed0adc1f4ff326302cf` |
-| `moded.mi.8.firmware.zip` | `886847989` | `99,133,925` | `e9f161e3523af52dedb28a091a29f9a848f26973042fdc9bcbe911867a72eec6` |
+Dedicated workflow run [#3](https://github.com/synarwars/SynThink-5.10/actions/runs/49632485367) completed successfully on 2026-12-15. Both original ZIP assets were downloaded from the release, checked against GitHub asset size and SHA-256 metadata, CRC-tested, inventoried, and published as artifacts.
 
-These values come from the GitHub release metadata. They are expected digests, not yet a successful local download/hash/CRC result. The dedicated workflow must complete before either archive is marked audited.
+| Asset | GitHub asset ID | Size | SHA-256 | ZIP CRC |
+|---|---:|---:|---|---|
+| `fw_beryllium_miui_POCOF1Global_V12_0_3_0_QEJMIXM_cf3fccffce_10_0.zip` | `886835664` | `97,947,845` | `f54534b4c8f5672dbfea0d63d8a01a3ee344952d7fb2bed0adc1f4ff326302cf` | PASS |
+| `moded.mi.8.firmware.zip` | `886847989` | `99,133,925` | `e9f161e3523af52dedb28a091a29f9a848f26973042fdc9bcbe911867a72eec6` | PASS |
+
+Artifacts from run #3:
+- Original ZIPs: artifact `16924077071`, name `POCO-F1-firmware-original-zips`, 14-day retention.
+- Audit reports: artifact `16922677796`, name `POCO-F1-firmware-audit-reports`, 90-day retention.
+
+## Read-only installer and payload findings
+
+Both packages have an explicit updater-script device guard for `beryllium`. The scripts were read as text only; neither `update-binary` nor the installer was executed.
+
+### MIUI Global V12.0.3.0 QEJMIXM package
+
+- Metadata target: `Xiaomi/beryllium/beryllium:10/.../V12.0.3.0.QEJMIXM:user/release-keys`.
+- Pre-device: `beryllium`; post SDK 29; security patch 2020-12-01.
+- Declared write operations: 16, covering 15 unique image payloads.
+- Writes `abl_a` and `abl_b`; other declared targets include A-only names such as `xbl_a`, `tz_a`, `hyp_a`, plus non-suffixed `modem`, `dsp`, `bluetooth`.
+- No `logo.img`, `vbmeta.img`, or `dtbo.img` payload is present in the inventory.
+
+### moded.mi.8.firmware package
+
+- Updater-script target text: `Xiaomi/beryllium/beryllium:10/.../V12.0.1.0.QEJMIXM:user/release-keys`.
+- Device guard: `beryllium`.
+- Declared write operations: 17, covering 16 unique image payloads.
+- Includes `logo.img` and writes it to `/dev/block/bootdevice/by-name/logo`.
+- Also writes `abl_a` and `abl_b`; other targets include A-only and non-suffixed partitions.
+
+### Cross-package comparison
+
+All 15 payload image names shared by both packages have different SHA-256 hashes. The second package additionally contains `logo.img`. These are distinct firmware sets, not interchangeable copies. Do not combine their images or flash both packages.
+
+The V12.0.3.0 metadata is a newer declared MIUI build than V12.0.1.0, but this does **not** prove which firmware is currently installed on the user's device, nor that either update is needed for the kernel bring-up.
+
+## Relevance to Linux 5.10 bring-up
+
+Firmware partitions can affect early Qualcomm subsystem initialization (for example AOP, modem, DSP, TZ, XBL and related services), but the package names alone do not prove a kernel dependency or a boot failure cause. The firmware ZIP audit does not validate the currently installed partition contents, bootloader state, active slot, anti-rollback state, or compatibility with this exact ROM.
+
+Before any firmware change:
+1. Record the device's current firmware/build and partition state from the running POCO F1.
+2. Compare that baseline to the exact ROM release requirements and updater-script targets.
+3. Check A/B slot behavior and recovery/rollback availability.
+4. Only change firmware if a specific incompatibility is demonstrated.
+
+No firmware has been flashed. No device firmware state has been inferred.
 
 ## Automated workflow
 
 Workflow: [Download and audit POCO F1 firmware](../../.github/workflows/beryllium-firmware-audit.yml)
 
-It downloads both named assets from the selected release tag, verifies the exact byte size and GitHub SHA-256 digest, tests ZIP CRC integrity, inventories every archive member, and flags firmware-related filenames plus installer scripts. It publishes:
-- `POCO-F1-firmware-original-zips`: original ZIP files, 14-day retention.
-- `POCO-F1-firmware-audit-reports`: Markdown and JSON audit reports, 90-day retention.
-
-Run manually from GitHub Actions → **Download and audit POCO F1 firmware**. Default tag: `Arrosos13`.
-
-## Bring-up relevance and safety boundary
-
-The audit is read-only: it does not extract and execute installer scripts, flash partitions, replace firmware, or alter the user's device. Filename matches are only triage clues. The actual package contents, partition targets, firmware component versions, board compatibility and install-script behavior must be reviewed before deciding whether either package is needed.
-
-Do not flash both packages or combine their contents. First compare the exact Beryllium firmware baseline expected by the ROM, current device firmware and bootloader/baseband requirements. Firmware ZIP integrity alone does not establish compatibility with Linux 5.10 or prove that updating firmware is necessary.
+It downloads both named assets, verifies size/SHA-256/ZIP CRC, inventories entries, parses device guards and build metadata, checks every declared payload path exists, records every partition write and computes payload hashes. It publishes original ZIPs and reports separately.
 
 Current status:
-- GitHub release metadata for both assets: VERIFIED.
-- Download, SHA-256 and ZIP CRC by dedicated workflow: PENDING CI.
-- Firmware payload and install-script review: PENDING audit artifact.
+- Release metadata: VERIFIED.
+- Both downloads, SHA-256 and ZIP CRC: PASS.
+- Installer text/partition target audit: PASS (read-only).
+- Shared payload comparison: all shared images DIFFER.
 - Firmware flash or device validation: NOT PERFORMED.
