@@ -85,6 +85,34 @@ jobs:
           lines += [f"- {x}" for x in r["limitations"]]
           open("audit/ROM_AUDIT.md","w").write("\n".join(lines)+"\n")
           PY
+      - name: Inspect boot ramdisks and transfer-list metadata
+        env:
+          ZIP_PATH: ${{ steps.download.outputs.zip_path }}
+        run: |
+          set -euo pipefail
+          python3 tools/audit_rom_payloads.py --zip "$ZIP_PATH" --out audit/payloads
+          python3 - <<'PY'
+          import json
+          r=json.load(open("audit/payloads/payload-audit.json"))
+          lines=["# Boot and payload inspection",""]
+          lines += [f"- Boot image: {x['name']}; valid header: {x.get('valid_android_magic')}; header sane: {x.get('header_sane')}; kernel bytes: {x.get('kernel_size')}; ramdisk bytes: {x.get('ramdisk_size')}; page: {x.get('page_size')}; header version: {x.get('header_version')}; ramdisk compression: {x.get('ramdisk_compression')}; CPIO entries: {x.get('cpio_entries')}; fstab candidates: {x.get('fstab_candidates')}" for x in r["boot_images"]]
+          lines += ["","## Transfer-list metadata",""]
+          for x in r["transfer_lists"]:
+              lines.append(f"- {x['name']}: header={x['header_lines']}; commands={x['command_counts']}")
+          lines += ["","## Payloads",""]
+          lines += [f"- {x['name']}: {x['compressed_size']} bytes; Brotli decode required" for x in r["payloads"]]
+          lines += ["","## Notes",""]+[f"- {x}" for x in r["notes"]]
+          open("audit/BOOT_PAYLOAD_AUDIT.md","w").write("\\n".join(lines)+"\\n")
+          PY
+      - name: Publish boot and payload audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arrosos13-ROM-boot-payload-audit-${{ inputs.release_tag || 'Arrosos13' }}
+          path: |
+            audit/BOOT_PAYLOAD_AUDIT.md
+            audit/payloads/**
+          if-no-files-found: error
+          retention-days: 30
       - name: Publish downloaded ROM ZIP
         uses: actions/upload-artifact@v4
         with:
