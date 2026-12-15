@@ -89,7 +89,7 @@ Magisk boot-ramdisk preservation, AVB checks, and BakaSU/KernelSU non-GKI integr
 
 The two-variant Tianma/Novatek and EBBG/FocalTech driver, DTS, panel power-sequencing and validation plan is tracked in [docs/TOUCHSCREEN_BACKPORT_PLAN.md](docs/TOUCHSCREEN_BACKPORT_PLAN.md). This is a source port plan; EBBG/FT8719 is not yet implemented or validated in the selected 5.10 branch.
 
-## Detailed bring-up audit
+## ArrowOS 13 ROM compatibility audit\n\nThe ROM extraction/audit workflow passed (run #33). The detailed report records the five Beryllium DTB variants, both legacy NVT/FocalTech touch nodes, four panel alternatives, GPU firmware, absence of separate vendor kernel modules in audited module paths, and the LMKD/zram/cgroup contract: [docs/ARROWOS13_ROM_COMPATIBILITY.md](docs/ARROWOS13_ROM_COMPATIBILITY.md).\n\n## Detailed bring-up audit
 
 The current subsystem status, source-level findings (upstream 5.10.3 baseline, Tianma/Novatek DTS state, missing EBBG/FT8719 integration, UFS path and remaining compatibility risks) are tracked in [docs/BERYLLIUM_BRINGUP_AUDIT.md](docs/BERYLLIUM_BRINGUP_AUDIT.md). This audit distinguishes source/config presence from successful builds and runtime-verified functionality.
 
