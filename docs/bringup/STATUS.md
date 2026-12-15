@@ -725,3 +725,10 @@ A second exact line-count review caught an off-by-one in the canonical patch's d
 - The BakaSU source is not linked into the kernel, no BakaSU compile has passed, and no manager/root/SELinux runtime test has been performed.
 - Magisk remains a separate boot/ramdisk integration. Initial validation should test Magisk and BakaSU root separately; do not promise their module managers can be used together.
 - Full pin, source audit and acceptance gates: [BAKASU_INTEGRATION.md](../BAKASU_INTEGRATION.md) and [ROOT_COMPATIBILITY.md](../ROOT_COMPATIBILITY.md).
+
+
+### NT36672A binding application follow-up — 2026-12-15
+
+- Build #142 (49667899285) passed patch-format preflight and toolchain setup, then failed at the old `git apply` application step because the one-line hunks lacked enough context. This run used the pre-replacement script and is not a compiler failure.
+- The current `build-beryllium.sh` has replaced fragile hunk application with exact, idempotent Python string replacements that require exactly one expected old binding and verify both new strings afterward. The review patch remains in the repository and currently passes `git apply --numstat` format validation.
+- The new validation run after this change is queued in Actions; do not claim the patch or build passed until that run reaches the compile and final verification steps.
