@@ -62,3 +62,8 @@ Status: ROM FocalTech-compatible node exists, but the matching driver/controller
 - [ ] Physical touch/suspend/resume test.
 
 **Decision:** touchscreen gate remains PARTIALLY BLOCKED. NVT is configured but not runtime-verified; FocalTech/FTS support is not established. No driver or DTS changes are authorized yet.
+
+
+## Candidate NVT OF-binding patch on main — validation pending
+
+Main branch now carries a CI-only candidate patch that retains the NT36525 OF match, adds NT36672A, changes the Beryllium DTS node to novatek,nt36672a, and updates the binding schema to accept both compatibles. This corrects the local Beryllium DTS TODO only if the physical controller is confirmed as NT36672A. It does not add a match for the ROM's separate novatek,NVT-ts string and does not establish firmware/probe correctness. The patch remains unaccepted until patch validation, build and generated-DTB checks pass. Runs #173–#176 failed before compilation due to a malformed patch hunk; corrected validation runs #177–#180 are pending.
