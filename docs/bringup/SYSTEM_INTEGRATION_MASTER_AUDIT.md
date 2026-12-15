@@ -1,0 +1,90 @@
+# SynThink 5.10 system integration master audit
+
+Updated: 2026-12-15  
+Target: POCO F1 / Beryllium, ArrowOS 13, vendor kernel ABI baseline Linux 4.9.337.  
+Kernel source: `pundiramit/linux`, branch `beryllium-android-5.10`, currently based on Linux 5.10.3.  
+Packaging: `Image.gz` intentionally deferred.
+
+## Project acceptance rule
+
+A green compile is only one gate. The target is accepted only after the correct board DTB is selected, Android 13 userspace reaches a stable boot, all required vendor HALs can open their kernel interfaces, and hardware stress/suspend/resume tests pass. No "bug-free" or boot-success claim is valid from Kconfig symbols or a successful `vmlinux` link alone.
+
+The original ArrowOS 13 ROM audit identifies a Linux 4.9.337 boot kernel and five Beryllium board DTBs inside the boot image. The 5.10 kernel must preserve the vendor-facing ABI expected by this userspace; newer upstream driver frameworks are not automatic replacements for legacy Qualcomm interfaces.
+
+## Verified baseline
+
+| Gate | Evidence | Status |
+|---|---|---|
+| Linux 5.10 core compile | GitHub Actions Build #155, run `49668538969`, commit `ba29b254d5b2db6b46fd90877315add32498e33c` | PASS |
+| AArch64 `vmlinux` | ELF machine check in CI | PASS |
+| Existing MP v2.1 DTB | FDT v17, 87,818 bytes; header/size and SHA256 checks passed | PASS |
+| Kernel config | UFS/ICE, EXT4/F2FS, Binder, SELinux, ZRAM, PSI/memcg, cgroups/UCLAMP, USB, QUP, NT36xxx, thermal/CPUFreq symbols | CONFIG PASS; runtime unverified |
+| Loadable modules | `modules.count=0`, empty `modules.list` | No .ko coverage demonstrated; built-in selection only |
+| Physical boot | No on-device test evidence | NOT TESTED |
+| Image.gz | Explicitly postponed | DEFERRED |
+
+A new CI guard checks the current DTB's complete identity tuple (board-id 69/0 and msm-id 321/0x20001), rather than merely checking the FDT magic/header. This guard validates the current MP v2.1 artifact only; it does not make that DTB universal.
+
+## Whole-kernel subsystem audit
+
+| Area | Current evidence | Gap / acceptance work |
+|---|---|---|
+| Boot chain / ramdisk | ArrowOS boot image v1, gzip kernel, ramdisk and appended DTB inventory audited; initrd, gzip ramdisk and overlay prerequisites enabled | Preserve boot header/cmdline/ramdisk/AVB expectations; test repack/flash/rollback; no replacement boot image yet |
+| DTB / board revisions | Five Beryllium tuples decoded; MP v2.1 DTB compiles | Port SoC v2/v2.1, board and pinctrl deltas; compile/semantically compare all five; test actual board selection |
+| Display / DSI | MSM DRM and one Tianma NT36672A panel path configured | Four ROM panel variants need distinct compatible/power/display sequencing; early framebuffer and vendor display behavior unverified |
+| Touch NVT | NT36xxx driver exists; NT36672A OF-match patch applies in CI | ROM uses `novatek,NVT-ts`, IRQ/reset, LAB/IBB/VDDIO, pinctrl and firmware contract; verify firmware lookup, suspend/resume, gesture and ESD recovery |
+| Touch FTS | No dedicated matching FocalTech FT8719 driver in selected tree | Port matching FocalTech vendor behavior and panel-coupled power; validate `focaltech,focal` contract, I2C 0x38, IRQ/reset, firmware and touch coordinates |
+| GPU / display acceleration | DRM MSM and SDM GPUCC config pass | Legacy KGSL/Adreno 630 + GMU/firmware/HAL ABI missing or unverified; DRM alone is not a substitute for vendor KGSL |
+| Camera / ISP | ROM declares camera provider 2.4 and sensors IMX363/OV7251/S5K3T1/S5K5E8YX | MSM camera_v2/VFE/CSID/CSIPHY/CCI/EEPROM/actuator/flash and sensor graph port is a major gap; generic CAMSS is not proven equivalent |
+| Video / codec | Vendor media OMX and CVP/video services are declared | MSM VIDC/VENUS/CVP driver and firmware ABI need port and test |
+| CPU / scheduler | CPUFreq, UCLAMP, scheduler debug/stats and Qualcomm core config gates pass | Validate cpufreq policy, schedutil/EAS, idle states, thermal limits and frame-time behavior; don't add fake schedtune interface |
+| Memory / LMKD | PSI, memcg, swap, zram, zsmalloc and writeback interface configured | Preserve native Android LMKD; verify pressure signals, zram 3 GiB, 512 MiB backing, reclaim, swap and OOM behavior; MGLRU is not integrated |
+| Block / filesystem / encryption | UFS, ICE, EXT4/F2FS, DM verity/crypt, inline crypto and BFQ config gates | Verify mount/encryption/decryption, fs_mgr zram backing, UFS recovery and sustained I/O on device |
+| Thermal / cooling | THERMAL and CPU_FREQ symbols pass; QCOM TSENS/PMIC paths require full audit | Confirm sensor nodes, trips, cooling maps, CPU/GPU throttling, charger/skin thermal behavior; test heat soak |
+| Battery / charging | Basic QCOM regulator/PON infrastructure present | SMB5/fuel gauge/charger/USB-PD path and battery sysfs/HAL contract incomplete; test wired charging, current/voltage, OTG and thermal limits |
+| USB / data transfer | DWC3 gadget, configfs and Type-C symbols pass | Verify host/device role, MTP/PTP, ADB, USB tethering, OTG, PD negotiation, high-speed transfers and charging simultaneously |
+| Audio / DSP | SDM845 ASoC/WCD-related config present | DSP firmware, GLINK routing, codec, speaker/mic/headset and suspend/resume runtime unverified |
+| Wi-Fi / Bluetooth | CFG80211/MAC80211/ATH10K and QCA HCI support in source/config | Firmware/calibration, board data, Bluetooth transport and coexistence unverified |
+| Modem / GNSS / IPA | QRTR/GLINK/SMEM/SMP2P infrastructure partly present | QMI, IPA/RMNET, GNSS, radio/IMS and modem subsystem restart interfaces require port/runtime audit |
+| Fingerprint / sensors | ROM VINTF/ueventd identifies Goodix/FPC/QBT1000 and sensor/context hub services | Identify exact physical sensor SKU; port matching driver/DT/device nodes and SELinux permissions |
+| Secure world | SELinux enabled; ROM declares Keymaster, Gatekeeper, QSEE/TUI | Validate SCM/QSEE/secure monitor ABI and trusted-app interactions; do not relax SELinux to hide failures |
+| Root: Magisk | initrd/gzip/overlay prerequisites enabled | Validate Magisk-patched ArrowOS ramdisk and systemless module behavior on actual boot image |
+| Root: BakaSU | v4.2.0-rc3 pinned to `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`; official guide recommends Manual Hook for non-GKI | Source not linked; required manual hook callsites absent; port/check/compile/runtime root grant/revoke still pending |
+| Stability | Base compile only | Bootloop, panic, watchdog, suspend/resume, reboot, thermal soak, camera, storage and long-run tests not run |
+
+## Root strategy
+
+- Magisk: preserve and test the original boot ramdisk path; don't overwrite ramdisk/AVB metadata blindly.
+- BakaSU v4.2.0-rc3: this is a non-GKI device kernel, so start with Manual Hook, not Tracepoint GKI2. Do not enable SUSFS until its non-GKI backport is independently matched and reviewed.
+- Do not combine multiple kernel root implementations or promise Magisk + BakaSU module-manager coexistence without testing. First validate Magisk ramdisk preservation and BakaSU kernel `su` separately.
+- BakaSU's exact Kbuild manual-hook checker must pass after porting all required syscall hooks and 32-bit compat paths. Do not set `CONFIG_KSU=y` before that gate is satisfied.
+
+## Performance and stutter policy
+
+First preserve the ROM's native PSI + LMKD + memcg + zram + BFQ + UCLAMP contract. Measure frame-time, app launch/reload, memory pressure, I/O latency, CPU/GPU thermal throttling and idle drain. Avoid stacking Simple LMK, aggressive reclaim, MGLRU, scheduler tweaks or ZRAM writeback policy until each change has an isolated benchmark and rollback. A feature that compiles but changes reclaim/scheduler behavior unpredictably is not a stability improvement.
+
+## Next execution order
+
+1. Validate the newly added FDT identity parser in CI; keep Image.gz deferred.
+2. Complete ROM golden-DTB semantic comparison and port the actual SoC/board/pinctrl deltas. Do not create cosmetic wrappers with shared MP hardware content.
+3. Implement separate panel/touch contract ports (NVT and FTS) including firmware, regulators, GPIO, pinctrl, suspend/resume and panel coupling.
+4. Close boot-critical storage, encryption, USB and charging paths against the ArrowOS vendor contract.
+5. Port KGSL/GMU, camera_v2 and VIDC from pinned Beryllium 4.9 references in staged, API-reviewed changes.
+6. Port only the physically required fingerprint/sensor/charger variants.
+7. Integrate BakaSU Manual Hook as a separate pinned stage; validate Magisk separately.
+8. Run hardware tests and publish a test matrix before packaging.
+
+## References
+
+- ArrowOS 13 ROM compatibility audit: [ARROWOS13_ROM_COMPATIBILITY.md](../ARROWOS13_ROM_COMPATIBILITY.md)
+- Vendor HAL/driver gap matrix: [VENDOR_HAL_DRIVER_MATRIX.md](VENDOR_HAL_DRIVER_MATRIX.md)
+- Five-board DTB matrix: [BERYLLIUM_DTB_MATRIX.md](BERYLLIUM_DTB_MATRIX.md)
+- Android cgroup/scheduler contract: [ANDROID_CGROUP_COMPAT.md](ANDROID_CGROUP_COMPAT.md)
+- BakaSU integration plan: [BAKASU_INTEGRATION.md](../BAKASU_INTEGRATION.md)
+- BakaSU official integration guide: https://bakasu.org/guide/build
+- BakaSU v4.2.0-rc3: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
+- Beryllium touchscreen upstream series: https://lists.openwall.net/linux-kernel/2024/10/08/111
+- Beryllium vendor 4.9 reference: https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium/tree/49ad7e7fe816d44bc99f6cacd21c142e79e04e66
+- Akedore NEO 5.4 intermediate reference: https://github.com/umrsrn1318/akedore-neo/tree/435c610eeec8938f69134a63e7723fdb9c8fe6ed
+
+This audit records known evidence and gaps. It does not claim the kernel is bootable, bug-free, feature-complete, or ready to flash.
