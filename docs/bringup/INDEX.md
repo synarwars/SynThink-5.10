@@ -18,6 +18,7 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 - [ZRAM writeback and ArrowOS backing-device contract](ZRAM-WRITEBACK-AUDIT.md)
 - [UFS, ICE and userdata encryption](STORAGE-ENCRYPTION-AUDIT.md)
 - [Touchscreen and display findings](NEXT-STAGE-AUDIT.md#touchdisplayboard-work-remaining)
+- [Akedore NVT/FTS FT8719 and display reference](AKEDORE-TOUCH-DISPLAY-REFERENCE.md)
 - [Camera stack compatibility gap](CAMERA-STACK-AUDIT.md)
 - [Memory reclaim, MGLRU and Simple LMK](MEMORY-PERFORMANCE-AUDIT.md)
 
