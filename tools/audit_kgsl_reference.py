@@ -83,13 +83,22 @@ source_stems = {
     Path(path).relative_to("drivers/gpu/msm").with_suffix("").as_posix()
     for path in tree_paths if Path(path).suffix in (".c", ".S")
 }
+a6xx_source_files = sorted(
+    path for path in tree_paths
+    if "a6xx" in Path(path).name.lower() and Path(path).suffix in (".c", ".h")
+)
+a6xx_kbuild_objects = sorted(
+    obj for obj in object_tokens if "a6xx" in Path(obj).name.lower()
+)
+a630_source = read(reference / "drivers/gpu/msm/adreno_a6xx.c")
 missing_objects = []
 for obj in sorted(object_tokens):
-    stem = Path(obj[:-2]).as_posix()
+    # re.findall captures the object stem, not the trailing ".o".
+    stem = Path(obj).as_posix()
     if Path(stem).name in composite_targets:
         continue
     if stem not in source_stems:
-        missing_objects.append(obj)
+        missing_objects.append(obj + ".o")
 
 
 section = re.search(r"(?ms)^config QCOM_KGSL\s*\n(.*?)(?=^config |\Z)", kconfig)
