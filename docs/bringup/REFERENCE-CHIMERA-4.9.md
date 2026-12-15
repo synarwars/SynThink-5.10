@@ -25,6 +25,14 @@ This gives a concrete legacy reference for the two ROM DTB nodes:
 - Novatek `novatek,NVT-ts`, firmware `novatek_nt36672_e10*.fw`.
 - FocalTech `focaltech,focal`, project `e10`, vendor GPIO and supply properties.
 
+### Touchscreen porting blockers found in the 4.9 vendor sources
+
+- The Chimera Novatek driver is a much better fit than the 5.10 in-tree driver: it matches `NVT-ts`, reads `novatek,reset-gpio` / `novatek,irq-gpio`, reads the three regulator names from DT (`vddio`, `lab`, `ibb`), and loads the two NT36672 E10 firmware names from the `novatek,cfg_0/cfg_1` child nodes.
+- The 4.9 Novatek driver still uses early-suspend and legacy DRM notifier hooks. The 5.10 port must retain its I2C/IRQ/firmware/PM behavior while replacing those legacy hooks with the standard 5.10 `dev_pm_ops` path.
+- The Chimera FocalTech driver matches the ROM's custom `focaltech,reset-gpio`, `focaltech,irq-gpio`, `focaltech,max-touch-number`, `focaltech,display-coords` and `focaltech,project-name` properties. It also uses the ROM's `vddio`, `lab` and `ibb` supplies.
+- The FocalTech 4.9 source additionally requests an `avdd` regulator, but the decoded ROM FocalTech node has no `avdd-supply` property. A 5.10 port must make this rail optional only after verifying the board power design; do not silently invent an AVDD phandle.
+- FocalTech also contains legacy early-suspend and DRM notifier paths. Use standard 5.10 device PM callbacks and remove/replace the old interfaces rather than adding a fake early-suspend framework.
+
 ### Camera
 - `CONFIG_MEDIA_CAMERA_SUPPORT=y`.
 - `CONFIG_SPECTRA_CAMERA=y`.
