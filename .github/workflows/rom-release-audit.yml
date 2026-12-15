@@ -121,6 +121,17 @@ jobs:
                                 "- Needed libraries: "+", ".join(binary.get("needed_libraries",[])),
                                 "- Interface strings: "+", ".join(binary.get("interface_strings",[])),
                                 ""]
+              if p.get("vendor_firmware_abi"):
+                  lines += ["### Adreno firmware payload audit", ""]
+                  for firmware in p["vendor_firmware_abi"]:
+                      lines += [f"#### {firmware['path']}", "",
+                                "- Dump: "+firmware.get("dump_status","unknown"),
+                                "- Size: "+str(firmware.get("size","n/a")),
+                                "- SHA-256: "+firmware.get("sha256","n/a"),
+                                "- Physical address span: "+str(firmware.get("physical_address_span","n/a")),
+                                "- Total segment memory: "+str(firmware.get("total_memsz","n/a")),
+                                "- Load segments: "+str(firmware.get("load_segments",[])),
+                                ""]
           lines += ["","## Notes",""]+[f"- {x}" for x in r["notes"]]
           open("audit/BOOT_PARTITION_AUDIT.md","w").write("\n".join(lines)+"\n")
           PY
