@@ -17,6 +17,8 @@ This document is the integration gate for moving the Beryllium Linux 5.10 source
 
 ArrowOS boot image audit found five Beryllium FDT variants: P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1. The current 5.10 DTS board ID `<69 0>` corresponds to MP v2.1 only. Keep board-specific differences; do not duplicate a single DTB under several board IDs.
 
+A follow-up audit of all five Beryllium DTBs found both touchscreen nodes in every variant: Novatek `novatek,NVT-ts` at I2C 0x62 (status `ok`) and FocalTech `focaltech,focal` at I2C 0x38 (status property absent, therefore enabled by DT default). Each DTB also contains four panel descriptions: Tianma RM69299 command mode (1080x2248), Tianma NT36672A video (1080x2246), EBBG FT8716 video (1080x2160), and EBBG FT8719 video (1080x2246). The ROM DTB inventory alone does not prove which one is selected at runtime. Do not blindly enable all four panel pipelines or assume a single Tianma NT36672A DTS supports all hardware revisions; determine the panel-selection mechanism and preserve the matching touch/panel pairing.
+
 The upstream POCO F1 touchscreen patch series separates shared prerequisites from panel-specific touch support:
 
 - Shared QUPv3/GPI-DMA and pinctrl requirements.
@@ -50,7 +52,7 @@ Reference discussion: https://lists.openwall.net/linux-kernel/2024/10/08/111 and
 ## Display and graphics
 
 - Keep MSM DRM, DSI host/PHY, MDSS/SDE, GPU/GMU, clocks, regulators, IOMMU, interconnect and backlight dependencies coherent.
-- Confirm actual panel vendor (Tianma vs EBBG) before selecting panel DTS and driver. Current upstream has distinct Tianma NT36672A and EBBG FT8719 panel implementations; verify whether the 5.10 branch contains equivalent drivers before selecting the DTS.
+- Confirm actual panel vendor/model (Tianma RM69299, Tianma NT36672A, EBBG FT8716 or EBBG FT8719) before selecting panel DTS and driver. Current upstream support for Tianma NT36672A and EBBG FT8719 is a useful reference, but the other two ROM panel definitions still need matching 5.10 drivers or a proven vendor-compatible path.
 - Compare DSI lane count, mode timings, reset sequence, power rails, backlight and touch coordinate dimensions with the matching ROM DTB and physical device.
 - A successful DTB compile does not establish that the panel initializes or that touch coordinates are correct.
 
