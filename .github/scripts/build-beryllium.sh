@@ -16,9 +16,8 @@ for tool in gcc g++ ld ar; do
 done
 export PATH="$TOOLCHAIN_BIN:$PATH"
 
-# Linux 5.10 sets Clang-only HOSTLDFLAGS (-fuse-ld=lld --rtlib=compiler-rt)
-# whenever LLVM=1 is set. Do not use LLVM=1 here: select target LLVM tools
-# individually and keep native GCC/GNU binutils for host utilities.
+# Linux 5.10 sets Clang-only HOSTLDFLAGS when LLVM=1 is set. Select target
+# LLVM tools individually and retain native GCC/GNU binutils for host tools.
 unset LLVM
 HOST_TMP="$(mktemp -d)"
 trap 'rm -rf "$HOST_TMP"' EXIT
@@ -32,6 +31,22 @@ test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
 test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
 test -s arch/arm64/configs/beryllium_defconfig
 test -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+
+# Neutron prints "Neutron LLD 24.0.0", while this older 5.10 branch's
+# lld-version.sh assumes the version is the second whitespace-separated word.
+# Normalize only the version parser; actual linker invocations still use LLD.
+python3 - scripts/lld-version.sh <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+old = "VERSION=$(echo $linker_string | cut -d ' ' -f 2)"
+new = 'VERSION=$(echo "$linker_string" | sed -nE "s/.*LLD ([0-9]+\\.[0-9]+\\.[0-9]+).*/\\1/p")\n[ -n "$VERSION" ] || VERSION=$(echo "$linker_string" | cut -d " " -f 2)'
+if old not in source:
+    raise SystemExit("ERROR: unexpected scripts/lld-version.sh format; refusing silent patch")
+path.write_text(source.replace(old, new))
+PY
 
 MAKE_ARGS=(
   O="$OUT_DIR"
@@ -56,10 +71,18 @@ MAKE_ARGS=(
 
 make "${MAKE_ARGS[@]}" beryllium_defconfig
 
-# Core Android + Qualcomm + system-storage requirements for the first bring-up.
+# This ROM uses vendor/device services that may need loadable modules.
+# The base defconfig has CONFIG_MODULES disabled; explicitly enable it.
+bash scripts/config --file "$OUT_DIR/.config" --enable MODULES
+make "${MAKE_ARGS[@]}" olddefconfig
+
+# Core Android + Qualcomm + ROM filesystem/encryption requirements.
 for symbol in \
-  ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
-  EXT4_FS EXT4_FS_SECURITY BLK_DEV_DM DM_VERITY DM_CRYPT OVERLAY_FS; do
+  MODULES ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
+  EXT4_FS EXT4_FS_SECURITY F2FS_FS VFAT_FS \
+  BLK_DEV_DM DM_VERITY DM_CRYPT DM_DEFAULT_KEY \
+  FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION \
+  OVERLAY_FS; do
   if ! grep -qx "CONFIG_${symbol}=y" "$OUT_DIR/.config"; then
     echo "ERROR: required kernel option is not enabled: CONFIG_${symbol}=y" >&2
     exit 1
