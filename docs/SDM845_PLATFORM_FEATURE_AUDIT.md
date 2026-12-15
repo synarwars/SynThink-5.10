@@ -116,3 +116,26 @@ Source references:
 - Pinned beryllium_defconfig: pundiramit/linux @ 8675b51ec28a3feafed4e230dd9f62f11b3d8903.
 - Pinned beryllium DTS: arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts.
 - Shared SoC DTS: arch/arm64/boot/dts/qcom/sdm845.dtsi.
+
+
+## Arrosos13 vendor-DTB versus Build #26 interface findings — 2026-12-15
+
+The boot compatibility scan found the following differences between the stock Arrosos13 Beryllium vendor DTB and the Build #26 upstream-style Beryllium DTB:
+
+- Stock ROM DTB candidates advertise `qcom,kgsl-3d0`, `qcom,kgsl-busmon`, `qcom,gpu-gmu`, and `qcom,sde-kms` / Qualcomm DSI vendor nodes.
+- Build #26 DTB advertises `qcom,adreno-630.2` / `qcom,adreno` and `qcom,sdm845-dpu`; generated config enables `CONFIG_DRM_MSM=y` and contains no `CONFIG_MSM_KGSL` entry.
+- These represent different driver and userspace interfaces. Do not treat DRM MSM as a drop-in replacement for the ROM's KGSL/SDE Android HAL. Android SurfaceFlinger and proprietary Adreno userspace compatibility remain unproven.
+- Stock ROM includes vendor camera, VIDC, audio, IPA and thermal-engine extensions. Build DTB uses upstream bindings for several subsystems; the upstream IPA node is disabled. Each needs a targeted driver, DTB and userspace ABI check.
+- Build #26 DTB board-id 0x45 matches only the stock appended Beryllium MP v2.1 FDT candidate. Other ROM candidates use board IDs 0x3e, 0x3d and 0x3c. The user's physical board ID has not yet been obtained.
+
+This does not invalidate the successful kernel compile or prove that Linux 5.10 cannot boot. It means a flashable kernel package must not be produced by simply swapping Image.gz into the old boot image and assuming all Android vendor hardware interfaces will work.
+
+### Revised immediate priority
+
+1. Confirm actual device board ID and preserve correct DTB variant selection.
+2. Complete vendor module inventory and compare module vermagic/symbol versions against the 5.10 kernel; Linux 4.9 modules cannot be assumed loadable.
+3. Decide whether the first boot target can use the 5.10 DRM/DPU path with a compatible Android userspace, or whether a compatible KGSL/SDE driver path is required.
+4. Audit UFS, memory/reserved-memory, clocks/regulators, TSENS and first-stage ext4 mounts before any display/GPU backport.
+5. Keep the first test kernel isolated from LMK/MGLRU/NTSYNC/LZ4 tuning and preserve stock boot/firmware for rollback.
+
+The boot-chain audit automation is tracked in `tools/audit_android_boot.py`, `tools/compare_device_trees.py` and `.github/workflows/boot-compatibility-audit.yml`. Physical boot remains NOT TESTED.
