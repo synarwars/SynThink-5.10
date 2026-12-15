@@ -579,3 +579,11 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - No secure-buffer/QTEE success stubs, firmware writes, or system/vendor partition writes are allowed.
 - The boot goal remains Linux 5.10 on the Arrosos13 ROM with its Linux 4.9-era boot/vendor environment and ext4 first-stage mounts.
 - Physical POCO F1 boot: **NOT TESTED**. Build pass, source-audit pass, and boot pass are separate milestones.
+
+
+## ION ABI verification framework — 2026-12-15
+
+- Added `tools/audit_ion_uapi_layout.py` to cross-compile legacy ION UAPI declarations for ARM32 and ARM64 across the pinned ROM 4.9, Beryllium 5.4 donor and Linux 5.10.3 target.
+- Added the probe to KGSL/SDE CI and artifact reporting. The CI result is pending; do not call this gate passed until both ROM and donor compile for both ABIs and the report is inspected.
+- The probe is intentionally audit-only. It does not port ION, enable KGSL imports, or prove proprietary vendor ioctl semantics.
+- Current verified milestones remain Build #26 PASS and source audits #283 / KGSL-SDE #83 PASS. Physical POCO F1 boot remains NOT TESTED.
