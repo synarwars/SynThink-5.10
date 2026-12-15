@@ -167,7 +167,7 @@ def inspect_vendor_firmware(image, internal_path, temp_dir):
             result["load_segments"]=loads
             result["total_memsz"]=sum(x["memsz"] for x in loads)
             result["physical_address_span"]=high-low
-        result["elf_header"]=header.stdout.strip()[:2000]
+        result["elf_header"]=header.stdout.strip()[:2000]\n        result["program_headers"]=program.stdout.strip()[:5000]
     result["dump_status"]="PASS"
     return result
 
@@ -229,7 +229,7 @@ with zipfile.ZipFile(a.zip) as z:
                 "/lib64/egl/libGLESv2_adreno.so",
             )
             firmware_paths=(
-                "/firmware/a630_zap.mdt",
+                "/firmware/a630_zap.mdt",\n                "/firmware/a630_zap.elf",
                 "/firmware/a630_zap.b00",
                 "/firmware/a630_zap.b01",
                 "/firmware/a630_zap.b02",
