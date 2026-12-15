@@ -595,3 +595,13 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - The probe now prints captured compiler diagnostics, and the workflow fetches full ARM architecture include trees. These corrective changes are committed, but a new successful run has not yet been verified.
 - Do not proceed to KGSL memory-import or SDE source integration based on this failed probe. Keep the ION ABI gate closed; no fake-success stubs or secure allocation paths.
 - Baseline Build #26 remains unchanged and passed. Physical POCO F1 boot remains NOT TESTED.
+
+
+## Structural completeness stage — 2026-12-15
+
+- User priority updated: defer Image.gz, repackaging and flashable packaging until the full kernel/board/Android dependency structure is audited.
+- Added [KERNEL_STRUCTURE_COMPLETENESS.md](KERNEL_STRUCTURE_COMPLETENESS.md), a subsystem matrix for ARM64/SDM845 core, board/DTB and reserved memory, UFS/ext4/dm-verity, Qualcomm clocks/regulators/interconnect/RPMh/SMMU, Binder/ashmem, GPU/display, touch/input, USB, thermal/power, connectivity, audio, camera/media and module/firmware delivery.
+- Added tools/audit_kernel_structure.py and source-audit CI invocation to check pinned source paths, selected beryllium defconfig options, and board/SoC DTS declarations. This is a static completeness gate, not a build or runtime probe test.
+- Initial ION probe compile failure traced to architecture UAPI fallback headers (asm/bitsperlong.h for ARM32 and asm/types.h for ARM64). The probe now supplies only the missing generic UAPI fallback headers in a temporary overlay; pinned kernel sources remain untouched. New KGSL/SDE run is in progress; no ION PASS claimed yet.
+- Current hard blockers: physical board revision/DTB choice; exact reserved-memory map comparison; legacy ION + KGSL/SDE vendor ABI; SDE dependency closure; runtime verification of UFS/PMIC/clocks/interconnect/SMMU/ext4 and Android init.
+- Build #26 remains the compile baseline. Image.gz is deliberately deferred in this stage; physical boot remains NOT TESTED.
