@@ -751,3 +751,10 @@ A second exact line-count review caught an off-by-one in the canonical patch's d
 - Corrective commit: `ca074ccca3378861e58d88808c31d16981a0c465`. The fragile Python replacement was removed. The build script now verifies the expected old driver/DTS strings, runs `git apply --check` against the canonical patch, applies it with `git apply`, and verifies both resulting compatible strings.
 - This is a build-script/source-patch integration failure, not a compiler failure. No Kconfig or kernel compile was reached.
 - Next candidate run is the workflow triggered by commit `ca074ccca3378861e58d88808c31d16981a0c465` or later. It must pass actual source `git apply --check`, apply the patch, then proceed through Kconfig, `vmlinux`, modules, DTB and final checksums before the base build can be called successful.
+
+
+## Current run state — 2026-12-15 22:57 UTC
+
+- Build run #151: https://github.com/synarwars/SynThink-5.10/actions/runs/49668267558. Patch-format preflight passed, host dependencies passed, pinned Neutron toolchain installation is in progress. Source checkout and compile have not started yet.
+- The current main build script uses exact idempotent Python replacements for the NT36672A OF/DTS compatible strings, avoiding the repeated unified-diff hunk failures. It verifies both resulting strings before Kconfig.
+- ROM audit run #46: https://github.com/synarwars/SynThink-5.10/actions/runs/49668271675. Parser preflight passed; ROM download/inventory is in progress, with system_ext reconstruction/metadata inspection queued.
