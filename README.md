@@ -28,7 +28,7 @@ The workflow checks the source version, device defconfig and beryllium device tr
 - `LLVM=1` is deliberately not set: Linux 5.10 adds Clang-only `-fuse-ld=lld --rtlib=compiler-rt` host-linker flags whenever that umbrella switch is enabled, even if HOSTCC is overridden.
 - Default parallelism: 2 jobs in Actions to keep memory pressure predictable; can be overridden with `JOBS`.
 
-The first build gate compiles `vmlinux`, modules and DTBs. Run #83 is a verified baseline compile; later config/driver changes are being revalidated in run #151. `Image.gz` is deliberately deferred until the kernel structure and compatibility checks are complete.
+The current expanded baseline gate compiles `vmlinux`, the modules target and the existing MP v2.1 Beryllium DTB. Build #155 (run `49668538969`, commit `ba29b254d5b2db6b46fd90877315add32498e33c`) completed successfully through all 10 job steps, including final output/checksum verification. This still covers one DTB only and does not prove physical boot or full hardware support. `Image.gz` is deliberately deferred until the kernel structure and compatibility checks are complete.
 
 ## ROM baseline: ArrowOS 13
 
@@ -67,7 +67,7 @@ Before enabling a flashable ZIP, verify the actual boot partition path, recovery
 - [x] Remove `LLVM=1` umbrella switch and select LLVM target tools explicitly to avoid Clang-only host linker flags.
 - [x] Add host GCC smoke test and explicit host/target compiler separation.
 - [x] Audit ArrowOS 13 boot image, ramdisk fstab, AVB header and appended DTB table.
-- [x] Complete baseline kernel-core build, modules target and Beryllium DTB with the pinned toolchain (run #83, all build/verification steps passed).\n- [ ] Re-run the expanded baseline with BFQ, scheduler/cgroup checks and NT36672A binding patch (run #151 currently in configure/compile; not yet verified).
+- [x] Complete expanded baseline kernel-core build, modules target and existing MP v2.1 Beryllium DTB with pinned toolchain, BFQ/scheduler/cgroup checks and NT36672A OF-binding patch (run #155, all 10 job steps and final checks passed).\n- [ ] Expand DTB build from the existing MP v2.1 target to all five ArrowOS Beryllium board revisions.
 - [ ] Compare all appended ArrowOS Beryllium DTB variants against the Linux 5.10 device tree and board IDs.
 - [x] Audit system, system_ext and vendor EXT4 images, VINTF/init/SELinux metadata, vendor module paths and firmware inventories (ROM audit #46 passed).\n- [ ] Finish AVB/vbmeta behavior and firmware validation against the separate modem/Bluetooth firmware partitions.
 - [ ] Verify boot image layout, DTB handling, recovery installer and AVB behavior.
@@ -79,7 +79,7 @@ A successful compile does not prove that the kernel boots or that all phone hard
 
 ## Device-source patches
 
-- Beryllium NT36672A touchscreen OF-match correction: `.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch` (mirrored under `patches/beryllium/`). The patch-format preflight has passed and the current run #151 is inside the configure/compile step after source checkout. Final application/build verification is pending. This OF alias alone does not port the ROM's vendor regulator, pinctrl, firmware or FocalTech behavior.
+- Beryllium NT36672A touchscreen OF-match correction: `.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch` (mirrored under `patches/beryllium/`). The patch was applied in the build path and the resulting kernel/DTB compile plus output verification passed in run #155. This OF alias alone does not port the ROM's vendor regulator, pinctrl, firmware or FocalTech behavior.
 
 ## Root compatibility plan
 
