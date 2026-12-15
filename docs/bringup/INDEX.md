@@ -5,6 +5,10 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 ## Current engineering notes
 
 - [Main bring-up status](STATUS.md)
+- [ArrowOS 13 ROM image/DTB/partition audit](../ARROWOS13_ROM_COMPATIBILITY.md)
+- [Vendor HAL ↔ kernel driver matrix](VENDOR_HAL_DRIVER_MATRIX.md)
+- [Android cgroup/schedtune/LMKD compatibility](ANDROID_CGROUP_COMPAT.md)
+- [BakaSU v4.2.0-rc3 root integration audit](../BAKASU_INTEGRATION.md)
 - [Legacy 4.9 GUA boot reference](REFERENCE-BOOT-4.9-GUA.md)
 - [Next-stage audit and CI state](NEXT-STAGE-AUDIT.md)
 - [ZRAM writeback and ArrowOS backing-device contract](ZRAM-WRITEBACK-AUDIT.md)
@@ -20,7 +24,7 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 3. UFS + ICE + EXT4/F2FS + fscrypt + dm-verity/AVB mount validation.
 4. Display/DRM and touchscreen FTS/NVT probe, IRQ, regulator, reset and suspend/resume tests.
 5. Audio, Wi-Fi, Bluetooth, USB, sensors, modem, camera and fingerprint validation.
-6. Magisk ramdisk and KernelSU root integration tests.
+6. Magisk ramdisk and BakaSU Manual Hook root integration tests.
 7. Memory-pressure, ZRAM writeback, thermal and sustained-I/O tests.
 
 Compilation is not physical boot validation. No boot success may be claimed until the kernel has been tested on the target POCO F1. `Image.gz` and flashable packaging remain deferred.
