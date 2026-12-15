@@ -13,6 +13,7 @@ on:
       - ".github/workflows/rom-release-audit.yml"
       - ".github/workflows/beryllium-firmware-audit.yml"
       - ".github/workflows/boot-compatibility-audit.yml"
+      - ".github/workflows/kgsl-reference-audit.yml"
       - "tools/**"
       - "kernel"
       - "packaging/AnyKernel3"
@@ -65,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p audit/gpu
-          python3 -m py_compile tools/audit_kernel_gpu_abi.py
+          python3 -m py_compile tools/audit_kernel_gpu_abi.py tools/audit_kgsl_reference.py
           python3 tools/audit_kernel_gpu_abi.py --kernel-root kernel --report audit/gpu/GPU_ABI_SOURCE_AUDIT.json
           cat audit/gpu/GPU_ABI_SOURCE_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -116,6 +117,8 @@ jobs:
           python3 -m py_compile tools/audit_beryllium_firmware.py tools/analyze_beryllium_firmware.py
           test -s tools/analyze_beryllium_firmware.py
           test -s tools/audit_kernel_gpu_abi.py
+          test -s tools/audit_kgsl_reference.py
+          test -s .github/workflows/kgsl-reference-audit.yml
           test -s .github/workflows/beryllium-firmware-audit.yml
           grep -q "workflow_dispatch" .github/workflows/beryllium-firmware-audit.yml
           grep -q "POCO-F1-firmware-original-zips" .github/workflows/beryllium-firmware-audit.yml
