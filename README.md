@@ -88,6 +88,12 @@ This audit does not compile the kernel. The build workflow currently runs on
 selected staging-branch changes and can also be started with `workflow_dispatch`.
 A source audit passing is not evidence that compilation or boot testing passed.
 
+## Full kernel structure before image generation
+
+The project now tracks a separate structural completeness gate in [docs/KERNEL_STRUCTURE_COMPLETENESS.md](docs/KERNEL_STRUCTURE_COMPLETENESS.md). This covers ARM64/SDM845 core, Beryllium board identity, reserved memory, UFS/ext4/device mapper, PMIC/clocks/regulators/interconnect, SMMU/DMA-BUF, Android Binder/ashmem, graphics ABI, input, USB, thermal/power, connectivity, audio and camera/media dependencies. A static source/config/DTS audit is added to source CI. Passing this inventory does not prove driver probe or physical boot.
+
+**Image.gz and repackaging are intentionally deferred** until board revision/DTB selection, reserved-memory map, boot-critical UFS/ext4 path, Android core ABI and GPU/vendor ABI blockers have evidence-backed resolutions. The current DRM/MSM path must not be treated as an automatic KGSL/SDE replacement for Arrosos13 proprietary userspace.
+
 ## Build output stage (after source audit)
 
 The build workflow configures the pinned source with
@@ -178,6 +184,7 @@ them as part of the project structure.
 - [x] Audit both Arrosos13 POCO F1 firmware ZIPs (download, SHA-256, CRC and updater targets).
 - [x] Parse Arrosos13 boot v1 headers, extract ramdisks and compare appended Beryllium DTBs against Build #26 by MSM/board IDs.
 - [ ] Complete vendor module inventory and Android KGSL/SDE/DRM userspace ABI compatibility.
+- [ ] Complete structural source, config and DTB dependency audit before resuming Image.gz generation.
 - [ ] Validate system ext4 boot on a physical POCO F1 running the target Linux 4.9 ROM (not yet tested).
 - [ ] Validate AnyKernel3 boot image handling on device/recovery.
 - [ ] Boot-test on physical POCO F1 before claiming safe boot (not yet tested).
