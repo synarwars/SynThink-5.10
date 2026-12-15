@@ -741,3 +741,13 @@ A second exact line-count review caught an off-by-one in the canonical patch's d
 - Build #142 (49667899285) passed patch-format preflight and toolchain setup, then failed at the old `git apply` application step because the one-line hunks lacked enough context. This run used the pre-replacement script and is not a compiler failure.
 - The current `build-beryllium.sh` has replaced fragile hunk application with exact, idempotent Python string replacements that require exactly one expected old binding and verify both new strings afterward. The review patch remains in the repository and currently passes `git apply --numstat` format validation.
 - The new validation run after this change is queued in Actions; do not claim the patch or build passed until that run reaches the compile and final verification steps.
+
+
+## Build #146 failure and source-edit correction — 2026-12-15 22:55 UTC
+
+- Run #146: https://github.com/synarwars/SynThink-5.10/actions/runs/49668017868
+- Toolchain setup and source checkout succeeded. The new workflow patch-format step also passed `git apply --numstat`.
+- The build stopped before Kconfig/compilation because the Python source-replacement code searched for a literal backslash-`t` sequence while the kernel source contains an actual tab. The source line was present; the scripted match was incorrectly escaped.
+- Corrective commit: `ca074ccca3378861e58d88808c31d16981a0c465`. The fragile Python replacement was removed. The build script now verifies the expected old driver/DTS strings, runs `git apply --check` against the canonical patch, applies it with `git apply`, and verifies both resulting compatible strings.
+- This is a build-script/source-patch integration failure, not a compiler failure. No Kconfig or kernel compile was reached.
+- Next candidate run is the workflow triggered by commit `ca074ccca3378861e58d88808c31d16981a0c465` or later. It must pass actual source `git apply --check`, apply the patch, then proceed through Kconfig, `vmlinux`, modules, DTB and final checksums before the base build can be called successful.
