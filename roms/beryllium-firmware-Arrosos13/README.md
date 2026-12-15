@@ -4,7 +4,7 @@ Release: https://github.com/synarwars/SynThink-5.10/releases/tag/Arrosos13
 
 ## Download and integrity result
 
-Dedicated workflow run [#3](https://github.com/synarwars/SynThink-5.10/actions/runs/49632485367) completed successfully on 2026-12-15. Both original ZIP assets were downloaded from the release, checked against GitHub asset size and SHA-256 metadata, CRC-tested, inventoried, and published as artifacts.
+Dedicated workflow run [#7](https://github.com/synarwars/SynThink-5.10/actions/runs/49636705971) completed successfully on 2026-12-15. Both original ZIP assets were downloaded from the release, checked against GitHub asset size and SHA-256 metadata, CRC-tested, inventoried, and published as artifacts.
 
 | Asset | GitHub asset ID | Size | SHA-256 | ZIP CRC |
 |---|---:|---:|---|---|
@@ -12,8 +12,8 @@ Dedicated workflow run [#3](https://github.com/synarwars/SynThink-5.10/actions/r
 | `moded.mi.8.firmware.zip` | `886847989` | `99,133,925` | `e9f161e3523af52dedb28a091a29f9a848f26973042fdc9bcbe911867a72eec6` | PASS |
 
 Artifacts from run #3:
-- Original ZIPs: artifact `16924077071`, name `POCO-F1-firmware-original-zips`, 14-day retention.
-- Audit reports: artifact `16922677796`, name `POCO-F1-firmware-audit-reports`, 90-day retention.
+- Original ZIPs: artifact `16926505412`, name `POCO-F1-firmware-original-zips`, 14-day retention.
+- Audit reports: artifact `16926115473`, name `POCO-F1-firmware-audit-reports`, 90-day retention.
 
 ## Read-only installer and payload findings
 
@@ -72,3 +72,8 @@ Current status:
 The reconstructed Arrosos13 vendor image's `/build.prop` reports `ro.vendor.build.fingerprint=Xiaomi/beryllium/beryllium:10/QKQ1.190828.002/V12.0.3.0.QEJMIXM:user/release-keys`. This exactly matches the MIUI Global V12.0.3.0 package's declared post-build fingerprint and is newer than the V12.0.1.0 target in `moded.mi.8.firmware.zip`.
 
 For this ROM release, V12.0.3.0 is therefore the **release-matched firmware candidate**. This is not permission to flash it: the device's currently installed firmware and anti-rollback/slot state are still unknown. Do not downgrade a device that is already on a newer or different compatible firmware, and do not flash the V12.0.1.0 package just because it is present in the release.
+
+
+## Re-verified artifact review — 2026-12-15
+
+Firmware audit #7 [run 49636705971](https://github.com/synarwars/SynThink-5.10/actions/runs/49636705971) completed SUCCESS. Original ZIP artifact `16926505412` and report artifact `16926115473` were downloaded and inspected. The V12.0.3.0 package declares 16 writes across 15 unique payloads; V12.0.1.0 declares 17 writes across 16 payloads and additionally writes logo. Both packages write low-level boot-chain/subsystem partitions including ABL, XBL, TZ, AOP, modem and DSP. All 15 shared payload hashes differ. Arrosos13 vendor fingerprint matches V12.0.3.0. No firmware was flashed; actual device firmware, active slot and anti-rollback state remain unknown.
