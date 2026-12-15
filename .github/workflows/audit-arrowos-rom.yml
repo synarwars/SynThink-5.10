@@ -138,11 +138,11 @@ jobs:
           for path in /system_dlkm/lib/modules /vendor_dlkm/lib/modules /vendor/lib/modules /lib/modules; do
             debugfs -R "rdump $path rom-audit/work/system-modules" rom-audit/work/system.img >/dev/null 2>&1 || true
           done
-          find rom-audit/work/system-modules -type f \\( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.gz' -o -name '*.ko.zst' \\) -print | sort > rom-audit/report/system-audit/modules.list
+          find rom-audit/work/system-modules -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.gz' -o -name '*.ko.zst' \) -print | sort > rom-audit/report/system-audit/modules.list
           : > rom-audit/report/system-audit/module-vermagic.txt
           while IFS= read -r module; do
             [ -n "$module" ] || continue
-            printf '%s\\t' "$module" >> rom-audit/report/system-audit/module-vermagic.txt
+            printf '%s\t' "$module" >> rom-audit/report/system-audit/module-vermagic.txt
             modinfo -F vermagic "$module" >> rom-audit/report/system-audit/module-vermagic.txt 2>&1 || echo "unreadable" >> rom-audit/report/system-audit/module-vermagic.txt
           done < rom-audit/report/system-audit/modules.list
           echo "System-side kernel module count: $(wc -l < rom-audit/report/system-audit/modules.list)"
@@ -159,11 +159,11 @@ jobs:
           for path in /system_dlkm /lib/modules /system/lib/modules /vendor_dlkm /odm_dlkm /system/vendor_dlkm /system/odm_dlkm; do
             debugfs -R "rdump $path rom-audit/work/system-modules" rom-audit/work/system.img >/dev/null 2>&1 || true
           done
-          find rom-audit/work/system-modules -type f \\( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.gz' -o -name '*.ko.zst' \\) -print | sort > rom-audit/report/system-audit/modules.list
+          find rom-audit/work/system-modules -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.gz' -o -name '*.ko.zst' \) -print | sort > rom-audit/report/system-audit/modules.list
           : > rom-audit/report/system-audit/module-vermagic.txt
           while IFS= read -r module; do
             [ -n "$module" ] || continue
-            printf '%s\\t' "$module" >> rom-audit/report/system-audit/module-vermagic.txt
+            printf '%s\t' "$module" >> rom-audit/report/system-audit/module-vermagic.txt
             modinfo -F vermagic "$module" >> rom-audit/report/system-audit/module-vermagic.txt 2>&1 || echo "unreadable" >> rom-audit/report/system-audit/module-vermagic.txt
           done < rom-audit/report/system-audit/modules.list
           for path in /lib/firmware /etc/firmware /vendor/firmware /odm/firmware; do
