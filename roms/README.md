@@ -30,3 +30,9 @@ assume that all ROMs using Linux 4.9 share the same boot chain or vendor ABI.
 - `FAIL`: include exact stage, logs and recovery result.
 
 No ROM profile is marked compatible until it has device evidence.
+
+## Current project baseline — 2026-12-15
+
+The kernel-side prerequisite is now BUILD PASS on Linux 5.10: Source audit #23 and Build #26 passed, with ext4 and JBD2 built in and EROFS disabled. The generated configuration also contains DM crypt/verity and common filesystem encryption/verification options. See docs/ROM_4.9_COMPATIBILITY.md for the exact config audit and docs/DEVELOPMENT_STATUS.md for run IDs and artifact checksums.
+
+No target ROM profile exists yet because no exact ROM name/build or ROM image has been selected. Do not create a generic compatibility claim. The next profile must be based on one actual Linux 4.9 beryllium ROM and its boot image/ramdisk, active fstab, first-stage init, partition metadata, DTB/DTBO and vendor modules. Until those files are inspected, profile status remains UNKNOWN and device boot remains NOT TESTED.
