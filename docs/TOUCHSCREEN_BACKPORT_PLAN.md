@@ -1,0 +1,95 @@
+# Beryllium Touchscreen and Panel Backport Plan
+
+Updated: 2026-12-15
+
+## Goal
+
+Support both POCO F1 panel/touch combinations on the selected Linux 5.10 source:
+
+| Hardware variant | Display panel | Touch controller | Address / compatible |
+|---|---|---|---|
+| Tianma | Tianma NT36672A | Novatek NT36xxx / NT36672A | I2C14, 0x62, `novatek,nt36672a` |
+| EBBG | EBBG FT8719 | FocalTech FTS8719 | I2C14, 0x38, `focaltech,fts8719` |
+
+Do not select a variant from guesswork. The actual device panel must be identified from its original ROM/device tree or the device itself. Keep separate DTBs or a correct bootloader-selected variant.
+
+## Verified selected-branch baseline
+
+Repository: `pundiramit/linux`, branch `beryllium-android-5.10`.
+
+- Root Makefile reports Linux 5.10.3.
+- Current device tree is a single `sdm845-xiaomi-beryllium.dts`; it includes the Tianma panel and Novatek node.
+- Current DTS already enables `qupv3_id_1` and `gpi_dma1`.
+- Current touchscreen Kconfig/Makefile includes `TOUCHSCREEN_NT36XXX`, but no `TOUCHSCREEN_FOCALTECH_FTS` / FTS driver integration.
+- Current `edt-ft5x06.c` OF match table supports EDT FT5206/5306/5406/5506, Evervision FT5726 and FocalTech FT6236. It does not match `focaltech,ft8719` in this 5.10 branch.
+- Current Novatek driver OF match table only has `novatek,nt36525`, while its internal chip-ID table and memory-map table already include `NT36672A_IC`. The tracked patch adds the NT36672A compatible alias and changes the Beryllium DTS compatible accordingly.
+
+## Tracked Tianma / Novatek change
+
+Patch: `patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch`.
+
+Build script: `.github/scripts/build-beryllium.sh` applies it before configuration and checks both the driver alias and DTS compatible. It preserves `novatek,nt36525` in the OF table for old device descriptions.
+
+Validation still required:
+1. Confirm the patch applies to the exact source revision cloned by Actions.
+2. Compile `nt36xxx.o` and the Beryllium DTB.
+3. Run DT binding / DTB checks where available.
+4. Confirm actual panel hardware, I2C address, reset/IRQ polarity, regulators and firmware on the target device.
+5. Test suspend/resume, repeated touch, multitouch, gesture wake and panel power cycling.
+
+## EBBG / FocalTech port candidates
+
+### Candidate A: dedicated Focaltech FTS driver patch series (2023)
+
+The Linux input mailing-list series provides:
+- `drivers/input/touchscreen/focaltech_fts.c` (448-line driver)
+- `CONFIG_TOUCHSCREEN_FOCALTECH_FTS` Kconfig entry
+- Makefile object entry
+- `focaltech,fts.yaml` binding
+- Beryllium shared DTS pinctrl/GPI-DMA support
+- EBBG DTS node using `focaltech,fts8719`
+
+The driver checks the FocalTech chip ID for `0x8719`. This is a concrete 5.10 backport candidate, but it must be reviewed against the target branch APIs and reviewed for error handling, regulator cleanup, IRQ enable/disable ordering, suspend/resume and input slot handling before integration. Do not copy the old binding unchanged: mailing-list review called out schema issues such as `additionalProperties` vs `unevaluatedProperties`, property naming and schema validation.
+
+References:
+- https://lore-kernel.gnuweeb.org/lkml/20230312093249.1846993-4-joelselvaraj.oss@gmail.com/T/
+- Driver and Kconfig discussion: same patch series, patches 2/5 and 3/5.
+
+### Candidate B: later upstream EDT FT8719 route (2024–2025)
+
+A later Beryllium patch series adds shared QUPv3/GPI-DMA and pinctrl, then separate Tianma and EBBG DTS variants. For EBBG it uses:
+- `focaltech,ft8719` at I2C14 address 0x38
+- IRQ GPIO31, reset GPIO32
+- `panel = <&display_panel>` to coordinate touch/panel power sequencing
+- `iovcc-supply` and `vcc-supply`
+- default/sleep pinctrl states
+
+The panel property was added to the EDT FT5x06 binding because the touchscreen is physically integrated with the EBBG panel and must be power-sequenced with it. The 2025 v4 DTS series was accepted for upstream; however, this selected 5.10.3 branch's `edt-ft5x06.c` does not yet have the FT8719 OF match, so cherry-picking only the DTS/binding is insufficient. A complete driver-side backport is required if this route is selected.
+
+References:
+- https://lore-kernel.gnuweeb.org/lkml/20241208-pocof1-touchscreen-support-v2-0-5a6e7739ef45%40joelselvaraj.com/
+- https://lore-kernel.gnuweeb.org/lkml/lrgjgfupvtceac54tag7rn2hgglgaogic2n33q6vshbvv5exgq%40eqefsbvvdkdz/T/
+- https://lists.openwall.net/linux-kernel/2025/05/06/3183
+
+## Recommended implementation order
+
+1. Keep the already tracked NT36672A alias patch as the Tianma/Novatek path.
+2. Choose one EBBG driver strategy after reviewing the target 5.10 APIs: backport the dedicated Focaltech FTS driver, or backport the EDT FT8719 support plus panel association.
+3. Add the EBBG panel driver and matching DTS as a coherent series; a touchscreen driver alone is not enough for a working display.
+4. Create separate Tianma and EBBG DTB targets and ensure the boot image chooses the correct DTB for the actual panel.
+5. Run `dt_binding_check`, `dtbs_check`, compile both DTBs and touchscreen drivers.
+6. Inspect the final DTBs for regulators, panel phandle, I2C, GPIO, IRQ, pinctrl and GPI-DMA.
+7. Runtime test touch and display on both physical panel variants if both are to be claimed supported.
+
+## Status
+
+- [x] Inspect selected 5.10 branch and identify current Tianma/Novatek nodes.
+- [x] Confirm NT36xxx driver contains NT36672A chip-ID and memory-map entries.
+- [x] Track NT36672A OF-compatible alias patch and apply/verify it in the build script.
+- [x] Confirm selected 5.10 branch does not currently include Focaltech FTS driver or FT8719 support in edt-ft5x06.
+- [ ] Execute the NT36672A patch in GitHub Actions and compile the driver + DTB.
+- [ ] Backport and review EBBG FT8719 driver support.
+- [ ] Add EBBG panel driver and separate EBBG DTS/DTB.
+- [ ] Validate both variants on hardware.
+
+No runtime or build success is claimed by this plan.
