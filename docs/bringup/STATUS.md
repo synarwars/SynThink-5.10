@@ -284,3 +284,12 @@ A local FDT structure parse of all five Beryllium DTBs from the successful Arrow
 - **Wi-Fi, Bluetooth, audio and display:** compile-time drivers are present; firmware paths, board-specific calibration, audio routing, panel reset timing and runtime services still need testing on the phone.
 
 These findings define the next framework: complete the ROM system/init/VINTF/firmware inventory, map each declared hardware service to its kernel driver and DT node, then port only the missing device-specific pieces. Do not enable unrelated drivers or claim feature support from generic framework symbols alone.
+
+
+## System/vendor module inventory — audit #20
+
+- Audit run #20 (`49664875869`) completed successfully and uploaded `ArrowOS13-beryllium-ROM-vendor-audit`.
+- Recursive scan of the reconstructed system image found zero `.ko`, `.ko.xz`, `.ko.gz` or `.ko.zst` files in `/system_dlkm`, `/lib/modules`, `/system/lib/modules`, `/vendor_dlkm` or `/odm_dlkm`. `/system_dlkm` is empty; `/vendor_dlkm` and `/odm_dlkm` contain only `etc` directories and no `lib/modules` tree.
+- The earlier vendor-image scan also found zero loadable kernel modules in `/lib/modules`, `/vendor/lib/modules`, `/vendor_dlkm` or `/odm_dlkm`.
+- System image firmware scan found zero files under `/lib/firmware`, `/etc/firmware`, `/vendor/firmware` and `/odm/firmware`. The ROM fstab instead mounts firmware from separate `modem` and `bluetooth` partitions as VFAT (`/vendor/firmware_mnt` and `/vendor/bt_firmware`); those raw partition images are not present in the supplied ROM ZIP, so their contents still need device/partition-level audit.
+- Current implication: the ROM appears to rely on built-in kernel drivers rather than vendor/system loadable modules. This is a strong inventory finding, not proof that every driver is built-in or that firmware loading succeeds. The new 5.10 kernel must retain the required built-in hardware drivers and mount/firmware paths.
