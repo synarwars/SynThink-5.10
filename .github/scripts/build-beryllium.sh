@@ -74,11 +74,16 @@ make "${MAKE_ARGS[@]}" beryllium_defconfig
 # This ROM uses vendor/device services that may need loadable modules.
 # The base defconfig has CONFIG_MODULES disabled; explicitly enable it.
 bash scripts/config --file "$OUT_DIR/.config" --enable MODULES
+# ArrowOS fstab requests zram swap. Build it in so early init can use it
+# without depending on a vendor module loader.
+bash scripts/config --file "$OUT_DIR/.config" --enable SWAP
+bash scripts/config --file "$OUT_DIR/.config" --enable ZSMALLOC
+bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
 make "${MAKE_ARGS[@]}" olddefconfig
 
 # Core Android + Qualcomm + ROM filesystem/encryption requirements.
 for symbol in \
-  MODULES ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
+  MODULES SWAP ZSMALLOC ZRAM ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
   EXT4_FS EXT4_FS_SECURITY F2FS_FS VFAT_FS \
   BLK_DEV_DM DM_VERITY DM_CRYPT DM_DEFAULT_KEY \
   FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION \
@@ -101,5 +106,7 @@ mkdir -p "$OUT_DIR/dist"
 cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
 cp "$DTB" "$OUT_DIR/dist/"
 find "$OUT_DIR" -type f -name '*.ko' -print | sort > "$OUT_DIR/dist/modules.list"
-sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" > "$OUT_DIR/dist/SHA256SUMS"
-echo "Kernel core, modules and beryllium DTB verified. Image.gz remains deferred."
+MODULE_COUNT="$(wc -l < "$OUT_DIR/dist/modules.list" | tr -d ' ')"
+printf '%s\\n' "$MODULE_COUNT" > "$OUT_DIR/dist/modules.count"
+sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" "$OUT_DIR/dist/modules.list" "$OUT_DIR/dist/modules.count" > "$OUT_DIR/dist/SHA256SUMS"
+echo "Kernel core, modules and beryllium DTB verified. Loadable modules found: $MODULE_COUNT. Image.gz remains deferred."
