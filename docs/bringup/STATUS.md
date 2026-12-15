@@ -171,7 +171,7 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 - Added explicit dependency checks for `CONFIG_BLOCK`, `CONFIG_SYSFS` and `CONFIG_CRYPTO`.
 - Rationale: ArrowOS fstab configures a 3 GiB zram device with a 512 MiB backing store. ZRAM writeback is a kernel option and must be present if the ROM's userspace intends to configure backing storage.
 - Reworked `.github/workflows/build-5.10.yml` verification. It now checks Android, Qualcomm, display, EXT4/F2FS/VFAT, dm-crypt/verity, fscrypt inline crypto, OverlayFS, ZRAM writeback, DTB identity, output files, module count and SHA256SUMS with explicit diagnostics.
-- New build validation run 49663896722 (run number 51): https://github.com/synarwars/SynThink-5.10/actions/runs/49663896722. Status was pending when this note was committed. No claim of ZRAM build success until this run completes.
+- The first two validation attempts (runs 49663857273 and 49663896722) were cancelled by subsequent pushes while queued; neither produced a compile result. A fresh validation run 49664054592 (run number 57) was queued for the final script/workflow revisions: https://github.com/synarwars/SynThink-5.10/actions/runs/49664054592. It was pending at this update. No claim of ZRAM build success until this run completes.
 
 ### Next source integration order
 
