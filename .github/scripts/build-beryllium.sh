@@ -54,6 +54,8 @@ else
 fi
 grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"
 grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
+grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' "$BERYLLIUM_DTS"
+! grep -Fq 'reset-gpio = ' "$BERYLLIUM_DTS"
 grep -Fq '      - novatek,nt36672a' "$NVT_BINDING"
 echo "Beryllium NT36672A driver/DTS compatible contract verified."
 
