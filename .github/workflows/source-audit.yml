@@ -89,7 +89,8 @@ jobs:
           test -s config/README.md
           test -s tests/README.md
           test -s tools/audit_rom_release.py
-          python3 -m py_compile tools/audit_rom_release.py
+          python3 -m py_compile tools/audit_rom_release.py tools/audit_rom_payloads.py
+          test -s tools/audit_rom_payloads.py
           test -s .github/workflows/rom-release-audit.yml
           grep -q "workflow_dispatch" .github/workflows/rom-release-audit.yml
           grep -q "actions/upload-artifact@v4" .github/workflows/rom-release-audit.yml
