@@ -82,3 +82,8 @@ The ROM selected FDT does not contain an exact matching reserved-memory entry in
 - [ ] Device boot test.
 
 **Decision:** reserved-memory gate remains BLOCKED. Do not change DT reserved-memory nodes, enable new secure memory consumers, or proceed to flashable packaging based on static DTB comparison alone.
+
+
+## Candidate XBL correction on main — validation pending
+
+Main branch now contains a reversible CI-only patch candidate that changes the XBL reservation from 0x85e00000 + 0x100000 to 0x85d00000 + 0x200000, matching the selected Arrosos13 MP v2.1 FDT range. It is not yet accepted: the physical board ID and bootloader memory map remain unverified, and the remaining removed_region/splash/ramoops/ramdump/RMTFS differences are still open. The patch is applied in the build workspace and does not change the pinned kernel submodule. Main build runs #173–#176 failed at patch-format validation before compilation; corrected validation builds #177–#180 are pending.
