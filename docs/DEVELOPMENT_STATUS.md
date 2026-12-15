@@ -260,3 +260,16 @@ Source audit #28: run `49621562109`, commit `83474f08d4be83e2e25c2aae902a27b1de7
 5. Only after the ROM static audit, prepare a reversible boot-image test package.
 
 Preserve the primary objective: **Linux 5.10 must boot on the user's POCO F1 ROM environment currently using Linux 4.9; system ext4 is the first target.** The previous Build #26 remains BUILD PASS only; physical boot remains NOT TESTED. Do not advance to thermal/CPU/GPU tuning until this ROM/boot-chain gate and first boot path are understood.
+
+
+## ArrowOS uploaded evidence inspected (2026-12-15)
+
+The user uploaded `arrowos.zip` (34,681,579 bytes; SHA-256 `679d3f6f860628d770bc15411174af0baebaf7922aa0c9a2f3a02ce7848da77d`). ZIP integrity passed and all six entries were inspected. It is a limited boot/evidence bundle, not a full ROM: two boot images, system/system_ext/vendor transfer lists and vbmeta; the matching `.new.dat` payloads or partition images are absent.
+
+Important source findings are recorded in `roms/arrowos13-release-2026-12-15/UPLOAD_AUDIT.md`:
+- Both boot images identify Linux 4.9.337.
+- `boot.img` ramdisk `fstab.qcom` declares `/system`, `/system_ext`, and `/vendor` as ext4 with `first_stage_mount`.
+- `boot-4.9-gua.img` contains a Beryllium P2 v2.1 DTB; `boot.img` contains a generic SDM845 QRD DTB. The generic QRD DTB must not be blindly reused for Beryllium.
+- Actual on-device partition mapping/runtime mounts, system/vendor contents, vendor modules, firmware and module ABI remain unavailable.
+
+This is enough to prioritize the ext4 first-stage mount path and boot header/ramdisk compatibility, but not enough to build a complete ROM-specific flashable package. Do not fabricate missing vendor or system data from transfer lists. Physical boot remains NOT TESTED.
