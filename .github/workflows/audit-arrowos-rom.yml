@@ -99,7 +99,7 @@ jobs:
           fsck_status=$?
           set -e
           echo "e2fsck_exit=$fsck_status" >> rom-audit/report/system-audit/e2fsck.txt
-          for path in /etc/init /etc/vintf /etc/selinux /etc/security /etc/permissions /etc/prop.default /build.prop /bin/init; do
+          for path in /etc/init /etc/vintf /etc/selinux /etc/security /etc/permissions /etc/prop.default /build.prop /bin/init /system_dlkm /system_dlkm/lib/modules /vendor_dlkm /vendor_dlkm/lib/modules /odm_dlkm /odm_dlkm/lib/modules; do
             echo "### $path" >> rom-audit/report/system-audit/boot-critical-paths.txt
             debugfs -R "ls -l $path" rom-audit/work/system.img >> rom-audit/report/system-audit/boot-critical-paths.txt 2>&1 || true
           done
@@ -108,6 +108,25 @@ jobs:
             debugfs -R "rdump $path rom-audit/work/system-init" rom-audit/work/system.img >/dev/null 2>&1 || true
           done
           find rom-audit/work/system-init -type f -print | sort > rom-audit/report/system-audit/extracted-files.list
+          # Preserve actual init/VINTF/SELinux text for compatibility review,
+          # not just directory listings. These are read-only extractions.
+          while IFS=: read -r source target; do
+            debugfs -R "cat $source" rom-audit/work/system.img > "rom-audit/report/system-audit/$target" 2>/dev/null || true
+            if [ ! -s "rom-audit/report/system-audit/$target" ]; then
+              rm -f "rom-audit/report/system-audit/$target"
+            fi
+          done <<'FILES'
+          /etc/init/hw/init.rc:hw-init.rc
+          /etc/init/lmkd.rc:lmkd.rc
+          /etc/init/llkd.rc:llkd.rc
+          /etc/init/vold.rc:vold.rc
+          /etc/init/wifi.rc:wifi.rc
+          /etc/vintf/manifest.xml:vintf-manifest.xml
+          /etc/vintf/compatibility_matrix.device.xml:device-compatibility-matrix.xml
+          /etc/selinux/plat_sepolicy.cil:plat-sepolicy.cil
+          /etc/selinux/plat_file_contexts:plat-file-contexts
+          /build.prop:system-build.prop
+          FILES
           echo "System init/security files extracted: $(wc -l < rom-audit/report/system-audit/extracted-files.list)"
 
       - name: Upload ROM and vendor audit report
