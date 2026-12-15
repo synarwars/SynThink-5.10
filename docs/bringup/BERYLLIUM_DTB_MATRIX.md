@@ -172,3 +172,11 @@ Reference files and pinned blob SHAs:
 - P1/P2/MP board wrappers are inheritance includes, not independent full hardware descriptions.
 
 Porting consequence: the next DTB stage must first map the SoC v2/v2.1 semantics to the target 5.10 SDM845 bindings, then port board/pinctrl deltas. Do not copy the 685-line downstream SoC file verbatim: its vendor-only nodes, old binding shapes and address conventions need review against this target's upstream-style 5.10 DTSI. No new board DTS has been marked compiled by this source inspection.
+
+## CI verifier integration snapshot — 2026-12-15
+
+The active single-board build path now calls `.github/scripts/verify-beryllium-dtb.sh mp-v2.1` after compiling the existing MP v2.1 DTB. The verifier checks the model, root compatible string, board ID and MSM ID using `fdtget`; the workflow installs `device-tree-compiler` to provide that utility.
+
+This closes a gap between having a validator in the repository and actually running it for the baseline DTB. It does **not** close the five-board port: `.github/scripts/verify-beryllium-dtb-matrix.sh` is still reserved for the stage when all five independently ported DTBs exist. The current build must not be described as a five-DTB build.
+
+The identity check is only one layer. The later five-DTB gate must also verify board-specific reserved-memory, PMIC/thermal supplies, pinctrl, UFS/ICE, USB PHY, display panel, touchscreen regulator/GPIO/IRQ/firmware properties and selected peripheral nodes against the ArrowOS golden FDTs. A successful identity check alone cannot prove safe boot.
