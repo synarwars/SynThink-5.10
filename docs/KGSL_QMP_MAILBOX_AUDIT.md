@@ -34,3 +34,7 @@ The pinned target's SDM845 DTS currently has the APSS shared mailbox node at 0x1
 5. Compile the controller with `W=1`, validate mailbox probe and GMU message flow on hardware, and only then enable the KGSL A6xx GMU AOP path.
 
 No QMP controller source, Kconfig, Makefile or DT node has been imported into the target by this audit. No firmware or partition has been flashed or written. The KGSL source port remains blocked on provider and UAPI patch integration.
+
+## Same-major QMP source cross-check
+
+The arter97 Linux 5.10.251 reference also contains `msm_qmp.c`, `qmp.h`, and `MSM_QMP` Kconfig/Kbuild wiring. Its newer controller adds optional SMEM fallback (`qcom,remote-pid`, SMEM item 629), AOSS/shim mailbox handling and extra suspend/hibernate paths. The Beryllium 5.4.302 donor controller directly matches the Arrosos SDM845 QMP AOP node with explicit `msgram` and `irq-reg-base` resources and does not require the newer SMEM fallback. Therefore use the Beryllium 5.4 controller as the device-specific source, while comparing the 5.10.251 fixes/API changes before porting; do not blindly transplant the SM8475 shim/SMEM path.
