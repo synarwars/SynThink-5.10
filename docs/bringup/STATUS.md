@@ -58,7 +58,7 @@ Run #43: https://github.com/synarwars/SynThink-5.10/actions/runs/49661218037
 Run #54: https://github.com/synarwars/SynThink-5.10/actions/runs/49664002371
 - Failed before compilation because `CONFIG_ZRAM_WRITEBACK=y` was not retained by `olddefconfig`. This exposed missing dependency/configuration work; it was not a compiler failure.
 - Android 13 `fs_mgr` source was checked: `PrepareZramBackingDevice()` creates `/data/per_boot/zram_swap`, attaches a loop device and writes its path to `/sys/block/zram0/backing_dev`.
-- The kernel therefore needs `CONFIG_ZRAM=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_SWAP=y`, `CONFIG_ZRAM_WRITEBACK=y` and `CONFIG_BLK_DEV_LOOP=y`. Beryllium also needs its MMC/SDHCI/UFS 2.1 host path (`CONFIG_MMC`, `CONFIG_MMC_SDHCI`, `CONFIG_MMC_SDHCI_PLTFM`, `CONFIG_MMC_SDHCI_MSM`).
+- The kernel therefore needs `CONFIG_ZRAM=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_SWAP=y`, `CONFIG_ZRAM_WRITEBACK=y` and `CONFIG_BLK_DEV_LOOP=y`. Beryllium's primary storage path is Qualcomm UFS 2.1 (`CONFIG_SCSI_UFSHCD`, `CONFIG_SCSI_UFSHCD_PLATFORM`, `CONFIG_SCSI_UFS_QCOM`); MMC/SDHCI remains optional for removable-card/peripheral support.
 - The build script now exposes Kconfig dependency states after `olddefconfig`, requires the backing interface and prints the resolved storage/root config. CI verifies the same symbols.
 - Enabling `CONFIG_ZRAM_WRITEBACK` only exposes the backing-device/writeback interface. It does not start page writeback by itself. No automatic writeback policy is enabled. On UFS 2.1, any runtime policy must be measured and bounded to avoid flash wear and foreground I/O latency.
 - Linux 5.10 ZRAM reference: https://kernel.org/doc/html/v5.10/admin-guide/blockdev/zram.html
@@ -184,8 +184,8 @@ This section supersedes earlier conflicting notes below it. Always use the lates
 
 - ArrowOS fstab entry is `/dev/block/zram0 none swap defaults zramsize=3221225472,max_comp_streams=8,zram_backingdev_size=512M`.
 - Android 13 fs_mgr creates `/data/per_boot/zram_swap`, attaches a loop device, then writes its path to `/sys/block/zram0/backing_dev`. Therefore the kernel needs built-in `CONFIG_ZRAM_WRITEBACK=y` and `CONFIG_BLK_DEV_LOOP=y` for this fstab backing-device path. Merely compiling this interface does not initiate page writeback; userspace must request that operation.
-- Current build script enables/checks `SWAP`, `ZSMALLOC`, `ZRAM`, `ZRAM_WRITEBACK`, `BLK_DEV_LOOP`, `MMC`, `MMC_BLOCK`, SDHCI MSM and the LZO/LZ4 crypto backends. The MMC block layer is required for early /data access.
-- `MMC_CRYPTO` was removed from the required list because it is not defined in the checked-out `beryllium-android-5.10` branch's `drivers/mmc/core/Kconfig`. Do not add a symbol merely because it exists in another kernel tree. Inline encryption must be validated against this branch's actual Qualcomm SDHCI/ICE implementation and runtime fstab.
+- Current build script enables/checks `SWAP`, `ZSMALLOC`, `ZRAM`, `ZRAM_WRITEBACK`, `BLK_DEV_LOOP`, `MMC`, `MMC_BLOCK`, SDHCI MSM and the LZO/LZ4 crypto backends. MMC block/SDHCI options are retained for removable-card/peripheral compatibility; they are not the primary /data storage path.
+- `MMC_CRYPTO` was removed from the required list because it is not defined in the checked-out `beryllium-android-5.10` branch's `drivers/mmc/core/Kconfig`. Do not add a symbol merely because it exists in another kernel tree. Inline encryption must be validated against this branch's actual Qualcomm UFS/ICE implementation and runtime fstab.
 - On Beryllium UFS 2.1, do not enable any automatic/per-process ZRAM writeback policy without device-side latency and flash-write measurements.
 
 ### ROM boot, board and driver compatibility
@@ -229,3 +229,5 @@ This section supersedes earlier conflicting notes below it. Always use the lates
 - The ROM fstab separately exposes `/storage/sdcard1` through `/devices/platform/soc/8804000.sdhci/mmc_host*`; keep MMC/SDHCI enabled for removable SD, but do not treat it as the `/data` path.
 - The Beryllium defconfig has `CONFIG_SCSI_UFSHCD=y`, `CONFIG_SCSI_UFSHCD_PLATFORM=y`, `CONFIG_SCSI_UFS_QCOM=y`, `CONFIG_SCSI_UFS_CRYPTO=y`, `CONFIG_BLK_INLINE_ENCRYPTION=y` and fallback support. This is the correct compile-time baseline for the ROM's `fileencryption=ice` request; actual ICE hardware behavior and encrypted userdata mount still require a device test.
 - ZRAM's 512 MiB backing file resides under `/data/per_boot`, so its runtime I/O lands on UFS. Keep the kernel writeback interface available for fs_mgr compatibility, but do not schedule automatic writeback until UFS latency/endurance are measured.
+
+- Official Xiaomi specification confirms POCO F1 64/128 GB storage is UFS 2.1: https://www.mi.co.id/id/poco-f1/specs/ . Do not treat SDHCI/MMC as the primary data-storage controller.
