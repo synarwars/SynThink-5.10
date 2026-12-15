@@ -137,9 +137,10 @@ jobs:
               assert name in rom['values'], f'{arch} ROM 4.9 missing legacy ioctl {name}'
             for name in ('ION_IOC_ALLOC','ION_IOC_HEAP_QUERY','ION_IOC_ABI_VERSION'):
               assert name in donor['values'], f'{arch} donor missing expected modern ION ioctl {name}'
-            for probe,root in ((rom,'ROM 4.9'),(donor,'Beryllium donor')):
-              for name in ('ion_allocation_data','ion_fd_data'):
-                assert f'SIZE {name}' in probe['values'], f'{arch} {root} missing struct layout {name}'
+            for name in ('ion_allocation_data','ion_fd_data'):
+              assert f'SIZE {name}' in rom['values'], f'{arch} ROM 4.9 missing legacy struct layout {name}'
+            for name in ('ion_allocation_data','ion_heap_data','ion_heap_query'):
+              assert f'SIZE {name}' in donor['values'], f'{arch} Beryllium donor missing modern struct layout {name}'
           assert not __import__('pathlib').Path('kernel/include/uapi/linux/msm_ion.h').exists(), 'Target unexpectedly contains vendor msm_ion.h; review target ABI baseline'
           print('PASS: ARM32/ARM64 ROM legacy ION ioctl set and donor 5.4 ioctl set compile; their intentional API differences are recorded, target vendor UAPI gap remains explicit.')
           PY
