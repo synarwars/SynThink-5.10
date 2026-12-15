@@ -81,3 +81,16 @@ Only after the KGSL/SDE or DRM/HWC path compiles and static checks pass:
 - Physical boot: NOT TESTED.
 
 No KGSL code has been copied, no kernel feature has been enabled from these references, and no device has been flashed.
+
+
+## First pinned reference audit result — 2026-12-15
+
+[KGSL/SDE Reference Audit #1](https://github.com/synarwars/SynThink-5.10/actions/runs/49638598947) completed SUCCESS; artifact `16925693759`.
+
+- Target source is Linux 5.10.3; reference source is Linux 5.4.302.
+- Reference contains 105 KGSL files (~2.31 MB), 227 SDE display files (~5.11 MB), and `CONFIG_QCOM_KGSL` Kconfig.
+- Target has `drivers/gpu/drm/msm`, but no `drivers/gpu/msm` and no `techpack/display/msm`.
+- Reference includes seven Beryllium DTS/overlay variants (MP, P0, P1, P2).
+- The first dependency scan found 12 absent headers; one (`asm/cacheflush.h`) is a path-resolution false positive because the audit did not yet check `arch/arm64/include/asm`. `msm_kgsl.o` was also incorrectly listed as an unresolved object even though it is a composite target. The audit script has been corrected and a rerun is pending.
+
+This confirms that the KGSL/SDE integration is a real source port, not a one-line config change. The next patch must be limited to the KGSL core and its required dependencies; SDE/display remains a separate stage. No code has been imported yet.
