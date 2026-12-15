@@ -1,0 +1,68 @@
+name: Audit SynThink 5.10 full source tree
+
+on:
+  push:
+    branches: ["work/full-source-bootstrap"]
+    paths:
+      - ".gitmodules"
+      - "SOURCE_MANIFEST.md"
+      - ".github/scripts/**"
+      - ".github/workflows/source-audit.yml"
+      - "kernel"
+      - "packaging/AnyKernel3"
+      - "packaging/anykernel3/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-audit:
+    name: Verify pinned kernel and installer sources
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout framework with all pinned submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Validate Linux 5.10 source completeness
+        run: |
+          set -euo pipefail
+          test -s kernel/Makefile
+          test "$(sed -n 's/^VERSION = //p' kernel/Makefile)" = "5"
+          test "$(sed -n 's/^PATCHLEVEL = //p' kernel/Makefile)" = "10"
+          test "$(git -C kernel rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
+          for path in Kconfig Makefile arch/arm64/Kconfig arch/arm64/Makefile \
+                      arch/arm64/configs/beryllium_defconfig \
+                      arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts \
+                      block crypto drivers fs include init kernel lib mm net scripts security; do
+            test -e "kernel/$path" || { echo "Missing kernel source path: $path" >&2; exit 1; }
+          done
+          test -s kernel/include/linux/version.h
+          test -s kernel/scripts/Makefile
+          test -s kernel/arch/arm64/boot/dts/qcom/Makefile
+          echo "Tracked kernel files: $(git -C kernel ls-files | wc -l)"
+          git -C kernel rev-parse HEAD
+
+      - name: Validate complete upstream AnyKernel3 template
+        run: |
+          set -euo pipefail
+          test "$(git -C packaging/AnyKernel3 rev-parse HEAD)" = "41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
+          for path in anykernel.sh META-INF/com/google/android/update-binary \
+                      META-INF/com/google/android/updater-script tools/ak3-core.sh \
+                      tools/busybox tools/magiskboot LICENSE; do
+            test -s "packaging/AnyKernel3/$path" || { echo "Missing AnyKernel3 file: $path" >&2; exit 1; }
+          done
+          echo "AnyKernel3 source tree validated."
+
+      - name: Validate build scripts and source manifest
+        run: |
+          set -euo pipefail
+          bash -n .github/scripts/prepare-neutron-clang.sh
+          bash -n .github/scripts/build-beryllium.sh
+          grep -q '8675b51ec28a3feafed4e230dd9f62f11b3d8903' SOURCE_MANIFEST.md
+          grep -q '41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1' SOURCE_MANIFEST.md
+          git submodule status --recursive
