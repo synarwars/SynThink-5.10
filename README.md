@@ -77,6 +77,10 @@ Before enabling a flashable ZIP, verify the actual boot partition path, recovery
 
 A successful compile does not prove that the kernel boots or that all phone hardware works. Runtime testing on beryllium is required before a flashable release.
 
+## Device-source patches
+
+- Beryllium NT36672A touchscreen compatible correction: `patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch`. The build script applies and verifies this patch before configuration/build. It is not yet CI- or hardware-validated.
+
 ## Detailed bring-up audit
 
 The current subsystem status, source-level findings (upstream 5.10.3 baseline, Tianma/Novatek DTS state, missing EBBG/FT8719 integration, UFS path and remaining compatibility risks) are tracked in [docs/BERYLLIUM_BRINGUP_AUDIT.md](docs/BERYLLIUM_BRINGUP_AUDIT.md). This audit distinguishes source/config presence from successful builds and runtime-verified functionality.
