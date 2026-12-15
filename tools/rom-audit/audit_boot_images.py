@@ -24,10 +24,18 @@ def sha256(data: bytes) -> str:
 
 
 def decode_fdt_value(value: bytes, key: str = ""):
-    if key in ("qcom,board-id", "qcom,msm-id", "reg", "interrupts", "interrupt-parent",
-               "novatek,irq-gpio", "focaltech,irq-gpio", "focaltech,reset-gpio"):
+    numeric_keys = {
+        "qcom,board-id", "qcom,msm-id", "reg", "interrupts",
+        "interrupt-parent", "novatek,reset-gpio", "novatek,irq-gpio",
+        "focaltech,reset-gpio", "focaltech,irq-gpio",
+        "focaltech,max-touch-number", "focaltech,display-coords",
+        "qcom,mdss-dsi-reset-sequence", "csiphy-sd-index", "cci-master",
+        "qcom,platform-reset-gpio", "gpio-reset",
+    }
+    if key in numeric_keys or key.endswith("-supply"):
         if len(value) % 4 == 0:
             return list(struct.unpack(">" + "I" * (len(value) // 4), value))
+        return value.hex()
     if value.endswith(b"\0") and all(byte == 0 or 32 <= byte < 127 for byte in value):
         return [item.decode("ascii", errors="replace") for item in value.rstrip(b"\0").split(b"\0")]
     if len(value) % 4 == 0:
