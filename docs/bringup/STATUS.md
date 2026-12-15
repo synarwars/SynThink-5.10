@@ -136,6 +136,13 @@ The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1
 - A Beryllium Linux 4.9 reference tree contains the matching vendor driver sources at [`focaltech_touch`](https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/drivers/input/touchscreen/focaltech_touch) and [`nt36xxx`](https://github.com/ethan-halsall/Simple-Kernel/tree/785c41b88bc46ca1aa4661d8a0ea678e4b42171f/drivers/input/touchscreen/nt36xxx). These are candidate port references, not yet integrated or validated on Linux 5.10.
 - The defconfig enables the Tianma FHD NT36672A DRM panel driver. The ROM DTB includes a Tianma FHD NT36672A video panel node plus other panel descriptions. The selected panel node and panel-specific power/reset sequencing must be compared against the actual device panel before boot.
 
+### ZRAM / memory baseline gap
+
+- ArrowOS `fstab.qcom` configures a 3 GiB ZRAM swap device (with a 512 MiB backing device).
+- The current `beryllium_defconfig` does not explicitly enable `CONFIG_ZRAM` or `CONFIG_ZSMALLOC`. `CONFIG_CRYPTO_LZ4=y` is present, but that alone does not provide the `/dev/zram*` block device.
+- After the current KVM-link validation completes, the next base-config correction is to enable `ZSMALLOC`, `ZRAM` and `SWAP`, verify the symbols after `olddefconfig`, then rebuild before proceeding to device feature ports.
+- Do not add scheduler/LMK/MGLRU performance tweaks before this baseline is bootable and its memory-pressure behavior can be tested. A no-stutter claim requires runtime measurements, not just config flags.
+
 ### Root implementation status
 
 - Magisk is principally applied to the boot/ramdisk userspace path; it still depends on a working boot image and intact init/SELinux flow.
