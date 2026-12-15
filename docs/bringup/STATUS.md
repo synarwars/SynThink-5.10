@@ -1,6 +1,6 @@
 # SynThink 5.10 bring-up status — beryllium
 
-Updated: 2026-12-15
+Updated: 2026-12-15 (latest CI diagnosis)
 
 ## Objective
 
@@ -86,6 +86,37 @@ This fix is committed but still requires a fresh Actions result. No successful v
 4. ROM/vendor audit: inspect vendor modules, firmware, fstab, encryption/ICE, AVB descriptors and system/vendor partition details.
 5. Boot packaging: determine boot header, ramdisk preservation, appended DTB handling, boot partition path, recovery and AVB behavior.
 6. Device test: boot with a recoverable backup and validate storage/mount, encryption, display, touch, radio, Wi-Fi, Bluetooth, audio, USB and sensors.
+
+
+## Latest CI diagnosis and corrections — 2026-12-15
+
+### Kernel build run 49658173028
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49658173028
+- Source checkout, host dependencies, Neutron Clang installation, configuration, and module enablement passed.
+- Compilation reached the final `vmlinux` link. It failed with `R_AARCH64_CONDBR19 out of range` and `R_AARCH64_ADR_PREL_LO21 out of range`, both referencing `hyp_panic`.
+- This matches the upstream arm64 KVM/LTO relocation issue addressed by upstream commit `dbaee836d60a8e1b03e7d53a37893235662ba124`.
+- Backport added at `.github/patches/arm64-kvm-hyp-panic-range.patch`, applied after source checkout and checked with `git diff --check`.
+- The patch changes the short conditional branch into a conditional skip plus unconditional branch, and changes `adr` to `adr_l`. It does not disable KVM or globally disable LTO.
+- Verification is pending in the new build Actions run. Do not mark the kernel build gate complete until `vmlinux`, modules and DTBs are present and the verification step passes.
+
+### ArrowOS vendor reconstruction audit
+
+- Failed run: https://github.com/synarwars/SynThink-5.10/actions/runs/49658849096
+- ROM checksum, boot image parsing, ramdisk/fstab extraction and appended DTB extraction passed.
+- Vendor reconstruction stopped at `erase 167582:228864`: this range extends beyond the new image block count in the transfer-list header.
+- Updated `tools/rom-audit/sdat2img.py`: `new` and `zero` ranges remain strictly bounded; `erase` ranges are clipped to the reconstructed image and any tail beyond it is counted as skipped. This avoids extending/corrupting the new image with old-partition tail erasures.
+- Corrected audit run: https://github.com/synarwars/SynThink-5.10/actions/runs/49660608708 (in progress at this update). Vendor module inventory and vermagic are not yet verified.
+
+### Device-tree compatibility warning
+
+The ROM boot image contains five Beryllium DTB variants: P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1. The current Linux 5.10 DTS board ID (`69 0`) maps to MP v2.1 only. Do not assume this single DTB selection covers every POCO F1 board revision. Confirm the actual device board ID and preserve the variant-specific P0 v2 differences before packaging.
+
+### Current build runs
+
+- New kernel build validation is queued/running after the KVM backport: https://github.com/synarwars/SynThink-5.10/actions
+- Corrected ROM/vendor audit: run 49660608708, pending final report.
+- `Image.gz` remains deferred.
 
 ## Explicitly deferred
 
