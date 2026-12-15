@@ -77,3 +77,14 @@ For this ROM release, V12.0.3.0 is therefore the **release-matched firmware cand
 ## Re-verified artifact review — 2026-12-15
 
 Firmware audit #7 [run 49636705971](https://github.com/synarwars/SynThink-5.10/actions/runs/49636705971) completed SUCCESS. Original ZIP artifact `16926505412` and report artifact `16926115473` were downloaded and inspected. The V12.0.3.0 package declares 16 writes across 15 unique payloads; V12.0.1.0 declares 17 writes across 16 payloads and additionally writes logo. Both packages write low-level boot-chain/subsystem partitions including ABL, XBL, TZ, AOP, modem and DSP. All 15 shared payload hashes differ. Arrosos13 vendor fingerprint matches V12.0.3.0. No firmware was flashed; actual device firmware, active slot and anti-rollback state remain unknown.
+
+
+## Match against the Arrosos13 vendor image
+
+ROM payload audit [run 49641779825](https://github.com/synarwars/SynThink-5.10/actions/runs/49641779825) found this vendor fingerprint:
+
+`Xiaomi/beryllium/beryllium:10/QKQ1.190828.002/V12.0.3.0.QEJMIXM:user/release-keys`
+
+The vendor image also reports Android 13 / SDK 33. Therefore the `fw_beryllium_miui_POCOF1Global_V12_0_3_0_QEJMIXM_...zip` package's declared target build matches the ROM vendor base exactly. `moded.mi.8.firmware.zip` declares V12.0.1.0.QEJMIXM and is an older, different firmware baseline; do not treat it as interchangeable or combine the two packages.
+
+The V12.0.3.0 installer statically declares writes to A/B bootloader-related partitions plus AOP, QUPFW, TZ, storsec, keymaster, Bluetooth, XBL, modem, DSP, CMNLib and HYP. The audit did not execute the installer or flash anything. This firmware is the compatibility reference for the kernel project; it is not an instruction to flash it again. Confirm actual device partition versions/state before any firmware operation.
