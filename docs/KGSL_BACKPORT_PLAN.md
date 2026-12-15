@@ -1,0 +1,83 @@
+# KGSL / SDE compatibility and backport plan
+
+## Why this is now a blocking gate
+
+The Arrosos13 vendor image contains proprietary Adreno 630 userspace components:
+- `libEGL_adreno.so`, `libGLESv1_CM_adreno.so`, `libGLESv2_adreno.so`.
+- `vulkan.adreno.so`, `gralloc.sdm845.so`, `hwcomposer.sdm845.so`.
+- Adreno 630 firmware such as `a630_gmu.bin`, `a630_sqe.fw` and `a630_zap.*`.
+
+Its stock Beryllium DTB exposes Android Qualcomm KGSL/SDE nodes. Build #26 currently enables upstream DRM MSM/DPU instead. Qualcomm's KGSL project describes KGSL as the Adreno driver required for hardware-accelerated OpenGL, compute and Vulkan, including GPU memory management, command submission and power management: https://github.com/qualcomm-linux/kgsl
+
+A kernel compile and early Linux boot do not prove that the ROM's graphics HAL, SurfaceFlinger or Android UI will work.
+
+## Exact source references
+
+| Role | Repository / ref | Kernel | Use |
+|---|---|---:|---|
+| Current pinned build | [pundiramit/linux](https://github.com/pundiramit/linux) @ `8675b51ec28a3feafed4e230dd9f62f11b3d8903` | 5.10 | Keep as the target kernel; has DRM MSM, no `drivers/gpu/msm/Kconfig` at the pinned commit. |
+| Current ROM baseline | [Kaiyaa77Ar/aozora_kernel_beryllium](https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium/tree/v10) @ `49ad7e7fe816d44bc99f6cacd21c142e79e04e66` | 4.9.337 | Confirms the existing Beryllium Android KGSL ABI and legacy device tree. |
+| Closest Beryllium KGSL reference | [umrsrn1318/akedore-neo](https://github.com/umrsrn1318/akedore-neo/tree/akedore-neo) @ `435c610eeec8938f69134a63e7723fdb9c8fe6ed` | 5.4.302 | Contains `CONFIG_QCOM_KGSL`, KGSL A6xx code, UAPI and Beryllium board variants plus SDE display tree. |
+| Qualcomm driver reference | [qualcomm-linux/kgsl](https://github.com/qualcomm-linux/kgsl) @ `gfx-kernel.le.0.0` | branch-dependent | Upstream design/reference only; no 5.10 Beryllium compatibility claim. |
+
+The reference kernel's Kconfig symbol is **`CONFIG_QCOM_KGSL`**. It is not `CONFIG_MSM_KGSL`.
+
+## Port strategy
+
+Do not replace the pinned 5.10 source or import the entire 5.4 tree. Keep the current Build #26 baseline immutable and work in isolated patch series.
+
+### Stage A — source dependency audit
+
+Compare the 5.4.302 KGSL implementation against the pinned 5.10 APIs:
+- KGSL UAPI/ioctl definitions and userspace ABI.
+- A6xx GPU, GMU/HFI, firmware loading and power sequencing.
+- IOMMU/SMMU, GPU memory mapping, DMA-BUF and memory allocation.
+- Interconnect, GPU/GMU clocks, regulators, OPP/devfreq and bandwidth voting.
+- Runtime PM, thermal throttling and GPU fault recovery.
+- Required QCOM subsystem services and exported symbols.
+
+Produce a dependency matrix before copying any source. Flag 5.4-only APIs and missing 5.10 helpers. Do not silently stub required operations.
+
+### Stage B — isolated KGSL compile
+
+- Port the minimum KGSL core and Adreno 630/A6xx support.
+- Add `CONFIG_QCOM_KGSL` and only the dependencies actually required.
+- Keep KGSL built-in for the first boot experiment unless there is a proven reason to use a module.
+- Avoid binding both KGSL and DRM Adreno to the same GPU hardware node.
+- Build and inspect symbol resolution, firmware requests, config and DTB binding.
+- Do not change SDE/display, camera, audio or power tuning in the same patch.
+
+### Stage C — display path decision
+
+The 5.4 Beryllium reference includes `techpack/display/msm` and SDE panel/device-tree descriptions. Compare this with the ROM's HWC/allocator services and the pinned 5.10 DRM DPU path.
+
+Possible choices must be proven, not assumed:
+1. Backport the matching Qualcomm SDE display path alongside KGSL; or
+2. Prove that the existing DRM DPU path can satisfy this exact ROM's graphics composer/gralloc ABI.
+
+Do not mix SDE and DRM DPU ownership of the same display hardware without a deliberate binding design.
+
+### Stage D — board and DTB variants
+
+The ROM contains Beryllium board IDs 0x3e (P2), 0x3d (P1), 0x3c (P0) and 0x45 (MP). Build #26 currently matches MP v2.1 only. The 5.4 reference contains separate Beryllium DTS variants and can guide a proper 5.10 port. The actual phone board ID must be read before choosing the first test DTB.
+
+### Stage E — device validation
+
+Only after the KGSL/SDE or DRM/HWC path compiles and static checks pass:
+- Verify GPU/GMU firmware requests and KGSL device nodes.
+- Check GPU clock/regulator/interconnect votes and thermal limits.
+- Capture `dmesg`, KGSL fault logs, HWC/SurfaceFlinger logs and boot progress.
+- Verify display, touch, suspend/resume and GPU workload.
+- Keep original boot image and recovery rollback intact.
+
+## Current status
+
+- Pinned 5.10 source: static path audit indicates no `drivers/gpu/msm/Kconfig`; source-audit CI is validating this.
+- Aozora 4.9.337 KGSL reference: located.
+- Akedore-neo 5.4.302 KGSL/SDE reference: located and pinned.
+- KGSL backport patch: NOT STARTED.
+- SDE/DRM decision: PENDING.
+- Actual board ID: UNKNOWN.
+- Physical boot: NOT TESTED.
+
+No KGSL code has been copied, no kernel feature has been enabled from these references, and no device has been flashed.
