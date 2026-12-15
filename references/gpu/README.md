@@ -72,9 +72,9 @@ The relevant Android KGSL symbol in the reference kernels is `CONFIG_QCOM_KGSL` 
 - Repository: https://github.com/arter97/android_kernel_nothing_sm8475
 - Pinned commit: `906ca150c6ae88737b629521205fa3c445238c99`.
 - Kernel version: Linux 5.10.251.
-- Contains `drivers/gpu/msm/Kconfig`, `Makefile`, `include/uapi/linux/msm_kgsl.h` and an A6xx KGSL implementation.
-- Its `adreno-gpulist.h` explicitly defines Adreno A630 core support and references the same firmware names found in the Arrosos13 vendor image: `a630_sqe.fw`, `a630_gmu.bin`, and `a630_zap`.
-- It is a newer SM8475 donor, not a Beryllium board tree; use it as a same-major KGSL/API reference, not as a ready-made SDM845 device implementation. It does not include the Beryllium SDE display tree.
+- Contains `drivers/gpu/msm/Kconfig`, `Makefile` and `include/uapi/linux/msm_kgsl.h`.
+- The source tree contains A6xx files and an A630 symbol, but its active Kbuild lists Gen7 objects and **does not include the A6xx objects**. It is therefore not an active A630 driver donor for this target.
+- It is a newer SM8475 donor, not a Beryllium board tree; use it only as a same-major KGSL core/API comparison. It does not include the Beryllium SDE display tree.
 
 The working strategy is now split: use this Linux 5.10.251 source as the primary KGSL core/API donor, and Akedore-neo Linux 5.4.302 as the Beryllium-specific KGSL/SDE/DT reference. Both require dependency and API checks before import.
 
@@ -82,3 +82,8 @@ The working strategy is now split: use this Linux 5.10.251 source as the primary
 ## Dual-donor CI result
 
 [Run 49639230650](https://github.com/synarwars/SynThink-5.10/actions/runs/49639230650) passed. The pinned Linux 5.10.3 target has no KGSL or techpack SDE directories. Akedore-neo 5.4.302 contributes 105 KGSL files, 227 SDE files and seven Beryllium DTS variants (11 missing target headers). arter97 5.10.251 contributes 133 KGSL files with Adreno A630 support and no SDE/Beryllium DTS (15 missing target headers). Use Akedore as the device-specific base and arter97 as the same-major API/A630 reference.
+
+
+## Corrected donor interpretation — CI run 49640721362
+
+The detailed Kbuild audit confirms that Akedore-neo 5.4.302 actually includes 11 A6xx objects in its KGSL build, including `adreno_a6xx`, GMU, HFI, hwsched and related components. arter97 5.10.251 contains A6xx source files and an A630 device symbol, but no A6xx objects are linked by its active Makefile; it builds Gen7 instead. Do not use arter97 as an A630 donor.
