@@ -116,6 +116,30 @@ jobs:
             sha256sum "$firmware" >> rom-audit/report/vendor-audit/firmware-sha256.txt
           done < rom-audit/report/vendor-audit/firmware-files.list
           echo "Vendor firmware hashes: $(wc -l < rom-audit/report/vendor-audit/firmware-sha256.txt)"
+          # Device-specific Android services and VINTF live in vendor.
+          # Extract them separately from the generic system framework manifest.
+          for path in /etc /etc/init /etc/init/hw /etc/vintf /etc/selinux /etc/permissions /etc/ueventd.rc /etc/ueventd.qcom.rc /build.prop; do
+            echo "### $path" >> rom-audit/report/vendor-audit/vendor-boot-metadata-paths.txt
+            debugfs -R "ls -l $path" rom-audit/work/vendor.img >> rom-audit/report/vendor-audit/vendor-boot-metadata-paths.txt 2>&1 || true
+          done
+          mkdir -p rom-audit/work/vendor-boot-metadata
+          for path in /etc/init /etc/vintf /etc/selinux /etc/permissions; do
+            debugfs -R "rdump $path rom-audit/work/vendor-boot-metadata" rom-audit/work/vendor.img >/dev/null 2>&1 || true
+          done
+          find rom-audit/work/vendor-boot-metadata -type f -print | sort > rom-audit/report/vendor-audit/vendor-boot-metadata-files.list
+          for pair in \
+            /build.prop:vendor-build.prop \
+            /etc/ueventd.rc:vendor-ueventd.rc \
+            /etc/ueventd.qcom.rc:vendor-ueventd-qcom.rc \
+            /etc/vintf/manifest.xml:vendor-vintf-manifest.xml; do
+            source="${pair%%:*}"
+            target="${pair#*:}"
+            debugfs -R "dump $source rom-audit/work/vendor-boot-metadata/$target" rom-audit/work/vendor.img >/dev/null 2>&1 || true
+            if [ -s "rom-audit/work/vendor-boot-metadata/$target" ]; then
+              cp "rom-audit/work/vendor-boot-metadata/$target" "rom-audit/report/vendor-audit/$target"
+            fi
+          done
+          echo "Vendor init/VINTF/SELinux metadata files: $(wc -l < rom-audit/report/vendor-audit/vendor-boot-metadata-files.list)"
 
       - name: Reconstruct Android system EXT4 image and inspect boot-critical metadata
         run: |
