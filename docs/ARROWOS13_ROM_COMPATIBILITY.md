@@ -83,3 +83,19 @@ These are alternative board/display definitions, not four displays to enable sim
 - [ ] Boot and runtime test on physical Beryllium.
 
 A green ROM-audit workflow validates extraction and analysis tooling only. It does not validate the new kernel build or boot.
+
+
+## Five-variant DTB implementation plan
+
+The five Beryllium entries are not interchangeable and must all be supported:
+- P0 v2: board-id 60, msm-id 321/0x20000
+- P0 v2.1: board-id 60, msm-id 321/0x20001
+- P1 v2.1: board-id 61, msm-id 321/0x20001
+- P2 v2.1: board-id 62, msm-id 321/0x20001
+- MP v2.1: board-id 69, msm-id 321/0x20001
+
+The current selected 5.10 DTS only describes MP v2.1. A single compiled DTB is therefore not an acceptable final result. Full board identity must include both `qcom,board-id` and `qcom,msm-id`; P0 v2 and P0 v2.1 share board-id 60 but use different MSM IDs. The four panel alternatives (Tianma RM69299, Tianma NT36672A, EBBG FT8716, EBBG FT8719) are a separate selection dimension, not four more board revisions.
+
+The detailed port layout, source references, CI gates and remaining status are tracked in [BERYLLIUM_DTB_MATRIX.md](bringup/BERYLLIUM_DTB_MATRIX.md). The Qualcomm downstream reference DTS files are being used to recover board identity and hardware deltas, not copied verbatim into upstream-style 5.10 because their vendor-only include dependencies are incompatible.
+
+**Current gate:** all-five DTS source port and CI compilation are not yet implemented. Do not flash the existing MP v2.1-only DTB to other Beryllium revisions.
