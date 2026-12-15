@@ -52,3 +52,11 @@ These are comparison references only. They are not added as build submodules and
 7. Do not proceed to LMK/MGLRU/NTSYNC/LZ4 performance work until the base Android boot and GPU/display path are understood.
 
 No reference kernel is merged, no firmware is flashed, and no physical boot has been performed.
+
+
+Pinned-tree path verification at `8675b51ec28a3feafed4e230dd9f62f11b3d8903`:
+- `drivers/gpu/msm/Kconfig`: NOT_FOUND (no KGSL Kconfig at this revision).
+- `drivers/gpu/drm/msm/Kconfig`: present, blob `e5816b4984942dfacb3ff4e7700d6f111306ea1c`.
+- `drivers/gpu/drm/msm/Makefile`: present, blob `340682cd0f320d83921799eaff3f716c7e08fc1a`.
+
+The relevant Android KGSL symbol in the reference kernels is `CONFIG_QCOM_KGSL` (not `CONFIG_MSM_KGSL`). The audit scripts and reports now use the correct symbol.
