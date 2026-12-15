@@ -1,0 +1,94 @@
+name: Download and audit ArrowOS ROM release
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag containing ROM source
+        required: true
+        default: Arrosos13
+        type: string
+      asset_name:
+        description: Exact ZIP asset name
+        required: true
+        default: source-romarrow13.zip
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: rom-audit-${{ github.workflow }}-${{ inputs.release_tag }}
+  cancel-in-progress: false
+jobs:
+  download-and-audit:
+    name: Download release ZIP and inspect ROM
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p rom-download audit
+          curl -fsSL --retry 5 --retry-all-errors \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+            -o audit/release.json
+          python3 - <<'PY'
+          import json, os
+          d=json.load(open("audit/release.json"))
+          found=[x for x in d.get("assets",[]) if x.get("name")==os.environ["ASSET_NAME"]]
+          if len(found)!=1:
+              raise SystemExit("Expected exactly one matching release asset")
+          a=found[0]
+          with open("audit/asset.env","w") as f:
+              f.write("ASSET_SIZE="+str(a["size"])+"\n")
+              f.write("ASSET_URL="+a["browser_download_url"]+"\n")
+          print("Release:",d.get("html_url"),"asset:",a["name"],"bytes:",a["size"],"digest:",a.get("digest"))
+          PY
+          source audit/asset.env
+          curl -fL --retry 5 --retry-all-errors --output "rom-download/$ASSET_NAME" "$ASSET_URL"
+          test "$(stat -c %s "rom-download/$ASSET_NAME")" = "$ASSET_SIZE"
+          echo "zip_path=rom-download/$ASSET_NAME" >> "$GITHUB_OUTPUT"
+      - name: Verify ZIP and create ROM inventory
+        env:
+          ZIP_PATH: ${{ steps.download.outputs.zip_path }}
+        run: |
+          set -euo pipefail
+          python3 tools/audit_rom_release.py --zip "$ZIP_PATH" --release-json audit/release.json --report audit/rom-audit.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("audit/rom-audit.json"))
+          lines=["# ROM Release Audit","",f"- Release: {r['release']['url']}",f"- Tag: {r['release']['tag']}",f"- Asset: {r['release']['asset']}",f"- Size: {r['download']['size']} bytes",f"- SHA-256: {r['download']['sha256']}",f"- ZIP integrity: {r['zip']['integrity']}",f"- Entries: {r['zip']['entry_count']}","","## ZIP inventory","","| Path | Size | Compressed | CRC32 |","|---|---:|---:|---|"]
+          for x in r["zip"]["entries"]:
+              lines.append(f"| {x['path']} | {x['size']} | {x['compressed_size']} | {x['crc32']} |")
+          lines += ["","## Boot image headers",""]
+          lines += [f"- {x['name']}: {json.dumps(x,sort_keys=True)}" for x in r["boot_images"]]
+          lines += ["","## Presence checks",""]
+          lines += [f"- {k}: {'YES' if v else 'NO'}" for k,v in r["presence"].items()]
+          lines += ["","## Limitations",""]
+          lines += [f"- {x}" for x in r["limitations"]]
+          open("audit/ROM_AUDIT.md","w").write("\n".join(lines)+"\n")
+          PY
+      - name: Publish downloaded ROM ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arrosos13-ROM-source-${{ inputs.release_tag }}
+          path: ${{ steps.download.outputs.zip_path }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Publish audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arrosos13-ROM-audit-${{ inputs.release_tag }}
+          path: |
+            audit/ROM_AUDIT.md
+            audit/rom-audit.json
+            audit/release.json
+          if-no-files-found: error
+          retention-days: 30
