@@ -383,3 +383,10 @@ The extracted ArrowOS `hw-init.rc` explicitly grants the `system` user write acc
 - Every Beryllium FDT also carries four panel descriptions: Tianma RM69299 command mode 1080x2248; Tianma NT36672A video 1080x2246; EBBG FT8716 video 1080x2160; EBBG FT8719 video 1080x2246. The audit cannot infer which panel the bootloader/MDSS selects at runtime.
 - Current 5.10 DTS only describes the Tianma NT36672A video panel and one board ID (MP v2.1). This is not yet a complete replacement for the ROM's panel matrix. The next display/touch task must determine the selection mechanism and preserve matching controller, regulator, reset, IRQ, timing and backlight configuration for the actual panel.
 - Do not assume the upstream NT36672A/FT8719 pair covers RM69299/FT8716. Keep the four panel variants as explicit compatibility targets until the device's panel ID is known.
+
+
+## Latest kernel build observation — 2026-12-15 22:42 UTC
+
+- Build run #80: https://github.com/synarwars/SynThink-5.10/actions/runs/49664557062 is actively compiling the full kernel core, modules and Beryllium DTB. The host/toolchain/source checkout stages all passed.
+- Its live log confirms `CONFIG_ZRAM_WRITEBACK=y` and `CONFIG_FS_ENCRYPTION_INLINE_CRYPT=y`. Compilation has reached networking and DRM objects; the log contains non-fatal Clang warnings in `include/net/ip6_fib.h` (`-Wdefault-const-init-var-unsafe`) and no fatal compiler/linker error at the last log read.
+- Build #80 is not yet a success: `vmlinux`, DTB, modules and the final verifier have not completed. The newer UFS validation build #120 is pending behind the Actions queue: https://github.com/synarwars/SynThink-5.10/actions/runs/49665740414.
