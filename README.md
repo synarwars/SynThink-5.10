@@ -122,3 +122,15 @@ The current subsystem status, source-level findings (upstream 5.10.3 baseline, T
 ## Legacy Beryllium driver references
 
 For the ArrowOS-era Linux 4.9.337 vendor ABI, the audit now pins [Aozora Beryllium v10](https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium/tree/49ad7e7fe816d44bc99f6cacd21c142e79e04e66) at commit `49ad7e7fe816d44bc99f6cacd21c142e79e04e66`. For intermediate Linux 5.4 API comparisons, [Akedore NEO](https://github.com/umrsrn1318/akedore-neo/tree/435c610eeec8938f69134a63e7723fdb9c8fe6ed) is pinned at `435c610eeec8938f69134a63e7723fdb9c8fe6ed`. These are porting references, not drop-in sources for Linux 5.10.
+
+
+## Latest verified CI result and remaining gaps
+
+Build #155 (run `49668538969`) completed successfully: `vmlinux`, the existing MP v2.1 DTB, Kconfig assertions, FDT header/size checks and SHA-256 verification all passed. The generated `vmlinux` is AArch64 ELF and the DTB is a valid FDT. Diagnostic artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49668538969/artifacts/16939898007.
+
+Important scope limits:
+- The build generated **zero loadable `.ko` files** (`modules.count=0`). The modules target passed, but selected drivers were built-in; do not interpret this as a tested module set.
+- Only the existing MP v2.1 DTB was compiled. P0 v2, P0 v2.1, P1 v2.1 and P2 v2.1 remain unported/unbuilt.
+- Magisk ramdisk compatibility is a boot-image/installer validation task. BakaSU v4.2.0-rc3 is pinned but not integrated; Manual Hook source call sites remain a blocker.
+- NT36672A currently has only an OF-match correction. EBBG/FT8719, full NVT firmware/power/suspend behavior, KGSL/Adreno 630, camera/Spectra, IPA/RMNET, charging, thermal-zone policy and vendor HAL runtime compatibility remain incomplete.
+- No physical boot test has been performed. This build is not a flashable release.
