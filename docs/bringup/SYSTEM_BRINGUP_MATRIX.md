@@ -79,3 +79,12 @@ POCO F1 (Beryllium / SDM845), Linux 5.10.3 device kernel, intended to boot with 
 - Commit `ae53ce71b4136a6d5ceb2d9ca12275715278b5ae` adds `.github/scripts/validate-beryllium-dtb-identities.sh`. It checks the exact five board/MSM identity tuples with `fdtget`, but it is an identity-only validator. It does not create the four missing DTBs, does not port hardware deltas, and is not yet evidence that all five DTBs compile. The current build target remains the MP v2.1 DTB only.
 - The validator must not be added as a required passing CI step until the five DTS targets exist. Once ported, invoke it after DTB compilation, then add semantic checks for reserved-memory, PMIC, regulators, pinctrl, panel and touch nodes.
 
+
+
+## Correction: Build #157 and current queued validations — 2026-12-16
+
+A later direct check of GitHub Actions run `49668790538` and job `152987016851` confirms Build #157 is a **full successful kernel build**, not a syntax-only run. All 12 job steps completed successfully: toolchain setup, source checkout, kernel configuration/compile, required BPF/BPF_JIT/CGROUP_BPF assertions, `vmlinux`, current MP v2.1 DTB FDT validation, SHA256 verification and artifact upload. Artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49668790538/artifacts/16940648694.
+
+Build #155, #156 and #157 are green full builds. Build #157 still produces only the MP v2.1 DTB and zero loadable modules; no physical boot is established. The five-board validator is `.github/scripts/verify-beryllium-dtb-matrix.sh` (added in commit `ae53ce71b4136a6d5ceb2d9ca12275715278b5ae`); it is a future identity check for five DTB files and does not create or port the four missing DTBs.
+
+At the latest poll (2026-12-15 23:15 UTC), runs #158 (`49671448896`), #159 (`49671511631`), #160 (`49671658711`), #161 (`49671824061`), #162 (`49671837908`), #163 (`49671855463`) and #164 (`49671857413`) were still in progress. Their results must be checked independently before updating any gate to PASS.
