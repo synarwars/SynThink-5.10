@@ -108,6 +108,8 @@ bash scripts/config --file "$OUT_DIR/.config" --enable CRYPTO
 bash scripts/config --file "$OUT_DIR/.config" --enable BLK_CGROUP
 bash scripts/config --file "$OUT_DIR/.config" --enable IOSCHED_BFQ
 bash scripts/config --file "$OUT_DIR/.config" --enable BFQ_GROUP_IOSCHED
+# Android 13 bpfloader requires the eBPF JIT and its sysctl interfaces.
+bash scripts/config --file "$OUT_DIR/.config" --enable BPF_JIT
 bash scripts/config --file "$OUT_DIR/.config" --enable I2C
 # ArrowOS fstab requests zram swap. Build it in so early init can use it
 # without depending on a vendor module loader.
@@ -155,7 +157,7 @@ for symbol in \
   USB_DWC3 USB_CONFIGFS TYPEC INPUT_EVDEV \
   I2C I2C_QUP QCOM_GPI_DMA PINCTRL_SDM845 REGULATOR_QCOM_LABIBB TOUCHSCREEN_NT36XXX \
   DRM_PANEL_TIANMA_FHD_NT36672A THERMAL CPU_FREQ PSI CGROUPS MEMCG CPUSETS CGROUP_SCHED UCLAMP_TASK UCLAMP_TASK_GROUP \
-  BLK_CGROUP CGROUP_FREEZER CGROUP_CPUACCT SCHEDSTATS DEBUG_KERNEL SCHED_DEBUG \
+  BLK_CGROUP CGROUP_FREEZER CGROUP_CPUACCT BPF BPF_SYSCALL BPF_JIT HAVE_EBPF_JIT CGROUP_BPF NET_CLS_BPF SCHEDSTATS DEBUG_KERNEL SCHED_DEBUG \
   QCOM_LLCC QCOM_RPMH QCOM_GENI_SE QCOM_SMEM QCOM_SMP2P \
   OVERLAY_FS; do
   if ! grep -qx "CONFIG_${symbol}=y" "$OUT_DIR/.config"; then
