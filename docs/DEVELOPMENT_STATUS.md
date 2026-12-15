@@ -634,3 +634,11 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Validation rerun #165 ([run 49673989226](https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226)) was started automatically; result is pending at this checkpoint. Do not mark the correction verified until the rerun completes.
 - Build #164 reported zero loadable modules. The current workflow permits an empty module list when selected drivers are built-in; still verify the resolved config and boot-critical driver coverage rather than interpreting zero modules as full driver completeness.
 - The current workflow step is labeled Image.gz deferred and checks vmlinux + DTB only. Keep the explicit user constraint: no Image.gz, repackaging or flashable ZIP until structural/ABI gates are accepted.
+
+
+## Staging build guard — Image.gz remains deferred — 2026-12-15
+
+- Updated the staging `work/full-source-bootstrap` build workflow to be manual-dispatch only; source/doc pushes no longer start a kernel build unexpectedly.
+- Changed the staging compile target from `Image.gz dtbs` to `vmlinux dtbs`. The workflow now verifies and collects `vmlinux`, the Beryllium DTB, config and checksums only.
+- Removed stale Image.gz assertions and artifact-copy logic from the staging build script/workflow. This is a guard against accidentally producing or publishing Image.gz before the user's structural/ABI audit gate is accepted.
+- These are build-framework changes only. No kernel source, defconfig, DTS or driver code was modified. The staging workflow has not been manually dispatched or compile-verified after this edit.
