@@ -1,37 +1,35 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: SynThink Kernel Maintainers <noreply@github.com>
 Date: Tue, 15 Dec 2026 00:00:00 +0000
-Subject: [PATCH] arm64: dts: beryllium: identify NT36672A touchscreen correctly
+Subject: [PATCH] input: touchscreen: nt36xxx: match NT36672A Beryllium compatible
 
-The Beryllium NT36xxx driver already contains the NT36672A chip-ID and
-memory-map entry, but its OF table only matches the legacy nt36525
-compatible. Add the NT36672A compatible as an alias and use it in the
-Beryllium DTS. Keep the legacy alias for existing device descriptions.
+The Beryllium NT36xxx driver already contains NT36672A chip-ID and
+memory-map handling. Add the matching OF compatible and update the
+Beryllium node. This only fixes OF binding; regulator/reset/IRQ property
+compatibility still requires a separate driver port and runtime test.
 
 ---
- arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts | 2 +-
  drivers/input/touchscreen/nt36xxx.c                 | 1 +
+ arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts | 2 +-
  2 files changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt36xxx.c
+index 000000000000..000000000000 100644
 --- a/drivers/input/touchscreen/nt36xxx.c
 +++ b/drivers/input/touchscreen/nt36xxx.c
-@@ -870,1 +870,2 @@
+@@ -870,4 +870,5 @@ static const struct of_device_id nt36xxx_of_match[] = {
  	{ .compatible = "novatek,nt36525" },
 +	{ .compatible = "novatek,nt36672a" },
  	{ }
  };
  MODULE_DEVICE_TABLE(of, nt36xxx_of_match);
 diff --git a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+index 000000000000..000000000000 100644
 --- a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 +++ b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-@@ -278,1 +278,1 @@
- 
-         touchscreen: novatek@62 {
--                compatible = "novatek,nt36525"; /* Should be novatek,nt36672A instead #TODO */
-+                compatible = "novatek,nt36672a";
-                 reg = <0x62>;
-                 vdd-supply = <&vreg_l14a_1p88>;
-                 interrupt-parent = <&tlmm>;
+@@ -278,2 +278,2 @@
+-				compatible = "novatek,nt36525"; /* Should be novatek,nt36672A instead #TODO */
++				compatible = "novatek,nt36672a";
+ 				reg = <0x62>;
 -- 
 2.39.2
