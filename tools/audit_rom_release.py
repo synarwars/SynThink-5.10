@@ -40,7 +40,7 @@ with zipfile.ZipFile(zpath) as z:
                 b["kernel_size"]=int.from_bytes(head[8:12],"little")
                 b["ramdisk_size"]=int.from_bytes(head[16:20],"little")
                 b["page_size"]=int.from_bytes(head[36:40],"little")
-                b["header_version"]=int.from_bytes(head[40:44],"little")
+                b["word_at_offset_40"]=int.from_bytes(head[40:44],"little")
             boots.append(b)
 names=[Path(x["path"]).name.lower() for x in entries]
 report={"release":{"tag":meta.get("tag_name"),"name":meta.get("name"),"url":meta.get("html_url"),"asset":asset.get("name"),"asset_id":asset.get("id"),"digest":asset.get("digest")},
