@@ -1,16 +1,7 @@
 name: Build SynThink Kernel 5.10 - POCO F1
 
-# Intentionally manual: source bootstrap and audit must be completed before
-# requesting a kernel build. A push must never start a build unexpectedly.
+# Manual only: source/ABI gates must be accepted before requesting compilation.
 on:
-  push:
-    branches: ["work/full-source-bootstrap"]
-    paths:
-      - ".github/workflows/build-5.10.yml"
-      - ".github/scripts/**"
-      - "patches/**"
-      - "SOURCE_MANIFEST.md"
-      - ".gitmodules"
   workflow_dispatch:
 
 permissions:
@@ -87,7 +78,7 @@ jobs:
             ld.lld --version
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Configure and build Image.gz plus beryllium DTB
+      - name: Compile vmlinux and beryllium DTB only (Image.gz deferred)
         run: |
           set -euo pipefail
           bash .github/scripts/build-beryllium.sh 2>&1 | tee build.log
@@ -101,7 +92,7 @@ jobs:
           grep -q '^CONFIG_ANDROID=y$' out/.config
           grep -q 'Xiaomi Pocophone F1' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -q 'compatible = "xiaomi,beryllium"' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          test -s out/arch/arm64/boot/Image.gz
+          test -s out/vmlinux
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
 
       - name: Collect diagnostic build outputs
