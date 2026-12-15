@@ -36,7 +36,7 @@ Its `/firmware` directory includes Adreno 630 firmware files such as `a630_gmu.b
 Combined with the DTB comparison:
 - ROM DTB exposes Qualcomm Android KGSL/SDE nodes.
 - Build #26 uses the upstream Adreno DRM/DPU driver path.
-- Build config selects `CONFIG_DRM_MSM=y`; no `CONFIG_MSM_KGSL` symbol is present.
+- Build config selects `CONFIG_DRM_MSM=y`; no `CONFIG_QCOM_KGSL` symbol is present.
 
 Therefore GPU/display is a known Android vendor ABI mismatch to resolve or explicitly validate. A successful Linux kernel boot alone would not prove that the ROM's proprietary graphics HAL or SurfaceFlinger can initialize.
 
