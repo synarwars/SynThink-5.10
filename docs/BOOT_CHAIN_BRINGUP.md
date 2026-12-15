@@ -188,3 +188,8 @@ The dual-donor dependency report #2 and direct source inspection now classify th
 - Unused dependency: subsystem_restart.h is included by the pinned donor adreno.c but no symbol is referenced at that commit; verify and remove the stale include rather than importing an unused restart stack.
 
 Stage A static classification is complete. Provider/API verification remains open for clocks, QMP transport, ION/DMA-BUF, and secure-buffer assignment. Stage B source import and compile have NOT STARTED. Build #26 remains the immutable baseline; no firmware, system or vendor partitions are changed.
+
+
+## Active Adreno 630 donor confirmation
+
+The detailed Kbuild audit [run 49640721362](https://github.com/synarwars/SynThink-5.10/actions/runs/49640721362) confirms Akedore-neo 5.4.302 links the A6xx KGSL objects and has the A630 device symbol. The 5.10.251 comparison tree contains A6xx source files but does not build them (its active Makefile builds Gen7), so it is not an A630 donor. Build #26's base dependencies are mostly enabled, but the 5.4 donor's MSM subsystem-restart dependency is missing and must be resolved before enabling KGSL.
