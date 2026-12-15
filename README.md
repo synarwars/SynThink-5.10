@@ -102,6 +102,7 @@ The current subsystem status, source-level findings (upstream 5.10.3 baseline, T
 - [Touchscreen/display port plan](docs/bringup/INPUT_DISPLAY_PORTING.md)
 - [Scheduler/UCLAMP compatibility plan](docs/bringup/SCHEDULER_COMPATIBILITY.md)
 - [Touchscreen source port details](docs/bringup/TOUCHSCREEN_PORT_PLAN.md)
+- [POCO F1 board/panel ID collection](docs/bringup/DEVICE_ID_COLLECTION.md)
 
 ## References
 
