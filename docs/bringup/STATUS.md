@@ -254,3 +254,26 @@ A local FDT structure parse of all five Beryllium DTBs from the successful Arrow
 - The current Linux 5.10 Beryllium DTS selects Tianma NT36672A only. The 5.10 DRM panel directory contains `panel-tianma-nt36672a.c` but no EBBG FT8716/FT8719 panel driver. Thus EBBG panel support is still a real gap; the FocalTech touchscreen alone is not sufficient to make an EBBG display work.
 - Do not blindly mark both touch controllers and every panel descriptor active in the 5.10 DTS. The ROM 4.9 Qualcomm MDSS DTB carries a multi-panel descriptor database, while the 5.10 DRM model is panel-driver based. Add distinct Tianma/EBBG board variants or a verified runtime panel-selection path only after confirming the actual panel in the physical device.
 - Audit tooling now records Novatek/FocalTech nodes and Tianma/EBBG panel descriptor properties for every appended DTB so later board comparisons are reproducible.
+
+
+## Hardware-driver inventory from the checked-out Beryllium defconfig
+
+### Present in the source configuration
+
+- **Storage/security:** UFSHCD, Qualcomm UFS host, UFS crypto, block inline encryption and fallback, fscrypt inline crypto, EXT4, F2FS, VFAT, device-mapper, dm-verity/AVB, dm-crypt/default-key and OverlayFS.
+- **Android core:** Binder IPC, BinderFS, ashmem, SELinux and securityfs.
+- **Display/GPU:** MSM DRM, SDM845 GPU clock controller, Tianma NT36672A panel and backlight class.
+- **Touch/input prerequisites:** input/evdev, NT36XXX, I2C QUP, Qualcomm GPI-DMA, SDM845 pinctrl and Qualcomm LAB/IBB regulators.
+- **Wireless:** cfg80211, mac80211 and ath10k (PCI/AHB/SNOC); Bluetooth HCI UART/QCA and SDIO support.
+- **Audio:** SDM845/QCOM ASoC, WCD9335, WCD934X, WSA881X and TAS2559.
+- **Thermal/performance framework:** CPU frequency, CPUFreq statistics, thermal, devfreq and thermal governors; these are frameworks, not proof that device-specific cooling tables or policies are correct.
+
+### Still unverified or missing
+
+- **Camera:** no Beryllium-specific camera stack has been validated from this defconfig. The generic Qualcomm CAMSS driver exists in the source tree but is not enabled in the Beryllium defconfig; do not enable it as a substitute for the ROM's actual camera stack without matching sensor/CSIPHY/CSID/VFE nodes and userspace expectations.
+- **FocalTech:** no enabled Beryllium FocalTech driver matches the ROM's `focaltech,focal` node. Port and test the correct FT controller implementation, not just an OF alias.
+- **Novatek:** current DTS compatible and driver match `novatek,nt36525`; the ROM DTB uses `novatek,NVT-ts`. Compare the physical controller ID, regulator names, reset/IRQ GPIOs and PM callbacks before changing the binding.
+- **Sensors, battery/charger, fingerprint and haptics:** the generic IIO/input frameworks are present, but each Beryllium-specific driver and DT binding still needs an inventory against the ROM DTBs and Android HAL/VINTF declarations.
+- **Wi-Fi, Bluetooth, audio and display:** compile-time drivers are present; firmware paths, board-specific calibration, audio routing, panel reset timing and runtime services still need testing on the phone.
+
+These findings define the next framework: complete the ROM system/init/VINTF/firmware inventory, map each declared hardware service to its kernel driver and DT node, then port only the missing device-specific pieces. Do not enable unrelated drivers or claim feature support from generic framework symbols alone.
