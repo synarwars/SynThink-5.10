@@ -242,3 +242,15 @@ This section supersedes earlier conflicting notes below it. Always use the lates
 - ZRAM's 512 MiB backing file resides under `/data/per_boot`, so its runtime I/O lands on UFS. Keep the kernel writeback interface available for fs_mgr compatibility, but do not schedule automatic writeback until UFS latency/endurance are measured.
 
 - Official Xiaomi specification confirms POCO F1 64/128 GB storage is UFS 2.1: https://www.mi.co.id/id/poco-f1/specs/ . Do not treat SDHCI/MMC as the primary data-storage controller.
+
+
+## Beryllium panel/touchscreen DTB cross-check — 2026-12-15
+
+A local FDT structure parse of all five Beryllium DTBs from the successful ArrowOS audit #15 found the same device-node pattern in each:
+
+- `/soc/i2c@a98000/novatek@62`: `compatible = "novatek,NVT-ts"`, `status = "ok"`, with `vddio`, `lab` and `ibb` regulator phandles.
+- `/soc/i2c@a98000/focaltech@38`: `compatible = "focaltech,focal"`; no `status` property is present (DT default is enabled), and the same regulator phandles are referenced.
+- The panel descriptor database in each Beryllium DTB includes `TIANMA FHD NT36672A VIDEO PANEL`, `TIANMA FHD RM69299 CMD PANEL`, `EBBG FHD FT8716 VIDEO PANEL`, and `EBBG FHD FT8719 VIDEO PANEL`.
+- The current Linux 5.10 Beryllium DTS selects Tianma NT36672A only. The 5.10 DRM panel directory contains `panel-tianma-nt36672a.c` but no EBBG FT8716/FT8719 panel driver. Thus EBBG panel support is still a real gap; the FocalTech touchscreen alone is not sufficient to make an EBBG display work.
+- Do not blindly mark both touch controllers and every panel descriptor active in the 5.10 DTS. The ROM 4.9 Qualcomm MDSS DTB carries a multi-panel descriptor database, while the 5.10 DRM model is panel-driver based. Add distinct Tianma/EBBG board variants or a verified runtime panel-selection path only after confirming the actual panel in the physical device.
+- Audit tooling now records Novatek/FocalTech nodes and Tianma/EBBG panel descriptor properties for every appended DTB so later board comparisons are reproducible.
