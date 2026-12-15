@@ -63,13 +63,13 @@ result={
                      "missing_header_count":len(missing_headers),"unresolved_makefile_objects":missing_objects[:100]},
  "notes":[
   "This is a path/header inventory, not a source/API compatibility proof.",
-  "The reference is Linux 5.4.302; the target is Linux 5.10. API changes can still break compilation even when headers exist.",
+  "The reference and target kernel versions are recorded above; API changes can still break compilation even when headers exist.",
   "No source files are copied, patched, configured or compiled by this audit.",
   "The full KGSL and SDE trees are large; port them as separate stages, not as one bulk merge."
  ]}
 out=Path(a.report);out.parent.mkdir(parents=True,exist_ok=True)
 out.write_text(json.dumps(result,indent=2)+"\n")
-lines=["# KGSL/SDE 5.4 reference versus pinned 5.10 target","",
+lines=["# KGSL/SDE reference versus pinned target","",
  f"- Reference kernel: {result['reference']['version']}",
  f"- Target kernel: {result['target']['version']}",
  f"- Reference KGSL files: {result['reference']['kgsl_files']} ({result['reference']['kgsl_bytes']} bytes)",
