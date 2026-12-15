@@ -681,3 +681,11 @@ Run #83: https://github.com/synarwars/SynThink-5.10/actions/runs/49664636452
 - Build run #130 (49666936547) failed before Kconfig/build because the second hunk in `.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch` was malformed. The source driver hunk applied; the DTS hunk did not parse. This is a patch-format failure, not a kernel compile failure.
 - The patch has been rewritten with minimal one-line hunks and passed a local `patch --dry-run` against the exact upstream source lines. Runs #134 and #135 are now validating the corrected patch. See the active Actions list: https://github.com/synarwars/SynThink-5.10/actions.
 - Even if the OF-match patch compiles, it does not solve the NVT vddio/LAB/IBB regulator, reset GPIO, pinctrl and firmware contract described above. The vendor NVT driver port remains required for real touch functionality.
+
+
+## Latest validation queue — 2026-12-15 22:50 UTC
+
+- Build #80 (49664557062): kernel compile, modules target and Beryllium DTB completed successfully. Final verifier failed on a brittle ELF `readelf` spacing match; no compile/link failure. Its config still had ZRAM writeback disabled, so it is not the final ArrowOS backing-device baseline.
+- Build #130 (49666936547): stopped before Kconfig/compile because the NT36XXX patch's DTS hunk was malformed. The patch has been rewritten with minimal one-line hunks and passed local `patch --dry-run` against the exact source lines.
+- Build #134 (49667222675) and #135 (49667274231): active; #135 has completed host dependencies/toolchain and is checking out the 5.10 source. These are testing the corrected patch and latest config/verification flow. Do not call them successful until the final step completes.
+- Current build script enables and checks ZRAM writeback, loop backing, Qualcomm UFS host/crypto, BFQ blkio groups, Android cgroups/uclamp/PSI, overlayfs, and KernelSU kprobe/kallsyms prerequisites. This only validates prerequisites; KGSL and the Qualcomm vendor techpacks remain unported as documented above.
