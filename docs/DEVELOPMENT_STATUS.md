@@ -687,3 +687,14 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - ROM selected FDT also advertises focaltech,focal. Pinned source has generic EDT-FT5x06 support, but it is not selected in beryllium_defconfig and its binding does not match focaltech,focal. STMFTS is STMicroelectronics and must not be mistaken for FocalTech.
 - Actual physical board ID, panel ID and touch IC ID remain unknown. No panel, touchscreen, DTS, reserved-memory or kernel source changes were made.
 - Build #165 remains the verified compile checkpoint; no physical boot result exists. Image.gz and boot packaging remain deferred.
+
+
+## Session continuation — board and BakaSU release audit — 2026-12-15
+
+- Main Build #165 remains confirmed SUCCESS: run 49673989226, pinned Linux 5.10.3, vmlinux + Beryllium DTB + resolved config + diagnostics/checksums. This is not a physical boot.
+- At the last check, main Build #167 (run 49677057384) was IN PROGRESS during Neutron Clang setup; Build #168 (run 49677076629) was QUEUED. These must be rechecked before claiming current main is green.
+- Staging source audit #348 (run 49676858070) had passed pinned Linux 5.10 source completeness and was running the GPU/Android ABI source audit; final artifact/AnyKernel3/script gates were pending. Subsequent pushes may cancel it under concurrency policy; cancelled audit runs are not kernel compile failures.
+- Added `docs/BERYLLIUM_BOARD_RESERVED_MEMORY_AUDIT.md`: P2 v2.1 board/MSM identity matches between supplied Beryllium ROM DTB candidate and Build #165 generated DTB, but physical board selection remains unknown. XBL 2 MiB reservation is corroborated by an upstream Beryllium-specific patch; the current SynThink generic sdm845.dtsi patch placement requires review.
+- Re-fetched exact BakaSU v4.2.0-rc3 release `kernel/setup.sh` and `kernel/Kconfig` at commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. The release setup script still clones the old ReSukiSU URL, pulls moving branch state and edits Makefile/Kconfig; do not run it unreviewed. Release Kconfig defaults the hook choice to Tracepoint, so Manual Hook must be selected explicitly for this non-GKI kernel.
+- BakaSU kernel source is not integrated. Magisk boot/ramdisk is not tested. SUSFS remains a separate non-GKI backport gate.
+- No kernel source, defconfig, DTS, firmware, boot image or ROM partition was changed in this continuation. Image.gz remains deferred.
