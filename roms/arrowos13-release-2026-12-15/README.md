@@ -145,3 +145,8 @@ The ROM's Linux 4.9 KGSL UAPI has been compared against the Beryllium 5.4 donor:
 A refreshed release audit is being used to inventory vendor GPU/display ELF libraries, DT_NEEDED dependencies, device-interface strings, Adreno firmware hashes and MDT program headers. The audit is read-only; it does not execute or flash vendor binaries/firmware. It should help distinguish required KGSL/GMU paths from optional features, but strings alone do not prove runtime usage.
 
 No KGSL driver source has been imported into Linux 5.10.3 yet. The ext4 first-stage mount path remains unchanged, and physical POCO F1 boot remains NOT TESTED.
+
+
+## ZAP MDT loader verification gate
+
+The refreshed vendor audit now also records raw ELF32 program-header flags from `a630_zap.mdt`, including Qualcomm's `QCOM_MDT_RELOCATABLE` bit, and calculates the exact `qcom_mdt_get_size()` result (4 KiB-aligned span). This is required before adapting the 5.10 MDT/PAS ZAP loader or adding any reserved-memory node. Do not infer the required reserved region from `p_memsz` alone or from the ELF `p_align` field.
