@@ -60,7 +60,9 @@ the pinned commits, not moving upstream branch heads.
 Build flags:
 
 - `ARCH=arm64`
-- `LLVM=1`
+- `LLVM_IAS=1` (without global `LLVM=1`, so host GCC does not receive Clang-only flags)
+- Explicit LLVM target utilities: `llvm-ar`, `llvm-nm`, `llvm-objcopy`, `llvm-objdump`, `llvm-readelf`, `llvm-strip`
+- `HOSTCC=gcc` for host build utilities; `CC=clang` for ARM64 kernel objects
 - `LLVM_IAS=1`
 - `CC=clang`
 - `LD=ld.lld`
