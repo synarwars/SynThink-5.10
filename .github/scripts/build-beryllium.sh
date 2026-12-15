@@ -83,6 +83,8 @@ bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM
 # /data/per_boot/zram_swap, attaches a loop device, and writes it to backing_dev.
 # Compile the interface, but never initiate page writeback automatically.
 bash scripts/config --file "$OUT_DIR/.config" --enable ZRAM_WRITEBACK
+# ArrowOS userdata uses fileencryption=ice; enable the SDHCI MMC crypto hook.
+bash scripts/config --file "$OUT_DIR/.config" --enable MMC_CRYPTO
 make "${MAKE_ARGS[@]}" olddefconfig
 
 # Print resolved dependency states before enforcing the ZRAM contract. This
@@ -96,7 +98,7 @@ done
 for symbol in \
   MODULES SWAP ZSMALLOC ZRAM ZRAM_WRITEBACK ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
   EXT4_FS EXT4_FS_SECURITY F2FS_FS VFAT_FS \
-  BLOCK BLK_DEV_LOOP MMC MMC_SDHCI MMC_SDHCI_PLTFM MMC_SDHCI_MSM SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
+  BLOCK BLK_DEV_LOOP MMC MMC_BLOCK MMC_SDHCI MMC_SDHCI_PLTFM MMC_SDHCI_MSM MMC_CRYPTO SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
   BLK_DEV_DM DM_VERITY DM_VERITY_AVB DM_CRYPT DM_DEFAULT_KEY \
   FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION \
   SCSI_UFSHCD SCSI_UFS_QCOM \
