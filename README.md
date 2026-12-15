@@ -63,8 +63,7 @@ Build flags:
 - `LLVM_IAS=1` (without global `LLVM=1`, so host GCC does not receive Clang-only flags)
 - Explicit LLVM target utilities: `llvm-ar`, `llvm-nm`, `llvm-objcopy`, `llvm-objdump`, `llvm-readelf`, `llvm-strip`
 - `HOSTCC=gcc` for host build utilities; `CC=clang` for ARM64 kernel objects
-- `LLVM_IAS=1`
-- `CC=clang`
+- A small upstream KVM relocation patch is applied from `patches/` before build; the kernel submodule remains pinned and unchanged
 - `LD=ld.lld`
 - `CROSS_COMPILE=aarch64-linux-gnu-`
 - `CROSS_COMPILE_COMPAT=arm-linux-gnueabi-`
@@ -149,6 +148,7 @@ CI artifacts or ignored output directories, not committed binaries.
 ## Project directories
 
 - `.github/scripts/`: pinned toolchain setup and beryllium build/diagnostic scripts.
+- `patches/`: minimal, documented upstream backports applied to the pinned kernel at build time.
 - `.github/workflows/`: source completeness audit and kernel build workflows.
 - `kernel/`: complete Linux 5.10 source submodule; keep its commit pinned.
 - `packaging/AnyKernel3/`: complete upstream AnyKernel3 submodule.
@@ -170,8 +170,9 @@ them as part of the project structure.
 - [x] Separate source audit from kernel build workflow.
 - [x] Repair the malformed build script structure.
 - [x] Run and pass the source completeness audit on GitHub Actions (run #7; 70,770 tracked kernel files).
-- [ ] Resolve the host `fixdep` SIGSEGV and complete the first build.
-- [ ] Confirm generated config retains `CONFIG_EXT4_FS=y` for the first system-filesystem baseline.
+- [x] Resolve host `fixdep` compiler flag failure; host GCC now builds utilities and config generation completes.
+- [x] Confirm Build #20 generated config retains `CONFIG_EXT4_FS=y` for the first system-filesystem baseline.
+- [ ] Resolve KVM `hyp_panic` relocation at final link using the upstream arm64 assembly fix.
 - [ ] Produce and inspect Image.gz and beryllium DTB.
 - [ ] Validate system ext4 boot on a specific POCO F1 ROM that currently ships Linux 4.9.
 - [ ] Validate AnyKernel3 boot image handling on device/recovery.
