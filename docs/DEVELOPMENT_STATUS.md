@@ -562,3 +562,20 @@ Commits: 6b7d9a86004fb08bec2f35ea1dd617181b93d821 (SDE object/include audit); 36
 ## SDE audit follow-up — Git-tree based header resolution — 2026-12-15
 
 The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object entries (0 unresolved); the 52 SDE core objects remain explicitly inventoried. It still reported two HDCP local includes unresolved because the donor header is actually under `techpack/display/include/uapi/display/hdcp/`. Run #80 also showed 41 target headers as missing, but the audit was still relying on sparse working-tree files for existence checks, so that result could be contaminated by sparse-checkout scope. The audit has now been changed to query Git tree path inventories for both target and donor, independent of checked-out blobs, and its local include resolver now checks the exact `include/uapi/display` location. This is a measurement correction only; no driver source has been ported. Commit: `07f1401b054297c525a9576ec1e1bd397a1396a0`. Await the next KGSL/SDE run before treating the header inventory as authoritative.
+
+
+## Latest source/ROM compatibility checkpoint — 2026-12-15
+
+- Full source tree audit #283 ([run 49649176347](https://github.com/synarwars/SynThink-5.10/actions/runs/49649176347)): SUCCESS. Pinned Linux 5.10.3 source/submodules, GPU/Android ABI source inventory, AnyKernel3 template, build-script syntax, audit-script syntax, KVM patch dry-run and source manifest checks passed. This is not a new kernel build.
+- KGSL/SDE reference audit #82 ([run 49649113363](https://github.com/synarwars/SynThink-5.10/actions/runs/49649113363)): SUCCESS. KGSL 64-bit UAPI: 55 common ioctl numbers and 50 common structure sizes match ROM 4.9.337 and both donors. Seven KGSL compat/sparse dispatch gaps are detected explicitly, not treated as passed functionality.
+- KGSL/SDE reference audit #83 ([run 49650857425](https://github.com/synarwars/SynThink-5.10/actions/runs/49650857425)): SUCCESS. Pinned SDE donor inventory and exact 30 missing target headers are validated; 139 donor Kbuild objects and 52 SDE core objects resolve; no SDE code is imported or enabled.
+- SDE missing-header triage: `docs/SDE_DEPENDENCY_CLASSIFICATION.md`. The classification remains preliminary until exact config guards/call sites are verified.
+- New ION blocker: ROM 4.9 generic ION ioctl/structure ABI differs from target 5.10.3. The KGSL UAPI pass does not imply ION compatibility. See `docs/KGSL_ROM_4.9_UAPI_COMPATIBILITY.md`; a compiled 32/64-bit ION probe and vendor caller inventory are required before KGSL memory import.
+
+### Current implementation boundary
+
+- Build #26 remains the immutable Linux 5.10 baseline; do not replace its pinned kernel source.
+- No KGSL or SDE driver source has been ported into the target yet.
+- No secure-buffer/QTEE success stubs, firmware writes, or system/vendor partition writes are allowed.
+- The boot goal remains Linux 5.10 on the Arrosos13 ROM with its Linux 4.9-era boot/vendor environment and ext4 first-stage mounts.
+- Physical POCO F1 boot: **NOT TESTED**. Build pass, source-audit pass, and boot pass are separate milestones.
