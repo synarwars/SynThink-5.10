@@ -80,3 +80,13 @@ tracking a moving branch head.
 - Build #180 verified out/vmlinux in the runner and generated its checksum manifest, but the uploaded diagnostic ZIP did not include the vmlinux file because the workflow collector copied only config, DTB, module inventory and SHA256SUMS.
 - Fixed main workflow in commit a3160d215cc4536ce05809c1502238cefba1eddd: the verification step now requires out/dist/vmlinux and the artifact collector includes kernel/out/dist/vmlinux. This keeps the uploaded vmlinux available for independent checksum verification.
 - The fix is workflow-only and manual-dispatch remains enabled. It has not yet been exercised by a new full build.
+
+
+## LZ4 tooling
+
+- Upstream CLI repository: https://github.com/lz4/lz4
+- Release tag: `v1.11.1`
+- Immutable commit: `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`
+- Audit workflow: `.github/workflows/lz4-compat-audit.yml`
+- Compatibility decision: upstream CLI is built and round-trip tested as a separate host tool. Do not replace the kernel-adapted `kernel/lib/lz4/` implementation with userspace upstream sources.
+- The host CLI is not yet part of the current `vmlinux dtbs` build; evaluate its need when initramfs/Image packaging resumes.
