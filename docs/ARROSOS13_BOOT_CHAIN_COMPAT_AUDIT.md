@@ -58,3 +58,13 @@ Implications:
 2. Compare all 21 candidate DTBs if present; do not simply substitute the generated standalone DTB.
 3. Audit SMMU probe order, display splash framebuffer ownership, GPU/IOMMU mappings and secure memory before changing SMMU or KGSL.
 4. The current single-DTB build artifact is a source-stage diagnostic, not yet the correct final boot payload.
+
+## Vendor kernel source baseline discovered
+
+A Beryllium vendor source tree was located and version-verified: Kaiyaa77Ar/aozora_kernel_beryllium at commit 49ad7e7fe816d44bc99f6cacd21c142e79e04e66 is Linux 4.9.337. A closer intermediate donor was also located: umrsrn1318/akedore-neo at commit 435c610eeec8938f69134a63e7723fdb9c8fe6ed is Linux 5.4.302. The target pinned source is Linux 5.10.3. The donor inventory and source paths are documented in VENDOR_DONOR_4.9_5.4_AUDIT.md.
+
+This narrows the boot compatibility work substantially: use 4.9.337 for exact ROM-era DTS/vendor ABI reference, and 5.4.302 for the closest portable vendor implementation. It does not replace the need to inspect the exact Arrosos13 boot.img and selected FDT/DTBO; the saved device logs are from 5.4.302-SynThink.
+
+The 4.9/5.4 vendor DTS identifies NVT as novatek,NVT-ts with vddio/LAB/IBB, GPIO31 IRQ, GPIO32 reset, TP vendor 0x46 and hardware revisions 1/2. The target generated DTB still differs. The same vendor DTS carries an alternate FocalTech node sharing GPIO/reset/rail resources. Only one panel variant may be enabled.
+
+The 5.4.302 donor has KGSL A6xx/GMU, techpack/display, camera-sdm845, techpack/audio, QPNP SMB2, FG Gen3 and SMB1355. The 5.10.3 target lacks those vendor stacks; this is now the explicit porting backlog, not an assumed working feature set.
