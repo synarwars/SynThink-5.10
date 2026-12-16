@@ -152,3 +152,14 @@ Build #205 artifact `16960217286` compiles both generic drivers (`CONFIG_TOUCHSC
 Target NVT still enters sleep mode and asserts reset during suspend; its wake-gesture command constant remains unused. The target generic NVT supply contract is optional `vdd/vio`, whereas the exact vendor NVT node describes `vddio/LAB/IBB`. Generic EDT uses one `vcc` supply and optional wake GPIO; it does not provide the vendor FT8719 gesture implementation.
 
 Therefore both DT2W paths remain NOT IMPLEMENTED in the target. DT2S remains an Android input/display policy action. See `docs/TOUCHSCREEN_STAGE_I_FTS_NVT_AUDIT.md` for source blobs and exact blockers.
+
+
+## Corrected implementation priority — 2026-12-16
+
+User-defined priority is NVT 100% (mandatory baseline), FT8719 60% (first FTS alternative), FT5452 40% (second FTS alternative). These are implementation priority weights, not measured installed-device percentages.
+
+NVT must be closed first. The target generic driver's OF table accepts `novatek,nt36525`, while the ROM vendor FDT uses `novatek,NVT-ts`; the target DTS also uses `reset-gpio` while the generic driver requests `reset-gpios`. Vendor power rails differ from the generic driver's `vdd/vio` supply names. Therefore the NVT gesture implementation must not be attempted as a one-line compatible or sleep-command change. First reconcile DT, rails, reset, chip ID and probe path; then port the vendor gesture packet parser and IRQ/display lifecycle.
+
+FT8719 is the first FTS target. FT5452 follows as a separate optional target. The Aozora 4.9.337 donor selects FT8719 and FT5452 firmware-upgrade objects; the inspected 5.4.302 donor instead selects FT3518 upgrade code despite an FT8719 config define. Do not use the 5.4 flash selection as proof of FT8719 support.
+
+The current generic EDT match patch and Build #205 compile are compile-only evidence. They do not implement vendor FTS gestures, vendor multi-rail power sequencing, or the ROM `focaltech,focal` binding. Both DT2W and DT2S remain unimplemented/unverified at runtime.
