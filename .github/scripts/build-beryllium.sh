@@ -158,11 +158,11 @@ if entry not in source:
     pos = source.rfind("endmenu")
     if pos < 0:
         raise SystemExit("drivers/Kconfig has no endmenu insertion point")
-    source = source[:pos] + entry + "\\n\\n" + source[pos:]
+    source = source[:pos] + entry + "\n\n" + source[pos:]
     path.write_text(source)
 PY
 if ! grep -Fq 'obj-$(CONFIG_KSU) += kernelsu/' "$KERNEL_DIR/drivers/Makefile"; then
-  printf '\\nobj-$(CONFIG_KSU) += kernelsu/\\n' >> "$KERNEL_DIR/drivers/Makefile"
+  printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> "$KERNEL_DIR/drivers/Makefile"
 fi
 
 KSU_HOOK_PATCH="$SCRIPT_DIR/../patches/beryllium/0007-bakasu-manual-hooks.patch"
@@ -269,7 +269,7 @@ bash scripts/config --file "$OUT_DIR/.config" --disable KSU_TRACEPOINT_HOOK
 bash scripts/config --file "$OUT_DIR/.config" --enable KSU_MANUAL_HOOK_AUTO_SETUID_HOOK
 bash scripts/config --file "$OUT_DIR/.config" --enable KSU_MANUAL_HOOK_AUTO_INITRC_HOOK
 bash scripts/config --file "$OUT_DIR/.config" --enable KSU_MANUAL_HOOK_AUTO_INPUT_HOOK
-bash scripts/config --disable KSU_SUSFS
+bash scripts/config --file "$OUT_DIR/.config" --disable KSU_SUSFS
 bash scripts/config --file "$OUT_DIR/.config" --set-str KSU_FULL_NAME_FORMAT "BakaSU %TAG_NAME%-%COMMIT_SHA%"
 
 # This ROM uses vendor/device services that may need loadable modules.
