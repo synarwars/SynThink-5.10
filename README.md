@@ -1,3 +1,4 @@
+- [Current continuation status and subsystem completion ledger](docs/bringup/CONTINUATION_STATUS_2026-12-16_1805.md)
 # SynThink Kernel 5.10 — POCO F1 (beryllium)
 
 This repository is the Linux 5.10 development line for Xiaomi POCO F1 / beryllium (Qualcomm SDM845).
