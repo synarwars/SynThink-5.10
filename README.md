@@ -1,3 +1,4 @@
+- [LZ4 v1.10.0 kernel backport review](docs/bringup/LZ4_V1.10.0_KERNEL_BACKPORT_REVIEW_2026-12-17.md)
 - [LZ4 v1.11.1 kernel backport review](docs/bringup/LZ4_V1.11.1_KERNEL_BACKPORT_REVIEW_2026-12-16.md)
 - [FT5452 gesture RFC review and Linux 5.10 adaptation plan](docs/bringup/FT5452_GESTURE_RFC_REVIEW_2026-12-16.md)
 - [Latest continuation — Build #339 and touch wake CI verified (2026-12-16 23:40 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2340.md)
