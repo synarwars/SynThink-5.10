@@ -84,3 +84,15 @@ This is materially closer to the target than the previously listed Oculus 5.10 d
 - [ ] User device testing: KGSL node, HAL, GLES/Vulkan, memory, suspend/resume, thermal and recovery.
 
 The archive does not contain the five Beryllium board wrapper DTS files. Its SDM845 revision fragments are useful inputs, but must be combined with the validated Beryllium board-specific overlays; the five board IDs alone are not enough to synthesize semantically equivalent DTBs. No boot/runtime compatibility is claimed by this source inventory.
+
+
+## Linux 5.10 DMA-BUF/ION migration evidence — 2026-12-16 22:40 UTC
+
+A targeted source search found Qualcomm KGSL implementations in later Linux kernel trees that import shared buffers through the DMA-BUF framework rather than depending exclusively on the legacy ION client API. Examples include:
+
+- [Qualcomm KGSL `kgsl.c` source](https://android.googlesource.com/kernel/msm/%2B/80dea38d3d23dc6952b14bf572b07bd2c5564fd2/drivers/gpu/msm/kgsl.c) implements DMA-BUF import using `dma_buf_get()`, `dma_buf_attach()`, `dma_buf_map_attachment()` and explicit detach/unmap/put cleanup. It also checks buffer cache flags and preserves KGSL memory-descriptor semantics.
+- [Another KGSL implementation](https://android.googlesource.com/kernel/msm/%2B/604f9dc59bcb86b3967048ebe36c48aff59b2592/drivers/gpu/msm/kgsl.c) shows the same DMA-BUF mapping lifetime and scatter-gather handling.
+
+**Porting implication:** this is evidence that a proper KGSL-to-5.10 port may use the target kernel's DMA-BUF framework for imported buffers, but it is not permission to stub out `msm_ion.h` or replace ION flags with guessed values. The rebaseexp donor's complete call graph must be inspected for (a) allocation vs import paths, (b) cache maintenance and sync semantics, (c) secure/CP buffers, (d) IOVA/SMMU mappings and page ownership, (e) legacy userspace ioctl ABI and vendor gralloc expectations. Where the ROM vendor stack expects ION allocation or cache operations, the corresponding allocator/provider and ABI still need to exist or be deliberately bridged with verified semantics.
+
+The 12-header inventory therefore remains a blocker list, not a list of headers to copy blindly. The KGSL gate remains disabled until the full memory model and all remaining Qualcomm support APIs are reconciled against the pinned 5.10.3 target and built/tested. No driver code was changed based solely on these search results.
