@@ -190,3 +190,35 @@ Do this before optional tuning, root integration or broad feature backports:
 ## Actions result distinction
 
 The separate staging branch's older Run #166 failed after linking `vmlinux` only because that workflow revision still required `Image.gz`. The corrected staging branch now removes all Image.gz build/assert/artifact references and is manual-dispatch only; it awaits a new manual validation. Main Build #165 is independently green and already defers Image.gz.
+
+
+---
+
+## Current live checkpoint — Build #289 (2026-12-16)
+
+The latest full workflow is green: [Build #289](https://github.com/synarwars/SynThink-5.10/actions/runs/49805189936), framework SHA `f2bb091f20f5037b3fa907c7d7fddc717c50d813`. All 12 steps passed, including kernel configure/compile, resolved config/output checks, SHA256 verification and diagnostics artifact upload.
+
+Verified outputs:
+- AArch64 `vmlinux`.
+- One MP v2.1 Beryllium DTB (87,848 bytes).
+- Resolved kernel config, module inventory/count and checksums.
+- Zero loadable `.ko` files (the selected drivers are built-in).
+- `Image.gz` remains deferred.
+
+Artifact `SynThink-5.10-beryllium-build-diagnostics` is 159,916,335 bytes; SHA-256 `ab40d145e96ced96d709042653da1fadd1c076c928cb980bedfbf81416ec657d`; expiry 2026-12-30.
+
+### Warning gate
+
+Build #289 is successful but not warning-free. The full warning audit is recorded in [BUILD_289_WARNING_AUDIT.md](BUILD_289_WARNING_AUDIT.md). Priority items include Clang default-initialization diagnostics in BPF/io_uring/verity code and an alignment diagnostic in `block/blk-mq.c`. Host OpenSSL deprecations and configuration-dependent unused-variable diagnostics are separate lower-priority groups. Do not suppress warnings globally.
+
+### Revised next stages
+
+1. **Warning review:** deduplicate and inspect high-risk initialization/alignment diagnostics from the archived log; verify whether the original KVM CLIDR warning is actually gone.
+2. **Board DTB matrix:** current build still emits MP v2.1 only. Port real board-specific P0 v2, P0 v2.1, P1 v2.1 and P2 v2.1 hardware differences; do not create identity-only clones. Compile and semantically compare all five against ROM golden DTBs.
+3. **Touch/display:** current generic driver patches are not a full vendor port. The actual ROM contracts use `novatek,NVT-ts` and `focaltech,focal`; preserve vddio/LAB/IBB, reset and IRQ polarity, pinctrl, firmware selection, ESD and panel-specific sequencing. FT5452/FT8719 IDs are present; FT5452 gesture is not implemented; FT8719/NVT DT2W remain source candidates pending device validation. DT2S must be implemented at the correct Android/input layer if required.
+4. **Remaining vendor stack:** SDM845 Adreno 630 KGSL/GMU, camera_v2, audio/DSP, USB/charging/PMIC, UFS/ICE, connectivity and sensors.
+5. **Root:** BakaSU Manual Hook compilation is not a runtime test. Separately validate BakaSU and Magisk on the target ROM, preserving SELinux and boot-image semantics.
+6. **LZ4:** no wholesale replacement yet. Compare kernel API/call-sites and backport only compatible upstream fixes with compression, decompression, ZRAM and early-boot regression coverage.
+7. Keep `Image.gz` and flashable packaging deferred until structural compatibility gates are complete.
+
+**Release/boot gate remains closed:** no physical POCO F1 boot or runtime stability test is recorded. Linux 5.10 cannot load arbitrary Linux 4.9 vendor modules; the project must port the required vendor ABI and device-tree/boot contracts.
