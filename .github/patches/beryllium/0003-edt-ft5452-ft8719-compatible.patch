@@ -16,6 +16,7 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 --- a/drivers/input/touchscreen/edt-ft5x06.c
 +++ b/drivers/input/touchscreen/edt-ft5x06.c
 @@ -1365,7 +1365,15 @@ static const struct edt_i2c_chip_data edt_ft5506_data = {
+ static const struct edt_i2c_chip_data edt_ft5506_data = {
  	.max_support_points = 10,
  };
  
