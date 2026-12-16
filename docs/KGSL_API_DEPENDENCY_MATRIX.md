@@ -122,3 +122,17 @@ All four Adreno-specific compat handlers match between ROM and donor. The KGSL w
 ### ZAP PAS API detail
 
 The pinned target 5.10.3 exports `qcom_scm_pas_auth_and_reset()` and `qcom_scm_pas_shutdown()`, plus `qcom_mdt_get_size()` and `qcom_mdt_load()`. It does not expose the 5.10.251 reference's convenience helper `qcom_scm_pas_shutdown_retry()`. The backport should call the target shutdown API with explicit, bounded retry/error handling if the GPU PAS requires retry; do not import a second SCM implementation or pretend the helper already exists.
+
+
+## Stage B provider audit — 2026-12-16
+
+The pinned Linux 5.10.3 target was checked directly against the Akedore-neo Beryllium donor. Target SDM845 clock, AOSS QMP, MDT/PAS, SMMU, generic ION and DMA-BUF/fence infrastructure exists, but several KGSL-facing vendor interfaces are absent:
+
+- `qcom_clk_set_flags` / `qcom_clk_dump` and `include/linux/clk/qcom.h` are absent from target; donor exports them.
+- Donor `struct qmp_pkt` header is absent. Target AOSS QMP uses a distinct shared-memory/mailbox implementation; compatibility is not assumed.
+- Donor secure-buffer `hyp_assign_table` API and `soc/qcom/secure_buffer.h` are absent. Target `qcom_scm_assign_mem` is not a drop-in substitute.
+- Target MDT loader and SCM PAS auth/shutdown APIs exist and may support a verified ZAP loader adaptation.
+- Target generic ION and DMA-BUF exist, but legacy `msm_ion.h`, CP_PIXEL and vendor heap semantics remain absent.
+- Target arm-smmu-qcom provider exists; KGSL context-bank/domain semantics still need a detailed call-site comparison.
+
+Detailed evidence and next gates: `docs/KGSL_STAGE_B_PROVIDER_AUDIT.md`. **Stage B remains PARTIAL; no provider or KGSL code has been imported.**
