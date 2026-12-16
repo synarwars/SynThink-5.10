@@ -64,3 +64,11 @@ Update status:
 - KGSL, camera ISP, charger/fuel gauge: BLOCKED.
 - ROM 4.9 boot compatibility: NOT PROVEN; exact Arrosos13 boot.img and live FDT still required.
 - Image.gz and repack: deferred.
+
+## NVT E10 donor port analysis — 2026-12-16
+
+Pinned Linux 4.9.337 P0 DTS and Linux 5.4.302 donor confirm the E10 panel wiring: NVT at I2C 0x62, compatible novatek,NVT-ts, vddio/LAB/IBB rails, GPIO32 reset, GPIO31 IRQ, TP vendor 0x46, hardware revisions 1/2, and revision-specific firmware names. The same DTS contains an alternate FocalTech node at 0x38 sharing GPIO31/GPIO32 and supply rails; only one controller may be active for a given panel variant.
+
+The 5.4 NVT donor implements firmware update, revision-based config, gesture parser, host command 0x13 and enable_irq_wake. However it depends on vendor DRM notifier headers and touch-common interfaces missing from the pinned 5.10 target, uses legacy global state/resource handling, and the inspected resume path did not show a balancing disable_irq_wake. The saved device logs report missing NVT firmware and invalid gesture_id 31. Do not import the donor wholesale or claim DT2W works.
+
+Detailed port blockers and staged plan: NVT_E10_PORT_STAGE_AUDIT.md. NVT implementation is still NOT PORTED; DT2W/DT2S remain BLOCKED.
