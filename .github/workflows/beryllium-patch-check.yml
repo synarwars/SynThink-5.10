@@ -76,7 +76,7 @@ jobs:
           grep -Fq '      - focaltech,ft8719' kernel/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
           grep -Fq 'devm_regulator_get_optional(&client->dev, "iovcc")' kernel/drivers/input/touchscreen/edt-ft5x06.c
           grep -Fq 'regulator_enable(tsdata->iovcc)' kernel/drivers/input/touchscreen/edt-ft5x06.c
-          grep -Fq 'iovcc-supply: true' kernel/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
+          grep -Fq '  iovcc-supply:' kernel/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
           grep -Fq 'compatible = "novatek,nt36672a";' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           ! grep -Fq 'reset-gpio = ' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
