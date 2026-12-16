@@ -746,3 +746,13 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Added main workflow beryllium-patch-check.yml. It fetches exact Linux 5.10.3 commit and applies the NVT and XBL patches, checks schema/OF/DTS content and confirms generic SDM845 DTSI unchanged. Run #1 is pending at this checkpoint.
 - Full kernel build is manual-only. Existing #177–#180 builds predate the latest device-specific XBL revision and cannot close it. The next full build must be manually dispatched after patch-check passes.
 - Main build source is now pinned by exact SHA 8675b51ec28a3feafed4e230dd9f62f11b3d8903; target is vmlinux + modules + DTBs; Image.gz remains deferred.
+
+
+## Exact 4.9 vendor touchscreen source found — 2026-12-15
+
+- Pinned Aozora v10 donor commit 49ad7e7fe816d44bc99f6cacd21c142e79e04e66. It has the exact focaltech,focal driver (FT8719, e10, embedded firmware/pramboot) and novatek,NVT-ts driver, both enabled in its Beryllium defconfig.
+- Donor Beryllium P0 DTS includes NVT at I2C 0x62 and FTS at 0x38, both using GPIO 31 IRQ / GPIO 32 reset, and both share the same panel-rail and pinctrl groups. It carries Tianma NT36672A and EBBG FT8719 panel variants; Tianma is the default. These should be treated as alternative hardware/panel paths until actual phone ID is known.
+- The target 5.10.3 has a generic NT36xxx driver with NT36672A chip support, but the OF compatible and reset-gpios mismatch are being corrected in the isolated main patch. It does not replace the vendor NVT firmware/gesture path.
+- FTS vendor driver is not yet ported. Donor drivers depend on Xiaomi DRM notifier APIs absent from target 5.10.3. The 5.4 donor notifier shim uses another DRM panel notifier API also absent from target.
+- NVT vendor driver requires external novatek_nt36672_e10.fw and hardware-version firmware blobs; these were not found in the inspected Arrosos13 vendor firmware listing or supplied firmware package inventory. The actual device firmware partition remains uninspected.
+- Added docs/TOUCHSCREEN_BACKPORT_PLAN.md with full source inventory, API gaps and staged integration sequence. No touchscreen vendor source was copied or enabled in 5.10.
