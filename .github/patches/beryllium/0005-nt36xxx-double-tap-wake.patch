@@ -155,7 +155,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
  
  	return 0;
  }
-@@ -842,4 +914,16 @@ static int __maybe_unused nt36xxx_i2c_resume(struct device *dev)
+@@ -842,8 +914,20 @@ static int __maybe_unused nt36xxx_i2c_resume(struct device *dev)
  {
  	struct nt36xxx_i2c *ts = i2c_get_clientdata(to_i2c_client(dev));
 +	bool wakeup_gesture = ts->wakeup_gesture;
