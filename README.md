@@ -58,15 +58,13 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-**Full Build #307 passed** on framework commit `0ae348901b17ee1e6c58100d88f91bdb19c20eed`: [GitHub Actions run #307](https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829). All 12 steps passed, including pinned Linux 5.10.3 source checkout, AArch64 `vmlinux`, modules target, MP v2.1 DTB, resolved config, output/checksum verification and artifact upload.
+**Full Build #309 passed** on framework commit `33645323920f456fc09f39cff04e14860cc42430`: [GitHub Actions run #309](https://github.com/synarwars/SynThink-5.10/actions/runs/49838207464). All 12 steps passed, including AArch64 `vmlinux`, modules target, MP v2.1 DTB, resolved config, output/checksum verification and diagnostic artifact upload. Artifact: [Build #309 diagnostics](https://github.com/synarwars/SynThink-5.10/actions/runs/49838207464/artifacts/17018823337).
 
-Build #307 confirms `CONFIG_QCOM_SPMI_ADC5=y`, `CONFIG_QCOM_SPMI_TEMP_ALARM=y`, and `CONFIG_USB_DWC3_QCOM=y`. It compiled PM8998 ADC5, PMIC temperature-alarm and Qualcomm DWC3 glue drivers. The built-in inventory is 707 entries and includes NVT/EDT touch, PMIC ADC/thermal and DWC3 glue; `.ko` count remains zero. [Build #307 artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829/artifacts/17017572036).
+The verified artifact is a diagnostics bundle, **not a flashable kernel**. It does not contain a boot-tested boot image. The latest framework change adds a first-test priority: build and export the uncompressed ARM64 `Image`, while continuing to defer `Image.gz`. The new workflow verifies and uploads `Image` separately; its first full CI run must pass before the raw Image is considered available.
 
-Build #306 also passed the DSI panel warning gate. Compiler warnings remain and no physical device tests have been performed. **Build #308** [run](https://github.com/synarwars/SynThink-5.10/actions/runs/49833537555) is still validating workflow-level config/inventory/checksum gates.
+The baseline confirms NVT/EDT generic touch objects, PM8998 ADC5/temperature alarm and Qualcomm DWC3 glue are built-in; the latest verified inventory before #309 records 707 built-in entries and zero loadable `.ko` files. BakaSU v4.2.0-rc3 source/config compile gates are present, but runtime root and Magisk ramdisk validation remain outstanding.
 
-Only MP v2.1 is built. Other Beryllium board variants, reserved-memory semantic parity, vendor ABI ports, KGSL/GMU, camera_v2, charger/USB-PD, vendor NVT/FTS panel support and physical boot tests remain open. Linux 4.9 vendor `.ko` files are not assumed compatible with Linux 5.10. `Image.gz` and flashable packaging remain deferred. The pinned source is Linux 5.10.3, not a current 5.10.y baseline; upstream `linux-5.10.y` is at 5.10.276. A stable-series rebase/backport audit is required before release.
-
-A non-destructive stable-series comparison is running in [the 5.10 stable merge audit workflow](.github/workflows/stable-merge-audit.yml). See [Build #306/#307 verification and next-stage audit](docs/bringup/BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md), [4.9.337 vendor port matrix](docs/bringup/VENDOR_4_9_337_PORT_REFERENCE_MATRIX_2026-12-16.md), [touch/display reference](docs/bringup/AKEDORE-TOUCH-DISPLAY-REFERENCE.md), [latest progress ledger](docs/bringup/PROGRESS_2026-12-16.md), and [bring-up status](docs/bringup/STATUS.md).
+Only MP v2.1 is built. Other Beryllium board variants, reserved-memory semantic parity, vendor ABI ports, KGSL/GMU, camera_v2, charger/USB-PD, vendor NVT/FTS panel support and physical boot tests remain open. Linux 4.9 vendor `.ko` files are not assumed compatible with Linux 5.10. The pinned source is Linux 5.10.3, not a current 5.10.y baseline; stable-series rebase/backport audit remains required before release.
 
 ## Hardware and release policy
 
