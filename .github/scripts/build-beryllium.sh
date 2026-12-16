@@ -398,6 +398,8 @@ test -s "$IMAGE"
 test -s "$DTB"
 bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" mp-v2.1 "$DTB"
 mkdir -p "$OUT_DIR/dist"
+# Preserve a reproducible inventory of all in-tree LZ4 consumers before any v1.11.1 backport.
+bash "$SCRIPT_DIR/audit-lz4-callers.sh" "$KERNEL_DIR" "$OUT_DIR/dist/lz4-callsite-inventory.txt"
 cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
 # Keep a flat artifact copy and the canonical kernel-tree paths expected by CI.
 cp "$VMLINUX" "$OUT_DIR/dist/vmlinux"
@@ -426,6 +428,6 @@ grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
 echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
-sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/Image" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" "$OUT_DIR/dist/modules.list" "$OUT_DIR/dist/modules.count" "$OUT_DIR/dist/modules.builtin" "$OUT_DIR/dist/modules.builtin.count" > "$OUT_DIR/dist/SHA256SUMS"
+sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/Image" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" "$OUT_DIR/dist/modules.list" "$OUT_DIR/dist/modules.count" "$OUT_DIR/dist/modules.builtin" "$OUT_DIR/dist/modules.builtin.count" "$OUT_DIR/dist/lz4-callsite-inventory.txt" > "$OUT_DIR/dist/SHA256SUMS"
 sha256sum -c "$OUT_DIR/dist/SHA256SUMS"
 echo "Kernel core, uncompressed ARM64 Image, modules and beryllium DTB verified. Loadable modules found: $MODULE_COUNT. Built-in inventory entries: $BUILTIN_COUNT. Image.gz remains deferred."
