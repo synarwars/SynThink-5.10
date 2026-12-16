@@ -948,3 +948,8 @@ Pinned Beryllium Linux 4.9.337 DTS and 5.4.302 donor source were inspected. Exac
 ## Touchscreen wake-path audit added — 2026-12-16
 
 Build #217 source-stage compile and DTB structural audit passed. A new read-only CI audit, tools/audit_touchscreen_wake_paths.py, is being added to inspect target NVT/FTS gesture parser and IRQ-wake markers and attach the result to build diagnostics. It deliberately reports known gaps without failing the source-stage build. Current NVT/FTS DT2W and DT2S acceptance remains BLOCKED; compatible aliases and driver object compilation are not runtime support.
+
+
+## Source Audit #611 verification — 2026-12-16
+
+Source Audit run 49730014074 completed successfully on commit 77690973c55622c98306bfd4cce066c0a5699618. Linux 5.10 source completeness, BakaSU Manual Hook preparation, pinned GPU/Android ABI source audit, AnyKernel3 template, build scripts and source manifest all passed. This remains static/source validation only; it does not prove runtime root, GPU, display, camera, charging or physical boot. Build #218 run 49730014018 remains in progress at the vmlinux/DTB compile step, with the new touchscreen wake-path audit still to run.

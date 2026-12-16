@@ -85,3 +85,10 @@ Build #217 and its structural DTB audit passed, but a source-level review tighte
 - FT5452 must remain an independently identified controller path; do not reuse FT8719 firmware or panel assumptions.
 
 The new CI static audit tools/audit_touchscreen_wake_paths.py reports these gaps in every source-stage build. DT2W and DT2S remain BLOCKED; see TOUCHSCREEN_PANEL_AUDIT.md and NVT_E10_PORT_STAGE_AUDIT.md.
+
+
+## CI verification update — 2026-12-16
+
+- Source Audit #611 (run 49730014074) on commit 77690973c55622c98306bfd4cce066c0a5699618: PASS, all steps.
+- Build #218 (run 49730014018) on the same commit: still compiling vmlinux/DTB at the time of this update; final result and touchscreen wake JSON not yet available.
+- No subsystem runtime status changes. NVT/FTS gesture paths, KGSL, camera, charging and ROM boot compatibility remain blocked/open as described above.
