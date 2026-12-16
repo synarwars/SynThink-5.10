@@ -27,19 +27,10 @@ cd "$KERNEL_DIR"
 mkdir -p "$OUT_DIR"
 
 # LLD parser patch context was corrected for the pinned kernel at commit 8675b51.
-# Linux 5.10's lld-version.sh expects a strictly numeric patch component.
-# Neutron LLD identifies itself with a git suffix (for example 24.0.0git).
-# Normalize the version parser in the build workspace; keep the pinned source immutable.
-LLD_PATCH="$ROOT_DIR/patches/0002-kbuild-lld-version-parser-clang-git-suffix.patch"
+# Neutron Clang uses an LLVM version string that may include a git suffix.
+# Normalize only the known Linux 5.10 parser lines in the ephemeral build workspace.
 LLD_VERSION_SCRIPT="$KERNEL_DIR/scripts/lld-version.sh"
-[[ -s "$LLD_PATCH" ]] || fail "LLD version parser patch missing"
-if grep -Fq "grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+'" "$LLD_VERSION_SCRIPT"; then
-  echo "LLD version parser compatibility patch already applied"
-else
-  grep -Fq 'VERSION=$(echo $linker_string | cut -d' "$LLD_VERSION_SCRIPT" || fail "Unexpected lld-version.sh source context"
-  git -C "$KERNEL_DIR" apply --check "$LLD_PATCH"
-  git -C "$KERNEL_DIR" apply "$LLD_PATCH"
-fi
+python3 "$ROOT_DIR/tools/normalize_lld_version.py" "$LLD_VERSION_SCRIPT"
 LLD_VERSION="$(scripts/lld-version.sh ld.lld)"
 [[ "$LLD_VERSION" =~ ^[0-9]{5,6}$ ]] || fail "Unable to parse numeric LLD version: $LLD_VERSION"
 echo "Parsed LLD version: $LLD_VERSION"
