@@ -1,0 +1,26 @@
+From: SynThink maintainers <synthink@example.invalid>
+Subject: [PATCH] KVM: arm64: initialize CLIDR descriptor before register read
+
+The invariant-register helper fills clidr.val through a descriptor pointer.
+Initialize the local descriptor explicitly so compiler diagnostics and
+static analysis do not treat the object as potentially indeterminate.
+
+This does not change the register value or cache-level detection logic.
+
+---
+ arch/arm64/kvm/sys_regs.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm64/kvm/sys_regs.c b/arch/arm64/kvm/sys_regs.c
+--- a/arch/arm64/kvm/sys_regs.c
++++ b/arch/arm64/kvm/sys_regs.c
+@@ -2831,7 +2831,7 @@ void kvm_sys_reg_table_init(void)
+ {
+ 	unsigned int i;
+-	struct sys_reg_desc clidr;
++	struct sys_reg_desc clidr = {};
+ 
+ 	/* Make sure tables are unique and in order. */
+ 	BUG_ON(check_sysreg_table(sys_reg_descs, ARRAY_SIZE(sys_reg_descs), false));
+--
+2.43.0
