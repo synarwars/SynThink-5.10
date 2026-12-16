@@ -847,3 +847,13 @@ Detailed evidence is in `docs/KGSL_STAGE_B_PROVIDER_AUDIT.md`; the dependency ma
 ## Current next gate
 
 Continue Arrosos13/Linux 4.9 boot-critical closure, not performance tuning: selected appended FDT and board revision, full reserved-memory ownership/overlap, UFS/ext4 first-stage boot path, legacy vendor ABI, KGSL/SDE/ION dependency providers, panel/touch controller identification, firmware dependencies, and Magisk/BakaSU boot integration. Image.gz remains deferred until each boot-critical blocker has an evidence-based disposition and rollback plan.
+
+
+## 2026-12-16 — Build #185 DTB artifact independently inspected
+
+- Downloaded diagnostic artifact 16954165149 and inspected the actual generated FDT, not just the build log.
+- Recomputed SHA-256 values match the artifact manifest: DTB `aabfaec7dd6852df1d81393b795a48429edfe2fa7b19b59542a33521d72da540`; vmlinux `00cc24588546034c4a152b0b0ece5999c23294f7e3786a8b3f7a9e4b7ec6c9cb`.
+- Generated DTB board/MSM IDs match the Arrosos13 Beryllium P2 v2.1 candidate. The patched XBL range `0x85d00000 + 0x200000` is present.
+- Parsed 21 reserved-memory `reg` intervals; no pairwise overlaps were found within the generated DTB.
+- This does not resolve firmware ownership or ROM-vs-target differences, and it does not prove the bootloader selects this exact appended FDT. Reserved-memory gate remains BLOCKED pending complete ROM FDT reconciliation and physical board evidence.
+- Detailed result: `docs/BERYLLIUM_BOARD_RESERVED_MEMORY_AUDIT.md`.
