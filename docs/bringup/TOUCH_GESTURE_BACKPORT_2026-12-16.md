@@ -67,3 +67,10 @@ The current local patch set does **not** yet provide FT5452 gesture support. The
 - [ ] Physical touch/gesture/suspend-current testing.
 
 No claim of DT2W/DT2S support for every NVT/FTS controller is made until the corresponding hardware and ROM userspace tests pass.
+
+
+## CI regression gate update — 2026-12-16 23:40 UTC
+
+The static wake-lifecycle audit added in commit `ce4560d2d38e0f3318eb380724d931773ccfcc31` is now wired into the patch validation workflow. Validation run [#107](https://github.com/synarwars/SynThink-5.10/actions/runs/49930830835) passed after applying the pinned Linux 5.10.3 patch series.
+
+This raises confidence that the source retains explicit wake IRQ enable/disable, gesture-mode transitions and wake-event reporting for the patched NVT and EDT/FT8719 paths. It is still a structural source check only: no physical panel, firmware command, IRQ electrical behavior, Android wake policy, suspend-current or battery-drain test has been performed. FT5452 gesture support remains open; the FT5452 compatible/match entry is not a DT2W implementation.
