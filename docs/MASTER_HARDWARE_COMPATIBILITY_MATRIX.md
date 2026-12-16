@@ -129,3 +129,14 @@ Build #189 generated DTB was compared directly with the Arrosos13 MP v2.1 FDT. B
 Vendor ABI blockers are confirmed: ROM has KGSL/GMU/SDE and vendor DSI compatibles; Build #189 has DRM/MSM Adreno/DPU. ROM has vendor IPA, camera sensor/CSIPHY/CCI and MSM VIDC; Build #189 uses alternate SDM845 bindings or lacks those nodes. ROM AOP QMP is `qcom,qmp-mbox`; target has `qcom,sdm845-aoss-qmp`, whose shared-memory/IRQ ownership cannot be duplicated. ROM touch nodes are NVT + FTS; Build #189 has a different Novatek compatible and no FTS. These are source/DTB findings, not runtime tests.
 
 BakaSU Manual Hook is built-in in Build #189 and expected handler symbols are present in vmlinux. Manager handshake and actual root behavior remain NOT TESTED. Magisk remains a separate untested boot/ramdisk integration.
+
+
+## Latest checkpoint — 2026-12-16 03:22 UTC
+
+- Source Audit #491 (run 49708318268) passed on branch commit `5aaed1f4a491fa56cd8dd059098a292c73d22996`. This validates source completeness, BakaSU Manual Hook preparation/config checks, GPU/Android ABI inventory, AnyKernel3 and build scripts. It does not establish a successful compile or boot.
+- Build #201 (run 49708318244) on the same commit is still compiling `vmlinux` and the Beryllium DTB. Checkout, source-pin validation, host dependencies and toolchain checks passed; compile/config/DTB/artifact steps have not completed at this checkpoint.
+- LLD normalizer has passed patch-application and reached kernel compilation in CI. Do not mark it fully verified until the build exits successfully and its config/artifact checks complete.
+- Touchscreen: upstream generic `edt-ft5x06` patch supports `focaltech,ft5452` (5 points) and `focaltech,ft8719` (10 points). The upstream patch identifies FT8719 as the POCO F1 EBBG variant and FT5452 on Shift6mq. For Beryllium, FT8719 is the plausible optional path only when EBBG hardware is confirmed; FT5452 remains generic driver support, not confirmed Beryllium hardware. Legacy `focaltech,focal` and donor `focaltech,fts_ts` are separate vendor bindings. No FTS code/DTS change has been applied yet.
+- BakaSU v4.2.0-rc3 source preparation and Manual Hook Kconfig/Kbuild audit pass; runtime manager handshake and root behavior remain untested. Magisk remains a separate untested ramdisk integration.
+- LZ4 v1.11.1 host CLI build/round-trip audit passed; Linux 5.10 in-tree kernel LZ4 remains unchanged.
+- Physical Arrosos13 boot and all subsystem tests remain NOT TESTED. KGSL/SDE, QMP/AOP, secure memory, ION/SMMU, camera, USB role/charging, thermal and Android memory/reclaim remain blocked or partial. `Image.gz` remains deferred.
