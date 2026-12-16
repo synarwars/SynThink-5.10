@@ -44,3 +44,19 @@ The raw Image is not a complete Android boot image. Ramdisk/header/AVB metadata,
 7. Complete real-device boot, encrypted storage, touch/display, GPU, camera, USB/charging, thermal, suspend/resume, root and long-soak tests.
 
 Only after the missing source work is complete and the final audit passes may `Image.gz` and the single guarded TWRP/OrangeFox All-in-One flash ZIP be generated. No flashable package is created by this checkpoint.
+
+
+## Latest continuation — Build #339 (2026-12-16 23:40 UTC)
+
+- Latest successful raw kernel build: [Build #339](https://github.com/synarwars/SynThink-5.10/actions/runs/49930819156), source framework commit `ce4560d2d38e0f3318eb380724d931773ccfcc31`.
+- Latest patch validation: [#107](https://github.com/synarwars/SynThink-5.10/actions/runs/49930830835), success.
+- Diagnostics artifact: [artifact #17061810710](https://github.com/synarwars/SynThink-5.10/actions/runs/49930819156/artifacts/17061810710), ZIP SHA-256 `2cbea6d8e40e94b50e004c3b3245a3c0451ba88070d0660f7d0111d6d277c2d9`.
+- Verified outputs: uncompressed ARM64 `Image`, `vmlinux`, resolved config, MP v2.1 Beryllium DTB, module inventories, checksums and diagnostic audits.
+- Loadable modules: 0; built-in inventory: 707. `Image.gz` remains deferred.
+- DTB identity check: MP v2.1 board ID `(69,0)`, MSM ID `(321,0x20001)`; one variant passed, four board variants remain deferred.
+- Compiler warning inventory: 313 warnings, 0 errors. Warning triage remains open.
+- This build is a compile/output gate only. It is not a boot.img, recovery ZIP, or physical-device boot test.
+- Touchscreen static wake-lifecycle patch validation #107 passed; it does not establish NVT/FT8719 hardware gesture functionality. FT5452 DT2W remains unimplemented.
+- The current repository checkpoint and subsystem ledger are in [CONTINUATION_STATUS_2026-12-16_2340.md](../bringup/CONTINUATION_STATUS_2026-12-16_2340.md).
+
+The earlier Build #311 measurements above are retained as historical measurements, not overwritten with unverified file hashes. Build #339 is the newest successful build artifact.
