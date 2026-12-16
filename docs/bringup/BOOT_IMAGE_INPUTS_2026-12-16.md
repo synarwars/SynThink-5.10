@@ -1,3 +1,6 @@
+## Runtime custody note — 2026-12-16 18:05 UTC
+
+The input hashes, sizes and prior inspection results above remain the canonical record for the two user-supplied images. The original binary files are not mounted in the current continuation runtime (the only currently mounted conversation attachment is the Build #311 diagnostic ZIP). Do not claim that the original boot images or extracted golden FDT binaries are present in the current local directory. Do not fabricate replacements from hashes. Their original private copies must be restored to the private working area and re-hashed before any further binary-level extraction, repackaging or AVB validation. The binaries must remain out of the public repository.
 # Boot image inputs supplied for SynThink 5.10 bring-up
 
 Updated: 2026-12-16
