@@ -54,6 +54,7 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 - [CI failure root cause and verifier fix — 2026-12-16](docs/bringup/CI_FAILURE_ROOT_CAUSE_2026-12-16.md)
 - [DSI panel address-cell correction and built-in driver inventory — 2026-12-16](docs/bringup/DSI_PANEL_ADDRESS_CELLS_AND_DRIVER_INVENTORY_2026-12-16.md)
 - [Build #306 verification and next hardware stage — 2026-12-16](docs/bringup/BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md)
+- [Linux 4.9.337 vendor reference and 5.10 port matrix — 2026-12-16](docs/bringup/VENDOR_4_9_337_PORT_REFERENCE_MATRIX_2026-12-16.md)
 
 ## Latest verified build checkpoint
 
