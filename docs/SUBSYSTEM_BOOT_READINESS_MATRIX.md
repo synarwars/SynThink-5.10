@@ -72,3 +72,16 @@ Pinned Linux 4.9.337 P0 DTS and Linux 5.4.302 donor confirm the E10 panel wiring
 The 5.4 NVT donor implements firmware update, revision-based config, gesture parser, host command 0x13 and enable_irq_wake. However it depends on vendor DRM notifier headers and touch-common interfaces missing from the pinned 5.10 target, uses legacy global state/resource handling, and the inspected resume path did not show a balancing disable_irq_wake. The saved device logs report missing NVT firmware and invalid gesture_id 31. Do not import the donor wholesale or claim DT2W works.
 
 Detailed port blockers and staged plan: NVT_E10_PORT_STAGE_AUDIT.md. NVT implementation is still NOT PORTED; DT2W/DT2S remain BLOCKED.
+
+
+## Build #217 touch-source review — 2026-12-16
+
+Build #217 and its structural DTB audit passed, but a source-level review tightened the touchscreen status:
+
+- NVT: target generic NT36xxx has no complete gesture packet parser or IRQ-wake lifecycle. The 5.4 donor sends 0x13 and enables IRQ wake, but its inspected resume path does not balance this with disable_irq_wake(); donor code cannot be copied unchanged.
+- FTS: target generic EDT driver has only a match-data alias patch for FT5452/FT8719. This is not the Xiaomi FocalTech vendor driver and does not provide its E10 firmware/pramboot, flash updater, charger integration or gesture parser.
+- The 5.4 FTS donor does contain gesture parsing and balanced IRQ-wake helpers, but gesture defaults disabled and the driver depends on the vendor DRM panel notifier and global state.
+- The active upstream Beryllium variants are panel-specific: Tianma/NT36672A/NVT versus EBBG/FT8719/FTS. Current generated DTB is the Tianma/NVT variant; absence of FTS node is expected for that variant, not a build failure.
+- FT5452 must remain an independently identified controller path; do not reuse FT8719 firmware or panel assumptions.
+
+The new CI static audit tools/audit_touchscreen_wake_paths.py reports these gaps in every source-stage build. DT2W and DT2S remain BLOCKED; see TOUCHSCREEN_PANEL_AUDIT.md and NVT_E10_PORT_STAGE_AUDIT.md.

@@ -943,3 +943,8 @@ Important: structural DTB audit reports NVT compatible novatek,nt36672a and no F
 ## NVT E10 vendor port planning gate — 2026-12-16
 
 Pinned Beryllium Linux 4.9.337 DTS and 5.4.302 donor source were inspected. Exact E10 wiring and firmware selection are now recorded in NVT_E10_PORT_STAGE_AUDIT.md. The vendor driver cannot be copied wholesale: it depends on DRM notifier/touch-common headers absent from the 5.10 tree, has legacy global/resource handling, and needs balanced IRQ-wake handling. Firmware blobs are missing and the saved device logs report invalid gesture_id 31. NVT E10 vendor port has not yet been implemented; gesture support remains blocked. This is the next implementation priority before FTS.
+
+
+## Touchscreen wake-path audit added — 2026-12-16
+
+Build #217 source-stage compile and DTB structural audit passed. A new read-only CI audit, tools/audit_touchscreen_wake_paths.py, is being added to inspect target NVT/FTS gesture parser and IRQ-wake markers and attach the result to build diagnostics. It deliberately reports known gaps without failing the source-stage build. Current NVT/FTS DT2W and DT2S acceptance remains BLOCKED; compatible aliases and driver object compilation are not runtime support.

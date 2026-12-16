@@ -176,3 +176,21 @@ The target generic NVT path requests optional `vdd/vio` supplies, while the dono
 - 5.4.302 donor FTS source includes focaltech_gesture.c and FT8719 firmware/pramboot (fw_ft8719_e10.i and FT8719_Pramboot_V0.5_20171221.i). FT5452 upgrade source exists, but a dedicated FT5452 firmware/pramboot blob was not found in the donor tree.
 - NVT priority 100%, FT8719 60%, FT5452 40%. NVT/FTS must be mutually exclusive due shared GPIO/reset/rail ownership.
 - DT2W is accepted only after correct firmware, gesture parser, IRQ wake and repeated suspend/resume tests. DT2S is an Android display/input policy action, not a direct panel power-cut command from the touch driver.
+
+
+## Build #217 verified NVT/FTS driver distinction — 2026-12-16
+
+The Build #217 artifact proves only that the generic NT36xxx and generic EDT FT5x06 objects can compile. The build script applies 0001-edt-ft5452-ft8719-match.patch as a generic OF/I2C match-data extension; that patch maps FT5452/FT8719 onto existing EDT register-profile structs. It does not import the Xiaomi FocalTech vendor driver, its FT8719 firmware/pramboot, flash updater, E10 configuration, charger mode or gesture parser. A compatible alias is not equivalent to a complete FT8719/FT5452 port.
+
+The 5.4.302 NVT donor's suspend function sends host command 0x13 and calls enable_irq_wake(). Its inspected resume function does not call disable_irq_wake(). This is a donor lifecycle defect to correct in a 5.10-native port; do not copy the suspend/resume pair unchanged. The donor NVT parser rejects gesture IDs above DATA_PROTOCOL; the saved E10 device log reports gesture_id 31, so the donor gesture path is not accepted as working.
+
+The 5.4.302 FTS donor does contain a separate gesture parser and balanced enable_irq_wake()/disable_irq_wake() calls in its gesture suspend/resume helpers. However, FTS_GESTURE_EN defaults to 0 in its config, the driver relies on a Xiaomi DRM panel notifier and legacy global state, and its regulator/firmware/pramboot integration is not in the target. This is a source reference, not a ready-to-copy 5.10 driver.
+
+Upstream Beryllium DTS references distinguish Tianma + NT36672A (NVT) from EBBG + FT8719 (FTS). The target's single current DTS is the Tianma/NVT path. The FTS node is absent by design from that selected DTB; it should be added as a separate EBBG panel DTB only after a safe shared-DTS split and target FTS driver port. FT5452 is a separate IC identity and must not be inferred from FT8719 panel data.
+
+References:
+- https://lists.openwall.net/linux-kernel/2024/10/08/111
+- https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/refs/heads/master/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dts
+- https://lists.openwall.net/linux-kernel/2023/08/08/1541
+
+Decision: NVT remains first implementation priority (100%). FT8719 remains alternate panel priority (60%); FT5452 remains separate alternate target (40%). Both gesture paths remain BLOCKED until the protocol, firmware, display policy and balanced wake lifecycle are ported and tested.
