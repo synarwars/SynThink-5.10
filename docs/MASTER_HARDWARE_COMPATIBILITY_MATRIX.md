@@ -109,3 +109,14 @@ BakaSU v4.2.0-rc3 is no longer merely planned. It is pinned as a submodule and p
 ### Latest framework source audit
 
 Run [49693535111](https://github.com/synarwars/SynThink-5.10/actions/runs/49693535111) completed SUCCESS on framework commit e25cffe84cbd31a718324c895e02e0b618bfcedc. It validated pinned Linux 5.10 source, BakaSU preparation/Manual Hook checks, GPU and Android ABI source audit, AnyKernel3 template and build scripts/source manifest. This is a source audit, not a new kernel build or physical boot.
+
+
+## Android memory pressure and zRAM audit — 2026-12-16
+
+The pinned 5.10 Beryllium defconfig already enables PSI, memory cgroups, MEMCG_SWAP, Binder/BinderFS, UCLAMP and Energy Model; the successful full-build log confirms these resolved settings. It does not enable ZSMALLOC or ZRAM. The Beryllium 5.4 donor defconfig enables both, which is a useful device-specific precedent but not a reason to copy its full scheduler/tuning config.
+
+The target does not contain the legacy staging Android lowmemorykiller driver. For Android 13, keep the userspace lmkd + PSI/memcg model rather than importing an old kernel LMK that could duplicate userspace process killing. zRAM is a separate compressed swap block device and can be provided by the standard 5.10 ZRAM/ZSMALLOC implementation.
+
+A minimal build-script overlay now enables built-in ZSMALLOC and ZRAM after beryllium_defconfig, runs olddefconfig, and fail-closes unless SWAP, PSI, MEMCG, MEMCG_SWAP, ZSMALLOC, ZRAM and CRYPTO_LZ4 resolve to y. This only makes /dev/zram0 available; it does not configure swap size, swappiness, compression algorithm or activation policy. Those remain userspace/device-specific and must be tested before tuning.
+
+Acceptance status: source/config rationale PASS; new CI build pending; zRAM runtime and memory-pressure/stutter benchmarks NOT TESTED. Do not import legacy LMK or MGLRU until its exact Android 13 userspace ABI and 5.10 dependency closure are separately audited.
