@@ -51,3 +51,17 @@ Last updated: 2026-12-16
 - No secure-buffer, clock, QMP, ION, IOMMU or firmware stubs have been added.
 - No firmware or vendor partition has been written.
 - No Image.gz packaging or physical flashing has been performed.
+
+
+## Clock-provider API delta — deeper call-site comparison
+
+A second pass compared the donor and target `clk-regmap` / `clk-branch` implementations, not only the exported helper names.
+
+- Donor `drivers/clk/qcom/clk-regmap.h` adds `struct clk_regmap_ops` with a `set_flags` callback, and adds `ops`, `vdd_data`, device and list state to `struct clk_regmap`. Target `clk_regmap` only has `hw`, `regmap`, `enable_reg`, `enable_mask` and `enable_is_inverted`; it has no ops callback.
+- Donor `clk-regmap.c` maintains a registry of regmap clocks so `clk_is_regmap_clk()` can validate the clock before `container_of()`. Target does not have this registry/validation path.
+- Donor `clk-branch.c` provides `clk_branch2_set_flags()`; it changes CBCR bits 12, 13 and 14 for peripheral-off, retain-peripheral and retain-memory states, then executes a memory barrier and short delay before returning. Donor `clk_branch2_init()` installs the callback through `clk_regmap_ops`.
+- Target `clk-branch.c` exports a simpler `clk_branch2_ops` with enable/disable/is_enabled only; it has no `set_flags` callback or init hook. Target `gpucc-sdm845.c` does use `clk_branch2_ops` for the SDM845 GPU clocks, including the CX GMU and CXO branches. The donor SDM845 GPUCC has matching branch registers for these clocks.
+
+This means the required GPU clock-retention behavior is not fixed by adding only `include/linux/clk/qcom.h` or a trivial `qcom_clk_set_flags()` wrapper. The minimal correct port must include the clock-regmap callback model, safe regmap-clock identity validation/registration, branch2 flag implementation, and exported helper; then test the target GPUCC register definitions and power-collapse/resume sequence. `qcom_clk_dump()` is diagnostic and can be treated separately; do not port the entire donor debug/voltage framework unless required by a specific KGSL call site.
+
+**Decision:** clock retention is a real KGSL platform dependency, not an optional no-op. It remains BLOCKED until the minimal provider port is implemented and tested. No clock provider code has been changed yet.
