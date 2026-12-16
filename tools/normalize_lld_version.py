@@ -12,7 +12,7 @@ if not path.is_file():
 
 text = path.read_text()
 old_version = "VERSION=$(echo $linker_string | cut -d ' ' -f 2)"
-new_version = r'''VERSION=$(printf '%s\\n' "$linker_string" | grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+' | head -n 1)
+new_version = r'''VERSION=$(printf '%s\n' "$linker_string" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
 if [ -z "$VERSION" ]; then
 \techo 0
 \texit 1
