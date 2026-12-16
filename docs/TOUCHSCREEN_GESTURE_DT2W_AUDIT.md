@@ -143,3 +143,12 @@ DT2S is still treated as a separate Android input/display policy: the driver can
 - Keep NVT and FTS panel paths mutually exclusive until the actual POCO F1 panel/touch controller is identified. FT5452 is an optional generic match target, not evidence that this is a POCO F1 panel.
 - **DT2W remains NOT IMPLEMENTED/NOT TESTED** for both the current generic NVT path and the FT8719 path. The NVT 0x13 wake command constant is unused by the target generic driver; the vendor wake path needs packet parsing, IRQ-wake and display/PM sequencing.
 - **DT2S remains NOT IMPLEMENTED/NOT TESTED** in kernel. It requires Android input/display policy and safe panel blanking integration.
+
+
+## Build #205 update — 2026-12-16
+
+Build #205 artifact `16960217286` compiles both generic drivers (`CONFIG_TOUCHSCREEN_NT36XXX=y`, `CONFIG_TOUCHSCREEN_EDT_FT5X06=y`), but the generated DTB contains only `novatek,nt36525`; it has no active FocalTech node. The FTS match patch only adds generic EDT IDs and does not implement a gesture parser or map the ROM's `focaltech,focal` compatible.
+
+Target NVT still enters sleep mode and asserts reset during suspend; its wake-gesture command constant remains unused. The target generic NVT supply contract is optional `vdd/vio`, whereas the exact vendor NVT node describes `vddio/LAB/IBB`. Generic EDT uses one `vcc` supply and optional wake GPIO; it does not provide the vendor FT8719 gesture implementation.
+
+Therefore both DT2W paths remain NOT IMPLEMENTED in the target. DT2S remains an Android input/display policy action. See `docs/TOUCHSCREEN_STAGE_I_FTS_NVT_AUDIT.md` for source blobs and exact blockers.
