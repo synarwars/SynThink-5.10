@@ -55,3 +55,20 @@ The raw MDT program-header flags are being re-audited because Qualcomm's `QCOM_M
 - No binary was executed, no ioctl was issued, and no firmware was loaded or flashed.
 - The vendor module inventory did not find a standard `.ko` set in the inspected locations; this does not rule out modules elsewhere or built-in drivers.
 - The current 5.10 kernel has not been tested on the physical POCO F1.
+
+
+## Target DRM/MSM A6xx path versus donor KGSL path — 2026-12-16
+
+Pinned target source inspection confirms that the target does contain an upstream DRM/MSM Adreno 6xx implementation under drivers/gpu/drm/msm/adreno (a6xx_gpu.c and a6xx_gmu.c). This is distinct from the downstream Android KGSL driver expected by the Arrosos13 vendor userspace.
+
+Target DRM/MSM A6xx evidence:
+- a6xx_gpu.c uses GPU PAS ID 13 for ZAP shader secure loading, performs SMMU page-table updates, controls GMU OOB states, and exposes GPU devfreq/OPP frequency callbacks.
+- a6xx_gmu.c uses the DRM/MSM GMU firmware/HFI path and local GMU interrupt handlers. It does not use the donor KGSL mailbox client / struct qmp_pkt interface identified in the Beryllium 5.4 KGSL GMU.
+- The target DRM/MSM Kconfig selects QCOM_MDT_LOADER for ARCH_QCOM and the platform's DRM dependencies. The target also has generic ARM SMMU, DMA-BUF and QCOM SCM framework sources.
+
+Compatibility consequence:
+- The existence of target DRM/MSM A6xx does not satisfy the vendor KGSL ioctl/UAPI contract identified in the Arrosos13 32-bit and 64-bit libgsl.so files.
+- The donor 5.4 KGSL GMU's AOP packet transport is not required by the target DRM/MSM GMU code path; it is a separate downstream KGSL integration requirement.
+- A working DRM/MSM A6xx driver with Mesa-style userspace would be a different graphics stack. Do not assume the ROM's proprietary KGSL/SDE userspace can use DRM/MSM as a drop-in replacement.
+
+Decision: keep the target DRM/MSM A6xx path intact as a source reference and possible fallback stack, but do not claim it satisfies the ROM vendor graphics ABI. Continue the KGSL/SDE compatibility plan only after selecting the intended userspace ABI and closing PAS/ZAP, SMMU, DMA-BUF/ION, OPP/interconnect, thermal and QMP dependencies. No GPU source/config/DTS change was made by this audit.
