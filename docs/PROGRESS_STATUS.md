@@ -283,3 +283,16 @@ The Build #205 diagnostics archive was retrieved and unpacked for source/config 
 - Archived config confirms DPU/DSI/10nm PHY/Tianma panel are enabled and compiled.
 - `CONFIG_DRM_FBDEV_EMULATION` is not set.
 - This remains a compile result; no physical display or HWC test was performed.
+
+
+## Stage I — Beryllium hardware and Android feature inventory — 2026-12-16
+
+- Report: `docs/STAGE_I_BERYLLIUM_HARDWARE_FEATURE_AUDIT.md`.
+- Touchscreen: pinned Beryllium DTS currently declares NVT `novatek,nt36525` with TODO for NT36672A; no EBBG FT8719 variant in this monolithic DTS. Pinned EDT source lacks FT5452/FT8719 OF matches; upstream patch exists. NVT `nt36xxx` recognizes NT36672A in chip map but OF match is NT36525 and suspend enters sleep, not wake gesture. DT2W/DT2S NOT proven.
+- USB: DWC3 is explicitly `dr_mode = peripheral`; gadget mode may support ADB/MTP with Android setup, but OTG host/role-switch not proven. Charger/gauge driver path still not located.
+- Camera: generic CAMSS presence does not prove SDM845 Android vendor camera HAL support. Vendor camera firmware/ION-DMA-BUF/SMMU ABI remains open.
+- CPU/thermal: cpufreq-hw, CPU OPP tables, TSENS, CPU cooling maps and multi-zone thermal DT are present; calibration, power corners and runtime safety not tested.
+- Memory: reserved-memory regions identified; zRAM/LMK/PSI/CMA/reclaim and memory pressure tests remain open.
+- Audio/Q6, TAS2559, WCN3990 Wi-Fi/BT, UFS and SD nodes inventoried; firmware/userspace tests remain open.
+- Stage I inventory PARTIAL. No kernel source, DTS, Kconfig/Kbuild change and no new kernel build. See detailed report.
+- Next Stage J: root/security, module behavior, SELinux, suspend/resume and runtime stability. Stage I gates remain open.
