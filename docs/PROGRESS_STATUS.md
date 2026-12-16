@@ -385,3 +385,47 @@ Do not promote a config overlay or a source-audit result to subsystem PASS. The 
 - Corrected the binding hunk from an incorrect 6/8 count and line offset to the actual target YAML range `@@ -40,5 +40,7 @@`. The driver C hunks retain their verified 6/8 counts.
 - Build #205, run [49711439953](https://github.com/synarwars/SynThink-5.10/actions/runs/49711439953), is now running against corrected patch commit `b0676710058051cf1836f528e0b72b927e29ef05`. Patch application, FTS Kconfig selection and compile are pending. Do not mark FTS support PASS until the run completes and the artifact config/symbols are inspected.
 - Build #201 remains the last successful baseline build. The optional FTS patch is isolated and does not modify the active Beryllium DTS.
+
+
+## Verified continuation checkpoint — 2026-12-16 03:46 UTC
+
+Branch and validation scope:
+- Working branch: `work/full-source-bootstrap`.
+- Latest source-audit head: `a75f0d4f2f2c71d69956ec0f4c4fb35988e58740`.
+- Kernel source remains pinned to `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903` (Linux 5.10.3).
+- Build #205: [run 49711439953](https://github.com/synarwars/SynThink-5.10/actions/runs/49711439953), tested code commit `b0676710058051cf1836f528e0b72b927e29ef05`, **SUCCESS**; all 12 job steps passed.
+- Source Audit #509: [run 49711488519](https://github.com/synarwars/SynThink-5.10/actions/runs/49711488519), tested current branch head `a75f0d4f2f2c71d69956ec0f4c4fb35988e58740`, **SUCCESS**; all 10 job steps passed.
+- Build #205 compiled `vmlinux` and the current Beryllium DTB. The log explicitly says `Image.gz` remains deferred. Artifact ID: `16960217286`.
+- Build #205's resolved config includes `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, `CONFIG_TOUCHSCREEN_EDT_FT5X06=y`, and `CONFIG_TOUCHSCREEN_NT36XXX=y`. Build logs show compilation of the EDT FocalTech object, NVT NT36xxx object, and BakaSU built-in objects. This is a compile/config pass, not runtime validation.
+- Source Audit #509 re-resolved the pinned BakaSU v4.2.0-rc3 Manual Hook configuration and release Kbuild dry-run successfully. It also confirms the pinned GPU source audit result: no `drivers/gpu/msm`, no `CONFIG_QCOM_KGSL`, no KGSL Kconfig/Makefile entries, and no KGSL UAPI in the pinned target source.
+
+### Corrected FTS patch result
+- Build #204 (run `49711001066`) failed before compilation because the EDT binding patch had an invalid unified-diff hunk count.
+- The binding hunk was corrected to the target YAML context; Build #205 then passed, compiled `edt-ft5x06.o`, and retained the FT5452/FT8719 Kconfig selection.
+- Scope is limited to generic EDT driver I2C/OF match entries and binding compatibles `focaltech,ft5452` / `focaltech,ft8719`. No FocalTech node is enabled in the active Beryllium DTS. The ROM's vendor-compatible `focaltech,focal` is not made equivalent by this patch. FT8719/FT5452 probe, firmware, panel wiring, IRQ/reset/power, suspend/resume and wake gestures remain unverified.
+- NVT is still the active Tianma candidate path. Its generic driver does not implement DT2W; DT2S remains a userspace/display-policy path. Do not claim either gesture is working.
+
+### BakaSU and Magisk
+- BakaSU v4.2.0-rc3 is now source-prepared, config-resolved and compiled into the successful Build #205 `vmlinux` through Manual Hook. The build log contains compiled `drivers/kernelsu` objects and the pinned version string.
+- BakaSU manager handshake, root grants, module install/mount behavior, SELinux behavior and reboot behavior are **not** device-tested.
+- Magisk is separate boot-ramdisk integration and remains **not tested**. Do not infer Magisk compatibility from BakaSU.
+
+### LZ4
+- Upstream LZ4 v1.11.1 host CLI audit has passed its pinned-tag, build and compression/decompression round-trip checks.
+- Kernel-adapted `kernel/lib/lz4` remains unchanged. No userspace LZ4 source was copied over kernel codec files; no handset boot-decompressor test is claimed.
+
+### Next stage — KGSL A630 provider closure (not yet implemented)
+1. Keep the successful Build #205 source/config checkpoint intact.
+2. Close the real Qualcomm AOP QMP mailbox transport (controller, packet ABI, DT resource/IRQ ownership and channel) before importing GMU code.
+3. Design and verify secure GPU memory assignment/VMID permissions, cache maintenance and rollback; `qcom_scm_assign_mem()` is not assumed equivalent to the donor secure-buffer API.
+4. Close vendor ION UAPI/heap IDs/CP_PIXEL and 32-bit compat layout, not just generic ION availability.
+5. Finish KGSL SMMU context-bank/pagetable/fault handling and firmware MDT/PAS/ZAP ownership against the ROM DTB's reserved-memory map.
+6. Only after provider dependencies are closed, prepare a small isolated KGSL A630 compile patch. Do not add fake clock, mailbox, secure-memory, IOMMU or firmware stubs.
+7. Keep SDE/DRM display ownership as a separate decision; do not bind competing display stacks to the same hardware.
+
+### Remaining release/boot blockers
+- No physical POCO F1 boot test; no bug-free or boot-safe claim.
+- ROM 4.9 vendor/HAL ABI and exact bootloader-selected DTB/reserved-memory ownership remain open.
+- Only a limited Beryllium DTB configuration is compiled; all board/panel variants are not established.
+- KGSL/Adreno 630, SDE/display HAL, camera/media, charger/fuel gauge, full USB role/charging, complete thermal policy, NVT/FTS runtime, DT2W/DT2S, Magisk and hardware root behavior remain open.
+- Image.gz, boot-image repacking and flashable packaging remain deferred.
