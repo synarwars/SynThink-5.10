@@ -57,9 +57,10 @@ Do not enable `CONFIG_KSU` before steps 1–5 pass. Do not integrate SUSFS in th
 - [x] Pin BakaSU v4.2.0-rc3 commit.
 - [x] Inspect the tagged hook checker and official integration guide.
 - [x] Map the required hooks to the exact Linux 5.10.3 syscall functions.
-- [ ] Apply the Manual Hook call-site patch series.
-- [ ] Pass the tagged checker and compile with BakaSU enabled.
-- [ ] Validate root and boot behavior on physical hardware.
+- [x] Apply the Manual Hook call-site transformation through `.github/scripts/apply-bakasu-manual-hooks.py`; it is run by both the full build and patch-validation workflows.
+- [x] Build #280 passed with BakaSU v4.2.0-rc3 linked and `CONFIG_KSU=y` / `CONFIG_KSU_MANUAL_HOOK=y`.
+- [x] Build #280 log confirms the tagged BakaSU Kbuild checker reported every required Manual Hook marker found and confirmed the selected LSM/input-handler auto-hook modes.
+- [ ] Validate manager detection, root grant/revoke, SELinux enforcing, reboot, suspend/resume and recovery on physical Beryllium.
 
 
 ## Manual Hook patch checkpoint — 2026-12-16
