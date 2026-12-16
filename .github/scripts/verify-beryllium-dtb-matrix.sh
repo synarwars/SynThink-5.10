@@ -37,8 +37,8 @@ check_tuple sdm845-xiaomi-beryllium-p0-v2 "3c 0" "141 20000"
 check_tuple sdm845-xiaomi-beryllium-p0-v2.1 "3c 0" "141 20001"
 check_tuple sdm845-xiaomi-beryllium-p1-v2.1 "3d 0" "141 20001"
 check_tuple sdm845-xiaomi-beryllium-p2-v2.1 "3e 0" "141 20001"
+# The current source builds the MP v2.1 board as the generic target filename.
 check_tuple sdm845-xiaomi-beryllium "45 0" "141 20001"
-check_tuple sdm845-xiaomi-beryllium-mp-v2.1 "45 0" "141 20001"
 
 if (( checked == 0 )); then
   echo "ERROR: no known Beryllium board DTB was available for identity checking." >&2
@@ -46,4 +46,4 @@ if (( checked == 0 )); then
 fi
 
 echo "Available Beryllium DTB identity checks passed: $checked; deferred board variants: $deferred."
-echo "NOTE: absent variants remain unimplemented; identity checks do not prove hardware-node correctness or physical boot."
+echo "NOTE: four absent variants remain unimplemented; identity checks do not prove hardware-node correctness or physical boot."
