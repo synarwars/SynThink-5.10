@@ -48,3 +48,12 @@ The LZ4 tooling audit passes only when:
 - Verified exact upstream tag commit, built the CLI, compressed/decompressed a deterministic payload, and confirmed byte-identical output.
 - Verified the pinned Linux 5.10.3 kernel-adapted LZ4 source/header files are present.
 - This does not modify the kernel codec and does not prove kernel boot-time decompression on hardware.
+
+
+## Latest LZ4 audit reruns — 2026-12-16
+
+- LZ4 audit #7: [run 49697604599](https://github.com/synarwars/SynThink-5.10/actions/runs/49697604599) — SUCCESS.
+- LZ4 audit #8: [run 49697748381](https://github.com/synarwars/SynThink-5.10/actions/runs/49697748381) — SUCCESS.
+- Both reruns validate the pinned upstream v1.11.1 host CLI and compression/decompression round trip while retaining the pinned kernel-adapted LZ4 implementation.
+- This remains a host-tooling compatibility result. It does not upgrade `kernel/lib/lz4`, prove the kernel's boot decompressor on the handset, or establish boot success.
+- Do not add the CLI to the current `vmlinux dtbs` path unless a later initramfs/packaging step demonstrates an actual dependency.
