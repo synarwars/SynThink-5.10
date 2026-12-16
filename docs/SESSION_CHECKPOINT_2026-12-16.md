@@ -55,3 +55,14 @@
 - BakaSU / Magisk: **NOT INTEGRATED / NOT TESTED**.
 - Physical boot: **NOT TESTED**.
 - Image.gz and packaging: **DEFERRED**.
+
+
+## Correction after direct Build #180 artifact inspection
+
+The pending generated-DTB check above has now been completed for Build #180. See [BUILD_180_DTB_CONFIG_AUDIT.md](BUILD_180_DTB_CONFIG_AUDIT.md).
+
+- The actual DTB contains XBL `0x85d00000 + 0x200000` and the NVT node compatible `novatek,nt36672a`.
+- UFS/QMP UFS PHY and Tianma DSI panel nodes are present/enabled in the generated DTB.
+- The config confirms ext4, UFS/QCOM/ICE, TSENS/thermal, CPUFreq, DRM/MSM DSI, generic ION and DWC3 gadget support.
+- Explicit blockers confirmed by the artifact: no KGSL config; generic ION does not prove legacy vendor ION ABI compatibility; no FocalTech driver; NVT is only a candidate binding; DWC3 dual-role and host config are disabled; no BakaSU config; zero loadable modules.
+- XBL is now **generated-DTB verified**, but the overall reserved-memory contract remains **BLOCKED** due to other carveout differences and unknown physical board selection.
