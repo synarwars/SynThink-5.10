@@ -37,7 +37,8 @@ check_tuple sdm845-xiaomi-beryllium-p0-v2 "3c 0" "141 20000"
 check_tuple sdm845-xiaomi-beryllium-p0-v2.1 "3c 0" "141 20001"
 check_tuple sdm845-xiaomi-beryllium-p1-v2.1 "3d 0" "141 20001"
 check_tuple sdm845-xiaomi-beryllium-p2-v2.1 "3e 0" "141 20001"
-check_tuple sdm845-xiaomi-beryllium "45 0" "141 20001"\ncheck_tuple sdm845-xiaomi-beryllium-mp-v2.1 "45 0" "141 20001"
+check_tuple sdm845-xiaomi-beryllium "45 0" "141 20001"
+check_tuple sdm845-xiaomi-beryllium-mp-v2.1 "45 0" "141 20001"
 
 if (( checked == 0 )); then
   echo "ERROR: no known Beryllium board DTB was available for identity checking." >&2
