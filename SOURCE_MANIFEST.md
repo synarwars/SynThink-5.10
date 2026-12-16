@@ -45,6 +45,24 @@ the two published archive checksums, extracts the archives, and publishes a
 single artifact containing the source snapshots and their inventories. The
 artifact is an integration input, not a kernel build or boot-test result.
 
+
+## Additional version-matched and device-matched donors
+
+### Qualcomm KGSL on Linux 5.10
+
+- Repository: https://github.com/facebookincubator/oculus-linux-kernel
+- Immutable commit: `dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f`
+- Kernel version: Linux 5.10.246
+- Relevant source: `drivers/gpu/msm/` (137 files in the selected tree, including KGSL core and Adreno A6xx/GMU).
+- Use: closest version-family donor for bringing the KGSL userspace ABI and Adreno 630 path into the 5.10 target. It still requires API, memory-management, ION/DMA-BUF, SMMU, GMU firmware and DT compatibility work; it is not a drop-in copy.
+
+### Beryllium Linux 4.9.337 hardware reference
+
+- Repository: https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium
+- Immutable commit: `49ad7e7fe816d44bc99f6cacd21c142e79e04e66`
+- Kernel version: Linux 4.9.337
+- Use: device-specific reference for Beryllium board revisions, five ROM DTB variants, FT5452/FT8719, NT36672A/NT36xxx, camera, KGSL, charger, thermal and USB implementation. It is a hardware/ABI reference only; 4.9 code must not be copied wholesale into 5.10.
+
 ## Porting constraints
 
 - Preserve Linux 5.10 as the target version.
