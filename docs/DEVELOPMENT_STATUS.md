@@ -756,3 +756,16 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - FTS vendor driver is not yet ported. Donor drivers depend on Xiaomi DRM notifier APIs absent from target 5.10.3. The 5.4 donor notifier shim uses another DRM panel notifier API also absent from target.
 - NVT vendor driver requires external novatek_nt36672_e10.fw and hardware-version firmware blobs; these were not found in the inspected Arrosos13 vendor firmware listing or supplied firmware package inventory. The actual device firmware partition remains uninspected.
 - Added docs/TOUCHSCREEN_BACKPORT_PLAN.md with full source inventory, API gaps and staged integration sequence. No touchscreen vendor source was copied or enabled in 5.10.
+
+
+## Latest verified CI checkpoint — 2026-12-16
+
+- Main full kernel Build #180 ([run 49677600669](https://github.com/synarwars/SynThink-5.10/actions/runs/49677600669)) completed SUCCESS. It produced vmlinux, Beryllium DTB, resolved config, module inventory and SHA256 manifest; Image.gz was not built.
+- Build #180 used an earlier candidate patch set. It predates the latest Beryllium-only XBL override and the NVT reset-gpios correction. Do not use #180 to claim the latest patches are compile-verified.
+- Build #180 resolved config confirms CONFIG_MODULES=y, CONFIG_TOUCHSCREEN_NT36XXX=y, CONFIG_DRM_MSM=y, CONFIG_EXT4_FS=y, CONFIG_F2FS_FS=y, CONFIG_KALLSYMS=y and CONFIG_KALLSYMS_ALL=y. modules.count is 0 because no selected option is =m; the ROM audit found no modules.load file and no vendor_dlkm/odm_dlkm modules. This is not a missing-driver failure; selected drivers are built-in. Module unload is not enabled and needs separate review if any external .ko is later required.
+- Build #180 log contains warnings but no compile/link errors. No kernel modules were produced.
+- Latest patch validation #11 ([run 49679682248](https://github.com/synarwars/SynThink-5.10/actions/runs/49679682248)) completed SUCCESS against exact pinned Linux 5.10.3 commit 8675b51ec28a3feafed4e230dd9f62f11b3d8903. It applied the NVT driver/schema patch and the Beryllium-specific XBL patch, verified the NVT reset-gpios property, and confirmed shared sdm845.dtsi remains unchanged.
+- Latest full-source audit #380 ([run 49679428300](https://github.com/synarwars/SynThink-5.10/actions/runs/49679428300)) completed SUCCESS.
+- The latest patch set is now patch-application verified, not yet compile-verified. Main full-build workflow is manual-only; next action is a manual full build with the current patch set. Image.gz remains deferred.
+- FTS vendor driver is not yet ported. Exact Aozora v10 4.9.337 FTS/NVT sources are pinned in TOUCHSCREEN_BACKPORT_PLAN.md; FTS remains blocked on a real target DRM panel notifier and panel-specific doze integration.
+- BakaSU v4.2.0-rc3 Manual Hook and Magisk remain separate, unintegrated root workstreams. No physical boot is claimed.
