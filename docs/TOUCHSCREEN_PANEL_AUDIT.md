@@ -139,3 +139,15 @@ Build #205 artifact `16960217286` confirms `CONFIG_TOUCHSCREEN_NT36XXX=y` and `C
 The current branch's FTS patch adds only generic EDT match data for `focaltech,ft5452` and `focaltech,ft8719`; it does not add the ROM's `focaltech,focal` compatible or port the exact Aozora vendor FTS driver. The ROM FDT candidate's `novatek,NVT-ts` compatible also differs from the target generic NVT OF match `novatek,nt36525`. Exact findings are in `docs/TOUCHSCREEN_STAGE_I_FTS_NVT_AUDIT.md`.
 
 The target generic NVT path requests optional `vdd/vio` supplies, while the donor vendor node describes `vddio/LAB/IBB`; the FTS EDT path requests a single `vcc` supply, unlike vendor FTS's multi-rail sequence. Do not claim full FTS/NVT support from object compilation. No active FTS node or physical controller ID is confirmed.
+
+
+## Build #214 compile evidence and remaining gesture gates — 2026-12-16
+
+- Build #214 (run 49721318188) compiled both `drivers/input/touchscreen/nt36xxx.o` and `drivers/input/touchscreen/edt-ft5x06.o`; the complete `vmlinux` link and Beryllium DTB generation passed.
+- This confirms the currently selected generic NVT and EDT-FT5x06 code compile in the source-stage build only. It does not confirm either driver probes on the physical device, matches the ROM FDT, loads the correct firmware, or survives suspend/resume.
+- Engineering priority requested by the user: NVT 100% priority; FT8719 60%; FT5452 40%. These are project priority weights, not driver readiness or market share.
+- FT8719 and FT5452 are currently only optional generic EDT match-data candidates. The FT8719 Beryllium EBBG variant is supported by donor/upstream evidence; FT5452 is not established as a Beryllium hardware variant. Keep FT5452 optional and do not activate its DT node without chip-ID evidence.
+- The ROM vendor compatibles `novatek,NVT-ts` and `focaltech,focal` remain distinct from the generic target bindings currently compiled. The exact Xiaomi/Aozora vendor drivers still need a reviewed API/power/notifier/firmware port.
+- DT2W/DT2S are NOT VERIFIED for either NVT or FTS. A wake-command constant or object compilation is insufficient. Required closure: IRQ wake path, gesture packet parsing, input wake event, suspend/resume power sequencing, display blank notifier/panel policy, and separate test of double-tap wake and double-tap sleep. DT2S should remain an Android display/input policy action rather than powering down the panel directly inside the touch driver.
+- Keep NVT and FTS controller nodes mutually exclusive for the selected panel variant until shared reset/IRQ ownership and the actual hardware are confirmed. Do not enable both drivers against the same I2C address/resources.
+- Status: source compilation PASS; panel identity, vendor binding, firmware, power rails, DT2W, DT2S and runtime tests remain BLOCKED/NOT TESTED.
