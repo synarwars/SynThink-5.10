@@ -193,3 +193,11 @@ Do not use the NVT-only log to claim FTS failed, and do not enable NVT and FTS s
 5. Run focused static/source checks, Kconfig/Kbuild checks, compile and generated-DTB validation after each patch. Mark physical boot, root-manager behavior, touch and suspend/resume unverified until tested on the actual phone.
 
 This is a process/status update; it does not claim a new kernel build or device boot.
+
+
+### AOP QMP shared-consumer inventory — 2026-12-16
+
+- Directly inspected the pinned Beryllium 5.4.302 and ROM 4.9.337 SDM845 DTS files plus the 5.4 GMU/QMP source. The qmp_aop provider is shared by debugfs, QDSS AOP clock and remoteproc/PIL consumers (MSS, ADSP, SLPI, SPSS and CDSP); the A6xx GMU is another mailbox client using struct qmp_pkt.
+- The 5.4 node contract is message RAM 0x0c300000/0x100000, IRQ register 0x1799000c/4, SPI 389 rising edge, mask 1, descriptor offset 0, one mailbox cell. This is source-level evidence, not proof of runtime firmware ownership on the user's device.
+- Safety consequence: no standalone GPU-only QMP import and no parallel AOSS/QMP handler. The next design must preserve all active clients and AOSS QDSS clock, power-domain and cooling semantics under one coherent transport/resource owner.
+- No QMP code or DTS change was made. KGSL remains blocked pending a complete target-client mapping and a single-owner design.
