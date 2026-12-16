@@ -210,3 +210,14 @@ This is a process/status update; it does not claim a new kernel build or device 
 - Donor 5.4 msm_qmp.c exposes a distinct mailbox-controller / struct qmp_pkt API. It is not a drop-in replacement for target AOSS string-message protocol. No second IRQ handler, message-RAM owner or speculative adapter is added.
 - PASS: source-level ownership map for target AOSS and donor QMP API completed. BLOCKED: compatible GMU packet transport not yet proven against target 5.10; KGSL integration remains gated. NOT TESTED: AOSS/GMU runtime handshake on device.
 - Keep Image.gz deferred. Continue target KGSL source inventory and identify whether a compatible packet transport already exists before implementation.
+
+
+### Latest verification and corrected status — 2026-12-16
+
+- Full kernel build run 49688813856: **SUCCESS** on framework commit 4e663d24535d162a5489d92cc3fbb8bc7b9e09ad. Build log confirms BakaSU v4.2.0-rc3 kernel objects were compiled and archived in drivers/kernelsu/built-in.a; the full vmlinux link completed with --no-undefined and the Beryllium DTB was generated. Image.gz remains deferred. This is compile/DTB evidence only, not physical boot or working root manager.
+- Source/framework audit run 49693535111: **SUCCESS** on commit e25cffe84cbd31a718324c895e02e0b618bfcedc. All steps passed: pinned Linux source completeness, BakaSU Manual Hook preparation/checks, GPU/Android ABI audit, AnyKernel3 template, build scripts and source manifest. Artifact: SynThink-5.10-GPU-ABI-source-audit (16952516747).
+- Branch head after latest documentation updates: see current work/full-source-bootstrap ref. QMP audit was expanded after the source-audit run; docs-only commits do not imply a new compile.
+- BakaSU status is now **source integration + object compile PASS; manager handshake / su grant / module runtime NOT TESTED**. Magisk remains a separate ramdisk/boot-image task and is NOT TESTED.
+- LZ4 v1.11.1 remains **host CLI/tooling PASS** at immutable commit aa4647fad575d01a874aaaadcdbe8e6a40e072f5; kernel in-tree lib/lz4 intentionally remains kernel-adapted and unchanged. No claim of kernel codec upgrade or boot decompression test.
+- AOSS/QMP correction: target qcom_aoss.c and qcom,sdm845-aoss-qmp already exist and own message RAM, doorbell channel, IRQ, QDSS clock, power domains and cooling. Missing piece is a target-compatible bridge/provider for the donor 5.4 GMU struct qmp_pkt mailbox API. KGSL remains BLOCKED; no second QMP owner added.
+- No new kernel compile was launched by the docs-only updates. No physical boot or runtime hardware tests are claimed.
