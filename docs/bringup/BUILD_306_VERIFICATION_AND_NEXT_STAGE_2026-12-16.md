@@ -71,3 +71,16 @@ The Linux 5.10 kernel uses its own in-tree `lib/lz4/` implementation and kernel-
 ## Local directory
 
 GitHub is the authoritative updated workspace. Local clone synchronization remains unavailable because the execution container cannot resolve `github.com`; do not claim `/mnt/data/SynThink-5.10` is current until a fetch/clone succeeds.
+
+## Build #307 follow-up result
+
+Build #307 passed all 12 steps on framework commit `0ae348901b17ee1e6c58100d88f91bdb19c20eed`: https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829
+
+- Resolved config confirms `CONFIG_USB_DWC3_QCOM=y`, `CONFIG_QCOM_SPMI_TEMP_ALARM=y`, and `CONFIG_QCOM_SPMI_ADC5=y`.
+- The build compiled `drivers/usb/dwc3/dwc3-qcom.c`, `drivers/thermal/qcom/qcom-spmi-temp-alarm.c`, and `drivers/iio/adc/qcom-spmi-adc5.c`.
+- Kbuild built-in inventory increased to 707 entries and the script confirmed all three new driver paths alongside NVT/EDT.
+- `.ko` count remains zero; the drivers above are built-in.
+- Full artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829/artifacts/17017572036
+- Patch validation #84 passed: https://github.com/synarwars/SynThink-5.10/actions/runs/49833492777
+
+Build #308 is separately validating the newer workflow-level resolved-config, built-in inventory and checksum gates. Do not treat Build #308 as complete until it finishes.
