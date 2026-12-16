@@ -104,7 +104,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
  	__set_bit(EV_KEY, input->evbit);
  	__set_bit(EV_ABS, input->evbit);
  	input_set_capability(input, EV_KEY, BTN_TOUCH);
-@@ -823,17 +869,43 @@ static int __maybe_unused nt36xxx_i2c_suspend(struct device *dev)
+@@ -824,17 +870,43 @@ static int __maybe_unused nt36xxx_i2c_suspend(struct device *dev)
  {
  	struct nt36xxx_i2c *ts = i2c_get_clientdata(to_i2c_client(dev));
  	int ret;
@@ -155,7 +155,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
  
  	return 0;
  }
-@@ -842,7 +914,20 @@ static int __maybe_unused nt36xxx_i2c_resume(struct device *dev)
+@@ -843,7 +915,20 @@ static int __maybe_unused nt36xxx_i2c_resume(struct device *dev)
  {
  	struct nt36xxx_i2c *ts = i2c_get_clientdata(to_i2c_client(dev));
 +	bool wakeup_gesture = ts->wakeup_gesture;
