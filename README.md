@@ -64,7 +64,7 @@ Build #307 confirms `CONFIG_QCOM_SPMI_ADC5=y`, `CONFIG_QCOM_SPMI_TEMP_ALARM=y`, 
 
 Build #306 also passed the DSI panel warning gate. Compiler warnings remain and no physical device tests have been performed. **Build #308** [run](https://github.com/synarwars/SynThink-5.10/actions/runs/49833537555) is still validating workflow-level config/inventory/checksum gates.
 
-Only MP v2.1 is built. Other Beryllium board variants, reserved-memory semantic parity, vendor ABI ports, KGSL/GMU, camera_v2, charger/USB-PD, vendor NVT/FTS panel support and physical boot tests remain open. Linux 4.9 vendor `.ko` files are not assumed compatible with Linux 5.10. `Image.gz` and flashable packaging remain deferred.
+Only MP v2.1 is built. Other Beryllium board variants, reserved-memory semantic parity, vendor ABI ports, KGSL/GMU, camera_v2, charger/USB-PD, vendor NVT/FTS panel support and physical boot tests remain open. Linux 4.9 vendor `.ko` files are not assumed compatible with Linux 5.10. `Image.gz` and flashable packaging remain deferred. The pinned source is Linux 5.10.3, not a current 5.10.y baseline; upstream `linux-5.10.y` is at 5.10.276. A stable-series rebase/backport audit is required before release.
 
 See [Build #306/#307 verification and next-stage audit](docs/bringup/BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md), [touch/display reference](docs/bringup/AKEDORE-TOUCH-DISPLAY-REFERENCE.md), [latest progress ledger](docs/bringup/PROGRESS_2026-12-16.md), and [bring-up status](docs/bringup/STATUS.md).
 
