@@ -51,13 +51,11 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-**Build #227 (run `49740094409`, commit `afcbda6dcf7c4ae50312012bcfbad5d549f8563a`) passed all Actions steps.** It compiled AArch64 `vmlinux`, the modules target and the MP v2.1 Beryllium DTB; the FT5452/FT8719 EDT match patch and `CONFIG_TOUCHSCREEN_EDT_FT5X06=y` were included. DTB identity checks passed for board-id (69,0), msm-id (321,0x20001), FDT size 87,822 bytes, and SHA256 verification passed. [Build diagnostics artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49740094409/artifacts/16972163603).
+**Full Build #278 passed** on source commit `65096cfaa03368d98f70354f19270cfc5680ea56`: [GitHub Actions run #278](https://github.com/synarwars/SynThink-5.10/actions/runs/49792216904). All workflow steps passed, including the pinned Linux 5.10.3 source checkout, compile, resolved-config/output/checksum verification, and diagnostic artifact upload. The build produced AArch64 `vmlinux`, the modules target and the Beryllium MP v2.1 DTB. [Build diagnostics artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49792216904/artifacts/16998470941).
 
-The next staged patches add EDT IOVCC/VCC sequencing, NVT double-tap wake, FT8719-specific double-tap wake, and BakaSU v4.2.0-rc3 Manual Hook integration. The latest corrected combined validation #64 and full Build #272 are still running:
-- [Patch validation #64](https://github.com/synarwars/SynThink-5.10/actions/runs/49788745547)
-- [Full Build #272](https://github.com/synarwars/SynThink-5.10/actions/runs/49788745554)
+**Patch validation #70 also passed** on the same source commit: [validation run #70](https://github.com/synarwars/SynThink-5.10/actions/runs/49792216913). The tested build path includes BakaSU v4.2.0-rc3 Manual Hook staging, NVT NT36672A + DT2W patch, EDT FT5452/FT8719 match data, optional IOVCC power sequencing, and FT8719-specific DT2W code. These are source/compile checks only, not hardware behavior tests. The module inventory currently contains zero loadable `.ko` files.
 
-Build #227 predates these newer changes. The current patches are not considered compiled until the latest Actions runs pass all steps. No physical boot, wake gesture, EBBG panel, camera, GPU/KGSL, charging or root test is claimed. `Image.gz` remains deferred.
+The current `main` HEAD is a documentation-only descendant of the tested source commit; a fresh CI run on the exact current HEAD is tracked in [the live progress ledger](docs/bringup/PROGRESS_2026-12-16.md). Linux 5.10 remains **not yet proven to boot** the Linux 4.9-based ArrowOS ROM. Vendor ABI, full DTB/board revisions, KGSL/GMU, camera/VIDC, PMIC charging/USB-PD, panel firmware, runtime gestures, Magisk ramdisk and physical-device validation remain open. DT2S is not yet implemented/validated. `Image.gz` and flashable packaging remain deferred.
 
 ## Hardware and release policy
 
