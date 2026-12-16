@@ -8,6 +8,11 @@ Framework branch: `main`
 
 ## CI evidence
 
+- Latest confirmed successful kernel build remains #292 (framework SHA `4ab09247dfde1606dd1f4ede611365dcbc642fdf`).
+- Builds #293–#297 all compiled/linked the kernel core but failed in the new matrix gate because it required five variant DTB filenames that do not exist in the pinned Linux 5.10 source tree. Root cause: the source `arch/arm64/boot/dts/qcom/Makefile` builds `sdm845-xiaomi-beryllium.dtb`, not the five vendor-revision filenames.
+- Corrected `.github/scripts/verify-beryllium-dtb-matrix.sh` to validate the canonical Beryllium DTB when present and report the four absent vendor variants as **DEFERRED**. It does not synthesize variants by changing only root IDs. The standalone MP v2.1 identity gate remains in place. This gate is still only a root identity check, not semantic equivalence.
+- Follow-up run after this correction is required; do not call the matrix gate passed until its log confirms the canonical DTB check and the final CI output/checksum/artifact steps succeed.
+
 - Build #290 passed: https://github.com/synarwars/SynThink-5.10/actions/runs/49808865165
 - Build #291 passed: https://github.com/synarwars/SynThink-5.10/actions/runs/49808900126
 - #291 tested framework SHA `140a882d98898157797594bd53a07bb03c63d5a2`; main advanced afterward with documentation-only commits.
@@ -23,7 +28,7 @@ Framework branch: `main`
 |---|---|---|
 | Core build | #290/#291 passed | Repeat on latest framework after substantive changes |
 | ROM boot compatibility | ROM baseline and 17 appended DTBs audited | Boot chain, vendor ABI, reserved memory, actual boot |
-| Board DTBs | MP v2.1 compiles | P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and per-device selection |
+| Board DTBs | Canonical Beryllium DTB/MP v2.1 identity checked; #293–#297 matrix gate exposed missing variant targets | Four vendor revision DTS/DTB definitions, semantic golden-FDT comparison and per-device selection |
 | NVT | NT36xxx/NT36672A patch path compiles | Exact legacy binding, firmware source, rails, GPIO polarity, ESD, suspend/resume and wake test |
 | FTS FT5452 | EDT match/binding compiles | Actual FTS vendor protocol/firmware; no proven DT2W |
 | FTS FT8719 | EDT match, optional IOVCC and gesture code compile | EBBG panel coupling, electrical properties, firmware, actual hardware gesture/suspend test |
