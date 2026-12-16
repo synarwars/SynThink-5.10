@@ -47,6 +47,8 @@ jobs:
           set -euo pipefail
           git apply --numstat .github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch
           bash -n .github/scripts/build-beryllium.sh
+          bash -n .github/scripts/prepare-rebaseexp-kgsl-port.sh
+          python3 -m py_compile .github/scripts/audit-rebaseexp-donor.py
 
       - name: Install host dependencies
         run: |
