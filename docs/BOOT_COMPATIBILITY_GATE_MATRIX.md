@@ -76,3 +76,14 @@ This is an acceptance ledger, not a claim that every subsystem is implemented. A
 - BOOT PASS: the exact handset and exact ROM build boots into Android and passes core hardware tests.
 
 At this checkpoint: SOURCE PASS and BUILD PASS (vmlinux + DTB only); NVT/FTS, graphics, reserved-memory and several hardware providers BLOCKED; BakaSU runtime, Magisk runtime and physical boot NOT TESTED. Image.gz deferred.
+
+
+## Latest source audit and 4.19 NVT donor review — 2026-12-16
+
+- Source Audit #622 [49734680851](https://github.com/synarwars/SynThink-5.10/actions/runs/49734680851) completed SUCCESS on framework HEAD `68bee99eff98dc1224d988918da93e5bdec16d2f`. Full pinned submodule checkout, source completeness, BakaSU Manual Hook preparation, GPU/Android ABI source audit, AnyKernel3 and manifest/script checks all passed.
+- GPU source-audit artifact: `16969314880`, SHA-256 `e9d9606fd26be2d3a021e3f73a7de16ab3a77f221e7cd5741f77e7ef9e684604`.
+- A separate 4.19 donor audit is now recorded in `docs/NVT_4_19_DONOR_AUDIT.md`. That generic NT36xxx donor is not a direct E10 port: global singleton state; legacy GPIO request/free; no target vddio/LAB/IBB sequence; `WAKEUP_GESTURE=0`; generic auto firmware `novatek_ts_fw.bin`; and no Beryllium-specific DTS in the donor's qcom DTS directory.
+- The donor's generic firmware auto-update is unsafe to copy. Keep all firmware flashing disabled pending exact E10 revision/project/checksum/provenance and rollback.
+- Build #219 remains the latest kernel compile evidence (vmlinux + Beryllium DTB only); it predates the docs-only changes. No new kernel source code was changed in this continuation.
+
+Acceptance remains: SOURCE PASS through #622; BUILD PASS through #219 only; NVT E10 / FTS BLOCKED; root runtime NOT TESTED; physical boot NOT TESTED; Image.gz DEFERRED.
