@@ -63,3 +63,16 @@ GitHub source, CI and audit ledger are updated. A full persistent local kernel c
 - No Beryllium controller identity is confirmed, so no FTS/NVT panel node was enabled.
 - README index link for the RFC review added in commit
   `7685f9ac66eaf9bf40e971a5bd4e2fc046efe601`.
+
+
+## Safety correction — generic DTS gesture wake opt-in
+
+- Commit `95c0bb05a3fffcbd8b26b585436a3f542daa3633` removes automatic insertion
+  of `wakeup-source;` into the generic Beryllium NVT node.
+- The ROM audit identifies multiple alternative panel/touch-controller contracts.
+  Until the handset's actual panel/controller and wiring are confirmed, the generic
+  MP v2.1 DTS must not arm an unverified touchscreen as a suspend wake source.
+- Build now fails if the generic DTS unexpectedly contains `wakeup-source;`.
+  A verified panel-specific DTS overlay may opt in later after its rails, reset,
+  IRQ and firmware contract are confirmed.
+- This is a fail-closed safety correction; it does not add or claim working DT2W.
