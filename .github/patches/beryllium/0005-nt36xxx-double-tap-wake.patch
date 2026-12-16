@@ -114,7 +114,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
 -	ret = regmap_write(ts->fw_regmap, NT36XXX_EVT_HOST_CMD,
 -			   NT36XXX_CMD_ENTER_SLEEP);
 -	if (ret) {
--		dev_err(&ts->hw_client->dev, "Cannot enter suspend!!\\n");
+-		dev_err(&ts->hw_client->dev, "Cannot enter suspend!!\n");
 -		return ret;
 +	if (device_may_wakeup(dev)) {
 +		/* Quiesce the threaded IRQ while changing the controller mode. */
@@ -132,7 +132,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
 +			disable_irq_wake(ts->hw_client->irq);
 +			enable_irq(ts->hw_client->irq);
 +			dev_err(&ts->hw_client->dev,
-+				"Cannot enter wake gesture mode: %d\\n", ret);
++				"Cannot enter wake gesture mode: %d\n", ret);
 +			return ret;
 +		}
 +
@@ -147,7 +147,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
 +			   NT36XXX_CMD_ENTER_SLEEP);
 +	if (ret) {
 +		enable_irq(ts->hw_client->irq);
-+		dev_err(&ts->hw_client->dev, "Cannot enter suspend!!\\n");
++		dev_err(&ts->hw_client->dev, "Cannot enter suspend!!\n");
 +		return ret;
 +	}
 +
@@ -167,7 +167,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
 +		ret = disable_irq_wake(ts->hw_client->irq);
 +		if (ret) {
 +			enable_irq(ts->hw_client->irq);
-+			dev_err(dev, "Cannot disable IRQ wake: %d\\n", ret);
++			dev_err(dev, "Cannot disable IRQ wake: %d\n", ret);
 +			return ret;
 +		}
 +		ts->wakeup_gesture = false;
