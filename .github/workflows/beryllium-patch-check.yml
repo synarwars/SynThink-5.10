@@ -35,6 +35,7 @@ jobs:
       - name: Validate patch syntax and apply in isolated source checkout
         run: |
           set -euo pipefail
+          set -x
           bash -n .github/scripts/build-beryllium.sh
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
