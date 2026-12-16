@@ -53,11 +53,11 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 **Build #227 (run `49740094409`, commit `afcbda6dcf7c4ae50312012bcfbad5d549f8563a`) passed all Actions steps.** It compiled AArch64 `vmlinux`, the modules target and the MP v2.1 Beryllium DTB; the FT5452/FT8719 EDT match patch and `CONFIG_TOUCHSCREEN_EDT_FT5X06=y` were included. DTB identity checks passed for board-id (69,0), msm-id (321,0x20001), FDT size 87,822 bytes, and SHA256 verification passed. [Build diagnostics artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49740094409/artifacts/16972163603).
 
-The next staged backports add optional EDT IOVCC/VCC sequencing and opt-in NVT double-tap wake. EDT IOVCC patch validation #27 passed; the NVT driver patch has passed source-context matching and earlier patch application. The latest complete NVT DTS validation #40 and full Build #246 are still running:
-- [Patch validation #40](https://github.com/synarwars/SynThink-5.10/actions/runs/49784623976)
-- [Full Build #246](https://github.com/synarwars/SynThink-5.10/actions/runs/49784545998)
+New staged patches add EDT IOVCC/VCC sequencing, opt-in NVT double-tap wake, and FT8719-specific double-tap wake. The latest integrated build #260 / validation #54 are in progress; Build #261 / validation #55 include the final FT8719 patch cleanup:
+- [Build #260](https://github.com/synarwars/SynThink-5.10/actions/runs/49786439440)
+- [Validation #54](https://github.com/synarwars/SynThink-5.10/actions/runs/49786439537)
 
-Build #227 proves compile and artifact checks for the earlier FTS match patch only. No build has yet proven NVT wake behavior, EBBG panel support, or physical boot. The latest IOVCC/NVT patches remain pending their full-build conclusions. `Image.gz` remains deferred.
+Build #227 predates these IOVCC and gesture patches. The new patches are not considered compiled until the current Actions runs pass all steps. No physical boot, wake gesture, EBBG panel, camera, GPU/KGSL, charging or root test is claimed. `Image.gz` remains deferred.
 
 ## Hardware and release policy
 
