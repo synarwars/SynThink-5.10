@@ -14,7 +14,7 @@ This does not change the register value or cache-level detection logic.
 diff --git a/arch/arm64/kvm/sys_regs.c b/arch/arm64/kvm/sys_regs.c
 --- a/arch/arm64/kvm/sys_regs.c
 +++ b/arch/arm64/kvm/sys_regs.c
-@@ -2831,7 +2831,7 @@ void kvm_sys_reg_table_init(void)
+@@ -2831,6 +2831,6 @@ void kvm_sys_reg_table_init(void)
  {
  	unsigned int i;
 -	struct sys_reg_desc clidr;
