@@ -15,33 +15,50 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
-      - name: Fetch pinned Akedore-NEO source archive
+      - name: Fetch pinned Akedore-NEO tree
         shell: bash
         run: |
           set -euxo pipefail
-          mkdir -p donor
+          mkdir -p donor/full donor/subset
           curl -fL --retry 4 --retry-all-errors "https://codeload.github.com/umrsrn1318/akedore-neo/tar.gz/435c610eeec8938f69134a63e7723fdb9c8fe6ed" -o donor/akedore-neo-5.4.302.tar.gz
-          tar -tzf donor/akedore-neo-5.4.302.tar.gz > donor/file-list.txt
-          grep -q '/drivers/gpu/msm/kgsl.c$' donor/file-list.txt
-          grep -q '/drivers/gpu/msm/adreno_a6xx.c$' donor/file-list.txt
-          grep -q '/arch/arm64/configs/beryllium_defconfig$' donor/file-list.txt
-          printf '%s\n' "umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed" > donor/SOURCE_PIN.txt
+          tar -xzf donor/akedore-neo-5.4.302.tar.gz -C donor/full
+          SRC="$(find donor/full -mindepth 1 -maxdepth 1 -type d | head -n1)"
+          test -s "$SRC/drivers/gpu/msm/kgsl.c"
+          test -s "$SRC/drivers/gpu/msm/adreno_a6xx.c"
+          test -s "$SRC/arch/arm64/configs/beryllium_defconfig"
+          mkdir -p donor/subset/drivers/gpu donor/subset/include donor/subset/drivers/staging/android
+          cp -a "$SRC/drivers/gpu/msm" donor/subset/drivers/gpu/
+          for f in \
+            include/linux/clk/qcom.h \
+            include/linux/mailbox/qmp.h \
+            include/linux/msm_kgsl.h \
+            include/linux/qtee_shmbridge.h \
+            include/soc/qcom/boot_stats.h \
+            include/soc/qcom/minidump.h \
+            include/soc/qcom/msm_performance.h \
+            include/soc/qcom/secure_buffer.h \
+            include/soc/qcom/subsystem_restart.h \
+            include/uapi/linux/msm_ion.h \
+            include/uapi/linux/msm_kgsl.h; do
+              mkdir -p "donor/subset/$(dirname "$f")"
+              cp "$SRC/$f" "donor/subset/$f"
+          done
+          cp -a "$SRC/drivers/staging/android/ion" donor/subset/drivers/staging/android/
+          cp "$SRC/drivers/Kconfig" donor/subset/drivers.Kconfig.donor
+          cp "$SRC/drivers/Makefile" donor/subset/drivers.Makefile.donor
+          cp "$SRC/drivers/gpu/Makefile" donor/subset/drivers.gpu.Makefile.donor
+          cp "$SRC/arch/arm64/configs/beryllium_defconfig" donor/subset/
+          printf '%s\n' "umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed (Linux 5.4.302 donor only)" > donor/subset/SOURCE_PIN.txt
           sha256sum donor/akedore-neo-5.4.302.tar.gz > donor/SHA256SUMS
-          {
-            echo "# Akedore-NEO donor source"
-            cat donor/SOURCE_PIN.txt
-            cat donor/SHA256SUMS
-            echo
-            echo "KGSL files:"
-            grep '^.*\/drivers\/gpu\/msm\/' donor/file-list.txt
-            echo
-            echo "Beryllium DTS files:"
-            grep '^.*\/arch\/arm64\/boot\/dts\/xiaomi\/beryllium\/' donor/file-list.txt
-          } > donor/INTAKE.md
-      - name: Upload pinned donor archive and inventory
+          find donor/subset -type f | sort > donor/subset/FILE_LIST.txt
+          tar --zstd -cf donor/akedore-neo-kgsl-subset.tar.zst -C donor/subset .
+          sha256sum donor/akedore-neo-kgsl-subset.tar.zst > donor/SUBSET_SHA256SUMS
+      - name: Upload compact donor source closure
         uses: actions/upload-artifact@v4
         with:
-          name: akedore-neo-beryllium-donor
-          path: donor/
+          name: akedore-neo-kgsl-donor-subset
+          path: |
+            donor/akedore-neo-kgsl-subset.tar.zst
+            donor/SUBSET_SHA256SUMS
           compression-level: 0
           retention-days: 30
