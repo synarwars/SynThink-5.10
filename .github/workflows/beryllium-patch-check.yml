@@ -106,6 +106,8 @@ jobs:
           grep -Fq 'compatible = "novatek,nt36672a";' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'wakeup-source;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          grep -Fq '#address-cells = <1>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          grep -Fq '#size-cells = <0>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           ! grep -Fq 'reset-gpio = ' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq '      - novatek,nt36672a' kernel/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
           grep -Fq 'struct sys_reg_desc clidr = {};' kernel/arch/arm64/kvm/sys_regs.c
