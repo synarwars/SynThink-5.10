@@ -73,3 +73,10 @@ tracking a moving branch head.
 - Kernel submodule commit: `8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
 - Build #180 config includes `CONFIG_MODULES=y`, `CONFIG_TOUCHSCREEN_NT36XXX=y`, `CONFIG_DRM_MSM=y`, `CONFIG_EXT4_FS=y`, `CONFIG_F2FS_FS=y`, `CONFIG_KALLSYMS=y`, and `CONFIG_KALLSYMS_ALL=y`. Zero `.ko` files were emitted because no selected driver was set to `m`; ROM audit found no `modules.load` or vendor_dlkm modules. Drivers are built-in in this config.
 - The current patch set is patch-application verified but not yet compiled. The main build workflow is manual-only; the next full build must be manually dispatched. The exact Arrosos13 vendor ABI/board closure is tracked in `docs/ARROSOS13_BOOT_CRITICAL_CLOSURE.md`.
+
+
+## Build artifact completeness correction — 2026-12-16
+
+- Build #180 verified out/vmlinux in the runner and generated its checksum manifest, but the uploaded diagnostic ZIP did not include the vmlinux file because the workflow collector copied only config, DTB, module inventory and SHA256SUMS.
+- Fixed main workflow in commit a3160d215cc4536ce05809c1502238cefba1eddd: the verification step now requires out/dist/vmlinux and the artifact collector includes kernel/out/dist/vmlinux. This keeps the uploaded vmlinux available for independent checksum verification.
+- The fix is workflow-only and manual-dispatch remains enabled. It has not yet been exercised by a new full build.
