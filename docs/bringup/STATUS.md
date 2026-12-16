@@ -1282,3 +1282,11 @@ Immediate blockers: Linux 5.10.3 to current 5.10.y stable audit; five-variant DT
 Both boot image references have been supplied by the user. Stock ROM image: boot.img (67,092,480 bytes; SHA-256 40aa0fc9aa015793eddc6153b32794bdc88004ea3b2507cfe40971d68c7c8682). Currently working image: boot-working.img (67,108,864 bytes; SHA-256 bd84ae7f6386f6cfc18e47e00372d9398cfd71b9227c536a950e04ebfcddc2df). Both have Android boot header v1 and 4096-byte page size; kernel and ramdisk sizes differ. Header dtb_size and recovery_dtbo_size are zero. These observations do not establish appended DTB, board/panel variant, AVB state or ramdisk equivalence.
 
 Do not ask for these files again. Next work: unpack and compare both images, inspect ramdisk/cmdline/boot metadata/AVB/DTB placement, identify board variant and compare stock/working kernels. Then match SynThink Image and correct DTB before building the single TWRP/OrangeFox All-in-One ZIP. Binary boot images are intentionally not uploaded into the public repo. Full record: docs/bringup/BOOT_IMAGE_INPUTS_2026-12-16.md.
+
+## 2026-12-16 follow-up: user boot image comparison and stable audit
+
+The supplied `boot-working.img` kernel is confirmed by its embedded banner to be Linux `4.9.337-SynThink`, not 5.10. Its appended kernel FDT table contains five Beryllium board variants (P0 v2, P0 v2.1, P1 v2.1, P2 v2.1, MP v2.1); the stock boot contains those five plus 12 generic SDM845 FDTs. The current 5.10 CI output's MP v2.1-only DTB is therefore not yet an equivalent board matrix. The working ramdisk also carries additional `init.tuna.rc` / `fstab.tuna` entries absent from stock; do not discard them until their purpose is traced. Full boot footer/AVB/cmdline validation remains open. Details: [boot image input and comparison record](BOOT_IMAGE_INPUTS_2026-12-16.md).
+
+The Linux 5.10.276 stable merge-tree audit reports 63 conflicts and no merge was applied. Wholesale merge is deferred; see [stable merge audit](STABLE_MERGE_AUDIT_2026-12-16.md).
+
+Patch-check workflow parity fix committed as `8795db9604e949369c2cf3c62aa662a3c1f5ae05`: validator now applies the same DSI child address/size-cell transformation as the build script. Validation run #87 (`49852915511`) was still running at the last check; it is not yet marked passed. No new kernel build on this HEAD is claimed.
