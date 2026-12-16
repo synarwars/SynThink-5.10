@@ -362,6 +362,12 @@ grep -E '^CONFIG_(MODULES|SWAP|ZSMALLOC|ZRAM|ZRAM_WRITEBACK|BLK_CGROUP|IOSCHED_B
 # Image.gz is intentionally deferred until the kernel structure is validated.
 make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux modules dtbs
 
+# Validate every known Beryllium board revision, not only the MP v2.1
+# artifact selected for the current boot-image target. This is an identity
+# gate; full hardware-node comparison and device boot remain separate.
+DTB_DIR="$OUT_DIR/arch/arm64/boot/dts/qcom"
+bash "$SCRIPT_DIR/verify-beryllium-dtb-matrix.sh" "$DTB_DIR"
+
 VMLINUX="$OUT_DIR/vmlinux"
 DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
 test -s "$VMLINUX"
