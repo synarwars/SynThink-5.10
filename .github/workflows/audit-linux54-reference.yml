@@ -46,7 +46,7 @@ jobs:
       - name: Install audit utilities
         run: |
           sudo apt-get update
-          sudo apt-get install -y jq unzip zipinfo file python3
+          sudo apt-get install -y jq unzip file python3
 
       - name: Resolve release assets and download ZIPs
         shell: bash
