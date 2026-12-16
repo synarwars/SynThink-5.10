@@ -30,14 +30,25 @@ This does not prove both controllers are populated or active on every device. Do
 
 The current Linux 5.10 source commit `8675b51ec28a3feafed4e230dd9f62f11b3d8903` has one Beryllium DTS target and that target is fixed to MP v2.1 identity. The five ROM FDTs are now available as local golden references, but they are not source DTS files. Do not manufacture five DTBs by changing only `qcom,board-id`/ `qcom,msm-id`.
 
-The actual downstream 4.9 source DTS/DTI include hierarchy and panel/touch implementation are still needed to safely port the five variants. The upstream Beryllium DTS is only a baseline and explicitly has limited initial hardware coverage; it is not a substitute for the ROM's downstream device tree.
+A matching Linux 4.9.337 downstream reference has now been located at `https://github.com/khwonz/android_kernel_xiaomi/tree/beryllium`, branch head `feec8c889fa0e950815dd8d73c91e167e80e1d2e`. Its root Makefile identifies VERSION=4, PATCHLEVEL=9, SUBLEVEL=337. This is useful as a read-only technical reference, not a source tree to copy wholesale into SynThink.
+
+The 4.9.337 reference contains the exact five board wrapper sources:
+- `beryllium-p0-v2.dts`
+- `beryllium-p0-v2.1.dts`
+- `beryllium-p1-v2.1.dts`
+- `beryllium-p2-v2.1.dts`
+- `beryllium-mp-v2.1.dts`
+
+Those wrappers include revision-specific `sdm845-v2.dtsi` / `sdm845-v2.1.dtsi`, the vendor SDE display description, per-board pinctrl and chained Beryllium common DTSI files. The 4.9 reference has board-specific touch/panel overlays, power rails, camera sensor descriptions, storage/USB, charging and other vendor nodes. These are the correct technical comparison inputs for the port, but they use downstream Qualcomm bindings and node names that are not source-compatible with the upstream-style 5.10 tree. Port each behavior into 5.10 bindings and validate it; do not copy the 4.9 DTS hierarchy verbatim or simply alter IDs.
+
+The 4.9 reference's Beryllium DTS Makefile enumerates the same five variant names found in the ROM FDT matrix. This resolves the prior source-reference gap, but the actual 5.10 port and semantic parity work remain outstanding.
 
 ## Build/package gate
 
 - [x] Extract and hash five ROM FDT goldens.
 - [x] Verify board/MSM identity tuples and cross-check original boot image.
 - [x] Record shared NVT/FTS touchscreen nodes.
-- [ ] Port common downstream Beryllium hardware description to Linux 5.10 bindings.
+- [x] Locate a matching Linux 4.9.337 Beryllium downstream reference and identify its five board wrapper sources (reference only).\n- [ ] Port common downstream Beryllium hardware description to Linux 5.10 bindings.
 - [ ] Add five independently validated DTS targets, preserving each full identity tuple.
 - [ ] Compare compiled DTBs semantically against each golden, including reserved memory, regulators, GPIO/pinctrl, display and touch.
 - [ ] Build all kernel subsystems and validate root integration.
