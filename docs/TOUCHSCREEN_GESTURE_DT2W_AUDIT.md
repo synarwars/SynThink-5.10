@@ -132,3 +132,14 @@ A robust DT2W port must preserve the vendor panel/DRM ordering while replacing t
 DT2S is still treated as a separate Android input/display policy: the driver can expose an on-screen double-tap event, but the Android policy must consume it and request display blanking. Do not make the controller driver directly disable DSI rails or reset the panel.
 
 **Additional source finding:** the exact vendor NVT path proves the protocol exists in the donor firmware/driver, but does not prove the currently selected Arrosos13 panel/controller firmware has that exact behavior. Validate PID, firmware version and actual panel FDT before port acceptance.
+
+
+## Build #205 result — optional FT5452/FT8719 generic match compile
+
+- Build #204 failed before compile because the DT binding patch's unified-diff hunk count was corrupt. The YAML hunk was corrected to `@@ -40,5 +40,7 @@`.
+- Build #205 [run 49711439953](https://github.com/synarwars/SynThink-5.10/actions/runs/49711439953) completed **SUCCESS**. Its log shows `CONFIG_TOUCHSCREEN_EDT_FT5X06=y`, compilation of `drivers/input/touchscreen/edt-ft5x06.o`, and compilation of `nt36xxx.o`.
+- The patch adds generic EDT match data for `focaltech,ft5452` and `focaltech,ft8719` and matching binding entries. This proves the patched generic driver object compiles in the current pinned Linux 5.10.3 build.
+- The patch does not add a `focaltech,focal` alias, enable a FocalTech DTS node, or port the full Xiaomi vendor FT8719 driver. It does not establish firmware compatibility, hardware probe, IRQ/reset/regulator behavior, panel notifier behavior or wake gestures.
+- Keep NVT and FTS panel paths mutually exclusive until the actual POCO F1 panel/touch controller is identified. FT5452 is an optional generic match target, not evidence that this is a POCO F1 panel.
+- **DT2W remains NOT IMPLEMENTED/NOT TESTED** for both the current generic NVT path and the FT8719 path. The NVT 0x13 wake command constant is unused by the target generic driver; the vendor wake path needs packet parsing, IRQ-wake and display/PM sequencing.
+- **DT2S remains NOT IMPLEMENTED/NOT TESTED** in kernel. It requires Android input/display policy and safe panel blanking integration.
