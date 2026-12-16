@@ -101,3 +101,14 @@ tracking a moving branch head.
 - Preparation: `tools/prepare_bakasu.py` creates the Kbuild symlink, adds Kconfig/Kbuild entries, applies reviewed Manual Hook call sites, and selects built-in Manual Hook in `beryllium_defconfig`.
 - The script verifies the exact tag/commit and fetches complete BakaSU history for deterministic Kbuild version metadata. It never runs upstream `setup.sh`.
 - Initial scope excludes Tracepoint hook and SUSFS. Magisk remains a separate boot-ramdisk integration/test path.
+
+
+## Latest source-stage checkpoint — 2026-12-16
+
+- Build #185: https://github.com/synarwars/SynThink-5.10/actions/runs/49695319280 — SUCCESS for pinned Linux 5.10.3, producing `vmlinux` and Beryllium DTB only; Image.gz remains deferred.
+- Source audit #455: https://github.com/synarwars/SynThink-5.10/actions/runs/49695334474 — SUCCESS.
+- Build artifact ID: `16954165149`; artifact SHA-256: `4bea7ce246e804157d1e742e311981dbc82fadf5d4bfcf34a9b972404069f050`.
+- Artifact contents were independently inspected. DTB SHA-256 `aabfaec7dd6852df1d81393b795a48429edfe2fa7b19b59542a33521d72da540`; vmlinux SHA-256 `00cc24588546034c4a152b0b0ece5999c23294f7e3786a8b3f7a9e4b7ec6c9cb`.
+- Generated DTB board ID `(69,0)`, MSM ID `(321,0x20001)`, and XBL reservation `0x85d00000 + 0x200000` were verified. 21 reserved-memory intervals had no pairwise overlap within the generated DTB.
+- Full evidence: `docs/BUILD_185_SOURCE_STAGE_AUDIT.md` and `docs/BERYLLIUM_BOARD_RESERVED_MEMORY_AUDIT.md`.
+- Important: build success and static DTB checks are not physical boot proof. ROM-vs-target reserved-memory ownership, exact bootloader-selected FDT, vendor ABI, graphics and hardware runtime remain open.
