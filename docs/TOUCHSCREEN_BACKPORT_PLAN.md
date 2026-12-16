@@ -203,3 +203,23 @@ Patch validation #37 passed for the driver/binding patch application before the 
 - Build #246: https://github.com/synarwars/SynThink-5.10/actions/runs/49784545998
 
 This is still a compile/contract candidate, not runtime proof. The 4.9 source confirms the firmware protocol, but actual wake behavior must be tested on the physical NT36672A panel and exact firmware. DT2S remains an Android display-on gesture, not implemented by this kernel patch. FTS/FT8719 DT2W is separate and remains open.
+
+
+## FT8719 DT2W port — 2026-12-16
+
+Patch: `.github/patches/beryllium/0006-edt-ft8719-double-tap-wake.patch`.
+
+The Beryllium vendor FocalTech driver provides concrete FT8719 gesture protocol evidence:
+- Gesture setup registers: `0xD1`, `0xD2`, `0xD5`–`0xD8` are programmed to `0xFF`.
+- Gesture enable: register `0xD0 = 0x01`; resume disables it with `0xD0 = 0x00`.
+- Gesture report header: read from `0xD3`; double tap is gesture ID `0x24`.
+- Vendor gesture mapping reports double tap as `KEY_WAKEUP`.
+
+The 5.10 patch adds this only to the FT8719 chip data, not FT5452. It uses `wakeup-source` opt-in, synchronizes IRQ disable/enable around mode changes, enables IRQ wake, reports `KEY_WAKEUP`, and restores normal controller mode on resume. It does not alter the Tianma/NVT DTB or select an EBBG panel node.
+
+- Patch `0006` has been added to the build script and isolated patch-validation workflow.
+- Full build #260 and validation #54 are running on the first integrated revision; newer build #261 / validation #55 include the final loop-index warning cleanup.
+- Build #260: https://github.com/synarwars/SynThink-5.10/actions/runs/49786439440
+- Validation #54: https://github.com/synarwars/SynThink-5.10/actions/runs/49786439537
+
+This is not runtime proof. The EBBG DTS still needs a separate target, and the FT8719 firmware on the actual panel must match the vendor protocol. DT2S remains a separate Android display-on gesture. FT5452 gesture support is intentionally not inferred from FT8719.
