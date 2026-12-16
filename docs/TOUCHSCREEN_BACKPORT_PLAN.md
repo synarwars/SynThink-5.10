@@ -223,3 +223,22 @@ The 5.10 patch adds this only to the FT8719 chip data, not FT5452. It uses `wake
 - Validation #54: https://github.com/synarwars/SynThink-5.10/actions/runs/49786439537
 
 This is not runtime proof. The EBBG DTS still needs a separate target, and the FT8719 firmware on the actual panel must match the vendor protocol. DT2S remains a separate Android display-on gesture. FT5452 gesture support is intentionally not inferred from FT8719.
+
+
+## Low-power wake and battery acceptance — 2026-12-16
+
+Upstream review adds an important caution for the gesture path. A 2025 touchscreen DTS correction for the SDM845 Shift6mq/FT5452 removed `wakeup-source` because it prevented the touchscreen regulators and IRQ from being disabled during suspend and could cause unexpected battery drain. The author explicitly deferred re-adding it until low-power and tap-to-wake behavior were implemented and tested:
+- https://lkml.iu.edu/hypermail/linux/kernel/2510.2/10683.html
+
+This is not a reason to remove wake support from the POCO F1 EBBG FT8719 or Tianma NVT path blindly; the electrical design and firmware are different. It is a requirement to treat wake mode as a power-state transition, not just an input event.
+
+Acceptance rules:
+1. Do not set `wakeup-source` on the FT5452 path without confirming its firmware gesture protocol, regulator policy and IRQ wake behavior. FT5452 currently has match data only.
+2. Keep FT8719 DT2W opt-in and limited to the confirmed EBBG controller/panel variant. Validate whether IOVCC/VCC must remain enabled in gesture mode or whether the controller supports a lower-power state.
+3. For NVT, measure suspend current with gesture mode disabled and enabled; confirm reset, regulator and IRQ state transitions and that resume reliably exits gesture mode.
+4. Test repeated suspend/resume, false wakes, pocket/proximity conditions, missed wake events and overnight battery drain.
+5. Do not treat a successful compile or `wakeup-source` property as proof of working DT2W.
+6. DT2S is a separate screen-on gesture/policy feature; specify the tap interval, spatial threshold, active area, enable control and false-trigger safeguards before implementing it.
+
+The upstream FT5452/FT8719 support patch adds controller match data and documents FT5452 as up to five touch points and FT8719 as up to ten; it identifies FT8719 as used by the POCO F1 EBBG variant. This validates the match-data approach, not the custom gesture or power-state patches:
+- https://lkml.iu.edu/hypermail/linux/kernel/2405.2/04443.html
