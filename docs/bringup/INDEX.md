@@ -10,6 +10,7 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 - [Beryllium five-variant DTB matrix and validation plan](BERYLLIUM_DTB_MATRIX.md)
 - [NVT/FTS touchscreen gesture backport and DT2W/DT2S plan](TOUCH_GESTURE_BACKPORT_2026-12-16.md)
 - [LZ4 v1.11.1 Linux 5.10 kernel backport plan](LZ4_1.11.1_KERNEL_BACKPORT.md)
+- [Build #316 verification, artifact hashes, warnings and next-stage gates](BUILD_316_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md)
 - [Latest next-stage subsystem audit](NEXT_STAGE_AUDIT_2026-12-16.md)
 - [ArrowOS 13 ROM image/DTB/partition audit](../ARROWOS13_ROM_COMPATIBILITY.md)
 - [Vendor HAL ↔ kernel driver matrix](VENDOR_HAL_DRIVER_MATRIX.md)
