@@ -78,6 +78,18 @@ if reset_property not in text:
     raise SystemExit("Beryllium NVT reset-gpios property missing")
 if 'wakeup-source;' not in text:
     text = text.replace(reset_property, reset_property + '\n                wakeup-source;', 1)
+
+# panel@0 is a child of the DSI controller and reg=<0> is its virtual
+# channel. Declare the one-cell, zero-size child address format on &dsi0;
+# do not inherit the SoC bus's two-cell address/one-cell size format.
+dsi_start = '&dsi0 {\n'
+dsi_cells = '\t#address-cells = <1>;\n\t#size-cells = <0>;\n'
+if text.count(dsi_start) != 1:
+    raise SystemExit("expected exactly one Beryllium &dsi0 overlay")
+if dsi_cells.strip() not in text:
+    text = text.replace(dsi_start, dsi_start + dsi_cells, 1)
+if text.count(dsi_cells.strip()) != 1:
+    raise SystemExit("DSI child address/size cell declarations are ambiguous")
 path.write_text(text)
 PY
 
