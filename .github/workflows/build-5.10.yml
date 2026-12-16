@@ -95,6 +95,10 @@ jobs:
         run: |
           set -euo pipefail
           bash .github/scripts/build-beryllium.sh 2>&1 | tee build.log
+          if grep -E 'Warning \\(reg_format\\): /soc@0/mdss@ae00000/dsi@ae94000/panel@0:reg|Warning \\(avoid_default_addr_size\\): /soc@0/mdss@ae00000/dsi@ae94000/panel@0' build.log; then
+            echo "::error::Beryllium DSI panel reg/address-cell warning remains unresolved."
+            exit 1
+          fi
 
       - name: Verify kernel config, outputs and checksums
         if: success()
@@ -149,6 +153,14 @@ jobs:
           fi
           echo "OK output: out/dist/modules.list (may be empty when all selected drivers are built-in)"
           module_count="$(cat out/dist/modules.count)"
+          test -s out/dist/modules.builtin
+          test -s out/dist/modules.builtin.count
+          grep -Fq 'drivers/input/touchscreen/nt36xxx' out/dist/modules.builtin
+          grep -Fq 'drivers/input/touchscreen/edt-ft5x06' out/dist/modules.builtin
+          builtin_count="$(cat out/dist/modules.builtin.count)"
+          test "$builtin_count" -gt 0
+          echo "Verified built-in driver inventory: $builtin_count entries."
+          sha256sum -c out/dist/SHA256SUMS
           [[ "$module_count" =~ ^[0-9]+$ ]]
           actual_count="$(wc -l < out/dist/modules.list | tr -d ' ')"
           test "$module_count" = "$actual_count"
