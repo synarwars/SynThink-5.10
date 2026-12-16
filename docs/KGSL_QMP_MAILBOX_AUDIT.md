@@ -71,3 +71,27 @@ The upstream AOSS binding documents the standard `qcom,sdm845-aoss-qmp` client a
 **Implementation gate:** before coding, enumerate every AOP QMP client and its message-buffer offset/channel in both ROM 4.9 and donor 5.4; decide whether to (a) adapt the AOSS client to the donor mailbox controller without duplicate memory/IRQ ownership, or (b) keep the target AOSS client and implement a compatible GMU transport through its existing QMP channel. Preserve QDSS clock, power-domain and cooling semantics. Do not merge handlers or add the DT node until one owner is selected and the shared-memory protocol is verified.
 
 No QMP code or DTS change has been applied by this audit.
+
+
+## Full AOP QMP consumer inventory — 2026-12-16
+
+A direct scan of the pinned Beryllium 5.4.302 SDM845 DTS and the ROM 4.9.337 SDM845 DTS confirms that the AOP mailbox is a shared platform transport, not a GPU-private channel. The 5.4 tree contains these consumer references to qmp_aop:
+
+- aop-msg-client: qcom,debugfs-qmp-client, mailbox name aop.
+- clock_aop: qcom,aop-qmp-clk-v1, mailbox name qdss_clk.
+- remote processor/PIL consumers: mss-pil, adsp-pil, slpi-pil, spss-pil and cdsp-pil.
+- A6xx GMU requests its own mailbox channel through the mailbox framework; its AOP packet is struct qmp_pkt (u32 size plus data pointer).
+
+The 4.9 SDM845 DTS independently contains the same broad client families, including debugfs, QDSS clock and remote processor PIL clients. This confirms that replacing or disabling the shared QMP provider without preserving all client contracts risks breaking subsystem boot/shutdown and tracing/clock control, not merely KGSL.
+
+The 5.4 qmp_aop node describes 0xc300000/0x100000 message RAM and 0x1799000c/4 IRQ register resource, GIC SPI 389 rising edge, mask 1, mailbox descriptor offset 0 and one mailbox cell. These source DTS facts do not prove that the installed phone firmware has identical runtime ownership; they do establish the source-level compatibility contract that a port must preserve.
+
+### Updated safe implementation gate
+
+1. Treat the donor MSM_QMP controller as the provider for multiple clients, not a GPU-only helper.
+2. Before selecting a provider architecture, enumerate every actual target 5.10 consumer and the exact per-client buffer/channel semantics, not just DTS phandles.
+3. If retaining target QCOM_AOSS_QMP, prove how the GMU obtains the donor qmp_pkt protocol without introducing a second owner of the AOP message RAM or IRQ. If replacing it, port all required AOSS semantics (QDSS clock, power domains, cooling) and all QMP clients as one coordinated dependency series.
+4. Keep the AOP node disabled/absent until resource ownership, interrupt handling, protocol handshake and client migration are reviewed together.
+5. Only then implement the minimal controller/transport, run W=1 compile and DT validation, and test AOP message flow plus remoteproc/QDSS clients on hardware.
+
+No QMP implementation or DTS enablement is made by this inventory update.
