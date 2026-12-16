@@ -296,3 +296,13 @@ The Build #205 diagnostics archive was retrieved and unpacked for source/config 
 - Audio/Q6, TAS2559, WCN3990 Wi-Fi/BT, UFS and SD nodes inventoried; firmware/userspace tests remain open.
 - Stage I inventory PARTIAL. No kernel source, DTS, Kconfig/Kbuild change and no new kernel build. See detailed report.
 - Next Stage J: root/security, module behavior, SELinux, suspend/resume and runtime stability. Stage I gates remain open.
+
+
+## Stage J — root/security/suspend/runtime audit — 2026-12-16
+
+- Report: `docs/STAGE_J_ROOT_SECURITY_RUNTIME_AUDIT.md`.
+- Build #205 compiled `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y` and BakaSU built-in objects. This is compile-only evidence; manager handshake, root grant, modules, SELinux transitions and runtime behavior remain untested.
+- Magisk is a separate boot/ramdisk integration and has not been tested. Final boot packaging remains deferred with `Image.gz`.
+- SELinux enforcing, module mount namespaces, post-fs-data/services, hook ABI, AVB/ramdisk layout and suspend/resume are open.
+- Stage J initial audit PARTIAL; no source/config/ramdisk/SELinux change and no new kernel build.
+- Next Stage K: reproducibility, ROM 4.9 ABI/DTB/boot image closure and final packaging. Physical boot remains mandatory proof.
