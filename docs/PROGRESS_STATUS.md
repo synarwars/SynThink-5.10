@@ -229,3 +229,10 @@ This is a process/status update; it does not claim a new kernel build or device 
 - Target 5.10 qcom_aoss maps the same message RAM and requests SPI 389 with IRQF_ONESHOT but without IRQF_SHARED. A naive dual-driver enable is invalid because all handlers on a shared IRQ must request sharing; changing the flag alone would still leave two protocol state machines accessing the same message RAM.
 - Target and donor both use an APSS shared mailbox channel for doorbell notification, but that does not resolve the receive IRQ/message-RAM conflict.
 - QMP next action is a single-owner migration/adapter design with all AOSS QDSS, power-domain, cooling, remoteproc, CoreSight and GMU client semantics preserved. No driver or DTS enablement has been attempted.
+
+
+### GPU path distinction audit — 2026-12-16
+
+- Target 5.10 includes DRM/MSM Adreno A6xx (a6xx_gpu.c + a6xx_gmu.c), with PAS/ZAP secure loading, SMMU page-table updates, GMU HFI/OOB control and OPP/devfreq support. This path does not use the donor KGSL GMU qmp_pkt mailbox interface.
+- Arrosos13 proprietary 32/64-bit libgsl.so exposes KGSL-specific ioctls; target DRM/MSM is not a drop-in KGSL UAPI replacement. Donor 5.4 KGSL remains a separate backport path with QMP/AOP, SCM/PAS, clock, SMMU and DMA-BUF/ION dependencies.
+- PASS: target source path identified and distinguished. BLOCKED: Android vendor KGSL/SDE ABI closure. NOT TESTED: GPU initialization/rendering on device. No GPU source/config/DTS changes made.
