@@ -162,3 +162,10 @@ The pinned target includes ARM SMMU v1/v2, Qualcomm SDM845 SMMU500 integration, 
 Target already contains the SDM845 Adreno SMMU provider and a GPU-specific `adreno_smmu_priv` interface. Target DTS binds GPU SID 0 and GMU to the SMMU at `0x05040000`; Apps SMMU is a separate existing owner. Donor 5.4 KGSL DTS describes the same physical GPU SMMU using a separate `kgsl_smmu` parent and child context devices (user, secure, GMU user/kernel). Do not import that node alongside the target node.
 
 Donor KGSL uses generic IOMMU map/attach/fault APIs plus Qualcomm domain attributes (dynamic, process ID, context bank, TTBR0, context ID, split tables, LLC and secure VMID). Target's Adreno private interface exposes only TTBR1 config retrieval and TTBR0 config switching callbacks; target DRM/MSM shows one consumer pattern but is not a KGSL port. Context-bank 0 is reserved for GPU SID 0 in target provider. **Classification:** SMMU provider present; GPU SMMU DT present; donor KGSL domain contract incompatible/unmapped; secure domain blocked by Stage D; KGSL IOMMU adapter not implemented. Details: `docs/KGSL_STAGE_F_SMMU_IOMMU_AUDIT.md`.
+
+
+## Stage G — GPU clocks / regulators / GMU power — 2026-12-16
+
+Target SDM845 GPUCC (229 lines) is materially smaller than the Beryllium donor (846 lines): donor includes VDD voltage-corner classes, PLL/GFX3D and additional CX/GX clocks, and reset-controller wiring absent from the target provider. Donor A6xx GMU requires QMP AOP packet transport, PDC/RSCC, HFI, GMU IOMMU contexts, firmware/ZAP, regulator/clock sequencing and robust timeout/recovery. Target MDT loader and SCM PAS auth/shutdown APIs exist, but exact firmware PAS ID, segment layout, reserved-memory sizing and ownership are not yet established.
+
+Decision: no donor GPUCC/GMU wholesale copy, no guessed ZAP carveout and no fake clock/firmware stubs. Stage G remains source-audit PARTIAL. Close Stage C QMP, Stage D secure ownership and Stage F SMMU before enabling KGSL. Full report: `docs/KGSL_STAGE_G_GPU_GMU_POWER_AUDIT.md`.
