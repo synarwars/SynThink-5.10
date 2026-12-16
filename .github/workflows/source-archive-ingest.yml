@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - ".github/workflows/source-archive-ingest.yml"
+      - "rebaseexp.zip"
   workflow_dispatch:
 
 permissions:
@@ -21,7 +22,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p source-input
           curl --fail --location --retry 4 --retry-all-errors "https://github.com/synarwars/SynThink-5.10/releases/download/sourceksl/hydra5.4.zip" -o source-input/hydra5.4.zip
-          curl --fail --location --retry 4 --retry-all-errors "https://github.com/synarwars/SynThink-5.10/releases/download/sourceksl/rebaseexp.zip" -o source-input/rebaseexp.zip
+          curl --fail --location --retry 4 --retry-all-errors "https://raw.githubusercontent.com/synarwars/SynThink-5.10/main/rebaseexp.zip" -o source-input/rebaseexp.zip
           echo "b8304d5120cc5b939c85463638234161bd9f0748a0a30fb7c996906f99dbdc0d  source-input/hydra5.4.zip" | sha256sum --check
           echo "551dc9770b09728628478fc9cb016bb4a4d622dd82652a99b87d327140faf26d  source-input/rebaseexp.zip" | sha256sum --check
           for archive in source-input/*.zip; do
