@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Static safety audit for Beryllium NVT/FTS wake-gesture integration.
+
+This checks source structure after patches have been applied. It is not a
+substitute for firmware protocol review, IRQ/suspend testing, or hardware tests.
+"""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+
+def function_body(source: str, name: str) -> str:
+    marker = name + "("
+    pos = source.find(marker)
+    if pos < 0:
+        raise SystemExit(f"missing function: {name}")
+    brace = source.find("{", pos)
+    if brace < 0:
+        raise SystemExit(f"missing body for function: {name}")
+    depth = 0
+    for i in range(brace, len(source)):
+        if source[i] == "{":
+            depth += 1
+        elif source[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[brace + 1:i]
+    raise SystemExit(f"unterminated function body: {name}")
+
+
+def require(label: str, body: str, tokens: tuple[str, ...]) -> None:
+    missing = [token for token in tokens if token not in body]
+    if missing:
+        raise SystemExit(f"{label}: missing required safety tokens: {missing}")
+    print(f"PASS {label}: {len(tokens)} structural checks")
+
+
+def forbid(label: str, body: str, tokens: tuple[str, ...]) -> None:
+    found = [token for token in tokens if token in body]
+    if found:
+        raise SystemExit(f"{label}: forbidden tokens present: {found}")
+    print(f"PASS {label}: forbidden key injection absent")
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: audit-touch-wake.py KERNEL_SOURCE")
+    root = pathlib.Path(sys.argv[1])
+    nvt_path = root / "drivers/input/touchscreen/nt36xxx.c"
+    fts_path = root / "drivers/input/touchscreen/edt-ft5x06.c"
+    nvt = nvt_path.read_text()
+    fts = fts_path.read_text()
+
+    nvt_suspend = function_body(nvt, "nt36xxx_i2c_suspend")
+    nvt_resume = function_body(nvt, "nt36xxx_i2c_resume")
+    nvt_report = function_body(nvt, "nt36xxx_report")
+    require("NVT suspend wake lifecycle", nvt_suspend, (
+        "device_may_wakeup", "disable_irq", "enable_irq_wake",
+        "NT36XXX_CMD_ENTER_WKUP_GESTURE", "disable_irq_wake",
+        "enable_irq", "wakeup_gesture = true",
+    ))
+    require("NVT resume wake cleanup", nvt_resume, (
+        "wakeup_gesture", "disable_irq_wake", "wakeup_gesture = false",
+    ))
+    require("NVT gesture event", nvt_report, (
+        "NT36XXX_GESTURE_DOUBLE_TAP", "pm_wakeup_event",
+        "KEY_WAKEUP", "goto xfer_error",
+    ))
+    forbid("NVT gesture event", nvt_report, ("KEY_POWER",))
+
+    fts_suspend = function_body(fts, "edt_ft5x06_ts_suspend")
+    fts_resume = function_body(fts, "edt_ft5x06_ts_resume")
+    fts_irq = function_body(fts, "edt_ft5x06_ts_isr")
+    require("FTS suspend wake lifecycle", fts_suspend, (
+        "device_may_wakeup", "has_gesture", "disable_irq",
+        "FTS_REG_GESTURE_EN", "enable_irq_wake",
+        "gesture_suspend_failed", "enable_irq", "wakeup_gesture = true",
+    ))
+    require("FTS resume wake cleanup", fts_resume, (
+        "wakeup_gesture", "disable_irq_wake", "wakeup_gesture = false",
+    ))
+    require("FTS gesture event", fts_irq, (
+        "wakeup_gesture", "FTS_REG_GESTURE_OUTPUT",
+        "FTS_GESTURE_DOUBLE_TAP", "pm_wakeup_event", "KEY_WAKEUP",
+    ))
+    forbid("FTS gesture event", fts_irq, ("KEY_POWER",))
+
+    print("NOTE: static structure only; no firmware, IRQ electrical, suspend-current, or device behavior is proven.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
