@@ -45,7 +45,7 @@ preservation, and recovery behavior on physical beryllium hardware.
 - `CROSS_COMPILE_COMPAT=arm-linux-gnueabi-`
 - Historical full-image baseline: Build #26 produced `Image.gz` + DTB (separate, immutable baseline).
 - Main build target: `vmlinux modules dtbs`; Image.gz remains deferred. The main build workflow is manual-dispatch only and fetches the exact pinned Linux SHA.
-- Work-branch structural staging target: `vmlinux dtbs`; its workflow is manual-dispatch only and does not assert or copy Image.gz.
+- Work-branch structural staging target: `vmlinux` + Beryllium DTB only; `.github/workflows/build-5.10.yml` supports manual dispatch and a path-filtered push trigger for source/build-script changes. It does not generate or copy Image.gz.
 - The main and staging workflows are separate; do not treat a staging run as a full main build.
 - Build output is not considered boot-tested until a physical POCO F1 test passes.
 
@@ -129,3 +129,4 @@ tracking a moving branch head.
 - The reviewed source transformation is now implemented by `tools/apply_nvt_beryllium_patch.py`. The script validates exact original blocks, refuses partial/unexpected source states, and can run in `--check` mode without modifying the checkout.
 - `.github/scripts/build-beryllium.sh` applies it only to the disposable pinned kernel checkout. Source Audit runs `--check` before the build. This changes the board DTS compatible to `novatek,nt36672a`, normalizes reset GPIO naming, adds the matching OF/schema compatible, and changes the generic NVT driver to optional VDD/VIO regulator handling.
 - The transformation does not implement NVT DT2W/DT2S, vendor firmware upgrade, or LAB/IBB sequencing. Physical controller ID and rail correctness still require device validation.
+\n\n## DTB structural audit tooling\n\n- Read-only parser: `tools/audit_beryllium_dtb.py`. It validates the generated Beryllium/SDM845 root identity, Adreno 630 node, reserved-memory presence, NVT node and DSI panel, and reports FTS/NVT compatible warnings. It is invoked by the staging build workflow after DTB generation and its JSON report is uploaded with diagnostics.\n- The checker is structural only; it does not compare the generated DTB with the installed Arrosos13 FDT or prove runtime probe/boot behavior.\n
