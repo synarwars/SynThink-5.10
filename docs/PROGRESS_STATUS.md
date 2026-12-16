@@ -409,3 +409,33 @@ Stage K is **camera/charging BLOCKED; USB peripheral compile PASS only**. Curren
 - [ ] Physical boot, suspend/resume, stutter/frame-time, thermal, touch, camera, USB and charging validation.
 
 **Bootability remains unproven.** Build #205 is an older source commit and does not cover all docs-only checkpoints. No claim of bug-free boot, root-manager compatibility, camera, charging or stutter-free behavior is made until the missing stacks are implemented and physical tests pass.
+
+
+## Stage L — BakaSU/ReSukiSU, Magisk, SELinux and AnyKernel3 (2026-12-16)
+
+- [x] Verified BakaSU v4.2.0-rc3 exact pin `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+- [x] Build #205 confirms BakaSU Manual Hook objects compile into `drivers/kernelsu/built-in.a` and final `vmlinux` links successfully.
+- [x] Verified SELinux, KALLSYMS_ALL, ARM32 compat, OverlayFS, tmpfs, FUSE and BinderFS config.
+- [x] Identified `CONFIG_MODULES` is not set; external `.ko` loading is unavailable. Root-manager filesystem modules remain distinct from kernel modules.
+- [x] Inspected pinned AnyKernel3 core: dump/repack boot ramdisk, Magisk state detection via magiskboot, preserve Magisk backup metadata.
+- [x] Confirmed current AnyKernel3 overlay is reference-only, not a flashable ZIP; candidate boot partition path/A-only assumption requires device verification.
+- [x] Added `docs/ROOT_BAKASU_MAGISK_INSTALLER_AUDIT.md` and updated `docs/BAKASU_INTEGRATION_AUDIT.md`.
+- [ ] BakaSU manager APK handshake, root grant, policy persistence, module install/uninstall and reboot tests.
+- [ ] Magisk patched boot install, ramdisk preservation and SELinux tests.
+- [ ] Test BakaSU and Magisk separately; do not assume coexistence.
+- [ ] Confirm actual recovery boot block, A-only layout, boot header, DTB placement and AVB behavior.
+- [ ] Physical POCO F1 boot, recovery/uninstall and root operation.
+
+Stage L is **BakaSU kernel compile PASS; Magisk ramdisk path source-audited; runtime root/install NOT TESTED**.
+
+## Stage L documentation ledger
+
+- Root/BakaSU/Magisk installer report: `0f39f00587dd0660dd3a610793bdb2b223ff91f4`.
+- BakaSU integration audit update: `61e0db3001618a232ce1e2b527206397d29f1780`.
+- Progress ledger update: this commit.
+
+## Latest source-audit validation before Stage L
+
+- Full-source audit run `49719200179` (#564) on commit `b4b624f33a3520b736b7da50b2169136b01a560c`: SUCCESS (the Stage I/J/K documentation and touchscreen reconciliation checkpoint passed).
+- Stage L documentation commits are newer than run #564; the next full-source audit must complete before declaring the latest HEAD audit-verified.
+- Build #205 remains the last kernel compile. Stage L contains documentation/source inspection only; no kernel source or DTS changes.
