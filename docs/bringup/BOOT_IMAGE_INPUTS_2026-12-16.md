@@ -80,3 +80,27 @@ The boot header is v1 with 4096-byte pages and `second_size=0`. Android header v
 - [ ] Verified-tool full unpack and repack round-trip test.
 
 **Integration rule:** do not simply replace the kernel in either image yet. First identify why the working image has the tuna-named additions, determine the actual bootloader-selected DTB/board revision, and validate the original boot-chain metadata. Preserve the working ramdisk only if its extra files are understood and required by this ROM/device.
+
+
+## Kernel stream and appended DTB inspection
+
+The gzip kernel streams were decompressed with a streaming zlib reader. Both contain a valid gzip member followed by concatenated FDT blobs (the trailing bytes are not part of the gzip member). The kernel release strings are:
+
+- Stock `boot.img`: `4.9.337-Etude-Op.13-No.2-g7c7048d2` (clang 17.0.2 build string).
+- Working `boot-working.img`: `4.9.337-SynThink` (Ubuntu clang 18.1.3 build string; build timestamp in the embedded banner is 2026-12-13).
+
+Thus the currently working image is **not a Linux 5.10 kernel**; it is a customized Linux 4.9.337 kernel. The two kernels decompress to approximately 39.46 MB and 39.42 MB respectively, with different compressed sizes and build identities.
+
+The stock kernel has **17 valid appended FDTs**, including the five Beryllium variants below, plus generic Qualcomm SDM845 QRD/CDP/MTP/RUMI/SIM trees. The working kernel has **5 valid appended FDTs**, all Beryllium variants:
+
+| Beryllium DTB model | MSM ID | Board ID |
+|---|---|---|
+| P2 v2.1 | `(0x141, 0x20001)` | `(0x3e, 0)` |
+| P1 v2.1 | `(0x141, 0x20001)` | `(0x3d, 0)` |
+| P0 v2 | `(0x141, 0x20000)` | `(0x3c, 0)` |
+| MP v2.1 | `(0x141, 0x20001)` | `(0x45, 0)` |
+| P0 v2.1 | `(0x141, 0x20001)` | `(0x3c, 0)` |
+
+This is a major compatibility finding: the working image contains all five named Beryllium DTB identities, whereas the current SynThink 5.10 CI checkpoint previously built only MP v2.1. That single MP v2.1 DTB must not be used as a substitute for the complete working-image board matrix. The bootloader's actual board ID still must be read from the device/boot logs before selecting a test DTB.
+
+The FDTs were parsed from their validated FDT headers and structure blocks, and their root `model`, `compatible`, `qcom,msm-id`, and `qcom,board-id` properties were decoded. This establishes appended DTB identity and inventory, not full semantic equivalence of their nodes or panel/touch variants. AVB/footer and cmdline inspection remains pending.
