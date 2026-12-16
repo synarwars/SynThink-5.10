@@ -1,6 +1,10 @@
 name: Audit Linux 5.4 Reference ZIPs
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/audit-linux54-reference.yml'
   workflow_dispatch:
     inputs:
       release_tag:
