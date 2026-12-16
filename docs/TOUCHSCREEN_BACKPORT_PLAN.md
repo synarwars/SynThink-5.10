@@ -180,3 +180,26 @@ This is regulator lifecycle groundwork only. It does not add an EBBG DTS node, v
 - Patch validation #25 failed because the workflow still asserted the previous binding form `iovcc-supply: true`, while the pinned 5.10 schema uses a `maxItems` supply property. The assertion was corrected to check the property name.
 - Patch validation #27 passed with the corrected schema assertion and all patch applications.
 - Builds #232/#233 are earlier intermediate revisions and must not be used as the final IOVCC build result.
+
+
+## NVT DT2W implementation candidate — 2026-12-16
+
+Patch: `.github/patches/beryllium/0005-nt36xxx-double-tap-wake.patch`.
+
+Source evidence from the pinned Beryllium Linux 4.9 vendor driver:
+- Host command `0x13` enters Novatek wake-gesture mode; `0x11` enters deep sleep.
+- Double tap is gesture ID `15`; the vendor driver also accepts custom data protocol ID `30`, gesture page `1`, function ID `15`.
+- The vendor driver's gesture key map reports double tap as `KEY_WAKEUP`.
+
+The 5.10 backport:
+- Opts in only when the NVT DT node has `wakeup-source;` and userspace has not disabled device wakeup.
+- Serializes controller mode changes against the threaded IRQ, enables IRQ wake, sends command 0x13 and parses only the double-tap ID.
+- Reports `KEY_WAKEUP` and a PM wakeup event; it does not synthesize `KEY_POWER`.
+- Retains command 0x11 deep sleep when wakeup is disabled and fixes the error path to re-enable IRQ if the sleep command fails.
+- Adds `wakeup-source: true` to the NT36xxx binding and the build-script transformation for the Beryllium NVT node.
+
+Patch validation #37 passed for the driver/binding patch application before the CI workflow was extended to assert the DTS opt-in. The current workflow validation #40 and full build #246 include the complete updated DTS transformation and assertions:
+- Validation #40: https://github.com/synarwars/SynThink-5.10/actions/runs/49784623976
+- Build #246: https://github.com/synarwars/SynThink-5.10/actions/runs/49784545998
+
+This is still a compile/contract candidate, not runtime proof. The 4.9 source confirms the firmware protocol, but actual wake behavior must be tested on the physical NT36672A panel and exact firmware. DT2S remains an Android display-on gesture, not implemented by this kernel patch. FTS/FT8719 DT2W is separate and remains open.
