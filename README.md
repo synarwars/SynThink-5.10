@@ -49,6 +49,7 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 - [Five-variant Beryllium DTB matrix](docs/bringup/BERYLLIUM_DTB_MATRIX.md)
 - [Extracted ROM working-image DTB goldens and SHA-256 matrix](docs/bringup/ROM_GOLDEN_DTB_EXTRACTION_2026-12-16.md)
 - [Adreno 630 KGSL compatibility and Linux 5.10 port audit](docs/bringup/ADRENO630_KGSL_510_PORT_AUDIT_2026-12-16.md)
+- [Rebaseexp donor inventory and KGSL/DT implementation gates](docs/bringup/ADRENO630_KGSL_510_PORT_AUDIT_2026-12-16.md) — rebaseexp is the selected Beryllium donor; archive audit: `.github/scripts/audit-rebaseexp-donor.py`.
 - [ROM golden DTB comparison](docs/bringup/ROM_GOLDEN_DTB_COMPARISON.md)
 - [SDM845 revision driver-match audit](docs/bringup/SDM845_REVISION_DRIVER_MATCH_AUDIT.md)
 - [Vendor HAL ↔ kernel driver matrix](docs/bringup/VENDOR_HAL_DRIVER_MATRIX.md)
