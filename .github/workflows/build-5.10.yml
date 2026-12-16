@@ -102,6 +102,8 @@ jobs:
           sha256sum rebaseexp.zip
           bash .github/scripts/prepare-rebaseexp-kgsl-port.sh rebaseexp.zip kernel
           echo "KGSL donor source copied byte-for-byte: 105 files; no source pruning or edits." >> "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/audit-kgsl-header-deps.py kernel --output kernel/out/dist/kgsl-header-dependency-audit.md
+          cat kernel/out/dist/kgsl-header-dependency-audit.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Configure and compile kernel core, modules and beryllium DTB (Image.gz deferred)
         run: |
