@@ -291,3 +291,24 @@ This is a process/status update; it does not claim a new kernel build or device 
 | Physical POCO F1 boot | NOT TESTED |
 
 Do not promote a config overlay or a source-audit result to subsystem PASS. The next blocking work remains KGSL A630/GMU provider and UAPI closure, with a fresh build/source audit required against the current branch before accepting the TSENS overlay.
+
+## LLD parser CI correction — 2026-12-16
+
+- Build run [49705555480](https://github.com/synarwars/SynThink-5.10/actions/runs/49705555480) failed before kernel configuration/compile. The pinned Neutron LLD 24.0.0 toolchain installed and reported correctly; failure was limited to `git apply --check` for the first version of `0002-kbuild-lld-version-parser-clang-git-suffix.patch`.
+- Root cause: incorrect unified-diff hunk start/count in the new patch, not a kernel compiler or source error.
+- Corrected patch hunk to match the exact pinned Linux 5.10.3 `scripts/lld-version.sh` context (`@@ -9,9 +9,12 @@`) in commit `b599593ff9f06f059624aec3c516c2365d28ea6c`.
+- Added a build-script note to trigger CI on commit `6ac032a12c13554cc74b596d8af8c7ff701331b2`.
+- Revalidation build: run [49706197249](https://github.com/synarwars/SynThink-5.10/actions/runs/49706197249), currently in progress at checkout; full-source audit run [49706197318](https://github.com/synarwars/SynThink-5.10/actions/runs/49706197318), queued. No success is claimed until both runs finish.
+- LLD expected parser result for Neutron LLD 24.0.0 is `240000`; CI must prove the patch applies, parser emits a numeric 5/6-digit version and the kernel compile passes.
+- Prior successful compile checkpoint remains Build #189, run [49700790819](https://github.com/synarwars/SynThink-5.10/actions/runs/49700790819), which produced `vmlinux` and the Beryllium DTB. This does not prove ROM 4.9 boot or hardware operation.
+
+## Current execution state
+
+- [x] Corrected the LLD unified-diff hunk and committed the fix.
+- [ ] Verify corrected patch application and parser output in CI.
+- [ ] Complete fresh `vmlinux dtbs` build after parser fix.
+- [ ] Re-inspect resulting config, DTB, checksums and diagnostic artifact.
+- [ ] Update the compatibility matrix from the actual generated outputs.
+- [ ] Continue with reserved-memory/DTB contract, KGSL provider closure, panel-specific FTS/NVT, USB/charging, camera and runtime driver dependencies.
+- [ ] Keep `Image.gz`, boot repacking and flashable packaging deferred.
+
