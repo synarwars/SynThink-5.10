@@ -60,3 +60,14 @@ Do not enable `CONFIG_KSU` before steps 1–5 pass. Do not integrate SUSFS in th
 - [ ] Apply the Manual Hook call-site patch series.
 - [ ] Pass the tagged checker and compile with BakaSU enabled.
 - [ ] Validate root and boot behavior on physical hardware.
+
+
+## Manual Hook patch checkpoint — 2026-12-16
+
+Patch `.github/patches/beryllium/0007-bakasu-manual-hooks.patch` adds the required BakaSU v4.2.0-rc3 call sites to the pinned Linux 5.10.3 source:
+- `fs/exec.c`: `ksu_handle_execveat` before exec and `ksu_handle_post_execveat` before filename cleanup.
+- `fs/open.c`: `ksu_handle_faccessat` in `do_faccessat`, covering the shared access syscall path.
+- `fs/stat.c`: `ksu_handle_stat` in native/compat stat-at paths; `ksu_handle_newfstat_ret` and `ksu_handle_fstat64_ret` after successful stat copies.
+- `kernel/reboot.c`: `ksu_handle_sys_reboot` before CAP_SYS_BOOT validation.
+
+The automatic setuid, initrc/sys_read and input hooks remain enabled in the tagged Kconfig. The exact tagged `manual_hook_check.mk` must still run inside the full kernel build; source marker checks alone are not sufficient. Build #268 and the latest patch-validation run are pending. No runtime root claim is made.
