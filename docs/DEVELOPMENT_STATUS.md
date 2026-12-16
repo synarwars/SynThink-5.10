@@ -905,3 +905,16 @@ Continue Arrosos13/Linux 4.9 boot-critical closure, not performance tuning: sele
 - Image.gz was not generated, as requested. No boot image, flashable ZIP, partition write or physical device test was performed.
 - Next work order: (1) reconcile exact Arrosos13 boot FDT, board revision, reserved-memory/firmware ownership and first-stage storage/mount path; (2) close KGSL A630/GMU/SMMU/QMP/secure-buffer/ION/SDE provider dependencies; (3) port/validate panel-specific NVT and vendor FTS including DT2W/DT2S; (4) audit USB host/dual-role, Type-C, charging/gauge, thermal/TSENS, camera ISP/ICP, CPUFreq/devfreq and memory pressure; (5) run Magisk ramdisk and BakaSU runtime tests separately; then proceed to boot image generation and controlled boot validation.
 - Build and source-audit PASS are not boot PASS. The 4.9 ROM compatibility objective remains OPEN until the actual Arrosos13 FDT/vendor ABI and hardware are validated on device.
+
+## Resolved Build #214 config/DTB inspection — 2026-12-16
+
+Build #214 diagnostic artifact was independently inspected from the extracted local copy in /mnt/data/SynThink-5.10-audit/build214/.
+
+- Pinned source commit: 8675b51ec28a3feafed4e230dd9f62f11b3d8903.
+- Artifact SHA-256: vmlinux = 64a76c6b26283dedf48f414d3ae7ad8dfcbba26c3cc60dabbd0ed7b72d0fab89; Beryllium DTB = cbadeeeb74eaaca484b7214807b25f6edb55264bdc2e55ceb4b54e9bc5a79f8a.
+- Resolved config has Android/Binder, KSU Manual Hook, CPUFreq schedutil, thermal/TSENS, PSI/MEMCG, zRAM/zsmalloc, ext4/F2FS, ION, ARM SMMU, USB DWC3/QCOM + gadget + role-switch + Type-C and generic V4L2 framework enabled.
+- DTB contains Beryllium/SDM845, Adreno 630.2 GPU node, GPU ZAP memory-region reference, reserved-memory entries, Novatek node novatek,nt36672a, and DSI panel tianma,nt36672a.
+- Critical missing integration: CONFIG_QCOM_KGSL/KGSL source absent; current GPU config is DRM/MSM, not Android vendor KGSL. No Qualcomm camera ISP/ICP/CSIPHY/CSID driver config found (only generic V4L2). No dedicated battery/charger/fuel-gauge driver config found (PMIC SPMI/regulator and generic power_supply alone are not a full charging stack).
+- USB host/device framework is enabled in config, but role-switch/PHY/Type-C/charger behavior still needs exact DTS and runtime validation. A config symbol alone is not evidence of correct board wiring.
+- The generated touch DTB uses novatek,nt36672a; the known Arrosos13 vendor FDT candidate previously inspected advertises novatek,NVT-ts. The actual installed ROM FDT has not yet been supplied/compared byte-for-byte. Do not infer that generated DTB will bind to the ROM panel just because NVT object compiles.
+- These findings are recorded in docs/BUILD_214_RESOLVED_CONFIG_DTB_AUDIT.md and docs/ARROSOS13_BOOT_CHAIN_COMPAT_AUDIT.md.
