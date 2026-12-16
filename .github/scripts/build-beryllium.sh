@@ -26,6 +26,23 @@ cd "$KERNEL_DIR"
 [[ -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts ]] || fail "POCO F1 DT missing"
 mkdir -p "$OUT_DIR"
 
+# Linux 5.10's lld-version.sh expects a strictly numeric patch component.
+# Neutron LLD identifies itself with a git suffix (for example 24.0.0git).
+# Normalize the version parser in the build workspace; keep the pinned source immutable.
+LLD_PATCH="$ROOT_DIR/patches/0002-kbuild-lld-version-parser-clang-git-suffix.patch"
+LLD_VERSION_SCRIPT="$KERNEL_DIR/scripts/lld-version.sh"
+[[ -s "$LLD_PATCH" ]] || fail "LLD version parser patch missing"
+if grep -Fq "grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+'" "$LLD_VERSION_SCRIPT"; then
+  echo "LLD version parser compatibility patch already applied"
+else
+  grep -Fq 'VERSION=$(echo $linker_string | cut -d' "$LLD_VERSION_SCRIPT" || fail "Unexpected lld-version.sh source context"
+  git -C "$KERNEL_DIR" apply --check "$LLD_PATCH"
+  git -C "$KERNEL_DIR" apply "$LLD_PATCH"
+fi
+LLD_VERSION="$(scripts/lld-version.sh ld.lld)"
+[[ "$LLD_VERSION" =~ ^[0-9]{5,6}$ ]] || fail "Unable to parse numeric LLD version: $LLD_VERSION"
+echo "Parsed LLD version: $LLD_VERSION"
+
 # Apply the reviewed KVM relocation fix exactly once.
 KVM_PATCH="$ROOT_DIR/patches/0001-KVM-arm64-avoid-short-range-hyp-panic-relocations.patch"
 KVM_ENTRY="$KERNEL_DIR/arch/arm64/kvm/hyp/entry.S"
