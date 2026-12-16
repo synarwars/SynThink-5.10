@@ -221,3 +221,11 @@ This is a process/status update; it does not claim a new kernel build or device 
 - LZ4 v1.11.1 remains **host CLI/tooling PASS** at immutable commit aa4647fad575d01a874aaaadcdbe8e6a40e072f5; kernel in-tree lib/lz4 intentionally remains kernel-adapted and unchanged. No claim of kernel codec upgrade or boot decompression test.
 - AOSS/QMP correction: target qcom_aoss.c and qcom,sdm845-aoss-qmp already exist and own message RAM, doorbell channel, IRQ, QDSS clock, power domains and cooling. Missing piece is a target-compatible bridge/provider for the donor 5.4 GMU struct qmp_pkt mailbox API. KGSL remains BLOCKED; no second QMP owner added.
 - No new kernel compile was launched by the docs-only updates. No physical boot or runtime hardware tests are claimed.
+
+
+### QMP IRQ/resource conflict proof — 2026-12-16
+
+- Donor 5.4 qmp_mbox requests SPI 389 using IRQF_TRIGGER_RISING | IRQF_SHARED and maps message RAM 0x0c300000/0x100000 plus IRQ register 0x1799000c/4.
+- Target 5.10 qcom_aoss maps the same message RAM and requests SPI 389 with IRQF_ONESHOT but without IRQF_SHARED. A naive dual-driver enable is invalid because all handlers on a shared IRQ must request sharing; changing the flag alone would still leave two protocol state machines accessing the same message RAM.
+- Target and donor both use an APSS shared mailbox channel for doorbell notification, but that does not resolve the receive IRQ/message-RAM conflict.
+- QMP next action is a single-owner migration/adapter design with all AOSS QDSS, power-domain, cooling, remoteproc, CoreSight and GMU client semantics preserved. No driver or DTS enablement has been attempted.
