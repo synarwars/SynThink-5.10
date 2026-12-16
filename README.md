@@ -57,15 +57,15 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-**Full Build #306 passed** on framework commit `7784ca57b85796b834de30438dd809720c36adef`: [GitHub Actions run #306](https://github.com/synarwars/SynThink-5.10/actions/runs/49829756120). All 12 steps passed, including pinned Linux 5.10.3 source checkout, AArch64 `vmlinux`, modules target, MP v2.1 DTB, resolved config, output/checksum validation and artifact upload.
+**Full Build #307 passed** on framework commit `0ae348901b17ee1e6c58100d88f91bdb19c20eed`: [GitHub Actions run #307](https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829). All 12 steps passed, including pinned Linux 5.10.3 source checkout, AArch64 `vmlinux`, modules target, MP v2.1 DTB, resolved config, output/checksum verification and artifact upload.
 
-The build produced a 704-entry Kbuild built-in inventory. It confirms NVT `nt36xxx` and EDT `edt-ft5x06` are built-in. The exact Beryllium DSI `panel@0:reg` DTC warning gate passed without the targeted warning. The build still produced zero loadable `.ko` files; this is not a completeness claim. Compiler warning backlog remains and physical hardware has not been tested. [Build #306 diagnostic artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49829756120/artifacts/17014289313).
+Build #307 confirms `CONFIG_QCOM_SPMI_ADC5=y`, `CONFIG_QCOM_SPMI_TEMP_ALARM=y`, and `CONFIG_USB_DWC3_QCOM=y`. It compiled PM8998 ADC5, PMIC temperature-alarm and Qualcomm DWC3 glue drivers. The built-in inventory is 707 entries and includes NVT/EDT touch, PMIC ADC/thermal and DWC3 glue; `.ko` count remains zero. [Build #307 artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829/artifacts/17017572036).
 
-**Next configuration stage is under test:** framework commits `0ae3489` and `7ff23d9` enable the PM8998 SPMI ADC5 + thermal alarm path and Qualcomm DWC3 glue driver, with explicit resolved-config and built-in inventory gates. [Build #307](https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829) and [Build #308](https://github.com/synarwars/SynThink-5.10/actions/runs/49833537555) are the validation runs. Do not mark these options verified until one full build passes.
+Build #306 also passed the DSI panel warning gate. Compiler warnings remain and no physical device tests have been performed. **Build #308** [run](https://github.com/synarwars/SynThink-5.10/actions/runs/49833537555) is still validating workflow-level config/inventory/checksum gates.
 
-Only MP v2.1 is currently built. The other four Beryllium board variants, full vendor ABI ports, KGSL/GMU, camera_v2, charger/USB-PD and physical boot tests remain open. Linux 4.9 vendor `.ko` files are not assumed compatible with Linux 5.10. `Image.gz` and flashable packaging remain deferred.
+Only MP v2.1 is built. Other Beryllium board variants, reserved-memory semantic parity, vendor ABI ports, KGSL/GMU, camera_v2, charger/USB-PD, vendor NVT/FTS panel support and physical boot tests remain open. Linux 4.9 vendor `.ko` files are not assumed compatible with Linux 5.10. `Image.gz` and flashable packaging remain deferred.
 
-See the [Build #306 verification and next-stage audit](docs/bringup/BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md), [Build #301 baseline audit](docs/bringup/BUILD_301_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md), [latest progress ledger](docs/bringup/PROGRESS_2026-12-16.md), and [bring-up status](docs/bringup/STATUS.md).
+See [Build #306/#307 verification and next-stage audit](docs/bringup/BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md), [touch/display reference](docs/bringup/AKEDORE-TOUCH-DISPLAY-REFERENCE.md), [latest progress ledger](docs/bringup/PROGRESS_2026-12-16.md), and [bring-up status](docs/bringup/STATUS.md).
 
 ## Hardware and release policy
 
