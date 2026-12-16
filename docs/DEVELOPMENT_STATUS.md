@@ -803,3 +803,10 @@ Image.gz packaging remains deferred. Preserve the known-good source/build baseli
 The exact `v4.2.0-rc3` kernel Kbuild, Kconfig, sucompat implementation, setuid hook, LSM hooks and Manual Hook checker were inspected at commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. The release's checker requires explicit hook call names in `fs/exec.c`, `fs/open.c`, `fs/stat.c` and `kernel/reboot.c`; all mandatory call names are currently absent from the pinned Linux 5.10.3 target. Setuid, initrc/read and input hook checks are conditional on their automatic-hook Kconfig options. Underlying target syscall functions exist, but they are only insertion points and are not working BakaSU hooks.
 
 The exact requirements, per-file findings and remaining gates are recorded in `docs/BAKASU_MANUAL_HOOK_SOURCE_AUDIT.md`. No BakaSU code was merged. Do not enable `CONFIG_KSU` until a reviewed patch series satisfies the release checker and a separate build passes. Keep BakaSU built-in Manual Hook, SUSFS separate, and Magisk ramdisk integration independent.
+
+
+### KGSL Stage B provider audit — 2026-12-16
+
+The next KGSL framework was advanced from donor inventory to direct provider inspection. Target Linux 5.10.3 has SDM845 clock-controller, AOSS QMP, MDT/PAS, Qualcomm SMMU, generic ION and DMA-BUF/fence foundations. It does not have the donor's `qcom_clk_set_flags` / `qcom_clk_dump` API, `struct qmp_pkt`, legacy `msm_ion.h` / CP_PIXEL interface, or secure-buffer `hyp_assign_table` provider. Target `qcom_scm_assign_mem` is not equivalent to the donor secure-buffer API. The target MDT/PAS loader and SCM auth/shutdown APIs may support a carefully verified A630 ZAP-loader adaptation.
+
+Detailed evidence is in `docs/KGSL_STAGE_B_PROVIDER_AUDIT.md`; the dependency matrix was updated. Stage B is PARTIAL and no KGSL/SDE/provider code has been imported. Next gates are clock helper API mapping, AOP mailbox contract, secure VMID assignment design, KGSL SMMU context-bank comparison, legacy ION compat, and ZAP firmware/reserved-memory validation. Do not compile a pretend KGSL by adding headers or fake-success stubs.
