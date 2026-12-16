@@ -922,3 +922,14 @@ Build #214 diagnostic artifact was independently inspected from the extracted lo
 
 See [SUBSYSTEM_BOOT_READINESS_MATRIX.md](SUBSYSTEM_BOOT_READINESS_MATRIX.md) for the subsystem-by-subsystem status and remaining gates.
 \n\nVendor donor source audit and subsystem port sequence: [VENDOR_DONOR_4.9_5.4_AUDIT.md](VENDOR_DONOR_4.9_5.4_AUDIT.md). The exact active panel/runtime evidence is recorded in TOUCHSCREEN_PANEL_AUDIT.md.\n
+## 2026-12-16 — Build #217 and Source Audit #595
+
+- Build #217: https://github.com/synarwars/SynThink-5.10/actions/runs/49725619776 — SUCCESS on commit 470ed0786988129aba388d250110031e172b90f9.
+- Source Audit #595: https://github.com/synarwars/SynThink-5.10/actions/runs/49725815416 — SUCCESS on commit bb8768f55a8090dd93b791ef7a583313d4bfe256.
+- Build #217 compiled vmlinux and the Beryllium DTB, then executed the new tools/audit_beryllium_dtb.py step. All six structural checks passed: Beryllium root, SDM845 root, Adreno 630 node, reserved-memory present, NVT node present and DSI panel node present.
+- The generated DTB audit intentionally reports warnings: no novatek,NVT-ts compatible (generated tree currently uses novatek,nt36672a) and no FTS-compatible node. These warnings are expected evidence of remaining vendor-DTS integration work, not build failures.
+- Artifact ID 16966431629, diagnostics archive 150,217,426 bytes. Image.gz was not generated.
+- Source Audit #595 passed source completeness, BakaSU Manual Hook preparation, GPU/Android ABI audit, AnyKernel3 template and source-manifest checks.
+- New donor inventory docs compare target Linux 5.10.3 with the exact Beryllium vendor Linux 4.9.337 source and a Linux 5.4.302 donor. See VENDOR_DONOR_4.9_5.4_AUDIT.md.
+- Important new source gap: target 5.10.3 is an upstream-style tree missing vendor NVT E10 firmware/gesture integration, FocalTech vendor firmware, KGSL/SDE, camera-sdm845, SMB1355/QPNP charger/fuel-gauge and audio techpack. These must be ported from the 5.4.302 donor with 4.9.337 DTS/ABI as reference; no blind directory copy.
+- Current active hardware evidence from saved 5.4.302-SynThink logs: NT36672 E10 NVT panel (vendor 0x46, HW1/HW2), missing NVT firmware file in firmware search path, wake gesture reports invalid ID 31, FTS init but no probe, SMB1355/QCOM-BATT callback -22, and camera ICP firmware load. This is not proof of the exact Arrosos13 4.9 boot image.
