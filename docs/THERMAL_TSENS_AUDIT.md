@@ -75,3 +75,24 @@ Update to validation checklist:
 - [ ] Confirm Android thermal HAL/thermal-engine sees expected zones and no duplicate/conflicting cooling policy.
 
 This closes the compile/config gate only. Thermal sensor probe, calibration accuracy, trip handling, cooling and Android policy remain untested.
+
+
+## Downstream 4.9 thermal-policy comparison — 2026-12-16
+
+The successful Build #205 artifact confirms the generic target TSENS compile/config gate (`CONFIG_QCOM_TSENS=y`, `tsens.o`, `tsens-v2.o`). However, the target's pinned thermal Kconfig only exposes generic TSENS and QCOM SPMI temp alarm. The Aozora Beryllium 4.9 donor includes additional downstream components that are absent from the target:
+- `QTI_THERMAL_LIMITS_DCVS` / `msm_lmh_dcvs.c` (LMH SCM-based CPU floor/cap mitigation and virtual sensor registration).
+- `QTI_VIRTUAL_SENSOR`.
+- `QTI_BCL_PMIC5` and `MSM_BCL_PERIPHERAL_CTL` for battery current/voltage threshold thermal zones.
+- `THERMAL_GOV_LOW_LIMITS` (`low_limits_floor` / `low_limits_cap`).
+- AOP/QMI and regulator cooling-device integrations.
+
+Donor Beryllium defconfig defaults to user-space thermal governor and enables low-limits; target Build #205 defaults to step-wise (while user-space governor remains available). Donor thermal DT has many user-space zones; target SDM845 base DTS has per-CPU zones and different trip/cooling policy. These differences can affect the ROM thermal-engine/HAL even though TSENS itself compiles.
+
+Do not treat generic TSENS as a complete downstream thermal stack. Inventory the selected ROM's thermal sysfs names and thermal-engine configuration, then decide which QTI components can be safely adapted. LMH port requires SCM firmware compatibility; BCL port requires exact PMIC5 register map and IRQ/threshold validation. Do not import either as stubs.
+
+## Updated status
+
+- [x] Build #205 generic TSENS config and objects pass.
+- [ ] QTI BCL/LMH/virtual sensor/low-limits compatibility audit and port.
+- [ ] ROM thermal-engine/HAL zone-name and governor mapping.
+- [ ] Device temperature calibration, trip and cooling validation.
