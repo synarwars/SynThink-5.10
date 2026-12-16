@@ -219,3 +219,33 @@ Stage F is currently **source mapping only / PARTIAL**. No SMMU or KGSL code/DTS
 - Target Beryllium DTS includes a Novatek `nt36525` compatible with a TODO to change to `nt36672a`, and a Tianma `nt36672a` endpoint. Actual physical panel revision remains unverified.
 - Arrosos13 vendor HWC/gralloc libraries exist, but their expected DRM/SDE private ioctl, ION/DMA-BUF, fences, UBWC and secure-display contracts have not been audited against target. HWC compatibility NOT PROVEN.
 - Stage H inventory PARTIAL; no source/DTS/Kconfig/Kbuild changes and no new kernel build. Next Stage I board peripheral matrix.
+
+
+## Stage G — A630 GMU firmware, ZAP/PAS and clock/power mapping (2026-12-16)
+
+- [x] Confirmed donor A630 firmware names: `a630_sqe.fw`, `a630_gmu.bin`, ZAP base `a630_zap`.
+- [x] Confirmed target DRM/MSM declares matching SQE and GMU firmware names and has a reusable ZAP MDT/PAS loader.
+- [x] Confirmed target Beryllium DTS ZAP path `qcom/sdm845/a630_zap.mbn`, PAS ID 13, and GPU reserved memory `0x8c415000/0x2000`; donor's Beryllium reservation matches the same physical range/size.
+- [x] Confirmed target `qcom_mdt_load`, SCM PAS init/mem-setup/auth/shutdown APIs, and GPUCC provider are present.
+- [x] Confirmed donor GMU binary is block-formatted (not MDT); target and donor GMU SMMU contexts and clock names differ.
+- [x] Confirmed donor `qcom_clk_set_flags` retention support is absent from target clock common/regmap provider.
+- [x] Added `docs/KGSL_STAGE_G_GMU_FIRMWARE_POWER_AUDIT.md` and updated the KGSL API dependency matrix.
+- [ ] Adapt ZAP loader into KGSL with PAS lifecycle/cleanup and exact firmware hash validation.
+- [ ] Port GMU firmware parser, memory layout, SQE, HFI, PDC/RSC and power sequencing.
+- [ ] Close QMP/AOP (Stage C), secure buffer/ION (Stages D/E), GMU SMMU (Stage F), and clock retention API.
+- [ ] Test physical A630 boot, rendering, sustained thermal load, suspend/resume and fault recovery.
+
+Stage G is **source mapping / PARTIAL**, not a working GPU driver. No kernel source or DTS was modified.
+
+## Documentation commit ledger — Stage G
+
+- Stage G GMU firmware/power report: `e2e16c4c4e91c2baae74a820a7012545532da729`.
+- Stage G KGSL API matrix: `a3c67850ecfd6ceb72f22bc6de25429b4626c3e1`.
+- Progress ledger update: this commit.
+
+## CI run cancellation clarification
+
+- Full-source audit run `49715527219` (#520) on `5793246b2b0883f95bdcd78bb137182091b7ef79`: SUCCESS.
+- Run `49716295250` (#523) for an intermediate documentation commit was CANCELLED by later branch updates before source validation; this is not a test failure.
+- Run `49716648227` (#529) for the subsequent intermediate commit was also CANCELLED. The next audit should be allowed to finish after the documentation batch is complete.
+- Build #205 remains the last confirmed kernel build; these documentation-only commits did not modify kernel source and did not trigger a new kernel compile.
