@@ -1,0 +1,83 @@
+# SynThink 5.10 — master hardware and ROM compatibility matrix
+
+Last verified: 2026-12-16  
+Target: POCO F1 (Beryllium), Linux 5.10.3, Arrosos13 Android ROM whose vendor baseline is Linux 4.9.  
+Rule: a source audit or successful CI build is not a physical boot or hardware-function test.
+
+## Evidence levels
+
+- **PASS — source/build audit:** the named static or CI check passed.
+- **PARTIAL:** some required components exist, but the complete vendor/ROM contract is not met.
+- **BLOCKED:** a known dependency, ABI, board fact, firmware, or runtime check is unresolved.
+- **NOT STARTED:** no implementation has been merged into the target kernel.
+- **NOT TESTED:** requires the physical POCO F1 and exact ROM build.
+
+## Current verified checkpoints
+
+| Check | Result | Evidence / limitation |
+|---|---|---|
+| Pinned Linux 5.10.3 source completeness | PASS | Source audit #393, run 49681428282, commit bf7155bf252ee0403a7ce0c6db9e017af80dfc29; pinned source, GPU/Android ABI audit, AnyKernel3 template and build scripts validated. |
+| SynThink 5.4.302 reference retrieval | PASS | Reference audit #3, run 49681428281; release assets, source ZIP CRC, source inventory and boot-image headers checked. 5.4 is reference-only because user reports persistent stutter and non-responsive FTS. |
+| Linux 5.10 baseline build | PASS (compile only) | Build #177 run 49677565089 and #180 run 49677600669 passed. #180 generated DTB confirms XBL reservation 0x85d00000 + 0x200000. No physical boot claim. |
+| KGSL/SDE source and ABI inventory | PASS (audit only) | KGSL audit #107, run 49655201004; 4.9 ROM, 5.4 Beryllium donor and 5.10 same-major reference compared. No KGSL/SDE code imported into target. |
+| BakaSU v4.2.0-rc3 provenance | PASS (source identification) | Tag resolves to commit 239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb. Non-GKI route is Manual Hook; no code integrated. |
+| Arrosos13 boot/runtime | NOT TESTED | No physical boot, boot log, mount test, touch test or hardware test has been performed. |
+
+## Hardware and software subsystem matrix
+
+| Subsystem | Current target state | Required work / gate |
+|---|---|---|
+| Boot chain / DTB | PARTIAL | XBL range corrected and verified in generated DTB. Reconcile all reserved-memory carveouts, actual board revision/FDT selection, splash/ramdump/ramoops, modem/RMTFS and DTBO overlays. |
+| System partition / ext4 | PARTIAL | ext4/UFS support selected in config and ROM fstab identifies ext4 first-stage mounts. Still need exact ROM boot-chain compatibility, first-stage mount and on-device ext4 verification. Keep ext4 first; no EROFS expansion yet. |
+| UFS / ICE / fscrypt | PARTIAL | UFS host/PHY and ext4/inline-encryption config exist. Link startup, ICE keyslot behavior, block enumeration, fscrypt, suspend/resume and mount path remain untested. |
+| Android vendor ABI | BLOCKED | ROM uses Qualcomm downstream interfaces. Compare every vendor ioctl, struct layout, exported symbol, binder/ashmem/sync/fence, ION and module ABI. A generic upstream equivalent is not automatically ABI-compatible. |
+| GPU Adreno 630 / KGSL | NOT STARTED | Current target has DRM MSM but no KGSL. ROM userspace expects KGSL. Port minimal A6xx KGSL only after clock/QMP, IOMMU/SMMU, DMA-BUF/legacy ION, firmware ZAP, SCM/PAS, OPP/devfreq, thermal and secure-memory dependencies close. |
+| Display / SDE / DSI | PARTIAL / BLOCKED | Mainline DRM/MSM DPU and DSI are selected, but ROM expects Qualcomm SDE/KGSL vendor stack. Decide and validate a single coherent graphics ABI. Do not bind DRM and KGSL/SDE simultaneously to the same hardware without an explicit design. |
+| FocalTech FTS FT8719 | NOT STARTED | Donor source exists and matches the ROM compatible, but notifier bridge, firmware, reset/IRQ, regulator, pinctrl, panel variant and suspend/resume must be ported and validated. |
+| Novatek NVT | PARTIAL | Generic NT36xxx is built-in and generated DTB has a candidate compatible. It is not proof of the physical chip or full vendor NVT behavior. Confirm chip/panel and firmware before enabling vendor update paths. |
+| CPUFreq / CPU idle / scheduler | PARTIAL | CPUFreq and schedutil are selected. Validate SDM845 OPP tables, cpuidle, thermal pressure, frequency transitions, hotplug, energy model and sustained workloads. Avoid blind tuning. |
+| Memory management / LMK / MGLRU | BLOCKED | No accepted LMK/MGLRU integration yet. First audit ROM userspace expectations, PSI, reclaim, lowmemorykiller ABI, zRAM, swap, compaction and Android cgroups. Backport MGLRU only from a compatible 5.10/ACK base with dependency closure. |
+| Stutter / latency | NOT TESTED | Build a repeatable baseline and measure frame pacing, scheduler latency, reclaim stalls, storage latency, GPU fences, thermal throttling and touch latency. No tuning claims from config alone. |
+| Thermal / cooling | PARTIAL | Generic Qualcomm TSENS/thermal support selected. Need map every ROM thermal zone, cooling device, trip point, CPU/GPU cooling, PMIC sensor and vendor thermal policy. Never stub safety-critical thermal functions. |
+| USB / OTG / transfer | PARTIAL / BLOCKED | DWC3 and Qualcomm PHY nodes exist, but current config lacks DWC3 host and dual-role options. Audit extcon/Type-C/role-switch, gadget, host, OTG, USB-PD and cable role behavior. |
+| Charging / battery | BLOCKED | ROM uses vendor charger/PMIC paths; target's current generic USB/PHY selection is insufficient. Audit PMIC charger, SMB1355/parallel charging, fuel gauge, battery thermal, USB current/voltage limits and power-supply ABI. |
+| Camera | NOT STARTED | ROM DT has Qualcomm camera sensor/CSIPHY/CCI stack; target DTB lacks these vendor camera nodes. Need sensor inventory, EEPROM, actuator, CSID/ISP/VFE, IOMMU, regulators, clocks, firmware and vendor ABI. |
+| Audio | NOT STARTED | Audit WCD codec, machine driver, DSP/ADSP, APR/GLINK, routing, calibration and firmware. Preserve ROM audio HAL ABI. |
+| Modem / remoteproc / GLINK | NOT STARTED | Audit modem/ADSP/CDSP remoteproc, PIL/SCM, GLINK/RPMSG, shared memory and reserved regions; no firmware/partition writes. |
+| Sensors / haptics / NFC | NOT STARTED | Inventory exact board devices, buses, IRQs, regulators, firmware and userspace ABI. |
+| Root — BakaSU/ReSukiSU | NOT INTEGRATED | Exact v4.2.0-rc3 pinned. Use built-in KSU + Manual Hook for this non-GKI target; tracepoint hook is GKI2-only. Audit all hook prototypes and compat paths before patching. |
+| Root — Magisk | NOT TESTED | Separate boot ramdisk/install path. Validate independently from BakaSU; do not claim simultaneous or interchangeable support. |
+| SUSFS | NOT STARTED | Optional separate backport from a compatible 5.10 branch; do not enable as part of initial BakaSU base. |
+| Kernel modules | BLOCKED | Build #180 reports zero loadable modules. Decide built-in versus modules per vendor dependency; produce and validate module set, vermagic, symbols, signing/loading and install path where required. |
+| Recovery / rollback | NOT TESTED | Preserve original boot/recovery images, verify partition geometry and provide a tested recovery route before any flash. |
+
+## Source strategy
+
+Do not use a single donor kernel as the authority for every subsystem.
+
+1. Linux stable and Android Common Kernel 5.10: core fixes and Android-specific kernel interfaces.
+2. Qualcomm downstream / CodeAurora-derived trees: SDM845 clock, power, display, GPU, camera, audio, USB and remoteproc implementations.
+3. POCO F1 Beryllium Linux 4.9 sources: hardware-specific DTS, panel, firmware, GPIO, regulator and vendor ABI baseline.
+4. Beryllium 5.4/5.10 donors: compare API distance and tested hardware-specific implementations, not their entire defconfig or tuning.
+5. Upstream subsystem trees: use maintainer-reviewed implementations where they fit the pinned 5.10 base.
+
+For every imported patch: record exact source URL, commit, license, files changed, target API delta, Kconfig/Kbuild closure, DTS bindings, firmware needs, build result and runtime test. Never use fake-success stubs for clocks, secure memory, IOMMU, thermal, charger, camera or display paths.
+
+## Implementation sequence / exit gates
+
+1. **Boot foundation:** reconcile all reserved memory and board FDT; prove UFS + ext4 first-stage mount on exact ROM.
+2. **Android ABI foundation:** binder/ashmem/sync/fence, ION/DMA-BUF and vendor-facing interfaces.
+3. **GPU/display:** close KGSL provider dependencies, build minimal A630 KGSL separately, then SDE/DSI compatibility decision.
+4. **Touch:** identify actual panel/controller and port FTS + NVT with firmware and notifier handling.
+5. **Power and performance:** CPUFreq/idle, thermal, memory reclaim/LMK/zRAM, GPU devfreq and I/O; benchmark each change.
+6. **Peripheral stacks:** USB/OTG/charging, camera, audio, modem/remoteproc and sensors.
+7. **Root:** integrate BakaSU Manual Hook in a separate revertible patch series; test Magisk separately.
+8. **Final validation:** clean build, DTB/overlay checks, ABI tests, module inventory, boot logs, ext4 mount, touch/display/GPU, camera/audio, USB data/OTG/charging, thermal and sustained-load tests.
+
+## Non-negotiable release criteria
+
+- Source audit PASS and reproducible build PASS are necessary but not sufficient.
+- No subsystem is marked working without a test result on the actual POCO F1 and exact Arrosos13 build.
+- Keep a known-good baseline and separate revertible patches for each subsystem.
+- Keep Image.gz packaging/flash deferred until the user explicitly asks; current work is source, audit and build-framework preparation.
+- Do not flash modem, bootloader, firmware or vendor partitions as part of kernel bring-up.
