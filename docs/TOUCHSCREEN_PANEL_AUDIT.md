@@ -77,3 +77,17 @@ The exact POCO F1 donor is Aozora v10 commit 49ad7e7fe816d44bc99f6cacd21c142e79e
 - The donor P0 DTS contains Tianma NT36672A and EBBG FT8719 panel alternatives, with NVT at I2C 0x62 and FTS at 0x38. Both share reset GPIO 32 and interrupt GPIO 31.
 - Both donor drivers use Xiaomi DRM blank notifications; target 5.10.3 lacks that vendor API. The 5.4.302 donor provides a notifier shim, but it depends on drm_panel_notifier_register, which is also absent in the target 5.10.3 tree.
 - See [TOUCHSCREEN_BACKPORT_PLAN.md](TOUCHSCREEN_BACKPORT_PLAN.md) for the complete source inventory, dependencies and safe port sequence.
+
+
+## User clarification: supplied boot log is NVT-only — 2026-12-16
+
+The user clarified that the supplied boot log covers NVT only. There is no FTS audit log in that file because FTS cannot be pressed from boot; no FTS runtime messages were captured. Therefore:
+
+- Do not describe the NVT log as an FTS probe failure.
+- Do not claim that the log proves FTS is absent, failed to probe, or failed to bind.
+- Record “FTS cannot be pressed from boot” as a user-reported symptom, separate from log evidence.
+- NVT observations must be limited to the NVT messages actually present in the uploaded log.
+
+The Linux 5.4.302 Beryllium source is the device-specific reference donor. Linux 4.9.337 remains the ROM/vendor compatibility and board-DTS reference; Linux 5.10.3 remains the actual target. No 5.4 source is copied without API, resource-ownership, Kconfig/Kbuild and DT dependency review.
+
+Safe decision: leave FTS and NVT selection conservative until the physical controller/panel is identified. The two donor nodes share reset/IRQ GPIOs and appear associated with alternative panel/controller paths. Continue source-level FTS audit independently; do not enable both paths unconditionally.
