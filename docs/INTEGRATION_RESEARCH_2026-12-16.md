@@ -89,3 +89,18 @@ The main branch now builds automatically when relevant framework, script, patch 
 - Full Linux 5.10 build run 220: **IN PROGRESS at last poll** — https://github.com/synarwars/SynThink-5.10/actions/runs/49737215542. Host dependencies and pinned Neutron Clang setup passed; source checkout was still running. No kernel compile result is claimed yet.
 
 The patch-validation regression was in the older workflow revision, which asserted the transformed `reset-gpios` property without first running the build script's DTS transformation. The current workflow includes that transformation and passed run 12. Build run 220 must still complete all compile/output checks.
+
+
+## CI and FT5x06 backport update — 2026-12-16 07:0x UTC
+
+### Build pipeline correction
+- Build #220 compiled the kernel core, modules and DTB, then failed only in the output verification gate because `out/dist/vmlinux` was not staged. The build script now stages `vmlinux` plus both flat and canonical nested DTB copies.
+- The first FT5x06 patch attempt had malformed unified-diff hunk counts. Actions #224/#225 and patch validation #16 correctly caught this before compilation. The patch has since been replaced with corrected hunks.
+- A local structural/context validation against the exact pinned 5.10.3 source confirms all three driver hunks and the DT binding hunk match the source text. This is a preliminary check; GitHub Actions remains the authoritative `git apply`/compile gate.
+- Latest full build #227 and patch validation #18 are running on commit `afcbda6`. Earlier run #226 / validation #17 used the immediately preceding patch revision and should not be treated as final.
+- Build #220 diagnostic artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49737215542
+
+### FocalTech support boundary
+- Patch `0003-edt-ft5452-ft8719-compatible.patch` adds match data, I2C IDs and DT binding compatibles to the EDT driver, with FT5452 = 5 points and FT8719 = 10 points.
+- It intentionally does not activate an EBBG panel node or claim a complete FTS8719 vendor driver port. Exact panel power rails, reset/IRQ polarity, pinctrl and firmware protocol must be reconciled before adding the EBBG DTS variant.
+- NVT and FTS DT2W remain unimplemented/unverified. DT2S remains a separate Android UI/framework behavior unless device-specific evidence proves a kernel requirement.
