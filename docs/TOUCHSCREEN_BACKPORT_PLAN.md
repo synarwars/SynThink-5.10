@@ -173,3 +173,36 @@ The Beryllium Linux 5.4.302 tree (umrsrn1318/akedore-neo@435c610eeec8938f69134a6
 5. Build and inspect vmlinux/DTBs after each dependency-closed patch. Runtime success requires device logs and physical touch/suspend-resume tests.
 
 Current evidence status: NVT-only runtime log supplied; FTS runtime log absent; FTS unpressable-from-boot is user observation; physical panel/controller identity remains unconfirmed.
+
+
+## Upstream generic FocalTech FT5452 / FT8719 support cross-check — 2026-12-16
+
+A separate upstream Linux patch series adds OF match data for `focaltech,ft5452` and `focaltech,ft8719` to the generic `edt-ft5x06` driver. Its stated hardware references identify FT8719 in the POCO F1 EBBG variant; FT5452 is referenced on Shift6mq, not as a Beryllium population. The matching upstream driver has variant-specific data structures for both IDs.
+
+This creates two distinct possible integration paths and they must not be conflated:
+
+1. **Generic upstream path:** backport the FT5452/FT8719 match-data additions to the target 5.10 `edt-ft5x06.c` plus matching DT binding schema. This may be substantially smaller than the Xiaomi vendor FTS driver, but still requires review of the exact 5.10 probe, report format, reset/power sequencing, IRQ, firmware requirements and panel suspend/resume behavior.
+2. **Legacy Xiaomi vendor path:** donor FTS driver with vendor-specific `focaltech,focal` / `focaltech,fts_ts` compatible variants, Xiaomi notifier hooks, EBBG panel sequencing and firmware/pramboot. This is not interchangeable with the generic driver's `focaltech,ft8719` compatible.
+
+### Hardware-specific conclusion
+
+- FT8719 is a documented POCO F1 **EBBG** variant. It is a plausible target if the physical device/selected ROM FDT actually uses the EBBG panel.
+- FT5452 has upstream generic driver support but is not established by the inspected Beryllium donor DTS or upstream POCO F1 EBBG DTS as a POCO F1 controller. Do not enable it as a Beryllium default or claim the phone supports it without chip-ID evidence.
+- Tianma NT36672A + Novatek and EBBG + FT8719 are alternative panel/controller combinations in the inspected Beryllium sources. Preserve the shared I2C/pinctrl/GPIO resource contract and avoid enabling both touch clients against the same physical resources.
+- The ROM vendor compatible `focaltech,focal`, the 5.4 donor compatible `focaltech,fts_ts`, and upstream generic compatible `focaltech,ft8719` are different strings. No compatibility alias is approved without tracing the exact driver's OF match and panel-specific initialization.
+
+### References
+
+- Upstream patch series: https://lkml.iu.edu/hypermail/linux/kernel/2405.2/04443.html
+- Upstream generic driver match table: https://android.googlesource.com/kernel/common/+/9c39d5ab450f7181775957000f4aff33bfef9f7b/drivers/input/touchscreen/edt-ft5x06.c
+- Upstream POCO F1 EBBG DTS: https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/refs/heads/master/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dts
+
+### Validation still required
+
+- [ ] Read actual touch IC ID and LCD panel vendor/revision from the physical device or known-good stock DTB/log.
+- [ ] Compare FT8719 generic driver code against the pinned Linux 5.10.3 API and DT binding; backport only if the exact protocol is supported.
+- [ ] Decide generic upstream FT8719 versus Xiaomi vendor FTS path; do not merge both without a demonstrated need.
+- [ ] Treat FT5452 as unsupported for Beryllium until physical evidence confirms it.
+- [ ] Build the isolated driver and generated DTB, then verify probe, input events, IRQ, multi-touch, suspend/resume and wake behavior on hardware.
+
+**Status: upstream source support identified; no FT5452/FT8719 code or DTS change has yet been applied to SynThink-5.10.**
