@@ -61,3 +61,11 @@ Source references:
 - https://github.com/LineageOS/android_kernel_xiaomi_sdm845/blob/b6fde6a2f450b5bac9a3db05b3cae3aa835be608/drivers/gpu/msm/Kconfig
 - https://github.com/LineageOS/android_kernel_xiaomi_sdm845/blob/b6fde6a2f450b5bac9a3db05b3cae3aa835be608/drivers/media/platform/msm/camera_v2/Kconfig
 - https://github.com/LineageOS/android_kernel_xiaomi_sdm845/blob/b6fde6a2f450b5bac9a3db05b3cae3aa835be608/drivers/power/supply/qcom/Kconfig
+
+## Scheduler, memory reclaim and stutter
+
+The exact 4.9.337 vendor reference includes `kernel/sched/walt.c`, `kernel/sched/walt.h`, `kernel/sched/tune.c`, and `kernel/sched/tune.h`. The pinned Linux 5.10 target does not contain these WALT/schedtune files. It instead has PSI, memcg/cgroups, UCLAMP task/group, CPUFreq HW and ZRAM/BFQ config gates.
+
+Therefore the current 5.10 build preserves modern upstream pressure/reclaim and utilization controls but does not preserve the ROM's WALT/schedtune policy interface. Android 13's performance/power HAL may expect `/dev/stune` or WALT-specific scheduler interfaces; this must be checked against the exact ROM init/perf configuration. Do not promise stutter reduction or simply copy WALT 4.9 into 5.10: scheduler internals changed substantially. Port WALT/tune as a coherent, source-reviewed scheduler series, or prove that the ROM's cgroup/uclamp path fully replaces it, then benchmark frame-time tails, app launch, app switching, reclaim latency, thermal throttling and idle drain.
+
+The target tree also does not expose an MGLRU implementation at this 5.10 source revision. Do not turn on a guessed Kconfig symbol; MGLRU backport requires the full mm/reclaim series and workload validation.
