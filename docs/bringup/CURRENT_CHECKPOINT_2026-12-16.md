@@ -22,7 +22,7 @@ This is the current status record. It supersedes older progress entries where a 
 - [Patch validation #70](https://github.com/synarwars/SynThink-5.10/actions/runs/49792216913) passed on source framework commit `65096cfaa03368d98f70354f19270cfc5680ea56`.
 - The build path stages BakaSU v4.2.0-rc3 at commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`, links its kernel subtree, adds Kconfig/Makefile entries, and applies the Manual Hook call-site transformation.
 - Build #280 resolved `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, and the selected automatic setuid/initrc/input hooks. Tracepoint and SUSFS remain disabled.
-- The validation workflow checks the expected Manual Hook symbols in source; this is not a physical root test and should not be described as proof that BakaSU grants root.
+- Build #280 log confirms the pinned BakaSU Kbuild Manual Hook checker ran and reported the required hooks found: `ksu_handle_execveat`, `ksu_handle_faccessat`, `ksu_handle_stat`, `ksu_handle_newfstat_ret`, `ksu_handle_fstat64_ret` and `ksu_handle_sys_reboot`; it also confirmed the selected LSM/input-handler auto-hook modes. This closes the tagged source-checker/compile gate, but is not a physical root test and does not prove manager detection, `su` grant/revoke or runtime stability.
 - NVT NT36672A matching and its double-tap wake source path are staged.
 - EDT FT5452/FT8719 match data, optional IOVCC power sequencing, and FT8719-specific double-tap wake source are staged.
 - FTS FT5452 is match-data support only at this stage; no confirmed FT5452 gesture protocol is implemented. FT8719 and NVT DT2W source paths are compile-checked, not tested on the phone.
