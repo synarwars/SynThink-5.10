@@ -48,3 +48,19 @@ Status meanings:
 
 The source-stage build is real and repeatable, but the kernel is NOT ready to flash or claim safe boot. The critical blockers are exact Arrosos13 boot/FDT/reserved-memory comparison, KGSL/display ABI, camera, charging, panel-specific touch/gestures, and runtime root validation. Image.gz and boot-image repacking remain deferred.
 \n\nSee VENDOR_DONOR_4.9_5.4_AUDIT.md for pinned source repositories, panel wiring, donor firmware inventory and subsystem port sequence.\n
+## Build #215 refresh — 2026-12-16
+
+Build #215 (commit 470ed0786988129aba388d250110031e172b90f9) completed successfully through vmlinux link, Beryllium DTB generation, config/DTB checks and the new DTB audit. Full detail and artifact hashes: BUILD_215_VERIFIED_SOURCE_DTB_AUDIT.md.
+
+The DTB audit confirms Beryllium/SDM845 root, Adreno 630.2 node, 20 reserved-memory children, NVT node and DSI panel. It also explicitly warns that the generated NVT compatible is novatek,nt36672a (not novatek,NVT-ts) and that no FTS-compatible node exists. Do not enable/alias an FTS controller until the exact Arrosos13 selected FDT and panel ID are available.
+
+Gesture source review: NVT suspend currently disables IRQ, writes ENTER_SLEEP and asserts reset; no double-tap gesture parsing or IRQ-wake path was found. EDT FT5x06 only bypasses suspend when device_may_wakeup() is true; the inspected path does not parse gesture packets or arm IRQ wake. Therefore NVT/FTS DT2W and DT2S remain BLOCKED, not supported.
+
+Update status:
+- Source compile/link + generated DTB audit: PASS.
+- BakaSU Manual Hook: compile/source audit PASS; runtime root not tested.
+- Magisk: not tested.
+- NVT/FTS gesture support: BLOCKED.
+- KGSL, camera ISP, charger/fuel gauge: BLOCKED.
+- ROM 4.9 boot compatibility: NOT PROVEN; exact Arrosos13 boot.img and live FDT still required.
+- Image.gz and repack: deferred.
