@@ -1212,3 +1212,21 @@ Detailed audits: [Build #301 verification](BUILD_301_VERIFICATION_AND_NEXT_STAGE
 **Still not boot-ready:** only MP v2.1 DTB is built; the other four board revisions and full golden-DTB semantic comparison remain open. Linux 4.9 vendor module ABI is not compatible by assumption. KGSL/GMU, camera/VIDC, PMIC charging/USB-PD, panel firmware and touch hardware, remaining peripherals, physical boot, encrypted `/data`, root runtime and stability/performance tests remain open. `Image.gz` remains deferred.
 
 Local clone refresh was attempted but this runtime could not resolve `github.com`; the GitHub repository is updated, but the local `/mnt/data/SynThink-5.10` directory is not synchronized.
+
+---
+
+## Latest superseding checkpoint — 2026-12-16 (Build #306)
+
+**Build #306 PASS:** https://github.com/synarwars/SynThink-5.10/actions/runs/49829756120 — framework SHA `7784ca57b85796b834de30438dd809720c36adef`, kernel source SHA `8675b51ec28a3feafed4e230dd9f62f11b3d8903`. All 12 steps passed, including core, modules target, MP v2.1 DTB, resolved config, output and checksum gates. Artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49829756120/artifacts/17014289313.
+
+Build #306 has 704 built-in entries. NVT `nt36xxx` and EDT `edt-ft5x06` are present. `.ko` count remains zero. The targeted DSI panel `reg_format` / `avoid_default_addr_size` DTC warning gate passed and the warning is absent. Compiler warnings remain (including NVT `finger_cnt`, `of_touchscreen.c` boolean bitwise OR, and existing warnings in multiple subsystems); they are not globally suppressed.
+
+New source/config stage: exact PM8998 DTSI has active SPMI ADC5 and PMIC temperature-alarm nodes, and Beryllium enables SDM845 DWC3 USB1. Framework commits `0ae3489` and `7ff23d9` enable `QCOM_SPMI_ADC5`, `QCOM_SPMI_TEMP_ALARM`, and `USB_DWC3_QCOM`, then gate config and built-in inventory. Build #307 (`49833492829`) and #308 (`49833537555`) plus patch validation #84 (`49833492777`) are running/queued at this point; these additions are not yet validated.
+
+LZ4 v1.11.1 remains deferred: its userspace library/CLI release is not a drop-in kernel implementation. Do not replace in-tree Linux 5.10 `lib/lz4` wholesale; a selective kernel API port and zram/filesystem round-trip tests are required.
+
+Source-tree gaps: no legacy KGSL `drivers/gpu/msm`; no SDM845 vendor `camera_v2`; no gadget `f_mtp.c`. DRM MSM/CAMSS/Venus/FunctionFS alone do not prove ArrowOS vendor HAL or MTP/ADB compatibility. Full charger/USB-PD and battery/fuel-gauge stack remains open.
+
+Still not boot-ready: four other board DTB variants, reserved-memory semantic parity, vendor 4.9 ABI ports, GPU/camera/charger/touch firmware and hardware validation, Magisk/BakaSU runtime tests, encrypted `/data`, physical boot and stutter/thermal/charging/camera/suspend tests. `Image.gz` remains deferred.
+
+Detailed evidence: [Build #306 verification and next hardware stage](BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md). Local `/mnt/data/SynThink-5.10` is not synchronized because this runtime cannot resolve `github.com`.
