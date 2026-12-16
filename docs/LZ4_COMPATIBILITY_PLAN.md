@@ -64,3 +64,8 @@ The LZ4 tooling audit passes only when:
 - LZ4 audit [49697748381](https://github.com/synarwars/SynThink-5.10/actions/runs/49697748381), run #8, completed **SUCCESS** on framework commit `187f2596cad3f958ad3ab9606a37bb0172265a17`.
 - This repeats the immutable tag/CLI/round-trip/kernel-source-presence audit. The earlier successful audit [49697604599](https://github.com/synarwars/SynThink-5.10/actions/runs/49697604599) is also retained.
 - Scope remains tooling-only: no upstream userspace source was copied over kernel `lib/lz4`; no kernel boot decompressor replacement or device boot test is claimed.
+
+
+## Immutable upstream tag re-check — 2026-12-16
+
+GitHub tag ref `refs/tags/v1.11.1` resolves to commit `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`. Official release notes identify v1.11.1 as a point fix restoring legacy `LZ4_resetStreamHC()` behavior on dirty memory and include CLI/test fixes. This confirms the previously pinned host-tooling revision; it does not justify replacing the kernel-adapted `lib/lz4` source.
