@@ -1,0 +1,100 @@
+# Beryllium FTS / NVT touchscreen backport plan
+
+Last updated: 2026-12-15
+
+## Pinned reference sources
+
+1. POCO F1 Linux 4.9.337 vendor-style source:
+   - Repository: https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium
+   - Branch: v10
+   - Exact commit: 49ad7e7fe816d44bc99f6cacd21c142e79e04e66
+   - Exact board DTS: arch/arm64/boot/dts/qcom/beryllium-p0.dtsi
+   - Exact driver roots: drivers/input/touchscreen/focaltech_touch and drivers/input/touchscreen/nt36xxx
+   - Defconfig enables CONFIG_TOUCHSCREEN_FTS=y and CONFIG_TOUCHSCREEN_NT36XXX=y.
+2. POCO F1 Linux 5.4.302 reference:
+   - Repository: https://github.com/umrsrn1318/akedore-neo
+   - Exact commit: 435c610eeec8938f69134a63e7723fdb9c8fe6ed
+   - Board DTS: arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
+   - Same exact touch compatibles and panel pairing are present.
+3. Target:
+   - Repository: https://github.com/pundiramit/linux
+   - Exact commit: 8675b51ec28a3feafed4e230dd9f62f11b3d8903
+   - Linux 5.10.3 Beryllium source.
+
+## Confirmed hardware / DT contract from the donor trees
+
+- Novatek node: I2C address 0x62, compatible novatek,NVT-ts, interrupt GPIO 31, reset GPIO 32, shared pinctrl groups, vddio + LAB/IBB panel supplies.
+- Novatek config array has two hardware variants (vendor 0x46, HW 1 and HW 2) and firmware names:
+  - novatek_nt36672_e10_hw01.fw
+  - novatek_nt36672_e10_hw02.fw
+- FocalTech node: I2C address 0x38, compatible focaltech,focal, same interrupt/reset GPIO 31/32, 10 touch points, coordinates 1080x2246, project e10, lockdown address 0x1FA0, timeout 1000 ms, vddio + LAB/IBB and pinctrl.
+- The donor panel set includes Tianma NT36672A and EBBG FT8719 alternatives; donor DTS sets Tianma NT36672A as default panel. The FocalTech FT8719 controller is therefore a panel-variant path, not proof that both controllers are simultaneously populated.
+- Both nodes share reset/interrupt GPIOs. Do not enable both unconditionally until actual board/panel variant and probe ordering are verified.
+
+## Driver source inventory
+
+### FocalTech FTS
+
+Aozora v10 source:
+- focaltech_core.c / .h
+- focaltech_i2c.c
+- focaltech_config.h
+- focaltech_common.h
+- focaltech_esdcheck.c
+- focaltech_ex_fun.c
+- focaltech_ex_mode.c
+- focaltech_flash.c / .h
+- focaltech_gesture.c
+- focaltech_point_report_check.c
+- focaltech_flash/focaltech_upgrade_ft8719.c plus shared flash helpers
+- include/firmware/fw_ft8719_e10.i and include/pramboot/FT8719_Pramboot_V0.5_20171221.i
+
+Config sets FTS_CHIP_TYPE=_FT8719, project e10, gesture enabled, auto-upgrade enabled, charger mode enabled, pinctrl and power control enabled. Do not enable every feature blindly: gesture requires display/blank notifier and panel power coordination; auto-upgrade must be checked against the exact firmware; charger hooks need the Android power-supply path.
+
+### Novatek NT36xxx
+
+Aozora v10 source:
+- nt36xxx.c / .h
+- nt36xxx_fw_update.c
+- nt36xxx_mem_map.h
+- nt36xxx_ext_proc.c
+- nt36xxx_mp_ctrlram.c / .h
+
+The donor matches the ROM compatible novatek,NVT-ts and uses per-hardware-version firmware names from DT. Its header enables wake gestures, proc interfaces and boot firmware update. Firmware-update behavior must not be enabled until the exact NVT firmware file is present and its version/board match is proven.
+
+## Target 5.10 differences and blockers
+
+- Target 5.10.3 already contains generic drivers/input/touchscreen/nt36xxx.c and its chip table includes NT36672A.
+- That generic driver only matches novatek,nt36525 in OF today; it uses standard reset-gpios and vdd/vio supplies. Target Beryllium DTS currently has compatible novatek,nt36525 and singular reset-gpio. Main's candidate patch changes compatible to novatek,nt36672a, extends the binding schema and converts reset-gpio to reset-gpios. This is a minimal generic-driver path, not the full Xiaomi vendor NVT driver.
+- Target 5.10.3 has no FocalTech vendor driver matching focaltech,focal. Its generic edt-ft5x06 driver is not the same controller implementation.
+- Target source has no Xiaomi INPUT_XIAOMI_DRM_NOTIFIER, drm/drm_notifier.h, drm_register_client(), drm_panel_notifier_register() or dsi_panel_doubleclick_enable() integration. The donor FTS/NVT drivers depend on vendor blank/suspend notifications and DT2W panel-power hooks. Copying the drivers without a real 5.10 display-notifier bridge is not acceptable.
+- The 5.4 donor's xiaomi_drm_notifier shim uses drm_panel_notifier_register; the pinned 5.10.3 target has no such API. This shim cannot be copied verbatim.
+- The donor NVT driver requests novatek_nt36672_e10.fw for boot update and also names HW-specific firmware files in DT. These touch firmware files were not found in the inspected Arrosos13 vendor /firmware listing, empty /firmware_mnt mountpoint, or supplied firmware ZIP inventory/modem FAT16 directory. The actual device firmware partition is not included in the ROM source ZIP, so runtime availability remains unknown.
+- FTS firmware arrays and FT8719 pramboot are present in the donor source tree.
+
+## Safe integration sequence
+
+1. Identify actual LCD and touch controller on the physical phone (board revision, panel ID, I2C chip ID). Keep the Tianma/NT36672A and EBBG/FT8719 paths separate.
+2. Keep the current minimal generic NT36xxx candidate patch isolated. Verify reset-gpios, supplies, interrupt polarity and actual NT36672A chip ID; do not enable vendor firmware update without the blob.
+3. Port FocalTech FT8719 as an optional driver in a separate patch series. First compile/probe with gesture and auto-upgrade disabled; use the embedded firmware only after checksum/version validation.
+4. Adapt display blank/suspend notifications to the target 5.10 DRM/MSM DPU panel stack. Do not add a notifier that never emits events or a no-op that pretends DT2W works.
+5. Add the EBBG FT8719 DSI panel only if the actual hardware variant requires it and after display/DSI dependencies are closed.
+6. Verify both drivers' GPIO ownership and probe-failure cleanup; avoid simultaneous binding to the shared GPIO 31/32 pair.
+7. Compile, inspect generated DTB, then test I2C probe, firmware version, multi-touch, gesture, suspend/resume, charger noise and long-run IRQ behavior on device.
+
+## Current status
+
+- [x] Exact Beryllium 4.9.337 donor commit pinned.
+- [x] FTS and NVT driver roots and config options identified.
+- [x] Exact ROM-compatible strings and shared GPIO contract identified.
+- [x] Target 5.10 generic NVT driver and reset-gpios requirement identified.
+- [x] Display notifier API gap identified.
+- [x] FTS firmware files found in donor source.
+- [ ] Actual physical LCD/touch controller ID confirmed.
+- [ ] NVT firmware availability/version verified on actual device.
+- [ ] FTS vendor driver backported and built against 5.10.
+- [ ] Display blank notifier / DT2W integration implemented and tested.
+- [ ] EBBG FT8719 display panel compatibility resolved if required.
+- [ ] Touchscreen probe, touch, gesture, charging and suspend/resume tested on hardware.
+
+**Decision:** the donor sources are now identified exactly, but no FTS vendor driver has been copied into the 5.10 source. NVT minimal generic-driver candidate is isolated and still needs build/DTB validation. Touchscreen runtime is not claimed.
