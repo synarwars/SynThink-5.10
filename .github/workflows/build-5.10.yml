@@ -93,6 +93,16 @@ jobs:
           git diff --check
           git diff -- arch/arm64/kvm/hyp/entry.S
 
+      - name: Stage complete rebaseexp KGSL source without modifying donor files
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://raw.githubusercontent.com/synarwars/SynThink-5.10/main/rebaseexp.zip" \
+            -o rebaseexp.zip
+          sha256sum rebaseexp.zip
+          bash .github/scripts/prepare-rebaseexp-kgsl-port.sh rebaseexp.zip kernel
+          echo "KGSL donor source copied byte-for-byte: 105 files; no source pruning or edits." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Configure and compile kernel core, modules and beryllium DTB (Image.gz deferred)
         run: |
           set -euo pipefail

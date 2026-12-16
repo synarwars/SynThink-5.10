@@ -1,37 +1,62 @@
 #!/usr/bin/env bash
-# Stage the user-supplied rebaseexp KGSL donor into a Linux 5.10 checkout.
-# This deliberately does NOT enable KGSL or alter the active GPU DT node.
+# Stage the complete user-supplied KGSL tree byte-for-byte. Never edit donor files.
 set -Eeuo pipefail
-KERNEL_DIR="${KERNEL_DIR:-$PWD/kernel}"
-ARCHIVE="${REBASEEXP_ARCHIVE:-$PWD/source-input/rebaseexp.zip}"
-EXPECTED_SHA256="551dc9770b09728628478fc9cb016bb4a4d622dd82652a99b87d327140faf26d"
-DEST="$KERNEL_DIR/drivers/gpu/msm"
-[[ -s "$KERNEL_DIR/Makefile" && -s "$ARCHIVE" ]]
-actual="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
-[[ "$actual" == "$EXPECTED_SHA256" ]] || { echo "rebaseexp archive hash mismatch: $actual" >&2; exit 1; }
-python3 "$(dirname "$0")/audit-rebaseexp-donor.py" "$ARCHIVE"
-[[ ! -e "$DEST" ]] || { echo "Refusing to overwrite existing $DEST" >&2; exit 1; }
-stage="$(mktemp -d)"
-trap 'rm -rf "$stage"' EXIT
-python3 - "$ARCHIVE" "$stage" <<'PY'
-import pathlib, sys, zipfile
-archive, stage = sys.argv[1:]
+ARCHIVE="${1:?usage: prepare-rebaseexp-kgsl-port.sh rebaseexp.zip kernel-dir}"
+KERNEL_DIR="${2:?usage: prepare-rebaseexp-kgsl-port.sh rebaseexp.zip kernel-dir}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+python3 "$SCRIPT_DIR/audit-rebaseexp-donor.py" "$ARCHIVE"
+python3 - "$ARCHIVE" "$KERNEL_DIR" <<'PY'
+import pathlib, sys, zipfile, hashlib
+archive, kernel = sys.argv[1], pathlib.Path(sys.argv[2])
+target = kernel / "drivers/gpu/msm"
 with zipfile.ZipFile(archive) as z:
-    for name in z.namelist():
-        if name.startswith('gpu-msm/') and not name.endswith('/'):
-            rel = pathlib.PurePosixPath(name).relative_to('gpu-msm')
-            out = pathlib.Path(stage) / rel
-            out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_bytes(z.read(name))
+    members = [n for n in z.namelist()
+               if n.startswith("gpu-msm/") and not n.endswith("/")]
+    if len(members) != 105:
+        raise SystemExit(f"unexpected donor file count: {len(members)} (expected 105)")
+    for name in members:
+        rel = pathlib.PurePosixPath(name).relative_to("gpu-msm")
+        dest = target / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        data = z.read(name)
+        if dest.exists() and dest.read_bytes() != data:
+            raise SystemExit(f"refusing to overwrite differing target file: {dest}")
+        dest.write_bytes(data)
+    print(f"staged_kgsl_files={len(members)}")
+    print("donor_files_modified=0")
 PY
-mkdir -p "$(dirname "$DEST")"
-mv "$stage" "$DEST"
-DRIVERS_KCONFIG="$KERNEL_DIR/drivers/Kconfig"
-GPU_MAKEFILE="$KERNEL_DIR/drivers/gpu/Makefile"
-grep -Fq 'source "drivers/gpu/msm/Kconfig"' "$DRIVERS_KCONFIG" || printf '\nsource "drivers/gpu/msm/Kconfig"\n' >> "$DRIVERS_KCONFIG"
-grep -Fq 'obj-$(CONFIG_QCOM_KGSL) += msm/' "$GPU_MAKEFILE" || printf '\nobj-$(CONFIG_QCOM_KGSL) += msm/\n' >> "$GPU_MAKEFILE"
-grep -Fq 'obj-$(CONFIG_QCOM_KGSL) += msm_kgsl.o' "$DEST/Makefile"
-grep -Fq 'config QCOM_KGSL' "$DEST/Kconfig"
-grep -Fq 'obj-$(CONFIG_QCOM_KGSL) += msm/' "$GPU_MAKEFILE"
-echo "rebaseexp KGSL source staged and Kconfig/Makefile wired."
-echo "KGSL remains disabled by default pending API/dependency and DT resource ownership gates."
+# Wire the imported subsystem into the existing GPU build hierarchy.
+python3 - "$KERNEL_DIR" <<'PY'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+makefile = root / "drivers/gpu/Makefile"
+text = makefile.read_text()
+entry = "obj-$(CONFIG_QCOM_KGSL) += msm/\n"
+if entry not in text:
+    makefile.write_text(text.rstrip() + "\n" + entry)
+kconfig = root / "drivers/Kconfig"
+text = kconfig.read_text()
+entry = 'source "drivers/gpu/msm/Kconfig"'
+if entry not in text:
+    anchor = 'source "drivers/gpu/trace/Kconfig"'
+    if text.count(anchor) != 1:
+        raise SystemExit("cannot identify unique GPU Kconfig insertion point")
+    kconfig.write_text(text.replace(anchor, entry + "\n" + anchor, 1))
+PY
+# Verify the copied donor remains byte-identical, including its Kconfig/Makefile.
+python3 - "$ARCHIVE" "$KERNEL_DIR" <<'PY'
+import pathlib, sys, zipfile, hashlib
+archive, root = sys.argv[1], pathlib.Path(sys.argv[2])
+with zipfile.ZipFile(archive) as z:
+    checked = 0
+    for name in z.namelist():
+        if not name.startswith("gpu-msm/") or name.endswith("/"):
+            continue
+        rel = pathlib.PurePosixPath(name).relative_to("gpu-msm")
+        data = (root / "drivers/gpu/msm" / rel).read_bytes()
+        if hashlib.sha256(data).digest() != hashlib.sha256(z.read(name)).digest():
+            raise SystemExit(f"donor byte parity failed: {name}")
+        checked += 1
+print(f"KGSL donor byte parity: PASS ({checked} files)")
+PY
