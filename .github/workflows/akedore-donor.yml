@@ -1,0 +1,48 @@
+name: Fetch Akedore Beryllium donor source
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/akedore-donor.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-donor:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch pinned Akedore-NEO tree
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p donor
+          curl -fL --retry 4 --retry-all-errors "https://codeload.github.com/umrsrn1318/akedore-neo/tar.gz/435c610eeec8938f69134a63e7723fdb9c8fe6ed" -o donor/akedore-neo-5.4.302.tar.gz
+          tar -tzf donor/akedore-neo-5.4.302.tar.gz > donor/file-list.txt
+          grep -q '/drivers/gpu/msm/kgsl.c$' donor/file-list.txt
+          grep -q '/drivers/gpu/msm/adreno_a6xx.c$' donor/file-list.txt
+          grep -q '/arch/arm64/configs/beryllium_defconfig$' donor/file-list.txt
+          printf '%s\n' "umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed" > donor/SOURCE_PIN.txt
+          sha256sum donor/akedore-neo-5.4.302.tar.gz > donor/SHA256SUMS
+          tar -xzf donor/akedore-neo-5.4.302.tar.gz -C donor
+          {
+            echo "# Akedore-NEO donor source"
+            cat donor/SOURCE_PIN.txt
+            cat donor/SHA256SUMS
+            echo
+            echo "KGSL source files:"
+            find donor/akedore-neo-*/*/gpu/msm -maxdepth 1 -type f | sort
+            echo
+            echo "Beryllium DTS files:"
+            find donor/akedore-neo-*/arch/arm64/boot/dts/xiaomi/beryllium -type f | sort
+          } > donor/INTAKE.md
+      - name: Upload donor source and inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: akedore-neo-beryllium-donor
+          path: donor/
+          compression-level: 0
+          retention-days: 30
