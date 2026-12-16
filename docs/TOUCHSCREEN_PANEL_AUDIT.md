@@ -151,3 +151,15 @@ The target generic NVT path requests optional `vdd/vio` supplies, while the dono
 - DT2W/DT2S are NOT VERIFIED for either NVT or FTS. A wake-command constant or object compilation is insufficient. Required closure: IRQ wake path, gesture packet parsing, input wake event, suspend/resume power sequencing, display blank notifier/panel policy, and separate test of double-tap wake and double-tap sleep. DT2S should remain an Android display/input policy action rather than powering down the panel directly inside the touch driver.
 - Keep NVT and FTS controller nodes mutually exclusive for the selected panel variant until shared reset/IRQ ownership and the actual hardware are confirmed. Do not enable both drivers against the same I2C address/resources.
 - Status: source compilation PASS; panel identity, vendor binding, firmware, power rails, DT2W, DT2S and runtime tests remain BLOCKED/NOT TESTED.
+
+## Build #214 binary/config evidence — 2026-12-16
+
+- Resolved config enables CONFIG_TOUCHSCREEN_NT36XXX=y and CONFIG_TOUCHSCREEN_EDT_FT5X06=y.
+- Read-only strings inspection of the linked vmlinux confirms these compatible strings are compiled: novatek,nt36525; novatek,nt36672a; focaltech,ft5452; focaltech,ft8719. This confirms the FT5452/FT8719 match entries are present in the built binary, not that either controller is attached or operational.
+- The generated Beryllium DTB contains a Novatek node only; it has no FTS-compatible node. Do not bind FTS against the NVT panel or add an FTS node until the physical panel/controller ID and board wiring prove it is the installed variant.
+- The built NVT driver strings do not include the vendor compatible novatek,NVT-ts. The known Arrosos13 vendor FDT candidate uses that compatible, so a binding alias or vendor-driver port must be reviewed after exact ROM FDT is available; do not add a blind alias.
+- No wakeup-gesture/double-tap strings were found in vmlinux. Therefore neither NVT DT2W nor FTS DT2W is accepted as implemented. The generic EDT driver is not a gesture implementation. Vendor NVT reference code demonstrates that real gesture support needs a gesture-mode command, IRQ wake enable and packet-ID parser; it is not achieved by a DT property alone:
+  - https://android.googlesource.com/kernel/msm/+/d616c9a54122060c1d23b0de1302746b362dd4b2/drivers/input/touchscreen/nt36xxx/nt36xxx.c
+  - https://android.googlesource.com/kernel/msm/+/b6410c3f75259c0ca2df45a01838d2e46272723e/drivers/input/touchscreen/nt36xxx/nt36xxx.h
+- The vendor NVT header reference sets WAKEUP_GESTURE to 0 by default, reinforcing that gesture support must be explicitly enabled and validated per firmware/panel.
+- Current result: NVT/FTS driver compile and match-table presence PASS; physical binding, firmware, power sequencing, DT2W/DT2S and runtime suspend/resume remain BLOCKED/NOT TESTED.
