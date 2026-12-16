@@ -1,4 +1,5 @@
-- [Latest CI continuation — rebaseexp KGSL header audit and serialized builds (2026-12-16 22:27 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2227.md)
+- [Latest CI continuation — Build #338 success and KGSL 12-header dependency inventory (2026-12-16 22:35 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2235.md)
+- [Previous CI continuation — rebaseexp KGSL header audit and serialized builds (2026-12-16 22:27 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2227.md)
 - [Latest continuation checkpoint — Build #334 success; rebaseexp KGSL dependency audit (2026-12-16 22:20 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2220.md)
 - [Latest continuation checkpoint — Build #332 KGSL dependency gate (2026-12-16 22:05 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2205.md)
 - [Latest continuation status and subsystem blockers — 2026-12-16 19:30 UTC](docs/bringup/CONTINUATION_STATUS_2026-12-16_1930.md)
@@ -72,13 +73,11 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-**Build #316 passed** on framework commit `91d9446bb86f4d9a0f922225352d24a708e7e81b`: [GitHub Actions run #316](https://github.com/synarwars/SynThink-5.10/actions/runs/49868607279). Patch validation #90 also passed. The artifact contains an uncompressed ARM64 `Image` (60,293,632 bytes), `vmlinux`, config, one MP v2.1 DTB, module inventories and an LZ4 call-site inventory. Artifact SHA-256: `18cce3e6fd9406399190d470039f1df75ff448babd126d85e66ee730fcd60571`.
+**Build #338 passed** on framework commit `9d3be35e655f3174d57ebf154d57a9ef093fa163`: [GitHub Actions run #338](https://github.com/synarwars/SynThink-5.10/actions/runs/49920880017). Patch validation #105 also passed: [run #105](https://github.com/synarwars/SynThink-5.10/actions/runs/49920886795).
 
-The Build #316 audit independently verified the artifact checksums. It records 0 loadable modules and 707 built-in inventory entries, 312 compiler warning occurrences and no compiler `error:` matches. The four non-MP board DTBs remain deferred; only MP v2.1 identity is currently checked. BakaSU v4.2.0-rc3 and its manual-hook paths compile, but runtime root, Magisk ramdisk and ReSukiSU compatibility are not yet tested.
+The diagnostics artifact includes uncompressed ARM64 `Image`, `vmlinux`, config, module inventories, compiler warning inventory and the available Beryllium MP v2.1 DTB. The automated rebaseexp audit stages all 105 donor files and finds 12 external headers absent from the pinned 5.10 source; KGSL remains intentionally disabled pending a complete API/dependency port. The artifact is diagnostics only, not a boot image or recovery ZIP. `Image.gz` remains deferred.
 
-This is a diagnostics bundle, **not a boot image and not a flashable ZIP**. It does not prove the kernel boots on the POCO F1 or that Linux 5.10 is compatible with the current ROM's Linux 4.9 vendor modules. `Image.gz` remains deferred.
-
-See [Build #316 verification and next-stage audit](docs/bringup/BUILD_316_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md) for artifact hashes, warning classification and remaining release gates.
+This does not prove bootability on the POCO F1 or compatibility with the ArrowOS 13 Linux 4.9 vendor module ABI. Physical boot, full board DTB/DTBO, firmware and subsystem validation remain mandatory. See [the 22:35 continuation checkpoint](docs/bringup/CONTINUATION_STATUS_2026-12-16_2235.md) for the exact missing-header inventory and release gates.
 
 ## Hardware and release policy
 
