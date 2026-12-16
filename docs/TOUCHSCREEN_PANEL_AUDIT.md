@@ -91,3 +91,22 @@ The user clarified that the supplied boot log covers NVT only. There is no FTS a
 The Linux 5.4.302 Beryllium source is the device-specific reference donor. Linux 4.9.337 remains the ROM/vendor compatibility and board-DTS reference; Linux 5.10.3 remains the actual target. No 5.4 source is copied without API, resource-ownership, Kconfig/Kbuild and DT dependency review.
 
 Safe decision: leave FTS and NVT selection conservative until the physical controller/panel is identified. The two donor nodes share reset/IRQ GPIOs and appear associated with alternative panel/controller paths. Continue source-level FTS audit independently; do not enable both paths unconditionally.
+
+
+## Upstream Beryllium touchscreen reference cross-check — 2026-12-16
+
+New external reference evidence was reviewed after the source-stage build:
+
+- The 2024–2025 upstream POCO F1 touchscreen series explicitly separates the shared Beryllium I2C/GPI-DMA/pinctrl resources from the panel-specific controller nodes.
+- The upstream series identifies Novatek NT36672A for the Tianma variant and FocalTech FT8719 for the EBBG variant. It enables the shared `qupv3_id_1` and `gpi_dma1` resources and adds the panel link for the EBBG FT8719 sequencing requirement.
+- The upstream EBBG device-tree example uses `compatible = "focaltech,ft8719"`; it is not evidence that the ROM-specific vendor string `focaltech,focal` is directly supported by the target 5.10.3 driver.
+- The upstream Novatek support series is useful as a DT/resource reference, but it does not make the exact vendor ROM string `novatek,NVT-ts` automatically compatible with the pinned target driver.
+- The target kernel is pinned Linux 5.10.3 and is built against an Android 4.9 vendor userspace. Do not copy current-mainline DTS or drivers wholesale; compare binding schema, kernel APIs, firmware loading, reset/IRQ polarity, panel notifier/power sequencing and Kconfig/Kbuild dependencies first.
+
+References:
+- https://lists.openwall.net/linux-kernel/2024/10/08/111
+- https://lkml.iu.edu/hypermail/linux/kernel/2412.1/00169.html
+- https://lists.openwall.net/linux-kernel/2025/05/06/3184
+- https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/refs/heads/master/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dts
+
+Decision remains unchanged: upstream confirms that Tianma/NT36672A and EBBG/FT8719 are distinct device variants with shared bus resources. Actual panel/controller identification is still required. Do not enable both drivers on the same live node or alter shared reset/IRQ resources without confirming the selected ROM FDT and physical hardware. FTS and NVT runtime support remain unverified.
