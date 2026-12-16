@@ -104,3 +104,37 @@ The patch-validation regression was in the older workflow revision, which assert
 - Patch `0003-edt-ft5452-ft8719-compatible.patch` adds match data, I2C IDs and DT binding compatibles to the EDT driver, with FT5452 = 5 points and FT8719 = 10 points.
 - It intentionally does not activate an EBBG panel node or claim a complete FTS8719 vendor driver port. Exact panel power rails, reset/IRQ polarity, pinctrl and firmware protocol must be reconciled before adding the EBBG DTS variant.
 - NVT and FTS DT2W remain unimplemented/unverified. DT2S remains a separate Android UI/framework behavior unless device-specific evidence proves a kernel requirement.
+
+
+## Superseding implementation status — 2026-12-16 13:15 UTC
+
+The earlier status paragraphs above describe the pre-integration stage. They are superseded by the current implementation and CI record below.
+
+### FocalTech and Novatek
+
+- The pinned build script now stages the EDT FT5452/FT8719 compatible data, optional IOVCC regulator sequencing and FT8719-specific DT2W path.
+- The NVT NT36672A driver has an opt-in DT2W path based on the Beryllium vendor firmware command/event protocol.
+- The selected MP v2.1 build still does not activate an EBBG FT8719 panel node. The actual panel/controller revision and vendor FDT electrical properties must be identified before selecting that node.
+- FT5452 gesture handling is not implemented; the FT5452 match data is not evidence of DT2W.
+- DT2W source paths are compile-checked, not hardware validated. DT2S remains a separate screen-on UI/framework feature; do not inject KEY_POWER from the kernel without a defined input policy.
+- The 2025 upstream FT5452 DTS discussion warns that a wakeup-source declaration can keep regulators/IRQ active during suspend and cause battery drain. Keep the gesture opt-in and test suspend current, regulator shutdown and IRQ wake on each actual panel.
+
+### BakaSU
+
+- Build #280 staged BakaSU v4.2.0-rc3 at the pinned commit, linked its kernel source, applied the Manual Hook transformer, enabled `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`, and compiled successfully.
+- Build #280 log shows BakaSU's own Kbuild Manual Hook checker reported the required hooks found. Patch validation #70 also passed.
+- This closes source checker and compile gates only. Manager detection, root grant/revoke, SELinux runtime, reboot, suspend/resume and recovery remain untested on hardware.
+- Magisk remains a separate boot-ramdisk integration and has not been tested with the ArrowOS boot image.
+
+### LZ4 v1.11.1 decision
+
+The current upstream kernel-specific v4 series (18 patches, dated 2026-12-10) vendors LZ4 v1.11.1 and changes the pre-boot decompressor, public kernel API, zram, f2fs, erofs in-place margin, build glue and KUnit coverage. It is based on linux-next, not this 5.10.3 device branch, and still calls for boot-maintainer/f2fs acknowledgements.
+
+Therefore the project deliberately does **not** copy the userspace release into `lib/lz4` or cherry-pick the linux-next series wholesale. Keep the existing kernel implementation until a 5.10-specific port has passed boot decompression, zram, f2fs, erofs, malformed-input and round-trip tests. The release's standalone `LZ4_resetStreamHC()` point fix is not a reason to replace kernel LZ4 internals in isolation.
+
+### Current CI
+
+- Full Build #280: success — https://github.com/synarwars/SynThink-5.10/actions/runs/49800091812.
+- Patch validation #74: success — https://github.com/synarwars/SynThink-5.10/actions/runs/49803702738; patch 0007 applies cleanly to the exact pinned Linux 5.10.3 source.
+- Full build #285: in progress at last poll — https://github.com/synarwars/SynThink-5.10/actions/runs/49803702520. The KVM CLIDR translation unit has compiled with the new explicit-initialization patch and no longer emits the prior `clidr` warning in the observed log. Final output/checksum gates are still pending.
+- Builds #282–#284 and patch validation #73 failed because the initial 0007 patch had an incorrect unified-diff hunk count. The hunk count was corrected; validation #74 then passed. Treat those failures as historical, not as successful builds.
