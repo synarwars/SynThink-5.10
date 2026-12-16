@@ -99,6 +99,19 @@ grep -Fq '      - focaltech,ft5452' "$FTS_BINDING"
 grep -Fq '      - focaltech,ft8719' "$FTS_BINDING"
 echo "FT5452/FT8719 driver match and DT binding contracts verified; no panel node selected."
 
+# The EBBG FT8719 touchscreen needs both IOVCC and VCC. Keep IOVCC optional
+# so existing EDT panels with only VCC retain their previous behavior.
+IOVCC_PATCH="$SCRIPT_DIR/../patches/beryllium/0004-edt-ft5x06-iovcc-regulator.patch"
+if ! grep -Fq 'struct regulator *iovcc;' "$FTS_DRIVER"; then
+  test -s "$IOVCC_PATCH"
+  git apply --check "$IOVCC_PATCH"
+  git apply "$IOVCC_PATCH"
+fi
+grep -Fq 'devm_regulator_get_optional(&client->dev, "iovcc")' "$FTS_DRIVER"
+grep -Fq 'regulator_enable(tsdata->iovcc)' "$FTS_DRIVER"
+grep -Fq 'iovcc-supply: true' "$FTS_BINDING"
+echo "EDT optional IOVCC/VCC power sequencing contract verified."
+
 # Match the XBL reservation only in the Beryllium board DTS. The generic
 # SDM845 xbl_mem node remains unchanged for other devices.
 XBL_PATCH="$SCRIPT_DIR/../../patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
