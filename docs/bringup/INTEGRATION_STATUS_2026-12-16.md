@@ -1,3 +1,18 @@
+# Latest update — 2026-12-16 19:30 UTC
+
+The detailed current ledger is [CONTINUATION_STATUS_2026-12-16_1930.md](CONTINUATION_STATUS_2026-12-16_1930.md).
+
+Newly verified:
+- Build #316 and source intake run #7 completed successfully, but #316 remains a diagnostic compile with one MP v2.1 DTB and zero loadable modules.
+- BakaSU compare 1bb23a222b05...8b98ae9133db is one commit ahead and changes only scripts/ksubot.py; it does not change the kernel integration. The supplied upstream workflow run succeeded but does not validate Beryllium runtime root.
+- Current build script compiles EDT FT5452/FT8719 match data, optional IOVCC and FT8719 gesture changes, plus NT36xxx NT36672A and opt-in gesture changes. The ROM's actual FTS compatible and power contracts remain unmatched; the generic NVT supply/GPIO contract also remains mismatched.
+- The rebaseexp and Akedore donor FTS implementations contain vendor dependencies that need a real Linux 5.10 port. FT5452 DT2W RFC remains an RFC, not a stable accepted patch.
+- LZ4 v1.11.1 kernel vendoring series is based on linux-next and needs a 5.10-specific backport; no userspace LZ4 overlay is applied.
+
+No new full kernel build was triggered by this documentation-only update. No recovery ZIP is produced or marked flash-ready. The remaining gates and next engineering sequence are tracked in the linked ledger.
+
+---
+
 # SynThink 5.10 integration status — 2026-12-16
 
 ## Scope and acceptance target
