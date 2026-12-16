@@ -43,3 +43,16 @@ The arter97 Linux 5.10.251 reference also contains `msm_qmp.c`, `qmp.h`, and `MS
 ### ZAP PAS API detail
 
 The pinned target 5.10.3 exports `qcom_scm_pas_auth_and_reset()` and `qcom_scm_pas_shutdown()`, plus `qcom_mdt_get_size()` and `qcom_mdt_load()`. It does not expose the 5.10.251 reference's convenience helper `qcom_scm_pas_shutdown_retry()`. The backport should call the target shutdown API with explicit, bounded retry/error handling if the GPU PAS requires retry; do not import a second SCM implementation or pretend the helper already exists.
+
+
+## ROM 4.9 device-tree reconciliation — 2026-12-16
+
+The earlier target-vs-donor note is now cross-checked against the pinned ROM baseline (`Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66`):
+
+- ROM Linux 4.9 `arch/arm64/boot/dts/qcom/sdm845.dtsi` contains exactly one `qmp_aop` node with `compatible = "qcom,qmp-mbox"`, label `aop`, `reg = <0xc300000 0x100000>, <0x1799000c 0x4>`, names `msgram` and `irq-reg-base`, `qcom,irq-mask = <0x1>`, interrupt GIC SPI 389, descriptor offset 0 and one mailbox cell. It also has an `aop-msg-client` using `&qmp_aop`.
+- Pinned target Linux 5.10.3 `sdm845.dtsi` has no `qmp_aop`, `qcom,qmp-mbox`, or AOP QMP node. It does contain the distinct `apss_shared` mailbox and `QCOM_AOSS_QMP` implementation; neither establishes the donor's `qmp_pkt` transport contract.
+- The Beryllium 5.4 donor defines the matching AOP node and has `MSM_QMP` Kconfig/Makefile plus `drivers/mailbox/msm_qmp.c`. This is the most device-relevant implementation candidate.
+- The 5.10.251 cross-check includes additional SMEM fallback/AOSS shim handling and rounds RX payload length to a 4-byte boundary before checking mailbox capacity. The latter is a relevant bounds-safety improvement to review; do not transplant the newer platform fallback wholesale.
+- The ROM DTS evidence resolves the node shape, but not whether the firmware/board revision in the user's installed ROM uses precisely this carveout and interrupt routing. Keep hardware runtime verification open.
+
+**Decision:** QMP audit is complete at source/DT comparison level. No code or DTS patch has been applied. Next implementation must add the mailbox controller, Kconfig/Kbuild, safe diagnostic logging replacement for donor IPC logging, and matching target DTS node as one reviewable series; then compile the controller and validate AOP/GMU message flow before enabling KGSL.

@@ -1,6 +1,6 @@
 # SynThink 5.10 — master hardware and ROM compatibility matrix
 
-Last verified: 2026-12-16  
+Last verified: 2026-12-16 (source audit 49685567711 PASS; QMP and secure-buffer audits expanded)  
 Target: POCO F1 (Beryllium), Linux 5.10.3, Arrosos13 Android ROM whose vendor baseline is Linux 4.9.  
 Rule: a source audit or successful CI build is not a physical boot or hardware-function test.
 
@@ -20,6 +20,8 @@ Rule: a source audit or successful CI build is not a physical boot or hardware-f
 | SynThink 5.4.302 reference retrieval | PASS | Reference audit #3, run 49681428281; release assets, source ZIP CRC, source inventory and boot-image headers checked. 5.4 is reference-only because user reports persistent stutter and non-responsive FTS. |
 | Linux 5.10 baseline build | PASS (compile only) | Build #177 run 49677565089 and #180 run 49677600669 passed. #180 generated DTB confirms XBL reservation 0x85d00000 + 0x200000. No physical boot claim. |
 | KGSL/SDE source and ABI inventory | PASS (audit only) | KGSL audit #107, run 49655201004; 4.9 ROM, 5.4 Beryllium donor and 5.10 same-major reference compared. No KGSL/SDE code imported into target. |
+| QMP/AOP transport | AUDIT COMPLETE / NOT INTEGRATED | ROM 4.9 DTS has `qcom,qmp-mbox` AOP node at 0x0c300000, IRQ 389; target 5.10 lacks `MSM_QMP` and the node. No driver/DT patch yet. |
+| Secure-buffer SCM API | AUDIT COMPLETE / NOT INTEGRATED | Donor SG-table batch assignment uses `qcom_scm_assign_mem_regions`; target exposes only contiguous `qcom_scm_assign_mem`. Not drop-in compatible. |
 | BakaSU v4.2.0-rc3 provenance | PASS (source identification) | Tag resolves to commit 239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb. Non-GKI route is Manual Hook; no code integrated. |
 | Arrosos13 boot/runtime | NOT TESTED | No physical boot, boot log, mount test, touch test or hardware test has been performed. |
 
@@ -81,3 +83,12 @@ For every imported patch: record exact source URL, commit, license, files change
 - Keep a known-good baseline and separate revertible patches for each subsystem.
 - Keep Image.gz packaging/flash deferred until the user explicitly asks; current work is source, audit and build-framework preparation.
 - Do not flash modem, bootloader, firmware or vendor partitions as part of kernel bring-up.
+
+
+## Latest source audit and provider blockers — 2026-12-16
+
+- Source audit [49685567711](https://github.com/synarwars/SynThink-5.10/actions/runs/49685567711) passed all 9 steps on branch `work/full-source-bootstrap`, commit `fffde5f4f452c07f84b553a3536f841a81e3a710`. This is a framework/source audit, not a complete kernel build or device boot.
+- QMP/AOP source and DT comparison is complete. Implementation is not started; the ROM node shape is known, but the target kernel lacks the matching mailbox controller and runtime firmware/IRQ behavior remains untested.
+- Secure-buffer source/API comparison is complete. Implementation is not started because target SCM API does not support donor SG-region batch semantics without a real provider backport.
+- LZ4 v1.11.1 host CLI audit remains PASS; kernel in-tree codec remains unchanged.
+- BakaSU v4.2.0-rc3 remains a planned Manual Hook integration only; not yet integrated or tested.

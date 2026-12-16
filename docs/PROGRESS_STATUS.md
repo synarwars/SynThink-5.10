@@ -1,6 +1,6 @@
 # SynThink-5.10 — live progress and audit ledger
 
-Last verified: 2026-12-16 (source audit PASS on 5b7e14e; LZ4 v1.11.1 host CLI PASS; clock provider implementation deliberately dependency-gated)
+Last verified: 2026-12-16 (source audit PASS on fffde5f; QMP/AOP DT delta and secure-buffer SCM API mismatch audited; LZ4 v1.11.1 host CLI PASS)
 Working branch: `work/full-source-bootstrap`
 Repository: https://github.com/synarwars/SynThink-5.10
 Target: POCO F1 / Beryllium, pinned Linux 5.10.3 source, boot goal: Arrosos13 and compatible ROMs whose existing vendor/userspace baseline is Linux 4.9.
@@ -8,12 +8,12 @@ Packaging constraint: do not build/package `Image.gz` yet.
 
 ## Repository and CI checkpoint
 
-- Branch HEAD at the start of this update: `5b7e14e892474dab3d0b5413c00f47568120562b` (`work/full-source-bootstrap`).
+- Branch HEAD at the start of this update: `fffde5f4f452c07f84b553a3536f841a81e3a710` (`work/full-source-bootstrap`).
 - Main branch is separate; do not merge or rewrite it during this bring-up.
 - Kernel source pin: `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903` (Linux 5.10.3).
 - Beryllium donor: `umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed`.
 - Linux 4.9 ROM donor: `Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66`.
-- Latest checked source audit: run [49685064247](https://github.com/synarwars/SynThink-5.10/actions/runs/49685064247), job 153044144787 — SUCCESS. Checkout, pinned Linux 5.10 source completeness, GPU/Android ABI audit, artifact publication, AnyKernel3 validation, build-script/manifest checks and job completion all passed.
+- Latest checked source audit: run [49685567711](https://github.com/synarwars/SynThink-5.10/actions/runs/49685567711) on commit `fffde5f4f452c07f84b553a3536f841a81e3a710` — SUCCESS. All 9 job steps passed: checkout, pinned Linux 5.10 source completeness, GPU/Android ABI audit, artifact publication, AnyKernel3 validation, build-script/manifest checks and job completion.
 - This is a source/framework audit pass only. It is NOT a successful kernel compile, boot, or hardware test.
 - The previous audit workflow now includes a specific KGSL clock-retention provider API gap in its report title; this remains an open implementation dependency.
 - New commits add `docs/LZ4_COMPATIBILITY_PLAN.md` and `.github/workflows/lz4-compat-audit.yml`; upstream LZ4 v1.11.1 is pinned separately for host CLI tooling. Dedicated run 49684821092 passed all 10 steps.
@@ -28,7 +28,7 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - [x] KGSL Stage B provider audit identified missing clock-regmap callback/registry support, QMP mailbox packet/controller, secure-buffer assignment, ION ABI and IOMMU integration requirements. No fake stubs were accepted.
 - [x] Touchscreen source audit distinguished NVT NT36xxx, FocalTech FT8719 and unrelated STMFTS. Exact panel/controller revision still requires physical or known-good stock evidence.
 - [x] BakaSU v4.2.0-rc3 release and exact kernel-side source were inspected. Non-GKI integration candidate is built-in Manual Hook; Tracepoint hook is not approved for this custom device; SUSFS is a separate later backport.
-- [x] Latest CI source audit 49685064247 confirms the pinned source and framework checkout is intact (commit 5b7e14e).
+- [x] Latest CI source audit 49685567711 confirms the pinned source and framework checkout is intact (commit fffde5f).
 - [x] LZ4 v1.11.1 upstream release commit pinned: `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`; dedicated CLI build/round-trip workflow added.
 - [x] Kernel in-tree LZ4 implementation deliberately left unchanged; userspace LZ4 source is not a drop-in replacement for kernel-adapted LZ4.
 - [x] Qualcomm clock-retention provider gap re-audited against exact Linux 5.10.3 target and Beryllium 5.4 donor; exact `clk_regmap` registry, ops callback, branch2 CBCR bit behavior and non-GPU call sites documented in `docs/KGSL_CLOCK_RETENTION_PROVIDER_AUDIT.md`.
@@ -72,6 +72,12 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - LZ4 CLI tooling is not yet wired into the kernel build because the current staging build target is `vmlinux dtbs` and `Image.gz`/initramfs packaging is intentionally deferred.
 - Dedicated audit: `docs/LZ4_COMPATIBILITY_PLAN.md`; workflow: `.github/workflows/lz4-compat-audit.yml`.
 
+## Latest dependency audits — 2026-12-16
+
+- QMP/AOP: the pinned Arrosos/Linux 4.9 `sdm845.dtsi` explicitly defines `qmp_aop` (`qcom,qmp-mbox`) at shared memory `0x0c300000/0x100000`, IRQ register `0x1799000c/4`, GIC SPI 389, mask 1. The pinned Linux 5.10.3 target has no `qmp_aop` node and no `MSM_QMP` mailbox controller; its `QCOM_AOSS_QMP` is a different provider. See `docs/KGSL_QMP_MAILBOX_AUDIT.md`.
+- Secure memory: donor `secure_buffer.c` requires SG-table batching and `qcom_scm_assign_mem_regions()`. Target only exposes single-contiguous-region `qcom_scm_assign_mem()` with a VMID bitmask. They are not API-compatible; no wrapper/stub is approved. See `docs/SECURE_BUFFER_SCM_COMPATIBILITY_AUDIT.md`.
+- Neither QMP controller nor secure-buffer implementation has been imported. KGSL remains blocked; no secure allocation is marked supported.
+
 ## Immediate next framework: Qualcomm clock-retention provider — dependency-gated
 
 - Focused audit: `docs/KGSL_CLOCK_RETENTION_PROVIDER_AUDIT.md`.
@@ -104,3 +110,10 @@ The latest provider review compared the pinned target and Beryllium 5.4 donor:
 8. Recovery/rollback is verified.
 
 Until those gates pass, keep `Image.gz`, flash ZIP and firmware writes deferred.
+
+
+## Current checkpoint after dependency audit
+
+- QMP transport: AUDIT COMPLETE; source/DT integration NOT STARTED. ROM 4.9 DTS provides the exact QMP AOP node contract, but target 5.10 lacks the matching controller. The Beryllium 5.4 donor is the device-specific controller candidate; selectively review 5.10.251 receive-buffer bounds fixes before port.
+- Secure-buffer: AUDIT COMPLETE; implementation NOT STARTED. The target SCM API is not a substitute for donor scatter-gather assignment. A correct port needs batched SCM region assignment, DMA/cache alignment, VMID permission semantics, page-accessibility tracking and rollback/error handling.
+- Next: complete provider/API and memory ownership design, then implement isolated patches with focused compile checks. Do not enable protected KGSL/ION paths before this is closed.

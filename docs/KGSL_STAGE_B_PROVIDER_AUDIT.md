@@ -65,3 +65,13 @@ A second pass compared the donor and target `clk-regmap` / `clk-branch` implemen
 This means the required GPU clock-retention behavior is not fixed by adding only `include/linux/clk/qcom.h` or a trivial `qcom_clk_set_flags()` wrapper. The minimal correct port must include the clock-regmap callback model, safe regmap-clock identity validation/registration, branch2 flag implementation, and exported helper; then test the target GPUCC register definitions and power-collapse/resume sequence. `qcom_clk_dump()` is diagnostic and can be treated separately; do not port the entire donor debug/voltage framework unless required by a specific KGSL call site.
 
 **Decision:** clock retention is a real KGSL platform dependency, not an optional no-op. It remains BLOCKED until the minimal provider port is implemented and tested. No clock provider code has been changed yet.
+
+
+## Secure-buffer / SCM region-assignment audit — 2026-12-16
+
+See `docs/SECURE_BUFFER_SCM_COMPATIBILITY_AUDIT.md` for the detailed API comparison. The decisive incompatibility is that the donor secure-buffer implementation consumes scatter-gather tables and batches multiple physical memory regions through `qcom_scm_assign_mem_regions()`, while the target 5.10.3 only exposes `qcom_scm_assign_mem()` for one contiguous region and a bitmask of source VMIDs. The target function cannot safely replace the donor function for arbitrary SG tables.
+
+- Donor `secure_buffer.c` also sets/clears `page_private` sentinel `SECURE_PAGE_MAGIC` and exports `page_accessible()`. The target has no matching provider; before import, trace every page-accessibility callsite and ensure `page_private` ownership does not conflict with other page users.
+- Donor SDM845 DTS includes `qcom,secure-buffer` and `qtee_shmbridge` nodes. The pinned target and pinned ROM 4.9 generic SDM845 DTSI do not contain the secure-buffer node. Do not add it just because the donor does; confirm ROM secure allocation clients, TrustZone support and memory carveouts first.
+- `qcom_scm_assign_mem()` target code internally creates DMA-coherent descriptors for a single `mem_addr/mem_sz`, enumerates source VMIDs from a bitmask, and updates that bitmask after success. Donor region assignment expects prebuilt arrays of region descriptors and VMID permission entries, with DMA/cache alignment handled by caller. The semantic and memory-layout differences are material.
+- No secure-buffer source, header, Kconfig, Makefile, page-accessibility hook or DT node has been imported. No fake success fallback is permitted.
