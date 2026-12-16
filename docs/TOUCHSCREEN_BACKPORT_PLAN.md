@@ -106,3 +106,8 @@ The donor matches the ROM compatible novatek,NVT-ts and uses per-hardware-versio
 - The ROM source ZIP does not contain a modem partition image.
 - The two supplied firmware ZIPs were inspected; each contains a modem.img FAT16 image. The file-name inventory of both modem images does not show the NVT driver firmware names novatek_nt36672_e10.fw, novatek_nt36672_e10_hw01.fw or novatek_nt36672_e10_hw02.fw.
 - The NVT driver may still operate with firmware already present in the touch controller, but boot-time firmware update is not proven safe or possible. The actual device's modem/firmware_mnt contents must be inspected before enabling that path.
+
+
+## Display notifier dependency audit
+
+The Xiaomi legacy DRM notifier bridge is separately audited in [DRM_PANEL_NOTIFIER_BACKPORT_AUDIT.md](DRM_PANEL_NOTIFIER_BACKPORT_AUDIT.md). The 5.4 donor shim depends on drm_panel_notifier_register and a qcom,mdss-dsi-panel-name node property; both assumptions differ from the pinned 5.10.3 target. The target DRM panel core has lifecycle wrappers but no notifier chain. A generic panel notifier and legacy bridge must be implemented against the target core before the FTS/NVT blank-state callbacks can be enabled. DT2W remains disabled until an actual panel doze/power-retention hook exists; a weak no-op is not acceptable.
