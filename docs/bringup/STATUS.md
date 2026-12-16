@@ -1234,3 +1234,9 @@ Detailed evidence: [Build #306 verification and next hardware stage](BUILD_306_V
 ## Touchscreen compatibility correction
 
 Build #306 confirms generic NVT NT36XXX and EDT FT5x06 objects compile as built-ins. It does not establish vendor panel compatibility. The target's NVT compatible/property contract still differs from ROM `novatek,NVT-ts`; generic EDT FT5452/FT8719 match data is not the Xiaomi `focaltech,focal` vendor protocol. The Akedore FTS reference depends on Xiaomi DRM notifier/display callbacks, `tp_common.h`, charger hook and firmware/pramboot assets. DT2W is not hardware-verified; DT2S remains a userspace/display policy unless the ROM defines a kernel input contract. Details: [touch/display reference](AKEDORE-TOUCH-DISPLAY-REFERENCE.md).
+
+## Build #307 result
+
+**Build #307 PASS:** https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829. All 12 steps passed. The resolved config and compile log confirm `CONFIG_QCOM_SPMI_ADC5=y`, `CONFIG_QCOM_SPMI_TEMP_ALARM=y`, and `CONFIG_USB_DWC3_QCOM=y`; the ADC5, PMIC thermal alarm and Qualcomm DWC3 glue objects compile built-in. Inventory: 707 built-in entries, 0 loadable `.ko` files. Artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829/artifacts/17017572036.
+
+Build #308 (`49833537555`) is still in progress to validate workflow-level config/inventory/checksum assertions. Build #307 does not prove physical USB/charging/thermal behavior.
