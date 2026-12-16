@@ -42,3 +42,10 @@ Artifact: `SynThink-5.10-beryllium-build-diagnostics`, ID `17033609045`, size 17
 7. Only after those source, build, DTB, root, boot-image and installer gates pass, create one guarded TWRP/OrangeFox All-in-One ZIP. Physical boot and hardware regression are still required before claiming boot compatibility.
 
 **Packaging decision:** no flashable ZIP is produced by this audit. A test ZIP built around the current single MP DTB and unverified boot/ramdisk assumptions would risk a bootloop or loss of recovery. The requested recovery test package remains the next packaging milestone, not a verified deliverable yet.
+
+
+## Follow-up verification — compiler warning inventory and artifact checksum
+
+The full diagnostic ZIP was downloaded and inspected locally. Its archive SHA-256 is `18cce3e6fd9406399190d470039f1df75ff448babd126d85e66ee730fcd60571`; the uncompressed ARM64 `Image` is 60,293,632 bytes with SHA-256 `316359f4b19d8b5d238debda4210097de4b660d528ff0554361910c084760575`. The DTB SHA-256 is `319bc69f6299ec3a7f58dcd8c59ef26676ae6da18358d216c7d3f9dfc0beb0eb`. The LZ4 call-site inventory SHA-256 is `808ecad4b3288d68ce173a8f1e9925d10f608d510454f50f3fcf04bf06029c67`.
+
+A reproducible warning-inventory helper is now part of CI. It records 312 warning lines and zero `error:` lines for #316, with 241 const-initialization-extension diagnostics, 55 unused-code, 7 deprecated-API, 5 boolean-bitwise, 3 bitfield/truncation and 1 other. The initial 197 count refers to the repeated `typeof (f6i->expires)` subset, not the complete const-initialization class. See [BUILD_316_COMPILER_WARNING_INVENTORY.md](BUILD_316_COMPILER_WARNING_INVENTORY.md). No warnings are suppressed or presumed harmless.
