@@ -291,10 +291,15 @@ if [[ -s drivers/gpu/msm/Kconfig && -s drivers/gpu/msm/Makefile && \
       -s drivers/gpu/msm/adreno_a6xx_gmu.c ]] && \
    grep -Eq '^config QCOM_KGSL([[:space:]]|$)' drivers/gpu/msm/Kconfig; then
   KGSL_SOURCE_PRESENT=1
-  bash scripts/config --file "$OUT_DIR/.config" --enable QCOM_KGSL
-  printf '%s\n' "KGSL source present; CONFIG_QCOM_KGSL requested for Adreno 630." > "$KGSL_STATUS_FILE"
+  # The rebaseexp KGSL donor is staged intact, but it is not yet a complete
+  # Linux 5.10 port. Build #332 proved that kgsl.c requires the downstream
+  # uapi/linux/msm_ion.h ABI, which is absent from the selected target tree.
+  # Do not enable/compile an incomplete vendor stack or claim DRM as KGSL.
+  printf '%s\\n' "KGSL donor staged for porting; CONFIG_QCOM_KGSL intentionally disabled pending complete 5.10 ION/DMA-BUF, UAPI, SMMU and GMU dependency reconciliation." > "$KGSL_STATUS_FILE"
+  bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL
+  echo "::warning::KGSL donor is present but intentionally disabled: required downstream ION UAPI is not yet ported."
 else
-  printf '%s\n' "KGSL source absent from selected kernel checkout; DRM_MSM is not counted as KGSL. Rebaseexp donor integration remains required." > "$KGSL_STATUS_FILE"
+  printf '%s\\n' "KGSL source absent from selected kernel checkout; DRM_MSM is not counted as KGSL. Rebaseexp donor integration remains required." > "$KGSL_STATUS_FILE"
   echo "::warning::KGSL source tree is absent; Adreno 630 KGSL is not enabled or claimed."
 fi
 
@@ -364,14 +369,12 @@ bash scripts/config --file "$OUT_DIR/.config" --enable SCHED_DEBUG
 # POCO F1 uses UFS 2.1; the storage inline-crypto path is SCSI UFS, not MMC crypto.
 make "${MAKE_ARGS[@]}" olddefconfig
 
-if [[ "$KGSL_SOURCE_PRESENT" = 1 ]]; then
-  if ! grep -qx 'CONFIG_QCOM_KGSL=y' "$OUT_DIR/.config"; then
-    echo "ERROR: KGSL source exists but Kconfig did not resolve CONFIG_QCOM_KGSL=y" >&2
-    grep -E '^#? CONFIG_(QCOM_KGSL|ARCH_QCOM|QCOM_QFPROM|GENERIC_ALLOCATOR|FW_LOADER|PM_DEVFREQ)=' "$OUT_DIR/.config" || true
-    exit 1
-  fi
-  printf '%s\n' "KGSL Kconfig resolved: CONFIG_QCOM_KGSL=y." >> "$KGSL_STATUS_FILE"
+if grep -qx 'CONFIG_QCOM_KGSL=y' "$OUT_DIR/.config"; then
+  echo "ERROR: incomplete KGSL donor must remain disabled until its full 5.10 dependency port is validated." >&2
+  grep -E '^#? CONFIG_(QCOM_KGSL|ARCH_QCOM|QCOM_QFPROM|GENERIC_ALLOCATOR|FW_LOADER|PM_DEVFREQ)=' "$OUT_DIR/.config" || true
+  exit 1
 fi
+printf '%s\n' "CONFIG_QCOM_KGSL is disabled; DRM_MSM is not represented as KGSL." >> "$KGSL_STATUS_FILE"
 
 # Print resolved dependency states before enforcing the ZRAM contract. This
 # makes Kconfig dependency pruning visible in the Actions log.
@@ -413,12 +416,12 @@ make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux Image modules dtbs
 
 if [[ "$KGSL_SOURCE_PRESENT" = 1 ]]; then
   for object in drivers/gpu/msm/kgsl.o drivers/gpu/msm/adreno.o drivers/gpu/msm/adreno_a6xx.o drivers/gpu/msm/adreno_a6xx_gmu.o; do
-    if [[ ! -s "$OUT_DIR/$object" ]]; then
-      echo "ERROR: expected built KGSL object missing: $OUT_DIR/$object" >&2
+    if [[ -e "$OUT_DIR/$object" ]]; then
+      echo "ERROR: KGSL object unexpectedly compiled while dependency port is incomplete: $object" >&2
       exit 1
     fi
   done
-  printf '%s\n' "KGSL core, Adreno A6xx and GMU objects compiled." >> "$KGSL_STATUS_FILE"
+  printf '%s\n' "KGSL donor source retained but not compiled; no KGSL runtime support is claimed." >> "$KGSL_STATUS_FILE"
 fi
 
 # Validate identity tuples for Beryllium DTBs actually present in this source.
