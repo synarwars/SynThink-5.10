@@ -247,7 +247,7 @@ with zipfile.ZipFile(a.zip) as z:
         rec=reconstruct(data,transfer,image)
         blkid=subprocess.run(["blkid","-p","-o","export",str(image)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         fs=blkid.stdout.strip()
-        fs_match=re.search(r"(?m)^TYPE=(\\S+)$",fs)
+        fs_match=re.search(r"(?m)^TYPE=(\S+)$",fs)
         filesystem_type=fs_match.group(1) if fs_match else None
         header=debugfs(image,"stats")
         root=debugfs(image,"ls -p /")
