@@ -1,10 +1,17 @@
 # Root Compatibility Plan: Magisk and KernelSU
 
-Updated: 2026-12-15
+Updated: 2026-12-16
 
 ## Target
 
 Keep the SynThink 5.10 kernel compatible with the ArrowOS 13 Beryllium boot ramdisk and provide a separately testable KernelSU integration. Do not claim root support from `CONFIG_MODULES=y` alone.
+
+> **Superseding CI status — 2026-12-16:** The earlier statements below that BakaSU is not linked or enabled are historical and have been superseded. Build [#280](https://github.com/synarwars/SynThink-5.10/actions/runs/49800091812) successfully staged the exact BakaSU v4.2.0-rc3 commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`, linked its kernel subtree, added Kconfig/Makefile entries, applied the project's Manual Hook transformation, and compiled with `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y` and the selected automatic hooks enabled. Patch validation [#70](https://github.com/synarwars/SynThink-5.10/actions/runs/49792216913) passed source marker assertions. This is **compile/source validation, not proof of the tagged BakaSU checker or physical root behavior**. Manager detection, grant/revoke, SELinux enforcing, reboot, suspend/resume and recovery remain untested.
+>
+> Magisk remains a separate boot-ramdisk path. The kernel has relevant initrd/overlay prerequisites, but no Magisk-patched ArrowOS boot image has been tested. Do not claim Magisk runtime support or dual module-manager compatibility.
+>
+> Current detailed record: [Build #280 root and subsystem checkpoint](bringup/CURRENT_CHECKPOINT_2026-12-16.md).
+
 
 ## Magisk
 
