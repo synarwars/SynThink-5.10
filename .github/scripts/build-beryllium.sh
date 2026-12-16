@@ -30,6 +30,7 @@ mkdir -p "$OUT_DIR"
 # Neutron Clang uses an LLVM version string that may include a git suffix.
 # Normalize only the known Linux 5.10 parser lines in the ephemeral build workspace.
 LLD_VERSION_SCRIPT="$KERNEL_DIR/scripts/lld-version.sh"
+# Keep parser normalization in the disposable workspace; do not modify the pinned source commit.
 python3 "$ROOT_DIR/tools/normalize_lld_version.py" "$LLD_VERSION_SCRIPT"
 LLD_VERSION="$(scripts/lld-version.sh ld.lld)"
 [[ "$LLD_VERSION" =~ ^[0-9]{5,6}$ ]] || fail "Unable to parse numeric LLD version: $LLD_VERSION"
