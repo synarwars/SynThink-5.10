@@ -61,7 +61,7 @@ Build #227 predates these IOVCC and gesture patches. The new patches are not con
 
 ## Hardware and release policy
 
-The project is not a flashable release. Major remaining gaps include full NVT and FTS/FT8719 touch behavior, requested FT5452 support, DT2W/DT2S, EBBG/Tianma panel variants, KGSL/Adreno 630 + GMU, camera_v2, VIDC, charger/fuel-gauge/USB-PD, full reserved-memory and five-board DTB semantics, BakaSU Manual Hook, Magisk ramdisk validation, and physical boot/stability tests.
+The project is not a flashable release. Major remaining gaps include full NVT and FTS/FT8719 touch behavior, requested FT5452 support, DT2W/DT2S, EBBG/Tianma panel variants, KGSL/Adreno 630 + GMU, camera_v2, VIDC, charger/fuel-gauge/USB-PD, full reserved-memory and five-board DTB semantics, BakaSU Manual Hook compile/runtime validation, Magisk ramdisk validation, and physical boot/stability tests.
 
 Do not infer that DRM is a substitute for the legacy KGSL vendor ABI, that generic DWC3/Type-C means charging works, or that a compile-time option proves runtime hardware support. Preserve Android userspace LMKD/PSI/memcg/ZRAM and benchmark any scheduler or reclaim changes before claiming reduced stutter.
 
