@@ -5,6 +5,17 @@ Target: POCO F1 / Beryllium, ArrowOS 13, vendor kernel ABI baseline Linux 4.9.33
 Kernel source: `pundiramit/linux`, branch `beryllium-android-5.10`, currently based on Linux 5.10.3.  
 Packaging: `Image.gz` intentionally deferred.
 
+## Latest verified build checkpoint — 2026-12-16 23:40 UTC
+
+- Build #339 succeeded: https://github.com/synarwars/SynThink-5.10/actions/runs/49930819156
+- Beryllium patch validation #107 succeeded: https://github.com/synarwars/SynThink-5.10/actions/runs/49930830835
+- Diagnostic artifact ID: `17061810710`; archive SHA-256: `2cbea6d8e40e94b50e004c3b3245a3c0451ba88070d0660f7d0111d6d277c2d9`.
+- Artifact contains AArch64 `Image`, `vmlinux`, config, MP v2.1 DTB, built-in/module inventories, LZ4 callsite inventory and audits. Kernel source commit: `8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
+- Actual artifact DTB identity: board-id `[45 0]`, msm-id `[141 20001]`. Four other Beryllium board variants remain deferred.
+- Modules: 0 loadable; 707 built-in inventory entries. Compiler audit: 313 warning lines, 0 errors; 241 warnings are in the initialization/uninitialized-state review bucket.
+- KGSL remains disabled: 12 external headers/dependencies are unresolved; no KGSL runtime support is claimed. BakaSU Manual Hook config is enabled and compiled, but runtime root behavior is untested.
+- This remains a compile artifact, not an Android boot image or recovery ZIP. No physical POCO F1 boot or subsystem test has been performed.
+
 ## Project acceptance rule
 
 A green compile is only one gate. The target is accepted only after the correct board DTB is selected, Android 13 userspace reaches a stable boot, all required vendor HALs can open their kernel interfaces, and hardware stress/suspend/resume tests pass. No "bug-free" or boot-success claim is valid from Kconfig symbols or a successful `vmlinux` link alone.
