@@ -48,3 +48,18 @@ No recovery-flashable ZIP is published from this build. No POCO F1 boot test has
 ## Workspace
 
 GitHub source, CI and audit ledger are updated. A full persistent local kernel checkout is not available in this session, so no separate local working directory has been synchronized.
+
+
+## Follow-up review — FT5452 wake design
+
+- Added `docs/bringup/FT5452_GESTURE_RFC_REVIEW_2026-12-16.md` in commit
+  `e61d26a5c144af530fd6022ee9cbc3fba4ae86ee`.
+- Reviewed the November 2026 upstream FT5452 RFC against the pinned 5.10.3 EDT driver.
+  The RFC's separate gesture input device, DT event children and mask-based gesture
+  protocol are useful design references, but the newer regmap/PM code is not a drop-in
+  for this target's I2C helpers and PM implementation.
+- FT5452 DT2W remains explicitly **not implemented**. The FT8719 vendor register path
+  remains isolated; do not reuse it for FT5452.
+- No Beryllium controller identity is confirmed, so no FTS/NVT panel node was enabled.
+- README index link for the RFC review added in commit
+  `7685f9ac66eaf9bf40e971a5bd4e2fc046efe601`.
