@@ -120,3 +120,12 @@ tracking a moving branch head.
 - Important distinction: generic DRM/MSM DSI, thermal, USB gadget, Type-C, and V4L2 symbols being enabled do not prove compatibility with Arrosos13's vendor KGSL/SDE, Qualcomm TSENS, PMIC charger/dual-role USB, or camera ISP stack.
 - Known missing/unclosed items include KGSL/SDE/legacy ION vendor ABI, QCOM_TSENS, DWC3 host/dual-role, Qualcomm PMIC Type-C, charger/gauge provider, camera ISP/ICP chain, FTS binding/driver and runtime NVT probe.
 - No config or driver was changed in this audit. These are blockers requiring source/DTS/firmware/API closure before device boot testing.
+
+
+## Beryllium NT36672A NVT compatibility applicator
+
+- Target source remains pinned to `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
+- The previous hand-authored `0002-nt36xxx-beryllium-nt36672a-optional-supplies.patch` was rejected by CI because its unified-diff headers/hunk counts were malformed. It has been removed.
+- The reviewed source transformation is now implemented by `tools/apply_nvt_beryllium_patch.py`. The script validates exact original blocks, refuses partial/unexpected source states, and can run in `--check` mode without modifying the checkout.
+- `.github/scripts/build-beryllium.sh` applies it only to the disposable pinned kernel checkout. Source Audit runs `--check` before the build. This changes the board DTS compatible to `novatek,nt36672a`, normalizes reset GPIO naming, adds the matching OF/schema compatible, and changes the generic NVT driver to optional VDD/VIO regulator handling.
+- The transformation does not implement NVT DT2W/DT2S, vendor firmware upgrade, or LAB/IBB sequencing. Physical controller ID and rail correctness still require device validation.
