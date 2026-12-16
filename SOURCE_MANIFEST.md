@@ -44,8 +44,9 @@ preservation, and recovery behavior on physical beryllium hardware.
 - `CROSS_COMPILE=aarch64-linux-gnu-`
 - `CROSS_COMPILE_COMPAT=arm-linux-gnueabi-`
 - Historical full-image baseline: Build #26 produced `Image.gz` + DTB (separate, immutable baseline).
-- Current structural staging target: `vmlinux dtbs`; the current build script does not build modules or Image.gz.
-- Staging workflow is manual-dispatch only and its build script/workflow does not assert or copy Image.gz.
+- Main build target: `vmlinux modules dtbs`; Image.gz remains deferred. The main build workflow is manual-dispatch only and fetches the exact pinned Linux SHA.
+- Work-branch structural staging target: `vmlinux dtbs`; its workflow is manual-dispatch only and does not assert or copy Image.gz.
+- The main and staging workflows are separate; do not treat a staging run as a full main build.
 - Build output is not considered boot-tested until a physical POCO F1 test passes.
 
 ## Source checkout
@@ -64,10 +65,11 @@ tracking a moving branch head.
 
 ## Latest verified compile checkpoint
 
-- Build #165 is the latest completed full compile validation of the main branch: `vmlinux` + Beryllium DTB, config, diagnostics and checksums all passed. It does not build `Image.gz` and is not a physical boot test.
-- Source audit #339 passed on the staging branch: pinned Linux 5.10.3 source completeness, GPU/Android ABI inventory, structure audit, AnyKernel3 source integrity, script syntax and patch dry-run.
-
-- Build #165: https://github.com/synarwars/SynThink-5.10/actions/runs/49673989226
+- Build #180: https://github.com/synarwars/SynThink-5.10/actions/runs/49677600669
+- Build #180 completed SUCCESS and produced `vmlinux`, Beryllium DTB, resolved config, module inventory and SHA256 manifest. It did not build `Image.gz` and is not a physical boot test.
+- Build #180 predates the latest device-specific XBL and NVT reset-gpios patches; it is not a compile proof for the current patch set.
+- Latest patch validation #11: https://github.com/synarwars/SynThink-5.10/actions/runs/49679682248 — SUCCESS against the exact pinned Linux 5.10.3 commit. NVT driver/schema and Beryllium-only XBL patches apply; shared `sdm845.dtsi` is unchanged.
+- Latest full-source audit #380: https://github.com/synarwars/SynThink-5.10/actions/runs/49679428300 — SUCCESS. Later docs-only updates are being audited by #388.
 - Kernel submodule commit: `8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
-- Result: SUCCESS; `vmlinux`, DTB, resolved config, module inventory and SHA256 manifest.
-- This is a compile checkpoint, not a physical boot result. The exact Arrosos13 vendor ABI/board closure is tracked in `docs/ARROSOS13_BOOT_CRITICAL_CLOSURE.md`.
+- Build #180 config includes `CONFIG_MODULES=y`, `CONFIG_TOUCHSCREEN_NT36XXX=y`, `CONFIG_DRM_MSM=y`, `CONFIG_EXT4_FS=y`, `CONFIG_F2FS_FS=y`, `CONFIG_KALLSYMS=y`, and `CONFIG_KALLSYMS_ALL=y`. Zero `.ko` files were emitted because no selected driver was set to `m`; ROM audit found no `modules.load` or vendor_dlkm modules. Drivers are built-in in this config.
+- The current patch set is patch-application verified but not yet compiled. The main build workflow is manual-only; the next full build must be manually dispatched. The exact Arrosos13 vendor ABI/board closure is tracked in `docs/ARROSOS13_BOOT_CRITICAL_CLOSURE.md`.
