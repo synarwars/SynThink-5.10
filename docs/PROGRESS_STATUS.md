@@ -143,3 +143,8 @@ Until those gates pass, keep `Image.gz`, flash ZIP and firmware writes deferred.
 - The 34.68 MB `arrowos.zip` evidence bundle contains boot images, vbmeta and transfer-list metadata only; it does not contain system/vendor block payloads. The full release asset `source-romarrow13.zip` (1.166 GB) is available from the `Arrosos13` release and contains `system.new.dat.br`, `system_ext.new.dat.br`, `vendor.new.dat.br` plus transfer lists.
 - The boot ramdisk audit records Linux 4.9.337 in both boot candidates and ext4 first-stage declarations for system, system_ext (device node `cust`) and vendor. This is fstab evidence only; actual filesystem superblocks are not yet verified.
 - `tools/audit_rom_payloads.py` now ignores old-layout `erase` ranges while enforcing exact total block coverage, bounds, non-overlap and `.new.dat` byte counts. It records `blkid` filesystem type. The release workflow will re-download and reconstruct all three payloads; system ext4, vendor contents/modules and GPU firmware remain pending until that run passes.
+## Version selection clarification — 2026-12-16
+
+- Kernel integration uses the immutable BakaSU tag `v4.2.0-rc3`, resolved to commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+- The external workflow run [47363854843](https://github.com/Baka-SU/BakaSU/actions/runs/47363854843) is a `Build Manager` workflow on branch `main`, commit `8b98ae9133db451b18069e162fd888742f7d2dd3`. It is not the v4.2.0-rc3 kernel integration source pin and its SUCCESS result is not evidence that our kernel build or BakaSU runtime integration works.
+- Do not move the kernel submodule to `main` or infer a kernel source version from that workflow run. Change the pin only after a deliberate compatibility review and new source/build audit.

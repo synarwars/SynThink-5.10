@@ -65,3 +65,8 @@ The repository now pins BakaSU v4.2.0-rc3 as a submodule and prepares the review
 - `tools/prepare_bakasu.py` prepares the Kbuild symlink, Kconfig/Kbuild wiring, native/compat syscall hooks and built-in Manual Hook defconfig.
 - Source audit run [49688261779](https://github.com/synarwars/SynThink-5.10/actions/runs/49688261779) passed the config-resolution and BakaSU release Kbuild dry-run checks.
 - Full `vmlinux`/DTB compile and runtime root tests remain pending. Magisk remains a separate boot ramdisk workstream; no simultaneous-root compatibility is assumed.
+## Version selection clarification — 2026-12-16
+
+- Kernel integration uses the immutable BakaSU tag `v4.2.0-rc3`, resolved to commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+- The external workflow run [47363854843](https://github.com/Baka-SU/BakaSU/actions/runs/47363854843) is a `Build Manager` workflow on branch `main`, commit `8b98ae9133db451b18069e162fd888742f7d2dd3`. It is not the v4.2.0-rc3 kernel integration source pin and its SUCCESS result is not evidence that our kernel build or BakaSU runtime integration works.
+- Do not move the kernel submodule to `main` or infer a kernel source version from that workflow run. Change the pin only after a deliberate compatibility review and new source/build audit.
