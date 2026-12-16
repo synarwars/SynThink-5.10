@@ -1,6 +1,10 @@
 name: Ingest supplied kernel source archives
 
 on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/source-archive-ingest.yml"
   workflow_dispatch:
 
 permissions:
