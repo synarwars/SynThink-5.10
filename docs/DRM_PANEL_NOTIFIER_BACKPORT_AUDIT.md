@@ -72,3 +72,20 @@ Pinned target: pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903
 - [ ] Runtime suspend/resume and touch testing.
 
 **Decision:** FTS/NVT vendor-driver port is blocked on a real DRM panel notifier integration. Do not copy the donor notifier shim or enable gesture features until the target display event source and panel-power behavior are implemented.
+
+
+## Touch callback event contract confirmed from donor
+
+The exact donor callbacks show why event ordering matters:
+- FTS suspends on DRM_EARLY_EVENT_BLANK while the in-cell panel still has power; its source comment warns that waiting until DRM_EVENT_BLANK is too late because I2C writes can NACK after panel powerdown.
+- NVT also handles POWERDOWN on the early event and resumes on the normal UNBLANK event.
+- Therefore a target bridge must emit EARLY_EVENT_BLANK before the panel disable/power transition and the normal event after the panel transition. A late-only event is not compatible.
+- DT2W is separate: the 4.9 Beryllium display driver implements dsi_panel_doubleclick_enable() by setting the panel's TDDI double-click power-retention flag. The 5.4 donor shim's weak no-op does not implement this behavior. The target 5.10 panel driver has no equivalent function today.
+- The target tree contains an upstream DRM panel implementation for the Tianma NT36672A display path, so the notifier can be attached to a real drm_panel lifecycle. The exact active panel node and its registration identity must still be confirmed against the final generated DTB.
+
+## Revised safe event plan
+
+- On panel disable: send EARLY_EVENT_BLANK with POWERDOWN before invoking the panel disable callback; if disable fails, send a compensating UNBLANK event and do not send the final POWERDOWN event. On successful disable, send normal EVENT_BLANK with POWERDOWN.
+- On panel enable: send EARLY_EVENT_BLANK with UNBLANK before enabling; if enable fails, keep the panel state marked blank and do not send normal UNBLANK. On success, send normal EVENT_BLANK with UNBLANK.
+- LP/gesture state is not synthesized. Only emit LP if a real low-power panel transition is exposed by the target panel driver.
+- Do not call the notifier chain while holding the panel registry mutex; callbacks may queue work and call back into display/touch paths.
