@@ -109,7 +109,7 @@ if ! grep -Fq 'struct regulator *iovcc;' "$FTS_DRIVER"; then
 fi
 grep -Fq 'devm_regulator_get_optional(&client->dev, "iovcc")' "$FTS_DRIVER"
 grep -Fq 'regulator_enable(tsdata->iovcc)' "$FTS_DRIVER"
-grep -Fq 'iovcc-supply: true' "$FTS_BINDING"
+grep -Fq '  iovcc-supply:' "$FTS_BINDING"
 echo "EDT optional IOVCC/VCC power sequencing contract verified."
 
 # Match the XBL reservation only in the Beryllium board DTS. The generic
