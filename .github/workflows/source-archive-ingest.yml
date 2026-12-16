@@ -1,0 +1,60 @@
+name: Ingest supplied kernel source archives
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/source-archive-ingest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  ingest:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Download the two source archives published in sourceksl
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p source-input
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://github.com/synarwars/SynThink-5.10/releases/download/sourceksl/hydra5.4.zip" \
+            -o source-input/hydra5.4.zip
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://github.com/synarwars/SynThink-5.10/releases/download/sourceksl/rebaseexp.zip" \
+            -o source-input/rebaseexp.zip
+          echo "b8304d5120cc5b939c85463638234161bd9f0748a0a30fb7c996906f99dbdc0d  source-input/hydra5.4.zip" | sha256sum --check
+          echo "551dc9770b09728628478fc9cb016bb4a4d622dd82652a99b87d327140faf26d  source-input/rebaseexp.zip" | sha256sum --check
+      - name: Inspect archive integrity and inventory
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p source-input/inventory
+          for archive in source-input/*.zip; do
+            unzip -t "$archive"
+            unzip -Z1 "$archive" > "source-input/inventory/$(basename "$archive").files.txt"
+            echo "===== $archive ====="
+            unzip -Z1 "$archive" | head -n 100
+          done
+          {
+            echo "# Supplied source archive intake"
+            date -u
+            sha256sum source-input/*.zip
+            for f in source-input/inventory/*.txt; do
+              echo
+              echo "## $f"
+              wc -l "$f"
+              sed -n '1,160p' "$f"
+            done
+          } > source-input/INTAKE.md
+      - name: Publish exact source archives and inventory for kernel integration
+        uses: actions/upload-artifact@v4
+        with:
+          name: supplied-kernel-source-archives
+          path: source-input/
+          if-no-files-found: error
+          retention-days: 30
