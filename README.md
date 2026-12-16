@@ -1,3 +1,4 @@
+- [Latest continuation checkpoint — Build #334 success; rebaseexp KGSL dependency audit (2026-12-16 22:20 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2220.md)
 - [Latest continuation checkpoint — Build #332 KGSL dependency gate (2026-12-16 22:05 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2205.md)
 - [Latest continuation status and subsystem blockers — 2026-12-16 19:30 UTC](docs/bringup/CONTINUATION_STATUS_2026-12-16_1930.md)
 - [FTS/NVT donor source audit and safe 5.10 port requirements](docs/bringup/TOUCHSCREEN_DONOR_AUDIT_2026-12-16.md)
