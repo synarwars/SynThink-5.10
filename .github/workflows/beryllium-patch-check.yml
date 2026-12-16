@@ -96,6 +96,7 @@ jobs:
           git -C kernel apply "$GITHUB_WORKSPACE/patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0007-kvm-clidr-explicit-init.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0007-kvm-clidr-explicit-init.patch"
+          python3 .github/scripts/audit-touch-wake.py kernel
           grep -Fq '{ .compatible = "novatek,nt36672a" }' kernel/drivers/input/touchscreen/nt36xxx.c
           grep -Fq '{ .compatible = "focaltech,ft5452", .data = &edt_ft5452_data }' kernel/drivers/input/touchscreen/edt-ft5x06.c
           grep -Fq '{ .compatible = "focaltech,ft8719", .data = &edt_ft8719_data }' kernel/drivers/input/touchscreen/edt-ft5x06.c
