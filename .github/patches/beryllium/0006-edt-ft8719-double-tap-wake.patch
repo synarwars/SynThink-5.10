@@ -40,11 +40,9 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +	bool wakeup_gesture;
  
  	char name[EDT_NAME_LEN];
-@@ -133,2 +141,3 @@ struct edt_i2c_chip_data {
+@@ -133,4 +141,8 @@ struct edt_i2c_chip_data {
  	int  max_support_points;
 +	bool has_gesture;
- };
-@@ -134,3 +143,6 @@
  };
  
 +static int edt_ft5x06_register_read(struct edt_ft5x06_ts_data *tsdata,
