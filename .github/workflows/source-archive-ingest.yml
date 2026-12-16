@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
-      - name: Download and verify user-provided source archives
+      - name: Download and verify supplied source archives
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -24,11 +24,8 @@ jobs:
           curl --fail --location --retry 4 --retry-all-errors "https://github.com/synarwars/SynThink-5.10/releases/download/sourceksl/rebaseexp.zip" -o source-input/rebaseexp.zip
           echo "b8304d5120cc5b939c85463638234161bd9f0748a0a30fb7c996906f99dbdc0d  source-input/hydra5.4.zip" | sha256sum --check
           echo "551dc9770b09728628478fc9cb016bb4a4d622dd82652a99b87d327140faf26d  source-input/rebaseexp.zip" | sha256sum --check
-          for archive in source-input/*.zip; do
-            unzip -t "$archive"
-            unzip -Z1 "$archive" > "source-input/$(basename "$archive").files.txt"
-          done
-      - name: Fetch pinned Linux 5.10 target source
+          for archive in source-input/*.zip; do unzip -t "$archive"; unzip -Z1 "$archive" > "source-input/$(basename "$archive").files.txt"; done
+      - name: Fetch exact pinned Linux 5.10 target tree
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -39,24 +36,24 @@ jobs:
           test "$(git -C kernel rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
           test "$(sed -n 's/^VERSION = //p' kernel/Makefile)" = "5"
           test "$(sed -n 's/^PATCHLEVEL = //p' kernel/Makefile)" = "10"
-          git -C kernel archive --format=tar HEAD | zstd -T0 -10 -o source-input/linux-5.10-target.tar.zst
+          git -C kernel archive --format=tar HEAD | zstd -T0 -10 -o source-input/linux-5.10.3-pinned.tar.zst
           printf '%s\n' "pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903" > source-input/KERNEL_SOURCE_PIN.txt
-          sha256sum source-input/linux-5.10-target.tar.zst > source-input/KERNEL_SOURCE_SHA256
-      - name: Fetch pinned Akedore-NEO Linux 5.4 donor source
+          sha256sum source-input/linux-5.10.3-pinned.tar.zst > source-input/KERNEL_SOURCE_SHA256
+      - name: Fetch Akedore-NEO Beryllium Linux 5.4 reference
         shell: bash
         run: |
           set -Eeuo pipefail
-          git init akedore-neo
-          git -C akedore-neo remote add origin https://github.com/umrsrn1318/akedore-neo.git
-          git -C akedore-neo fetch --depth=1 origin 435c610eeec8938f69134a63e7723fdb9c8fe6ed
-          git -C akedore-neo checkout --detach FETCH_HEAD
-          test "$(git -C akedore-neo rev-parse HEAD)" = "435c610eeec8938f69134a63e7723fdb9c8fe6ed"
-          test "$(sed -n 's/^VERSION = //p' akedore-neo/Makefile)" = "5"
-          test "$(sed -n 's/^PATCHLEVEL = //p' akedore-neo/Makefile)" = "4"
-          git -C akedore-neo archive --format=tar HEAD | zstd -T0 -10 -o source-input/akedore-neo-linux-5.4-donor.tar.zst
-          printf '%s\n' "umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed (Linux 5.4.302; donor/reference only)" > source-input/AKEDORE_SOURCE_PIN.txt
-          sha256sum source-input/akedore-neo-linux-5.4-donor.tar.zst > source-input/AKEDORE_SOURCE_SHA256
-      - name: Extract supplied archives and inventory all source inputs
+          git init akedore
+          git -C akedore remote add origin https://github.com/umrsrn1318/akedore-neo.git
+          git -C akedore fetch --depth=1 origin 435c610eeec8938f69134a63e7723fdb9c8fe6ed
+          git -C akedore checkout --detach FETCH_HEAD
+          test "$(git -C akedore rev-parse HEAD)" = "435c610eeec8938f69134a63e7723fdb9c8fe6ed"
+          test "$(sed -n 's/^VERSION = //p' akedore/Makefile)" = "5"
+          test "$(sed -n 's/^PATCHLEVEL = //p' akedore/Makefile)" = "4"
+          git -C akedore archive --format=tar HEAD | zstd -T0 -10 -o source-input/akedore-neo-5.4-beryllium.tar.zst
+          printf '%s\n' "umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed" > source-input/AKEDORE_SOURCE_PIN.txt
+          sha256sum source-input/akedore-neo-5.4-beryllium.tar.zst > source-input/AKEDORE_SOURCE_SHA256
+      - name: Extract donor trees and generate complete source inventory
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -66,20 +63,18 @@ jobs:
           {
             echo "# Complete source intake"
             date -u
-            cat source-input/KERNEL_SOURCE_PIN.txt
-            cat source-input/KERNEL_SOURCE_SHA256
-            cat source-input/AKEDORE_SOURCE_PIN.txt
-            cat source-input/AKEDORE_SOURCE_SHA256
+            cat source-input/KERNEL_SOURCE_PIN.txt source-input/KERNEL_SOURCE_SHA256
+            cat source-input/AKEDORE_SOURCE_PIN.txt source-input/AKEDORE_SOURCE_SHA256
             sha256sum source-input/hydra5.4.zip source-input/rebaseexp.zip
             for d in source-input/hydra54 source-input/rebaseexp; do
               echo "## $d"
               find "$d" -type f | sort
             done
           } > source-input/INTAKE.md
-      - name: Publish all source inputs for integration
+      - name: Publish source archives, donor trees and exact source trees
         uses: actions/upload-artifact@v4
         with:
-          name: complete-source-intake-linux-5.10
+          name: complete-source-intake-linux-5.10-akedore
           path: source-input/
           if-no-files-found: error
           compression-level: 0
