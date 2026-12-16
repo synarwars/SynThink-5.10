@@ -129,3 +129,13 @@ A direct inspection of the donor 5.4 SDM845 DTS and qmp_mbox probe code confirms
 - The target's APS shared mailbox is a separate doorbell route. The donor qmp provider uses this type of mailbox for TX notification while handling RX on SPI 389; target qcom_aoss also obtains a mailbox channel for its doorbell. Matching the doorbell does not resolve the shared RX IRQ or message-RAM ownership conflict.
 
 **Decision:** keep donor qmp_mbox DTS node and driver disabled/unported until a single-owner migration design is complete. A safe port must consolidate IRQ handling (shared flags and status demultiplexing), message-RAM protocol arbitration, AOSS link negotiation and all client APIs. Do not attempt to solve this by changing IRQF flags alone.
+
+
+## Stage C QMP transport closure — 2026-12-16
+
+- Source-level comparison now pins target `qcom_aoss.c` blob `ed2c687c16b3135878c47f9ef0ffe6a58b40f079` and donor `msm_qmp.c` blob `5513358ef07272c38790857df9c021c6c1fcc8b9`.
+- Confirmed both implementations map the same AOP message RAM `0x0c300000/0x100000` and use SPI 389. Target AOSS requests the IRQ without `IRQF_SHARED`; donor MSM QMP requests `IRQF_SHARED`. The dual-driver arrangement is invalid even before considering that both map the same message RAM with different protocol state machines.
+- Target AOSS also owns QDSS clock, power-domain and cooling services. Replacing it with the donor QMP driver without migrating these services would regress existing SoC functionality.
+- Decision: retain target AOSS as the only current owner; no donor QMP DTS node, driver or second IRQ handler is enabled. IRQ flag edits alone are explicitly rejected.
+- New detailed design checkpoint: `docs/KGSL_STAGE_C_QMP_TRANSPORT_AUDIT.md`.
+- KGSL GMU remains blocked until a single-owner provider architecture preserves every AOSS client while exposing the donor GMU packet channel. No source or DTS implementation is claimed.
