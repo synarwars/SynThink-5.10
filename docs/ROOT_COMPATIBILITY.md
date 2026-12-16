@@ -93,3 +93,15 @@ Current root state remains unchanged:
 - BakaSU v4.2.0-rc3: pinned and source-audited; not linked, not enabled in defconfig, not compiled, not runtime-tested.
 - KernelSU legacy v0.9.5: optional alternative only; do not combine two KSU-family kernel trees.
 - Magisk + BakaSU module managers: no dual-manager compatibility claim; test root mechanisms separately and use one module manager at a time initially.
+
+
+## BakaSU / ReSukiSU naming and hook-mode decision
+
+The pinned tag `Baka-SU/BakaSU v4.2.0-rc3` still identifies its source documentation as ReSukiSU. It is the same BakaSU repository/tag supplied for this project, not a second independent root engine to integrate alongside it. Its compatibility notes distinguish:
+- Manual Hook: supported by the project's documentation for Linux 3.4 through 6.18 and intended as the broad compatibility path.
+- Tracepoint Syscall Redirect: limited to GKI 2.0 kernels (5.10+) and supported arm64/x86_64 environments.
+- SUSFS Inline Hook: a separate hook implementation with its own backport and validation requirements.
+
+For this POCO F1 custom/non-GKI 5.10 build, retain the pinned BakaSU/ReSukiSU Manual Hook path. Do not enable Tracepoint or SUSFS merely because the kernel version is 5.10. Manual-hook compilation and textual checker success are not root runtime proof; test installation, root grant/revoke, SELinux enforcing, reboot and suspend/resume on the device. Magisk remains a separate boot-image/ramdisk compatibility path.
+
+Reference: https://github.com/Baka-SU/BakaSU/tree/v4.2.0-rc3/docs
