@@ -1,0 +1,189 @@
+From: SynThink maintainers <synthink@example.invalid>
+Subject: [PATCH] input: nt36xxx: add opt-in double-tap wake
+
+The Beryllium NT36672A firmware used by the vendor kernel supports the
+Novatek host command 0x13 for wake gesture mode. The vendor protocol
+reports double tap as gesture ID 15 (or data-protocol ID 30, gesture
+function page 1, function ID 15).
+
+Expose this only for DT nodes marked wakeup-source. Keep normal deep
+sleep behavior when wakeup is disabled. Report KEY_WAKEUP rather than
+KEY_POWER so a gesture wakes the system without synthesizing a power
+button press.
+
+---
+ drivers/input/touchscreen/nt36xxx.c                  | 67 ++++++++++++++++++++++++++++++---
+ Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml | 1 +
+ 2 files changed, 62 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt36xxx.c
+--- a/drivers/input/touchscreen/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36xxx.c
+@@ -15,6 +15,8 @@
+ #include <linux/module.h>
+ #include <linux/regmap.h>
+ #include <linux/regulator/consumer.h>
++#include <linux/pm_wakeup.h>
++#include <linux/property.h>
+ #include <asm/unaligned.h>
+ 
+ /* FW Param address */
+@@ -41,6 +43,10 @@
+ #define NT36XXX_NUM_SUPPLIES	 2
+ #define NT36XXX_MAX_RETRIES	 5
+ #define NT36XXX_MAX_FW_RST_RETRY 50
++#define NT36XXX_GESTURE_DOUBLE_TAP 15
++#define NT36XXX_GESTURE_DATA_PROTOCOL 30
++#define NT36XXX_GESTURE_PAGE 1
+ 
+ struct nt36xxx_abs_object {
+@@ -77,6 +83,7 @@ struct nt36xxx_i2c {
+ 	struct mutex lock;
+ 
+ 	struct touchscreen_properties prop;
++	bool wakeup_gesture;
+ 	struct nt36xxx_fw_info fw_info;
+ 	struct nt36xxx_abs_object abs_obj;
+ 
+@@ -410,6 +417,25 @@ static void nt36xxx_report(struct nt36xxx_i2c *ts)
+ 		goto xfer_error;
+ 	}
+ 
++	/*
++	 * In low-power gesture mode the first report byte contains the
++	 * gesture ID instead of a finger slot. The Beryllium NT36672A
++	 * firmware reports double tap as ID 15, or as the function-page
++	 * tuple (30, 1, 15).
++	 */
++	if (ts->wakeup_gesture) {
++		u8 gesture_id = point[0] >> 3;
++
++		if (gesture_id == NT36XXX_GESTURE_DATA_PROTOCOL &&
++		    point[1] == NT36XXX_GESTURE_PAGE)
++			gesture_id = point[2];
++
++		if (gesture_id == NT36XXX_GESTURE_DOUBLE_TAP) {
++			pm_wakeup_event(&ts->hw_client->dev, 5000);
++			input_report_key(ts->input, KEY_WAKEUP, 1);
++			input_sync(ts->input);
++			input_report_key(ts->input, KEY_WAKEUP, 0);
++			input_sync(ts->input);
++		}
++		goto xfer_error;
++	}
++
+ 	for (i = 0; i < TOUCH_MAX_FINGER_NUM; i++) {
+@@ -655,6 +681,11 @@ static void nt36xxx_disable_regulators(void *data)
+ 	regulator_bulk_disable(NT36XXX_NUM_SUPPLIES, ts->supplies);
+ }
+ 
++static void nt36xxx_disable_wakeup(void *data)
++{
++	device_init_wakeup(data, false);
++}
++
+ static int nt36xxx_i2c_probe(struct i2c_client *hw_client,
+ 			     const struct i2c_device_id *id)
+@@ -778,6 +809,16 @@ static int nt36xxx_i2c_probe(struct i2c_client *hw_client,
+ 	input->name = "Novatek NT36XXX Touchscreen";
+ 	input->id.bustype = BUS_I2C;
+ 	input->dev.parent = &hw_client->dev;
+ 
++	if (device_property_read_bool(&hw_client->dev, "wakeup-source")) {
++		ret = device_init_wakeup(&hw_client->dev, true);
++		if (ret)
++			return ret;
++		ret = devm_add_action_or_reset(&hw_client->dev,
++					       nt36xxx_disable_wakeup,
++					       &hw_client->dev);
++		if (ret)
++			return ret;
++		input_set_capability(input, EV_KEY, KEY_WAKEUP);
++	}
++
+ 	__set_bit(EV_KEY, input->evbit);
+ 	__set_bit(EV_ABS, input->evbit);
+ 	input_set_capability(input, EV_KEY, BTN_TOUCH);
+@@ -823,26 +864,49 @@ static int __maybe_unused nt36xxx_i2c_suspend(struct device *dev)
+ {
+ 	struct nt36xxx_i2c *ts = i2c_get_clientdata(to_i2c_client(dev));
+ 	int ret;
+ 
+-	disable_irq(ts->hw_client->irq);
++	if (device_may_wakeup(dev)) {
++		ret = enable_irq_wake(ts->hw_client->irq);
++		if (ret)
++			return ret;
+ 
+-	ret = regmap_write(ts->fw_regmap, NT36XXX_EVT_HOST_CMD,
+-			   NT36XXX_CMD_ENTER_SLEEP);
+-	if (ret) {
+-		dev_err(&ts->hw_client->dev, "Cannot enter suspend!!\n");
+-		return ret;
++		ret = regmap_write(ts->fw_regmap, NT36XXX_EVT_HOST_CMD,
++				   NT36XXX_CMD_ENTER_WKUP_GESTURE);
++		if (ret) {
++			disable_irq_wake(ts->hw_client->irq);
++			dev_err(&ts->hw_client->dev,
++				"Cannot enter wake gesture mode: %d\n", ret);
++			return ret;
++		}
++
++		ts->wakeup_gesture = true;
++		return 0;
+ 	}
+ 
++	disable_irq(ts->hw_client->irq);
++
++	ret = regmap_write(ts->fw_regmap, NT36XXX_EVT_HOST_CMD,
++			   NT36XXX_CMD_ENTER_SLEEP);
++	if (ret) {
++		enable_irq(ts->hw_client->irq);
++		dev_err(&ts->hw_client->dev, "Cannot enter suspend!!\n");
++		return ret;
++	}
++
+ 	gpiod_set_value(ts->reset_gpio, 1);
+ 
+ 	return 0;
+@@ -842,24 +906,37 @@ static int __maybe_unused nt36xxx_i2c_resume(struct device *dev)
+ {
+ 	struct nt36xxx_i2c *ts = i2c_get_clientdata(to_i2c_client(dev));
++	bool wakeup_gesture = ts->wakeup_gesture;
+ 	int ret;
+ 
++	if (wakeup_gesture) {
++		ret = disable_irq_wake(ts->hw_client->irq);
++		if (ret) {
++			dev_err(dev, "Cannot disable IRQ wake: %d\n", ret);
++			return ret;
++		}
++		ts->wakeup_gesture = false;
++	}
++
+ 	mutex_lock(&ts->lock);
+ 
+ 	gpiod_set_value(ts->reset_gpio, 0);
+@@ -860,6 +937,8 @@ static int __maybe_unused nt36xxx_i2c_resume(struct device *dev)
+ 	if (ret < 0)
+ 		goto end;
+ 
+-	enable_irq(ts->hw_client->irq);
++	if (!wakeup_gesture)
++		enable_irq(ts->hw_client->irq);
+ end:
+ 	mutex_unlock(&ts->lock);
+ 	return ret;
+diff --git a/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml b/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
+--- a/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
++++ b/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
+@@ -20,6 +20,7 @@ properties:
+   compatible:
+     const: novatek,nt36525
+ 
++  wakeup-source: true
++
+   reg:
+     maxItems: 1
+--
+2.43.0
