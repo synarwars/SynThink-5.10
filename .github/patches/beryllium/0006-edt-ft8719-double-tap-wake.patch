@@ -121,7 +121,8 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +		static const u8 gesture_regs[] = {
 +			0xd1, 0xd2, 0xd5, 0xd6, 0xd7, 0xd8
 +		};
-+		int i, j, state = 0;
++		int i, state = 0;
++		unsigned int j;
 +
 +		disable_irq(client->irq);
 +		for (i = 0; i < 5; i++) {
