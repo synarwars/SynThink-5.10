@@ -1,0 +1,205 @@
+name: Fetch and audit SynThink 5.4.302 booting reference
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["work/full-source-bootstrap"]
+    paths:
+      - ".github/workflows/synthink-54-reference-audit.yml"
+      - "docs/SYNTHINK_54_REFERENCE_AUDIT.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthink-54-reference-audit
+  cancel-in-progress: false
+
+jobs:
+  fetch-audit:
+    name: Download pinned 5.4.302 release and audit reference
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      REF_REPO: synarwars/SynThink-5.4
+      REF_TAG: source-5.4.302
+      SOURCE_ASSET: SynThink-5.4-source.zip
+      SOURCE_ASSET_ID: "875679405"
+      SOURCE_ASSET_SIZE: "260863837"
+      SOURCE_SHA256: "38007c795ea4b235ddf7c36fc61220f6349fdaeacf51547af9c13e42340462b9"
+      WORKING_BOOT_ASSET: boot-working.img
+      WORKING_BOOT_ASSET_ID: "874854676"
+      WORKING_BOOT_SHA256: "b706c230efba7702c24122888465b1300c7c9f4daa6c8ca6842e3862c49ec2a9"
+      ROM_BOOT_ASSET: boot-4.9-gua.img
+      ROM_BOOT_ASSET_ID: "874821079"
+      ROM_BOOT_SHA256: "7ee552be8c2351a096c908ea99bf55dcf75a2b75fbf5509343a980aff5b68f5e"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and verify release metadata and pinned assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p reference/download reference/audit reference/extracted
+          curl -fsSL --retry 5 --retry-all-errors \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$REF_REPO/releases/tags/$REF_TAG" \
+            -o reference/audit/release.json
+          python3 - <<'PY'
+          import json, os
+          d=json.load(open("reference/audit/release.json"))
+          assert d["tag_name"] == os.environ["REF_TAG"]
+          expected={
+            os.environ["SOURCE_ASSET"]:(int(os.environ["SOURCE_ASSET_SIZE"]),os.environ["SOURCE_SHA256"],int(os.environ["SOURCE_ASSET_ID"])),
+            os.environ["WORKING_BOOT_ASSET"]:(67108864,os.environ["WORKING_BOOT_SHA256"],int(os.environ["WORKING_BOOT_ASSET_ID"])),
+            os.environ["ROM_BOOT_ASSET"]:(67108864,os.environ["ROM_BOOT_SHA256"],int(os.environ["ROM_BOOT_ASSET_ID"]))
+          }
+          assets={a["name"]:a for a in d.get("assets",[])}
+          for name,(size,digest,asset_id) in expected.items():
+              assert name in assets, f"Missing release asset: {name}"
+              a=assets[name]
+              assert a["id"]==asset_id, f"Unexpected asset ID for {name}"
+              assert a["size"]==size, f"Unexpected size for {name}"
+              assert a.get("digest")==("sha256:"+digest), f"Release digest changed for {name}"
+              print(f"PIN PASS {name}: id={asset_id} size={size} digest={digest}")
+          print("Release:",d["html_url"])
+          PY
+
+          download_asset() {
+            local asset_id="$1" out="$2" expected="$3"
+            curl -fL --retry 5 --retry-all-errors --retry-delay 5 \
+              -H "Accept: application/octet-stream" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$REF_REPO/releases/assets/$asset_id" \
+              -o "$out"
+            echo "$expected  $out" | sha256sum -c -
+          }
+          download_asset "$SOURCE_ASSET_ID" "reference/download/$SOURCE_ASSET" "$SOURCE_SHA256"
+          test "$(stat -c %s "reference/download/$SOURCE_ASSET")" = "$SOURCE_ASSET_SIZE"
+          download_asset "$WORKING_BOOT_ASSET_ID" "reference/download/$WORKING_BOOT_ASSET" "$WORKING_BOOT_SHA256"
+          download_asset "$ROM_BOOT_ASSET_ID" "reference/download/$ROM_BOOT_ASSET" "$ROM_BOOT_SHA256"
+
+      - name: Inspect source archive and extract safe kernel tree
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, zipfile
+          zpath="reference/download/"+os.environ["SOURCE_ASSET"]
+          with zipfile.ZipFile(zpath) as z:
+              bad=z.testzip()
+              if bad: raise SystemExit("ZIP CRC failure: "+bad)
+              infos=z.infolist()
+              roots=sorted({x.filename.split("/",1)[0] for x in infos if x.filename})
+              print("Archive entries:",len(infos),"top-level:",roots)
+              if len(roots)!=1: raise SystemExit("Expected one source root directory")
+              root=roots[0]
+              required=[root+"/Makefile",root+"/arch/arm64/configs/vendor/hydra_defconfig"]
+              names=set(z.namelist())
+              for p in required:
+                  if p not in names: raise SystemExit("Missing required source path: "+p)
+              for info in infos:
+                  if info.is_dir(): continue
+                  dest=os.path.realpath(os.path.join("reference/extracted",info.filename))
+                  base=os.path.realpath("reference/extracted")+os.sep
+                  if not dest.startswith(base): raise SystemExit("Unsafe ZIP path: "+info.filename)
+              z.extractall("reference/extracted")
+              open("reference/audit/source-root.txt","w").write(root+"\n")
+              json.dump({"entries":len(infos),"root":root,"compressed_bytes":os.path.getsize(zpath),
+                         "uncompressed_bytes":sum(x.file_size for x in infos),
+                         "required_paths":required},open("reference/audit/archive.json","w"),indent=2)
+          PY
+          ROOT="reference/extracted/$(cat reference/audit/source-root.txt | tr -d '\n')"
+          grep -q '^VERSION = 5$' "$ROOT/Makefile"
+          grep -q '^PATCHLEVEL = 4$' "$ROOT/Makefile"
+          grep -q '^SUBLEVEL = 302$' "$ROOT/Makefile"
+          git -C "$ROOT" rev-parse HEAD 2>/dev/null || true
+
+      - name: Audit kernel source structure, config and Beryllium drivers
+        run: |
+          set -euo pipefail
+          ROOT="reference/extracted/$(cat reference/audit/source-root.txt | tr -d '\n')"
+          python3 - "$ROOT" <<'PY'
+          import json, os, re, sys
+          root=sys.argv[1]
+          def exists(p): return os.path.exists(os.path.join(root,p))
+          def files(p):
+              base=os.path.join(root,p)
+              return sum(len(fs) for _,_,fs in os.walk(base)) if os.path.isdir(base) else 0
+          checks={
+            "arm64 architecture":exists("arch/arm64"),
+            "Beryllium DTS":exists("arch/arm64/boot/dts/xiaomi/beryllium.dts") or exists("arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts"),
+            "KGSL driver":exists("drivers/gpu/msm/Kconfig") and exists("drivers/gpu/msm/Makefile"),
+            "SDE display techpack":exists("techpack/display/msm/Makefile"),
+            "ION legacy UAPI":exists("include/uapi/linux/msm_ion.h"),
+            "KGSL UAPI":exists("include/uapi/linux/msm_kgsl.h"),
+            "UFS Qualcomm":exists("drivers/scsi/ufs/ufs-qcom.c"),
+            "DWC3 Qualcomm":exists("drivers/usb/dwc3/dwc3-qcom.c"),
+            "FTS candidate source":any(os.path.isfile(os.path.join(root,p)) for p in ["drivers/input/touchscreen/focaltech_touch/focaltech_core.c","drivers/input/touchscreen/fts_touch/fts.c"]),
+            "NVT candidate source":any("novatek" in n.lower() for n in os.listdir(os.path.join(root,"drivers/input/touchscreen"))) if os.path.isdir(os.path.join(root,"drivers/input/touchscreen")) else False,
+            "thermal framework":exists("drivers/thermal/Kconfig"),
+            "camera techpack":exists("techpack/camera") or exists("drivers/media/platform/msm/camera"),
+            "audio techpack":exists("techpack/audio") or exists("sound/soc"),
+            "Qualcomm remoteproc":exists("drivers/remoteproc/qcom_q6v5_pas.c"),
+          }
+          config_path=os.path.join(root,"out/.config")
+          config=None
+          defconfig=os.path.join(root,"arch/arm64/configs/vendor/hydra_defconfig")
+          text=open(defconfig,errors="replace").read()
+          config_keys=["CONFIG_QCOM_KGSL","CONFIG_QCOM_KGSL_A630_LEGACY_SQE","CONFIG_ANDROID_BINDER_IPC","CONFIG_ION","CONFIG_EXT4_FS","CONFIG_SCSI_UFSHCD","CONFIG_USB_DWC3","CONFIG_QCOM_TSENS","CONFIG_KSU","CONFIG_KSU_MANUAL_HOOK"]
+          selected={k:next((line.split("=",1)[1] for line in text.splitlines() if line.startswith(k+"=")),"n") for k in config_keys}
+          report={"source":{"version":"5.4.302","root":os.path.basename(root)},
+                  "structure_checks":checks,
+                  "source_file_counts":{"drivers/gpu/msm":files("drivers/gpu/msm"),"techpack/display":files("techpack/display"),"drivers/input/touchscreen":files("drivers/input/touchscreen"),"drivers/scsi/ufs":files("drivers/scsi/ufs"),"drivers/usb":files("drivers/usb"),"techpack/camera":files("techpack/camera")},
+                  "hydra_defconfig":selected,
+                  "limitations":["Presence checks are source inventory only, not proof that all objects compile or work.",
+                                 "The 5.4 working boot image must be matched to exact source/config and ROM build before treating it as a boot proof.",
+                                 "The 5.10 target still needs vendor ABI and device-tree compatibility verification."]}
+          json.dump(report,open("reference/audit/source-audit.json","w"),indent=2)
+          lines=["# SynThink 5.4.302 source audit","","- Release: https://github.com/synarwars/SynThink-5.4/releases/tag/source-5.4.302","- Archive SHA-256: "+os.environ["SOURCE_SHA256"],"- Source root: "+os.path.basename(root),"","## Source structure"]
+          lines += [f"- {k}: {'PRESENT' if v else 'MISSING'}" for k,v in checks.items()]
+          lines += ["","## Source file counts"]+[f"- {k}: {v}" for k,v in report["source_file_counts"].items()]
+          lines += ["","## Hydra defconfig"]+[f"- {k}: {v}" for k,v in selected.items()]
+          lines += ["","## Limitations"]+["- "+x for x in report["limitations"]]
+          open("reference/audit/SOURCE_AUDIT.md","w").write("\n".join(lines)+"\n")
+          print(open("reference/audit/SOURCE_AUDIT.md").read())
+          PY
+
+      - name: Inspect working and ROM boot image headers
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,struct,os
+          def parse(path):
+              b=open(path,"rb").read()
+              if b[:8]!=b"ANDROID!": return {"valid_android_boot":False,"size":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+              return {"valid_android_boot":True,"size":len(b),"sha256":hashlib.sha256(b).hexdigest(),
+                "kernel_size":struct.unpack_from("<I",b,8)[0],"ramdisk_size":struct.unpack_from("<I",b,16)[0],
+                "second_size":struct.unpack_from("<I",b,24)[0],"page_size":struct.unpack_from("<I",b,36)[0],
+                "header_version":struct.unpack_from("<I",b,40)[0]}
+          d={"working_boot":parse("reference/download/boot-working.img"),"rom_4_9_boot":parse("reference/download/boot-4.9-gua.img")}
+          json.dump(d,open("reference/audit/boot-images.json","w"),indent=2)
+          open("reference/audit/BOOT_IMAGE_AUDIT.md","w").write("# 5.4 working boot and ROM boot header audit\n\n"+json.dumps(d,indent=2)+"\n")
+          assert d["working_boot"]["valid_android_boot"] and d["rom_4_9_boot"]["valid_android_boot"]
+          print(json.dumps(d,indent=2))
+          PY
+
+      - name: Publish complete reference source archive for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-5.4.302-source-reference
+          path: reference/download/SynThink-5.4-source.zip
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Publish extracted source inventory and boot audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-5.4.302-source-audit
+          path: |
+            reference/audit/**
+            reference/extracted/*/arch/arm64/configs/vendor/hydra_defconfig
+          if-no-files-found: error
+          retention-days: 30
