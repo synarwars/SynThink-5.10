@@ -109,7 +109,7 @@ index 0000000..0000000 100644
  	input = devm_input_allocate_device(&hw_client->dev);
  	if (!input)
  		return -ENOMEM;
-@@ -710,14 +737,19 @@ static int nt36xxx_i2c_probe(struct i2c_client *hw_client,
+@@ -710,14 +743,19 @@ static int nt36xxx_i2c_probe(struct i2c_client *hw_client,
  	gpiod_set_consumer_name(ts->reset_gpio, "nt36xxx reset");
  
  	/* These supplies are optional */
@@ -144,7 +144,7 @@ index 0000000..0000000 100644
  	if (ret)
  		return ret;
  
-@@ -869,5 +896,6 @@ static const struct of_device_id nt36xxx_of_match[] = {
+@@ -869,5 +907,6 @@ static const struct of_device_id nt36xxx_of_match[] = {
  	{ .compatible = "novatek,nt36525" },
 +	{ .compatible = "novatek,nt36672a" },
  	{ }
@@ -165,7 +165,7 @@ index 0000000..0000000 100644
  
    reg:
      maxItems: 1
-@@ -41,7 +44,7 @@ examples:
+@@ -41,7 +43,7 @@ examples:
  
        touchscreen@62 {
 -        compatible = "novatek,nt36525";
@@ -177,7 +177,7 @@ diff --git a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts b/arch/arm64/b
 index 0000000..0000000 100644
 --- a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 +++ b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-@@ -91,13 +91,12 @@
+@@ -91,13 +90,12 @@
          dma-names = "tx", "rx";
  
          touchscreen: novatek@62 {
