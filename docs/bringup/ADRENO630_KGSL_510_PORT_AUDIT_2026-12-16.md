@@ -60,3 +60,27 @@ This is a release-blocking compatibility item. Do not mark Adreno 630 accelerati
 - [ ] Beryllium KGSL/GMU/A630 port implemented.
 - [ ] 5.10 build and static ABI gates passed.
 - [ ] Vendor graphics HAL, GLES and Vulkan runtime tests passed.
+
+
+## Rebaseexp donor selection update — 2026-12-16
+
+The user has confirmed that the **rebaseexp source is the preferred compatibility reference** for the Beryllium DTB and KGSL work. The source intake archive available in the working directory is `source-input/rebaseexp.zip`, SHA-256:
+
+`551dc9770b09728628478fc9cb016bb4a4d622dd82652a99b87d327140faf26d`
+
+The archive contains a complete Qualcomm `gpu-msm/` KGSL source directory (103 C/header source files), `gpu-msm/Kconfig`, `gpu-msm/Makefile`, and SDM845 device-description fragments including `qcom/sdm845-gpu.dtsi`, `qcom/sdm845.dtsi`, `qcom/sdm845-v2.dtsi`, and `qcom/sdm845-v2.1.dtsi`. Its Beryllium config fragment identifies `CONFIG_MACH_XIAOMI_E10=y`, but is not itself a Beryllium DTS wrapper. The archive's GPU DTS describes the legacy KGSL device at 0x05000000, A630 chip ID 0x06030000, GMU/firmware and downstream power/bus interfaces.
+
+This is materially closer to the target than the previously listed Oculus 5.10 donor and is now the primary donor to port. However, the donor's KGSL GPU node and the selected target's upstream DRM/MSM GPU+GMU nodes occupy overlapping hardware resources. They must be switched as a coherent driver/DT configuration; enabling both paths or simply adding the donor node would create a conflicting device description. The donor's Kconfig also depends on Qualcomm support symbols and subsystem services that must be reconciled with the pinned 5.10.3 tree.
+
+### Implementation gate
+
+- [x] Select rebaseexp as the preferred Beryllium KGSL/DT reference per user direction.
+- [x] Verify donor archive checksum and presence of KGSL core, A6xx/GMU sources, Kconfig/Makefile and SDM845 GPU DTSI.
+- [ ] Import the complete KGSL source directory into the pinned 5.10 tree with license/provenance preserved.
+- [ ] Resolve Kconfig dependencies and kernel API differences against the exact 5.10.3 target.
+- [ ] Port the rebaseexp SDM845 KGSL GPU/GMU/IOMMU description, replacing—not duplicating—the upstream DRM/MSM GPU resource ownership.
+- [ ] Build KGSL and validate the resulting DTB against all five ROM golden identities and GPU resources.
+- [ ] Keep DRM/MSM as an explicit alternate configuration only; do not advertise simultaneous KGSL+DRM ownership.
+- [ ] User device testing: KGSL node, HAL, GLES/Vulkan, memory, suspend/resume, thermal and recovery.
+
+The archive does not contain the five Beryllium board wrapper DTS files. Its SDM845 revision fragments are useful inputs, but must be combined with the validated Beryllium board-specific overlays; the five board IDs alone are not enough to synthesize semantically equivalent DTBs. No boot/runtime compatibility is claimed by this source inventory.
