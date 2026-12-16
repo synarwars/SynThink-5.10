@@ -146,3 +146,15 @@ Detailed findings are recorded in [TOUCHSCREEN_PANEL_AUDIT.md](TOUCHSCREEN_PANEL
 - Revised the main XBL patch to the upstream Beryllium-specific method: delete the generic xbl_mem node only from sdm845-xiaomi-beryllium.dts and add the 0x85d00000 + 0x200000 node there. The shared sdm845.dtsi remains unchanged.
 - Added .github/workflows/beryllium-patch-check.yml on main. It fetches exact Linux 5.10.3 SHA, applies NVT + XBL patches, checks binding/DTS symbols, and asserts the generic SDM845 DTSI has no diff. This is a quick patch-validation gate, not a kernel compile or boot.
 - Main kernel build remains manual-only and Image.gz remains deferred. A new full compile using the revised device-specific XBL patch must be manually dispatched after the lightweight patch gate passes.
+
+
+## Latest source-stage verification — 2026-12-16
+
+- Build #185 (run 49695319280) passed: `vmlinux` and the Beryllium DTB were compiled; the generated configuration includes ext4 and BakaSU Manual Hook. Image.gz was deliberately not generated.
+- Source audit #455 (run 49695334474) passed source completeness, BakaSU preparation, GPU/Android ABI audit, AnyKernel3 validation and script/manifest checks.
+- Full evidence and artifact digest are recorded in `docs/BUILD_185_SOURCE_STAGE_AUDIT.md`.
+- These passes close the immediate source/build-script gate only. They do not close ROM 4.9 ABI, reserved-memory, panel/touch, graphics, firmware, boot-image or physical boot gates.
+
+## Upstream touchscreen reference update — 2026-12-16
+
+The upstream Beryllium touchscreen patch series provides a useful independent resource/panel reference: shared QUPv3/GPI-DMA/pinctrl setup, Tianma/Novatek NT36672A and EBBG/FocalTech FT8719 panel-specific controller nodes, and panel-linked sequencing for EBBG. The pinned target remains Linux 5.10.3, and ROM vendor strings differ. Keep the touchscreen gate PARTIALLY BLOCKED until actual panel/controller identity, exact compatibles, firmware and notifier/power sequencing are closed. See `docs/TOUCHSCREEN_PANEL_AUDIT.md`. No driver or DTS source was imported by this reference-only update.
