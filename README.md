@@ -50,6 +50,7 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 - [BakaSU v4.2.0-rc3 integration plan](docs/BAKASU_INTEGRATION.md)
 - [BakaSU 5.10 Manual Hook map](docs/bringup/BAKASU_5_10_HOOK_MAP.md)
 - [FTS/NVT, LZ4 v1.11.1 and BakaSU integration research addendum](docs/INTEGRATION_RESEARCH_2026-12-16.md)
+- [Continuation audit — latest CI, subsystem blockers and local directory status](docs/bringup/SESSION_AUDIT_2026-12-16_1452.md)
 
 ## Latest verified build checkpoint
 
