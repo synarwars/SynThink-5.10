@@ -144,7 +144,7 @@ jobs:
                   files = [p for p in tree.rglob("*") if p.is_file()]
                   rels = [p.relative_to(tree).as_posix() for p in files]
                   makefiles = [p for p in files if p.name == "Makefile"]
-                  root_make = next((p for p in makefiles if len(p.relative_to(tree).parts) <= 2), None)
+                  root_make = next((p for p in makefiles if len(p.relative_to(tree).parts) == 1), None)
                   version = {}
                   if root_make:
                       try:
@@ -178,6 +178,35 @@ jobs:
                   report += ["", "### Extracted tree inspection",
                              "- Extraction disabled; only archive integrity and file listing were audited."]
               report.append("")
+          # Compare KGSL source payloads between the two release archives.
+          hydra = root / "extracted" / "hydra5.4" / "gpu-msm"
+          rebase = root / "extracted" / "rebaseexp" / "gpu-msm"
+          if hydra.is_dir() and rebase.is_dir():
+              import hashlib
+              def hashes(folder):
+                  return {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                          for p in folder.rglob("*") if p.is_file()}
+              ha, rb = hashes(hydra), hashes(rebase)
+              common = set(ha) & set(rb)
+              changed = sorted(p for p in common if ha[p] != rb[p])
+              only_h = sorted(set(ha) - set(rb))
+              only_r = sorted(set(rb) - set(ha))
+              report += ["", "## Cross-archive KGSL comparison",
+                         f"- hydra5.4 gpu-msm files: {len(ha)}",
+                         f"- rebaseexp gpu-msm files: {len(rb)}",
+                         f"- Same relative paths: {len(common)}",
+                         f"- Same-path files with different content: {len(changed)}",
+                         f"- Only in hydra5.4: {len(only_h)}",
+                         f"- Only in rebaseexp: {len(only_r)}",
+                         "", "### Changed KGSL/GPU files"]
+              report += [f"- `{p}`" for p in changed] or ["- None"]
+              report += ["", "### hydra5.4-only KGSL/GPU files"]
+              report += [f"- `{p}`" for p in only_h] or ["- None"]
+              report += ["", "### rebaseexp-only KGSL/GPU files"]
+              report += [f"- `{p}`" for p in only_r] or ["- None"]
+          else:
+              report += ["", "## Cross-archive KGSL comparison",
+                         "- gpu-msm directory missing from one or both extracted archives."]
           (root / "audit-report" / "AUDIT.md").write_text("\n".join(report) + "\n")
           PY
 
