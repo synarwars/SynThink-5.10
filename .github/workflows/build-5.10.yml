@@ -21,6 +21,10 @@ on:
         required: true
         default: "06092026"
 
+concurrency:
+  group: synthink-510-build-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
