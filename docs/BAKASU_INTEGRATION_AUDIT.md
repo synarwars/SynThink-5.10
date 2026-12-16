@@ -70,3 +70,25 @@ The repository now pins BakaSU v4.2.0-rc3 as a submodule and prepares the review
 - Kernel integration uses the immutable BakaSU tag `v4.2.0-rc3`, resolved to commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
 - The external workflow run [47363854843](https://github.com/Baka-SU/BakaSU/actions/runs/47363854843) is a `Build Manager` workflow on branch `main`, commit `8b98ae9133db451b18069e162fd888742f7d2dd3`. It is not the v4.2.0-rc3 kernel integration source pin and its SUCCESS result is not evidence that our kernel build or BakaSU runtime integration works.
 - Do not move the kernel submodule to `main` or infer a kernel source version from that workflow run. Change the pin only after a deliberate compatibility review and new source/build audit.
+
+## Updated integration and compile evidence — 2026-12-16
+
+The earlier NOT INTEGRATED checklist above is historical and is superseded by the current branch state below.
+
+- BakaSU is pinned as submodule third_party/BakaSU at v4.2.0-rc3 commit 239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb.
+- tools/prepare_bakasu.py wires the pinned source into drivers/kernelsu, applies guarded Manual Hook call sites and selects built-in KSU + Manual Hook. Tracepoint and SUSFS remain disabled; automatic setuid/initrc/input routes are enabled as selected by the pinned release config.
+- Full kernel build run [49688813856](https://github.com/synarwars/SynThink-5.10/actions/runs/49688813856) completed SUCCESS on kernel source framework commit 4e663d24535d162a5489d92cc3fbb8bc7b9e09ad. Its job log confirms BakaSU objects compiled into drivers/kernelsu/built-in.a, drivers/built-in.a was assembled, and vmlinux linked with --no-undefined. The generated beryllium DTB was also present. Image.gz remained intentionally deferred.
+- Source framework audit [49693535111](https://github.com/synarwars/SynThink-5.10/actions/runs/49693535111) completed SUCCESS on commit e25cffe84cbd31a718324c895e02e0b618bfcedc. It passed pinned source checkout, Linux 5.10 completeness, BakaSU Manual Hook preparation/checks, GPU/Android ABI source audit, AnyKernel3 template and build-script/source-manifest checks. Artifact: SynThink-5.10-GPU-ABI-source-audit (16952516747).
+
+### Current evidence level
+
+- [x] Pinned BakaSU source and deterministic preparation.
+- [x] Mandatory Manual Hook source checks in CI.
+- [x] BakaSU kernel objects compiled and archived in built-in.a.
+- [x] vmlinux link and DTB generation succeeded in the full build run.
+- [ ] Manager APK / kernel UAPI handshake on device.
+- [ ] Actual su grant, policy persistence, app profiles and metamodule behavior.
+- [ ] SELinux behavior, reboot path, ARM32 userspace and recovery/uninstall test.
+- [ ] Physical POCO F1 boot and root operation on the exact Arrosos13 ROM.
+
+Magisk is a separate boot/ramdisk installation path and is not proven by BakaSU compilation. Validate Magisk separately when boot-image handling is scheduled. Do not claim Magisk and BakaSU can coexist or be selected simultaneously until tested.
