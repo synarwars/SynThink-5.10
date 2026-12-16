@@ -4,7 +4,6 @@ on:
   push:
     branches: ["work/full-source-bootstrap"]
     paths:
-      - "docs/LZ4_COMPATIBILITY_PLAN.md"
       - "SOURCE_MANIFEST.md"
       - ".github/workflows/lz4-compat-audit.yml"
   workflow_dispatch:
