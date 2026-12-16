@@ -69,7 +69,7 @@ The donor matches the ROM compatible novatek,NVT-ts and uses per-hardware-versio
 - Target 5.10.3 has no FocalTech vendor driver matching focaltech,focal. Its generic edt-ft5x06 driver is not the same controller implementation.
 - Target source has no Xiaomi INPUT_XIAOMI_DRM_NOTIFIER, drm/drm_notifier.h, drm_register_client(), drm_panel_notifier_register() or dsi_panel_doubleclick_enable() integration. The donor FTS/NVT drivers depend on vendor blank/suspend notifications and DT2W panel-power hooks. Copying the drivers without a real 5.10 display-notifier bridge is not acceptable.
 - The 5.4 donor's xiaomi_drm_notifier shim uses drm_panel_notifier_register; the pinned 5.10.3 target has no such API. This shim cannot be copied verbatim.
-- The donor NVT driver requests novatek_nt36672_e10.fw for boot update and also names HW-specific firmware files in DT. These touch firmware files were not found in the inspected Arrosos13 vendor /firmware listing, empty /firmware_mnt mountpoint, or supplied firmware ZIP inventory/modem FAT16 directory. The actual device firmware partition is not included in the ROM source ZIP, so runtime availability remains unknown.
+- The donor NVT driver requests novatek_nt36672_e10.fw for boot update and also names HW-specific firmware files in DT (novatek_nt36672_e10_hw01.fw / hw02.fw). The Arrosos13 fstab mounts the modem partition read-only at /vendor/firmware_mnt as vfat. The inspected vendor /firmware listing and mountpoint inventory do not show touch firmware. Both supplied firmware ZIPs contain modem.img FAT16 images; their recursive file-name inventories do not contain novatek_nt36672_e10.fw, hw01/hw02 variants, or an obvious touch firmware payload. The ROM source ZIP itself does not include a modem image. Therefore NVT firmware-update availability on the user's installed device remains unknown; do not enable boot-time update until the exact blob is verified.
 - FTS firmware arrays and FT8719 pramboot are present in the donor source tree.
 
 ## Safe integration sequence
@@ -98,3 +98,11 @@ The donor matches the ROM compatible novatek,NVT-ts and uses per-hardware-versio
 - [ ] Touchscreen probe, touch, gesture, charging and suspend/resume tested on hardware.
 
 **Decision:** the donor sources are now identified exactly, but no FTS vendor driver has been copied into the 5.10 source. NVT minimal generic-driver candidate is isolated and still needs build/DTB validation. Touchscreen runtime is not claimed.
+
+
+## Firmware partition evidence — 2026-12-15
+
+- Arrosos13 vendor fstab maps /dev/block/bootdevice/by-name/modem to /vendor/firmware_mnt as read-only vfat.
+- The ROM source ZIP does not contain a modem partition image.
+- The two supplied firmware ZIPs were inspected; each contains a modem.img FAT16 image. The file-name inventory of both modem images does not show the NVT driver firmware names novatek_nt36672_e10.fw, novatek_nt36672_e10_hw01.fw or novatek_nt36672_e10_hw02.fw.
+- The NVT driver may still operate with firmware already present in the touch controller, but boot-time firmware update is not proven safe or possible. The actual device's modem/firmware_mnt contents must be inspected before enabling that path.
