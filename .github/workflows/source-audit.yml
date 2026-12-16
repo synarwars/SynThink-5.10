@@ -124,6 +124,8 @@ jobs:
           bash -n .github/scripts/build-beryllium.sh
           test -s patches/0001-KVM-arm64-avoid-short-range-hyp-panic-relocations.patch
           patch --directory=kernel -p1 --dry-run --batch < patches/0001-KVM-arm64-avoid-short-range-hyp-panic-relocations.patch
+          patch --directory=kernel -p1 --dry-run --batch < patches/touchscreen/0002-nt36xxx-beryllium-nt36672a-optional-supplies.patch
+          grep -q '0002-nt36xxx-beryllium-nt36672a-optional-supplies.patch' .github/scripts/build-beryllium.sh
           grep -q '8675b51ec28a3feafed4e230dd9f62f11b3d8903' SOURCE_MANIFEST.md
           grep -q '41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1' SOURCE_MANIFEST.md
           test -s docs/DEVELOPMENT_STATUS.md
