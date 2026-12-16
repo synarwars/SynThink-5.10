@@ -16,7 +16,7 @@ remain on the fork's automatic LSM/input-handler paths.
 diff --git a/fs/exec.c b/fs/exec.c
 --- a/fs/exec.c
 +++ b/fs/exec.c
-@@ -1860,6 +1860,15 @@ static int do_execveat_common(int fd, struct filename *filename,
+@@ -1860,6 +1860,19 @@ static int do_execveat_common(int fd, struct filename *filename,
  	struct linux_binprm *bprm;
  	int retval;
  
@@ -36,7 +36,7 @@ diff --git a/fs/exec.c b/fs/exec.c
 +	ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
 +#endif
 +
-@@ -1918,6 +1927,9 @@ out_ret:
+@@ -1918,3 +1931,6 @@ out_ret:
 +#ifdef CONFIG_KSU_MANUAL_HOOK
 +	ksu_handle_post_execveat(&fd, &filename, &argv, &envp, &flags, &retval);
 +#endif
@@ -46,7 +46,7 @@ diff --git a/fs/exec.c b/fs/exec.c
 diff --git a/fs/open.c b/fs/open.c
 --- a/fs/open.c
 +++ b/fs/open.c
-@@ -397,11 +397,18 @@ static long do_faccessat(int dfd, const char __user *filename, int mode, int flags)
+@@ -397,5 +397,12 @@ static long do_faccessat(int dfd, const char __user *filename, int mode, int flags)
  	unsigned int lookup_flags = LOOKUP_FOLLOW;
  	const struct cred *old_cred = NULL;
  
@@ -62,7 +62,7 @@ diff --git a/fs/open.c b/fs/open.c
 diff --git a/fs/stat.c b/fs/stat.c
 --- a/fs/stat.c
 +++ b/fs/stat.c
-@@ -369,6 +369,13 @@
+@@ -369,3 +369,14 @@
 +#ifdef CONFIG_KSU_MANUAL_HOOK
 +extern int ksu_handle_stat(int *dfd, const char __user **filename_user,
 +			   int *flags);
@@ -77,7 +77,7 @@ diff --git a/fs/stat.c b/fs/stat.c
  #if !defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_SYS_NEWFSTATAT)
  SYSCALL_DEFINE4(newfstatat, int, dfd, const char __user *, filename,
  		struct stat __user *, statbuf, int, flag)
-@@ -373,6 +380,10 @@ SYSCALL_DEFINE4(newfstatat, int, dfd, const char __user *, filename,
+@@ -373,4 +384,8 @@ SYSCALL_DEFINE4(newfstatat, int, dfd, const char __user *, filename,
  	struct kstat stat;
  	int error;
  
@@ -86,7 +86,7 @@ diff --git a/fs/stat.c b/fs/stat.c
 +#endif
 +
  	error = vfs_fstatat(dfd, filename, &stat, flag);
-@@ -383,11 +394,15 @@ SYSCALL_DEFINE2(newfstat, unsigned int, fd, struct stat __user *, statbuf)
+@@ -383,5 +398,10 @@ SYSCALL_DEFINE2(newfstat, unsigned int, fd, struct stat __user *, statbuf)
  	if (!error)
  		error = cp_new_stat(&stat, statbuf);
  
@@ -97,7 +97,7 @@ diff --git a/fs/stat.c b/fs/stat.c
 +
  	return error;
  }
-@@ -510,11 +525,15 @@ SYSCALL_DEFINE2(fstat64, unsigned long, fd, struct stat64 __user *, statbuf)
+@@ -510,5 +530,10 @@ SYSCALL_DEFINE2(fstat64, unsigned long, fd, struct stat64 __user *, statbuf)
  	if (!error)
  		error = cp_new_stat64(&stat, statbuf);
  
@@ -108,7 +108,7 @@ diff --git a/fs/stat.c b/fs/stat.c
 +
  	return error;
  }
-@@ -521,6 +540,10 @@ SYSCALL_DEFINE4(fstatat64, int, dfd, const char __user *, filename,
+@@ -521,4 +546,8 @@ SYSCALL_DEFINE4(fstatat64, int, dfd, const char __user *, filename,
  	struct kstat stat;
  	int error;
  
@@ -120,7 +120,7 @@ diff --git a/fs/stat.c b/fs/stat.c
 diff --git a/kernel/reboot.c b/kernel/reboot.c
 --- a/kernel/reboot.c
 +++ b/kernel/reboot.c
-@@ -315,6 +315,13 @@ SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
+@@ -315,7 +315,13 @@ SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
  	struct pid_namespace *pid_ns = task_active_pid_ns(current);
  	char buffer[256];
  	int ret = 0;
