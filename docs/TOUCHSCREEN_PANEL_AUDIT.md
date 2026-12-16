@@ -130,3 +130,12 @@ References:
 - https://android.googlesource.com/kernel/common/+/9c39d5ab450f7181775957000f4aff33bfef9f7b/drivers/input/touchscreen/edt-ft5x06.c
 
 **Decision:** add the generic driver support only as an optional source capability after the current baseline build completes; do not change the active Beryllium DT node until panel/controller identity is confirmed. No hardware functionality is claimed.
+
+
+## Build #205 and Stage I update — 2026-12-16
+
+Build #205 artifact `16960217286` confirms `CONFIG_TOUCHSCREEN_NT36XXX=y` and `CONFIG_TOUCHSCREEN_EDT_FT5X06=y`; both `nt36xxx.o` and `edt-ft5x06.o` were compiled. The generated DTB contains `novatek,nt36525` and no FocalTech node. This does not prove runtime probe.
+
+The current branch's FTS patch adds only generic EDT match data for `focaltech,ft5452` and `focaltech,ft8719`; it does not add the ROM's `focaltech,focal` compatible or port the exact Aozora vendor FTS driver. The ROM FDT candidate's `novatek,NVT-ts` compatible also differs from the target generic NVT OF match `novatek,nt36525`. Exact findings are in `docs/TOUCHSCREEN_STAGE_I_FTS_NVT_AUDIT.md`.
+
+The target generic NVT path requests optional `vdd/vio` supplies, while the donor vendor node describes `vddio/LAB/IBB`; the FTS EDT path requests a single `vcc` supply, unlike vendor FTS's multi-rail sequence. Do not claim full FTS/NVT support from object compilation. No active FTS node or physical controller ID is confirmed.
