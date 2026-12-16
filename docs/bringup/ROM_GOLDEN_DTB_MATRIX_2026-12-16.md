@@ -16,10 +16,15 @@ The extraction accepted FDT magic only when the big-endian FDT total-size field 
 | P0 v2 | 0x00eb35b3 | 446463 | <60 0> | <321 0x20000> | 3a1a04250ebbefc4e8fd3d596f2d63c960dab18c6f4c3223c46ae11919e32010 |
 | P0 v2.1 | 0x00f8d563 | 446385 | <60 0> | <321 0x20001> | 092a780ee3903b55bc9ae47b8e53e9dbb80b12a198fe36ab9aa3aed8a463958c |
 | P1 v2.1 | 0x00e46602 | 446385 | <61 0> | <321 0x20001> | ed8f893d31c337fd2259cf5964fdca9e67e36d83bdd2a5c30c6f8d37eb06597a |
-| P2 v2.1 | 0x00dd9651 | 446385 | <62 0> | <321 0x20001> | 46f091ab0a75423c1f0d776afc1b0f27d06e051dad5ec2c360a6fb3acca44801 |
+| P2 v2.1 | 0x00dd9651 | 446385 | <68 0> (0x44) | <321 0x20001> | 46f091ab0a75423c1f0d776afc1b0f27d06e051dad5ec2c360a6fb3acca44801 |
 | MP v2.1 | 0x00f205b2 | 446385 | <69 0> | <321 0x20001> | 154b99ff64e0b3ab508f4857cafb03c3abeac5f6b8a8551221ff9d19b67dd41f |
 
 All five entries are distinct. The same five identity tuples were also found in the original `boot.img`.
+
+
+## Board identity correction — user-confirmed values
+
+The user has explicitly confirmed the five board/revision pairs as: P0 v2 `(0x3C, 0x20000)`, P0 v2.1 `(0x3C, 0x20001)`, P1 v2.1 `(0x3D, 0x20001)`, P2 v2.1 `(0x44, 0x20001)`, MP v2.1 `(0x45, 0x20001)`. The first value is `qcom,board-id[0]`; the second is the board revision encoded in `qcom,msm-id[1]` (the `qcom,msm-id` tuple also includes SoC ID `0x141`). This corrects the earlier P2 value `0x3E`; P2 must be `0x44`, not `0x3E`. The verification script has been updated to require `qcom,board-id = <0x44 0>` and `qcom,msm-id = <0x141 0x20001>` for P2 v2.1.
 
 ## Observed touchscreen nodes
 
