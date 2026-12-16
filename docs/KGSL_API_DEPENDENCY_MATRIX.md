@@ -141,3 +141,10 @@ Detailed evidence and next gates: `docs/KGSL_STAGE_B_PROVIDER_AUDIT.md`. **Stage
 ## Stage C provider ownership closure — 2026-12-16
 
 The QMP dependency is now classified as a shared-resource/provider-ownership blocker, not a missing-header-only task. Target `qcom_aoss.c` owns the AOP message RAM and SPI 389 and also supplies QDSS clock, power-domain and cooling services. Donor `msm_qmp.c` uses the same resources with a separate packet/channel protocol and requests the IRQ with `IRQF_SHARED`; target AOSS does not. Do not add the donor controller as a second driver or alter IRQ flags in isolation. A single-owner migration/multiplexer design must preserve all current AOSS clients before the GMU packet API can be integrated. See `docs/KGSL_STAGE_C_QMP_TRANSPORT_AUDIT.md`.
+
+
+## Stage E — ION ABI / heap IDs / legacy compat (2026-12-16)
+
+The pinned target and Beryllium 5.4 donor share the same generic `include/uapi/linux/ion.h` blob (`371e44662755322ca39e74c47e8882c6099d241f`). This only establishes generic UAPI identity. The target lacks the donor's Qualcomm extensions: `include/uapi/linux/msm_ion.h`, `include/uapi/linux/msm_ion_ids.h`, the Beryllium legacy heap-ID map, CP_PIXEL and other content-protection flags, MSM prefetch/drain ioctls, and the `CONFIG_ION_LEGACY` old handle-based ABI/compat translation. Donor blobs and exact findings are recorded in `docs/KGSL_STAGE_E_ION_UAPI_AUDIT.md`.
+
+**Classification:** generic ION = present; Qualcomm MSM ION ABI = missing; pre-4.12 legacy ioctl/32-bit compat = missing; MSM heap provider = missing; secure CP_PIXEL allocation = blocked by Stage D SCM/HYP ownership. Do not add headers alone or enable a partial heap driver. Verify Beryllium heap IDs against the exact ROM DT/userspace before porting. Stage E source audit complete; implementation and runtime tests pending.
