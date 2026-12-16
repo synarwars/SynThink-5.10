@@ -44,3 +44,35 @@ This is the generated kernel DTB, not proof it matches the Arrosos13 vendor FDT/
 - Hardware/runtime functionality: NOT TESTED.
 - Arrosos13 Linux 4.9 ROM boot compatibility: OPEN/BLOCKED pending exact ROM boot artifacts and vendor ABI comparison.
 - Image.gz and boot image: intentionally deferred.
+
+## Exact DTB identity and reserved-memory map
+
+Generated DTB root properties:
+- model: Xiaomi Pocophone F1
+- compatible: xiaomi,beryllium; qcom,sdm845
+- qcom,msm-id: 0x141, 0x20001
+- qcom,board-id: 0x45, 0
+
+Twenty reserved-memory child ranges were parsed:
+- 0x85700000 + 0x00600000
+- 0x85d00000 + 0x00200000
+- 0x85fc0000 + 0x00020000
+- 0x85fe0000 + 0x00020000 (qcom,cmd-db)
+- 0x86000000 + 0x00200000
+- 0x86200000 + 0x04900000 (TZ)
+- 0x8ab00000 + 0x01400000
+- 0x8bf00000 + 0x00500000
+- 0x8c400000 + 0x00010000
+- 0x8c410000 + 0x00005000
+- 0x8c415000 + 0x00002000
+- 0x8c500000 + 0x01e00000 (ADSP)
+- 0x8e300000 + 0x00100000 (WLAN MSA)
+- 0x8e400000 + 0x07800000 (MPSS/modem)
+- 0x95c00000 + 0x00500000
+- 0x96100000 + 0x00800000
+- 0x96900000 + 0x00200000
+- 0x96b00000 + 0x01400000
+- 0x97f00000 + 0x00100000
+- 0xf6301000 + 0x00200000 (qcom,rmtfs-mem)
+
+These are generated-DTB values only. They must be diffed against the exact Arrosos13 selected FDT and vendor firmware reservations before boot. A syntactically valid map is not proof of correct TZ, modem, ADSP, WLAN, RMTFS, GPU or splash-framebuffer ownership. Upstream Beryllium bring-up also documents a bootloader-dependent SMMU/splash framebuffer handoff hazard; see ARROSOS13_BOOT_CHAIN_COMPAT_AUDIT.md.
