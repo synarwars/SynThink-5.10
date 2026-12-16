@@ -36,7 +36,7 @@ Build #280 log contains 313 compiler warning lines across 81 distinct warning me
 A targeted patch has since been added to explicitly initialize the local arm64 KVM CLIDR descriptor:
 - Patch: `.github/patches/beryllium/0007-kvm-clidr-explicit-init.patch`.
 - Build script and patch-validation workflow have been updated to apply and assert it.
-- These changes were committed after Build #280. They are **pending a new CI run** and must not yet be counted as validated or as having removed the warning.
+- These changes were committed after Build #280. Patch validation [#75](https://github.com/synarwars/SynThink-5.10/actions/runs/49804865697) passed on framework commit `4a6b2ffb5856b302dea81de7cf262eaed83f51f5`; the exact pinned source accepted patch 0007. Full Build [#288](https://github.com/synarwars/SynThink-5.10/actions/runs/49804865903) is running on that same commit. Earlier full Build #285 compiled `arch/arm64/kvm/sys_regs.c` with the explicit initialization patch and the observed log contains no `clidr` warning, but its full build/output/checksum gates have not completed. Do not mark the full build as passed until Actions reports success.
 
 ## Subsystem status
 
