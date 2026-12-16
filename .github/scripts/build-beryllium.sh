@@ -68,6 +68,25 @@ grep -Fq 'xbl_mem: memory@85d00000 {' "$SDM845_DTSI" || fail "XBL node verificat
 grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$SDM845_DTSI" || fail "XBL range verification failed"
 ! grep -Fq 'xbl_mem: memory@85e00000 {' "$SDM845_DTSI" || fail "Stale XBL node remains"
 
+# Add optional generic FocalTech controller IDs without enabling any FTS DT node.
+# This keeps FT5452/FT8719 support compiled but prevents accidental binding on
+# the wrong Beryllium panel variant. Gesture support is a separate audited stage.
+FTS_PATCH="$ROOT_DIR/patches/touchscreen/0001-edt-ft5452-ft8719-match.patch"
+FTS_DRIVER="$KERNEL_DIR/drivers/input/touchscreen/edt-ft5x06.c"
+FTS_BINDING="$KERNEL_DIR/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml"
+if grep -Fq '.compatible = "focaltech,ft8719"' "$FTS_DRIVER" &&
+   grep -Fq '.compatible = "focaltech,ft5452"' "$FTS_DRIVER"; then
+  echo "FT5452/FT8719 generic EDT match patch already applied"
+else
+  [[ -s "$FTS_PATCH" ]] || fail "FT5452/FT8719 patch missing"
+  git -C "$KERNEL_DIR" apply --check "$FTS_PATCH"
+  git -C "$KERNEL_DIR" apply "$FTS_PATCH"
+fi
+grep -Fq '.compatible = "focaltech,ft8719"' "$FTS_DRIVER" || fail "FT8719 OF match missing"
+grep -Fq '.compatible = "focaltech,ft5452"' "$FTS_DRIVER" || fail "FT5452 OF match missing"
+grep -Fq 'focaltech,ft8719' "$FTS_BINDING" || fail "FT8719 DT binding missing"
+grep -Fq 'focaltech,ft5452' "$FTS_BINDING" || fail "FT5452 DT binding missing"
+
 # Prepare the exact pinned BakaSU release in the build workspace.
 BAKASU_DIR="$ROOT_DIR/third_party/BakaSU"
 [[ -d "$BAKASU_DIR/kernel" ]] || fail "Pinned BakaSU source submodule missing"
@@ -117,7 +136,32 @@ grep -q '^CONFIG_COMPAT=y$' "$OUT_DIR/.config" || fail "ARM32 userspace compatib
 ! grep -q '^CONFIG_KSU_SUSFS=y$' "$OUT_DIR/.config" || fail "SUSFS must remain deferred"
 
 grep -q '^CONFIG_QCOM_QFPROM=y$' "$OUT_DIR/.config" || fail "QCOM QFPROM is required by TSENS"
-grep -q '^CONFIG_QCOM_TSENS=y$' "$OUT_DIR/.config" || fail "Qualcomm TSENS driver is not enabled"
+grep -q '^CONFIG_QCOM_TSENS=ygrep -q '^CONFIG_KSU=y$' "$OUT_DIR/.config" || fail "BakaSU is not built in"
+# Source-stage build only: deliberately do not generate Image.gz here.
+make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux dtbs
+DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
+[[ -s "$OUT_DIR/vmlinux" ]] || fail "vmlinux was not produced"
+[[ -s "$DTB" ]] || fail "POCO F1 DTB was not produced"
+mkdir -p "$OUT_DIR/dist"
+cp "$OUT_DIR/vmlinux" "$DTB" "$OUT_DIR/dist/"
+cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
+(cd "$OUT_DIR/dist" && sha256sum vmlinux sdm845-xiaomi-beryllium.dtb kernel.config > SHA256SUMS)
+ls -lh "$OUT_DIR/dist/"
+echo "Source-stage build completed. Image.gz remains deferred."
+ "$OUT_DIR/.config" || fail "Qualcomm TSENS driver is not enabled"
+grep -q '^CONFIG_TOUCHSCREEN_EDT_FT5X06=ygrep -q '^CONFIG_KSU=y$' "$OUT_DIR/.config" || fail "BakaSU is not built in"
+# Source-stage build only: deliberately do not generate Image.gz here.
+make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux dtbs
+DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
+[[ -s "$OUT_DIR/vmlinux" ]] || fail "vmlinux was not produced"
+[[ -s "$DTB" ]] || fail "POCO F1 DTB was not produced"
+mkdir -p "$OUT_DIR/dist"
+cp "$OUT_DIR/vmlinux" "$DTB" "$OUT_DIR/dist/"
+cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
+(cd "$OUT_DIR/dist" && sha256sum vmlinux sdm845-xiaomi-beryllium.dtb kernel.config > SHA256SUMS)
+ls -lh "$OUT_DIR/dist/"
+echo "Source-stage build completed. Image.gz remains deferred."
+ "$OUT_DIR/.config" || fail "Generic FocalTech EDT driver is not enabled"
 grep -q '^CONFIG_KSU=y$' "$OUT_DIR/.config" || fail "BakaSU is not built in"
 # Source-stage build only: deliberately do not generate Image.gz here.
 make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux dtbs
