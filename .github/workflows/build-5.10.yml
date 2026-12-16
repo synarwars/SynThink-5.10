@@ -97,6 +97,8 @@ jobs:
         run: |
           set -euo pipefail
           bash .github/scripts/build-beryllium.sh 2>&1 | tee build.log
+          echo "## Adreno KGSL source/build status" >> "$GITHUB_STEP_SUMMARY"
+          cat kernel/out/dist/kgsl-source-status.txt >> "$GITHUB_STEP_SUMMARY"
           if grep -E 'Warning \(reg_format\): /soc@0/mdss@ae00000/dsi@ae94000/panel@0:reg|Warning \(avoid_default_addr_size\): /soc@0/mdss@ae00000/dsi@ae94000/panel@0' build.log; then
             echo "::error::Beryllium DSI panel reg/address-cell warning remains unresolved."
             exit 1
