@@ -202,3 +202,11 @@ Next work is tracked in [ARROSOS13_BOOT_CRITICAL_CLOSURE.md](ARROSOS13_BOOT_CRIT
 - No kernel source, defconfig or DTB behavior changed in this follow-up.
 - QMP/AOP remains the next implementation gate: port the Beryllium 5.4 mailbox provider and matching ROM 4.9 DT binding only after reviewing target AOSS resource ownership and all AOP clients. Do not enable overlapping QMP/AOSS IRQ handlers.
 - Structural completion and physical boot remain unproven; continue to defer `Image.gz` until boot-critical dependency and DT/memory closure is reviewed.
+
+
+## Android memory-management closure update — 2026-12-16
+
+- PSI, MEMCG, MEMCG_SWAP, Binder/BinderFS, UCLAMP and Energy Model are present in the pinned target defconfig and were confirmed in the previous successful full-build config.
+- ZSMALLOC and ZRAM were absent from that config. The build script now enables them as built-in components and verifies their dependencies/configuration after olddefconfig. A new CI build must pass before marking this addition compile-verified.
+- Android 13 process reclamation remains userspace lmkd driven by PSI/memcg. Do not import legacy kernel lowmemorykiller or MGLRU without a separate ABI/dependency audit.
+- Runtime zRAM sizing, algorithm selection, swap policy, lmkd integration and stutter measurements remain unverified on the physical phone.
