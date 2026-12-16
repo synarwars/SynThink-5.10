@@ -47,8 +47,7 @@ jobs:
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0005-nt36xxx-double-tap-wake.patch"
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0006-edt-ft8719-double-tap-wake.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0006-edt-ft8719-double-tap-wake.patch"
-          git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0007-bakasu-manual-hooks.patch"
-          git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0007-bakasu-manual-hooks.patch"
+          python3 .github/scripts/apply-bakasu-manual-hooks.py kernel
           python3 - <<'PY'
           from pathlib import Path
 
