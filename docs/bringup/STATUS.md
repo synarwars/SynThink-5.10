@@ -1,6 +1,6 @@
 # SynThink 5.10 bring-up status — POCO F1 / beryllium
 
-Updated: 2026-12-15 UTC
+Updated: 2026-12-16 UTC
 
 ## Objective
 
@@ -1185,3 +1185,30 @@ Main Actions runs #167–#169 were triggered by successive patch/script commits.
 The first XBL build-script revision referenced `.github/patches/beryllium`, while the new patch was committed under the repository-root `patches/beryllium` directory. This path mismatch was caught before claiming success and corrected in main commit `6af10b2f56df5d29d79aea16f34b6841f979d646` to use `$SCRIPT_DIR/../../patches/beryllium`.
 
 Runs #167–#169 were cancelled as successive commits superseded them. Main Build #170 (run `49677326785`) is queued on the corrected commit. Its compile and DTB result is still pending. Do not count the earlier cancelled runs as validation.
+
+---
+
+## Current checkpoint — 2026-12-16 (supersedes the older CI history above)
+
+**Build #301 PASS** on framework commit `26cf590a532265c5bd9ac4cefe5c855415cf4f1d`: https://github.com/synarwars/SynThink-5.10/actions/runs/49825914214. **Patch validation #80 PASS:** https://github.com/synarwars/SynThink-5.10/actions/runs/49825914212.
+
+CI checked out Linux source revision `8675b51ec28a3feafed4e230dd9f62f11b3d8903` and built AArch64 `vmlinux`, the modules target and MP v2.1 DTB. FDT v17, 87,848 bytes, board-id `(69,0)`, msm-id `(321,0x20001)`. Config, output, checksum, FDT header/bounds and identity gates passed. Artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49825914214/artifacts/17014041745.
+
+BakaSU v4.2.0-rc3 Manual Hook source is now linked and compiled in Build #301. This proves compile integration only; runtime root grant/revoke, SELinux, reboot and suspend/resume remain untested. Magisk boot-v1 ramdisk/AVB testing is separate and untested.
+
+Build #301 reported zero loadable `.ko` files. This is not treated as proof of missing drivers or proof of complete coverage. The subsequent build framework now exports and checks Kbuild `modules.builtin` for the NVT and EDT touch drivers, stages it in the artifact and validates its checksum.
+
+Build #301 also exposed a DTC warning for the Beryllium DSI `panel@0:reg` cell format. The exact `sdm845.dtsi` was inspected; a targeted one-address-cell/zero-size-cell declaration was added to the `&dsi0` overlay. The workflow now fails if the exact panel warning remains. Patch validation #81, #82 and #83 passed the transformation/patch checks.
+
+Follow-up full builds #302–#306 are running or queued at this audit; their final results must be checked before the DSI warning or built-in inventory is marked verified:
+- #302: https://github.com/synarwars/SynThink-5.10/actions/runs/49828853396
+- #303: https://github.com/synarwars/SynThink-5.10/actions/runs/49829191767
+- #304: https://github.com/synarwars/SynThink-5.10/actions/runs/49829249812
+- #305: https://github.com/synarwars/SynThink-5.10/actions/runs/49829691497
+- #306: https://github.com/synarwars/SynThink-5.10/actions/runs/49829756120
+
+Detailed audits: [Build #301 verification](BUILD_301_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md), [DSI panel and built-in inventory follow-up](DSI_PANEL_ADDRESS_CELLS_AND_DRIVER_INVENTORY_2026-12-16.md).
+
+**Still not boot-ready:** only MP v2.1 DTB is built; the other four board revisions and full golden-DTB semantic comparison remain open. Linux 4.9 vendor module ABI is not compatible by assumption. KGSL/GMU, camera/VIDC, PMIC charging/USB-PD, panel firmware and touch hardware, remaining peripherals, physical boot, encrypted `/data`, root runtime and stability/performance tests remain open. `Image.gz` remains deferred.
+
+Local clone refresh was attempted but this runtime could not resolve `github.com`; the GitHub repository is updated, but the local `/mnt/data/SynThink-5.10` directory is not synchronized.
