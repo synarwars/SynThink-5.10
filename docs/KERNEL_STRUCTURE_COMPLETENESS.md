@@ -194,3 +194,11 @@ Next work is tracked in [ARROSOS13_BOOT_CRITICAL_CLOSURE.md](ARROSOS13_BOOT_CRIT
 - ArrowOS 13 `system`, `system_ext`, `vendor` reconstructed and identified as ext4 (run 49690696261). The boot ramdisk's fstab declarations are now backed by filesystem superblock probes.
 - Vendor payload has no conventional kernel module trees at the audited paths; the vendor graphics stack is 32/64-bit Adreno 630 userspace and firmware. NVT is enabled; FTS/FT8719 is still missing from the built DTB.
 - Successful compile and ext4 probes do not prove physical device boot. QMP/AOP resource integration, KGSL, secure memory, display, FTS, power/thermal and runtime root remain open.
+
+## Audit-tool and artifact integrity follow-up — 2026-12-16
+
+- ROM audit parser fix: filesystem type is now extracted with the correct single-backslash whitespace regex from `blkid -o export`. The previous successful audit already recorded raw `TYPE=ext4` output for system, system_ext and vendor; this change fixes the structured `filesystem_type` field for future runs.
+- Build checksum manifests are now written relative to the artifact directory in both the build script and workflow. A new build is required to verify the flattened artifact with `sha256sum -c`.
+- No kernel source, defconfig or DTB behavior changed in this follow-up.
+- QMP/AOP remains the next implementation gate: port the Beryllium 5.4 mailbox provider and matching ROM 4.9 DT binding only after reviewing target AOSS resource ownership and all AOP clients. Do not enable overlapping QMP/AOSS IRQ handlers.
+- Structural completion and physical boot remain unproven; continue to defer `Image.gz` until boot-critical dependency and DT/memory closure is reviewed.
