@@ -1,0 +1,95 @@
+name: Audit LZ4 v1.11.1 tooling compatibility
+
+on:
+  push:
+    branches: ["work/full-source-bootstrap"]
+    paths:
+      - "docs/LZ4_COMPATIBILITY_PLAN.md"
+      - "SOURCE_MANIFEST.md"
+      - ".github/workflows/lz4-compat-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthink-510-lz4-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lz4-audit:
+    name: Build upstream LZ4 CLI and verify kernel codec boundary
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout SynThink framework and pinned kernel
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Checkout immutable upstream LZ4 release
+        uses: actions/checkout@v4
+        with:
+          repository: lz4/lz4
+          ref: v1.11.1
+          path: lz4-upstream
+          fetch-depth: 1
+
+      - name: Verify immutable release and build CLI
+        working-directory: lz4-upstream
+        run: |
+          set -euo pipefail
+          EXPECTED=aa4647fad575d01a874aaaadcdbe8e6a40e072f5
+          ACTUAL="$(git rev-parse HEAD)"
+          test "$ACTUAL" = "$EXPECTED"
+          make -C programs lz4
+          ./programs/lz4 --version | tee ../lz4-version.txt
+          grep -q 'v1.11.1' ../lz4-version.txt
+
+      - name: Run LZ4 block round-trip test
+        run: |
+          set -euo pipefail
+          mkdir -p lz4-audit
+          python3 - <<'PY'
+          from pathlib import Path
+          payload = (b"SynThink-5.10 Beryllium LZ4 compatibility audit\n" * 4096)
+          payload += bytes(range(256)) * 32
+          Path("lz4-audit/input.bin").write_bytes(payload)
+          PY
+          lz4-upstream/programs/lz4 -f lz4-audit/input.bin lz4-audit/input.lz4
+          lz4-upstream/programs/lz4 -d -f lz4-audit/input.lz4 lz4-audit/output.bin
+          cmp lz4-audit/input.bin lz4-audit/output.bin
+          sha256sum lz4-audit/input.bin lz4-audit/input.lz4 lz4-audit/output.bin | tee lz4-audit/SHA256SUMS
+
+      - name: Verify kernel-adapted LZ4 remains separate
+        run: |
+          set -euo pipefail
+          for path in kernel/lib/lz4/lz4_compress.c \
+                      kernel/lib/lz4/lz4_decompress.c \
+                      kernel/lib/lz4/lz4hc_compress.c \
+                      kernel/lib/lz4/lz4defs.h \
+                      kernel/include/linux/lz4.h; do
+            test -s "$path" || { echo "Missing kernel LZ4 source: $path" >&2; exit 1; }
+          done
+          grep -q 'Changed for kernel usage' kernel/lib/lz4/lz4_compress.c
+          grep -q 'LZ4_decompress' kernel/lib/lz4/lz4_decompress.c
+          {
+            echo "## LZ4 audit"
+            echo "- Upstream CLI: v1.11.1"
+            echo "- Immutable upstream commit: aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+            echo "- CLI compression/decompression round-trip: PASS"
+            echo "- Kernel-adapted Linux 5.10 LZ4 sources: PRESENT"
+            echo "- Kernel codec replacement: NOT PERFORMED"
+            echo "- Physical kernel boot/decompression: NOT TESTED"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload LZ4 audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-5.10-LZ4-v1.11.1-audit
+          path: |
+            lz4-version.txt
+            lz4-audit/
+          if-no-files-found: error
+          retention-days: 30
