@@ -11,6 +11,7 @@ on:
       - '.github/scripts/build-beryllium.sh'
       - 'tools/prepare_bakasu.py'
       - 'tools/apply_nvt_beryllium_patch.py'
+      - 'tools/audit_beryllium_dtb.py'
       - '.gitmodules'
       - 'SOURCE_MANIFEST.md'
       - 'kernel'
@@ -110,6 +111,13 @@ jobs:
           test -s out/vmlinux
           test -s out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
 
+      - name: Audit generated Beryllium DTB structure
+        if: success()
+        run: |
+          set -euo pipefail
+          python3 tools/audit_beryllium_dtb.py kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb --json | tee dtb-audit.json
+          cat dtb-audit.json >> "$GITHUB_STEP_SUMMARY"
+
       - name: Collect diagnostic build outputs
         if: always()
         run: |
@@ -118,6 +126,7 @@ jobs:
           test ! -s source-commit.txt || cp source-commit.txt dist/
           test ! -s submodules.txt || cp submodules.txt dist/
           test ! -s build.log || cp build.log dist/
+          test ! -s dtb-audit.json || cp dtb-audit.json dist/
           if [ -s kernel/out/vmlinux ]; then
             cp kernel/out/vmlinux dist/
           fi
