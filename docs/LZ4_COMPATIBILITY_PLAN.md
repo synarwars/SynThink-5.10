@@ -21,7 +21,7 @@ The LZ4 block format is intended to remain interoperable, but this must not be c
 ## Current integration scope
 
 - [x] Record immutable upstream v1.11.1 tag and commit.
-- [ ] Build and test upstream CLI in a separate CI job (workflow run is pending).
+- [x] Build and test upstream CLI in a separate CI job — PASS, [run 49684821092](https://github.com/synarwars/SynThink-5.10/actions/runs/49684821092).
 - [x] Keep Linux 5.10 in-tree codec and headers on their pinned kernel commit.
 - [ ] Decide whether a host-side `lz4` binary is actually needed by a later image/initramfs packaging stage.
 - [ ] If required, pin the host CLI binary build in the packaging workflow and record its checksum/version.
@@ -39,3 +39,12 @@ The LZ4 tooling audit passes only when:
 3. A generated payload compresses and decompresses byte-identically.
 4. The pinned kernel LZ4 sources and `include/linux/lz4.h` are present.
 5. The report explicitly states this is not proof of kernel codec replacement or device boot.
+
+
+## CI result — 2026-12-16
+
+- Run: https://github.com/synarwars/SynThink-5.10/actions/runs/49684821092
+- Result: SUCCESS; all 10 steps passed.
+- Verified exact upstream tag commit, built the CLI, compressed/decompressed a deterministic payload, and confirmed byte-identical output.
+- Verified the pinned Linux 5.10.3 kernel-adapted LZ4 source/header files are present.
+- This does not modify the kernel codec and does not prove kernel boot-time decompression on hardware.
