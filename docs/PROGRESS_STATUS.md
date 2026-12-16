@@ -244,3 +244,21 @@ This is a process/status update; it does not claim a new kernel build or device 
 - Target defconfig was missing ZSMALLOC and ZRAM although the Beryllium 5.4 donor enables both. Added a minimal build-script config overlay: built-in ZSMALLOC + ZRAM, then olddefconfig and explicit fail-closed assertions for SWAP, PSI, MEMCG, MEMCG_SWAP, ZSMALLOC, ZRAM and CRYPTO_LZ4.
 - This is not a runtime tuning policy. It does not select zRAM size, swap priority, swappiness or compression algorithm, and it does not prove reduced stutter. Device-side lmkd/zRAM setup and pressure/latency benchmarks remain pending.
 - New full build is required to prove the zRAM objects compile and the config resolves; until its run finishes, mark zRAM build status PENDING. No Image.gz produced.
+
+
+
+## Build #187 and memory-management verification — 2026-12-16
+
+- Build [49697748464](https://github.com/synarwars/SynThink-5.10/actions/runs/49697748464) completed **SUCCESS** on commit `187f2596cad3f958ad3ab9606a37bb0172265a17`. Every build step passed, including pinned submodule checkout, toolchain setup, compilation, config/DTB checks and diagnostic artifact upload.
+- The successful build produced `vmlinux` (324 MiB) and `sdm845-xiaomi-beryllium.dtb` (86 KiB). `Image.gz` remains deliberately deferred.
+- Build #187 resolved `CONFIG_EXT4_FS=y`, `CONFIG_ZRAM=y`, `CONFIG_ZSMALLOC=y`, `CONFIG_CRYPTO_LZ4=y`, `CONFIG_KSU=y` and BakaSU Manual Hook configuration. Build log confirms `mm/zsmalloc.o`, `drivers/block/zram/zcomp.o` and `drivers/block/zram/zram_drv.o` are included in built-in archives, and BakaSU objects are archived before the successful `vmlinux` link.
+- This closes the previous zRAM **build-pending** item: kernel zRAM/zsmalloc objects compile and link. It does not configure or activate zRAM at runtime, set swap size/priority, or prove reduced stutter. Android userspace activation and pressure/latency benchmarks remain pending.
+- Source Audit [49697748383](https://github.com/synarwars/SynThink-5.10/actions/runs/49697748383) completed **SUCCESS** on the same commit. All steps passed: full source/submodule validation, BakaSU Manual Hook preparation, GPU/Android ABI source audit, AnyKernel3 validation and build-script/manifest checks.
+- LZ4 v1.11.1 host CLI audit [49697748381](https://github.com/synarwars/SynThink-5.10/actions/runs/49697748381) also completed **SUCCESS**. The kernel's in-tree LZ4 remains kernel-adapted and unchanged; this is not a kernel codec version upgrade.
+
+## Thermal subsystem — SDM845 TSENS enablement stage
+
+- Source comparison against the pinned Linux 5.10.3 target and Beryllium Linux 4.9 ROM baseline is recorded in [THERMAL_TSENS_AUDIT.md](THERMAL_TSENS_AUDIT.md).
+- Target DTS already has the two SDM845 TSENS v2 controllers (13 + 8 sensors) and thermal-zone consumers; target driver source and QCOM_QFPROM dependency exist. Build #187 had `CONFIG_QCOM_QFPROM=y` but no `CONFIG_QCOM_TSENS`.
+- Minimal config overlay now enables `QCOM_TSENS` and fails closed unless both `QCOM_QFPROM=y` and `QCOM_TSENS=y` resolve. Commit: `b0871e152d65b404585bda743f01d495f64cad24`; audit documentation commit: `fe3f33af8cbf8a21b5e9d5c9172b06a59b118619`.
+- **Pending:** a fresh CI build must prove TSENS objects compile/link and the generated DTB binds. Runtime temperatures, thermal IRQ/trips, cooling behavior, Android thermal HAL visibility and suspend/resume are not tested. No thermal limits or throttling policy have been relaxed.
