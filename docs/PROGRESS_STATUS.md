@@ -1,6 +1,6 @@
 # SynThink-5.10 — live progress and audit ledger
 
-Last verified: 2026-12-16 00:28 UTC
+Last verified: 2026-12-16 (LZ4 tooling audit added; CI pending)
 Working branch: `work/full-source-bootstrap`
 Repository: https://github.com/synarwars/SynThink-5.10
 Target: POCO F1 / Beryllium, pinned Linux 5.10.3 source, boot goal: Arrosos13 and compatible ROMs whose existing vendor/userspace baseline is Linux 4.9.
@@ -16,6 +16,7 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - Latest checked source audit: run [49682600070](https://github.com/synarwars/SynThink-5.10/actions/runs/49682600070), job 153035603879 — SUCCESS. All 9 job steps completed, including pinned submodule checkout, source completeness, GPU/Android ABI source audit, AnyKernel3 template and build-script/manifest validation.
 - This is a source/framework audit pass only. It is NOT a successful kernel compile, boot, or hardware test.
 - The previous audit workflow now includes a specific KGSL clock-retention provider API gap in its report title; this remains an open implementation dependency.
+- New commits add `docs/LZ4_COMPATIBILITY_PLAN.md` and `.github/workflows/lz4-compat-audit.yml`; upstream LZ4 v1.11.1 is pinned separately for host CLI tooling. The workflow has not yet completed at this checkpoint.
 
 ## Completed / verified source-level work
 
@@ -28,6 +29,8 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - [x] Touchscreen source audit distinguished NVT NT36xxx, FocalTech FT8719 and unrelated STMFTS. Exact panel/controller revision still requires physical or known-good stock evidence.
 - [x] BakaSU v4.2.0-rc3 release and exact kernel-side source were inspected. Non-GKI integration candidate is built-in Manual Hook; Tracepoint hook is not approved for this custom device; SUSFS is a separate later backport.
 - [x] Latest CI source audit confirms the pinned source and framework checkout is intact.
+- [x] LZ4 v1.11.1 upstream release commit pinned: `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`; dedicated CLI build/round-trip workflow added.
+- [x] Kernel in-tree LZ4 implementation deliberately left unchanged; userspace LZ4 source is not a drop-in replacement for kernel-adapted LZ4.
 
 ## Open blockers — do not mark as working
 
@@ -47,6 +50,7 @@ Packaging constraint: do not build/package `Image.gz` yet.
 | BakaSU / ReSukiSU | NOT INTEGRATED | Separate pinned Manual Hook patch series; validate exact prototypes, compat hooks, build and device behavior. |
 | Magisk | NOT TESTED | Separate ramdisk/boot integration and on-device test; do not infer from BakaSU compile. |
 | Kernel modules | BLOCKED | Decide built-in/module split; verify module list, vermagic, symbols and load path. |
+| LZ4 v1.11.1 | TOOLING CI ADDED | Upstream CLI build/round-trip pending; kernel codec replacement deliberately deferred. |
 | Physical boot / recovery | NOT TESTED | Board revision, partition geometry, backup and tested rollback route before flashing. |
 
 ## BakaSU v4.2.0-rc3 — integration decision
@@ -58,6 +62,14 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - Exact source audit found the target 5.10.3 tree lacks mandatory Manual Hook call names in `fs/exec.c`, `fs/open.c`, `fs/stat.c` and `kernel/reboot.c`. Function presence alone does not mean hooks are integrated.
 - The BakaSU setup script must not be run unreviewed: it can pull moving source state and edit target Kconfig/Kbuild. Use exact pinned source and reviewed patches.
 - Detailed records: `docs/BAKASU_INTEGRATION_AUDIT.md` and `docs/BAKASU_MANUAL_HOOK_SOURCE_AUDIT.md`.
+
+## LZ4 v1.11.1 update
+
+- Upstream release v1.11.1 is pinned at immutable commit `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`.
+- A separate workflow builds the upstream CLI and verifies byte-identical compression/decompression round-trip.
+- The Linux 5.10.3 in-tree kernel LZ4 files remain kernel-adapted (`linux/lz4.h`, kernel types, unaligned helpers and decompressor interfaces); they are not replaced by upstream userspace `lib/lz4.c`/`lib/lz4hc.c`.
+- LZ4 CLI tooling is not yet wired into the kernel build because the current staging build target is `vmlinux dtbs` and `Image.gz`/initramfs packaging is intentionally deferred.
+- Dedicated audit: `docs/LZ4_COMPATIBILITY_PLAN.md`; workflow: `.github/workflows/lz4-compat-audit.yml`.
 
 ## Immediate next framework: KGSL clock-retention provider
 
