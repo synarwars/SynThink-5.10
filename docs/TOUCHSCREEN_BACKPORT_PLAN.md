@@ -240,3 +240,12 @@ Build #201 (run 49708318244) now passes `vmlinux + DTB` compilation. Its exact c
 - [ ] Test wake IRQ, double tap, false wakes, battery drain, suspend/resume and normal multitouch on physical hardware.
 
 **Status: Build #201 PASS; NVT DT2W NOT IMPLEMENTED; FT5452/FT8719 IDs NOT YET BACKPORTED; FT8719 DT2W NOT PROVEN; DT2S userspace/display integration NOT IMPLEMENTED.**
+
+
+## Build #205 result and next port boundary — 2026-12-16
+
+Build #205 artifact `16960217286` verifies that generic NVT and EDT objects compile. The FTS patch `patches/touchscreen/0001-edt-ft5452-ft8719-match.patch` adds only compatible/I2C ID match entries and 5/10 point data; it is not the Xiaomi vendor FTS driver. The generated DTB has NVT `novatek,nt36525` only and no FTS node.
+
+The exact vendor NVT ROM compatible `novatek,NVT-ts` is not in the target generic NVT OF table. The exact FTS ROM compatible `focaltech,focal` is not in the generic EDT OF table. The generic target supply models also differ from the vendor Beryllium rail contract (NVT vddio/LAB/IBB; FTS vddio/avdd/LAB/IBB). Do not add a FTS node or mark either vendor binding supported until the correct driver, power rails, reset/IRQ ownership and panel variant are reconciled.
+
+Full details and current acceptance status: `docs/TOUCHSCREEN_STAGE_I_FTS_NVT_AUDIT.md`.
