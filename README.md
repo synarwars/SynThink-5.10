@@ -41,6 +41,7 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 - [Bring-up status and CI history](docs/bringup/STATUS.md)
 - [Boot compatibility matrix](docs/bringup/BOOT_COMPATIBILITY.md)
 - [Five-variant Beryllium DTB matrix](docs/bringup/BERYLLIUM_DTB_MATRIX.md)
+- [Extracted ROM working-image DTB goldens and SHA-256 matrix](docs/bringup/ROM_GOLDEN_DTB_EXTRACTION_2026-12-16.md)
 - [ROM golden DTB comparison](docs/bringup/ROM_GOLDEN_DTB_COMPARISON.md)
 - [SDM845 revision driver-match audit](docs/bringup/SDM845_REVISION_DRIVER_MATCH_AUDIT.md)
 - [Vendor HAL ↔ kernel driver matrix](docs/bringup/VENDOR_HAL_DRIVER_MATRIX.md)
