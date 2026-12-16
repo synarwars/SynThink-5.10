@@ -201,3 +201,12 @@ This is a process/status update; it does not claim a new kernel build or device 
 - The 5.4 node contract is message RAM 0x0c300000/0x100000, IRQ register 0x1799000c/4, SPI 389 rising edge, mask 1, descriptor offset 0, one mailbox cell. This is source-level evidence, not proof of runtime firmware ownership on the user's device.
 - Safety consequence: no standalone GPU-only QMP import and no parallel AOSS/QMP handler. The next design must preserve all active clients and AOSS QDSS clock, power-domain and cooling semantics under one coherent transport/resource owner.
 - No QMP code or DTS change was made. KGSL remains blocked pending a complete target-client mapping and a single-owner design.
+
+
+### Target AOSS/QMP ownership audit update — 2026-12-16
+
+- Inspected pinned target qcom_aoss.c and sdm845.dtsi. Target AOSS QMP maps 0x0c300000/0x100000, uses &apss_shared mailbox channel 0 for its doorbell, requests GIC SPI 389 with IRQF_ONESHOT, negotiates protocol version 1 and owns message-RAM transactions.
+- The same target driver registers QDSS clock, power-domain and cooling services; target DTS references the provider for remoteproc load-state domains and CoreSight clock paths.
+- Donor 5.4 msm_qmp.c exposes a distinct mailbox-controller / struct qmp_pkt API. It is not a drop-in replacement for target AOSS string-message protocol. No second IRQ handler, message-RAM owner or speculative adapter is added.
+- PASS: source-level ownership map for target AOSS and donor QMP API completed. BLOCKED: compatible GMU packet transport not yet proven against target 5.10; KGSL integration remains gated. NOT TESTED: AOSS/GMU runtime handshake on device.
+- Keep Image.gz deferred. Continue target KGSL source inventory and identify whether a compatible packet transport already exists before implementation.
