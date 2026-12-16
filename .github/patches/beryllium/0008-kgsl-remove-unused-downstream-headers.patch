@@ -1,0 +1,41 @@
+--- a/drivers/gpu/msm/Kconfig
++++ b/drivers/gpu/msm/Kconfig
+@@ -3,7 +3,6 @@
+ 	tristate "Qualcomm Technologies, Inc. 3D Graphics driver"
+ 	depends on ARCH_QCOM
+ 	depends on QCOM_QFPROM
+-	select MSM_SUBSYSTEM_RESTART
+ 	select TRACE_GPU_MEM
+ 	help
+ 	  3D graphics driver for the Adreno family of GPUs from QTI.
+--- a/drivers/gpu/msm/adreno.c
++++ b/drivers/gpu/msm/adreno.c
+@@ -17,8 +17,6 @@
+ #include <linux/regulator/consumer.h>
+ #include <linux/nvmem-consumer.h>
+ #include <linux/soc/qcom/llcc-qcom.h>
+-#include <soc/qcom/subsystem_restart.h>
+-#include <soc/qcom/boot_stats.h>
+ 
+ #include "adreno.h"
+ #include "adreno_a3xx.h"
+--- a/drivers/gpu/msm/kgsl.c
++++ b/drivers/gpu/msm/kgsl.c
+@@ -21,7 +21,6 @@
+ #include <linux/pm_runtime.h>
+ #include <linux/security.h>
+ #include <linux/sort.h>
+-#include <soc/qcom/boot_stats.h>
+ 
+ #include "kgsl_compat.h"
+ #include "kgsl_debugfs.h"
+--- a/drivers/gpu/msm/adreno_a6xx_gmu.c
++++ b/drivers/gpu/msm/adreno_a6xx_gmu.c
+@@ -16,7 +16,6 @@
+ #include <linux/soc/qcom/llcc-qcom.h>
+ #include <linux/mailbox/qmp.h>
+ #include <soc/qcom/cmd-db.h>
+-#include <soc/qcom/boot_stats.h>
+ 
+ #include "adreno.h"
+ #include "adreno_a6xx.h"
