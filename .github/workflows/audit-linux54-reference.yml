@@ -103,7 +103,8 @@ jobs:
           done
 
       - name: Extract archives
-        if: ${{ inputs.extract_archives != false }}
+        # Push-triggered validation must inspect the source tree; workflow_dispatch/workflow_call can opt out.
+        if: ${{ github.event_name == 'push' || inputs.extract_archives }}
         shell: bash
         run: |
           set -Eeuo pipefail
