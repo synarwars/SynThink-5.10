@@ -150,3 +150,26 @@ Pinned donor: `umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed`.
 - [ ] FTS input/IRQ/touch event and suspend/resume tested on device.
 
 **Status: NVT path evidence is positive at boot-log level. FTS remains an optional, unverified hardware path and is intentionally not enabled in the safe baseline. No FTS driver or DTB change is made by this audit.**
+
+
+## Runtime log clarification and conservative decision — 2026-12-16
+
+The user clarified that the previously supplied boot log is NVT-only. It contains no FTS audit messages because the FTS path is not touchable from boot and no FTS log was captured. Keep evidence categories separate:
+
+- NVT: attribute observations only to the exact NVT messages present in that log.
+- FTS: no FTS probe/runtime log was captured. The user's report that FTS cannot be pressed from boot is an observed symptom, not proof from an FTS log that probe failed or that the driver is absent.
+- Hardware/source: FTS remains an independent investigation against the 5.4 donor, 4.9 vendor DTS/driver, selected ROM FDT and actual physical panel/controller. Do not infer FTS failure from an NVT-only log.
+
+### Role of the Linux 5.4 source
+
+The Beryllium Linux 5.4.302 tree (umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed) is a device-specific reference donor for reviewing driver implementations and API adaptations. The target remains Linux 5.10.3; the installed ROM compatibility baseline remains Linux 4.9.337. The 5.4 code must be dependency-audited and adapted to target 5.10 APIs rather than copied wholesale. The 4.9.337 Aozora tree remains valuable for ROM/vendor DT and exact hardware contract.
+
+### Conservative next steps
+
+1. Keep touchscreen code unchanged while panel/controller identity is unresolved; do not bind NVT and FTS simultaneously based only on alternative FDT entries.
+2. Preserve the current NVT path as a candidate only; confirm controller ID, compatible, GPIO polarity/naming and supply mapping before accepting DT changes.
+3. Audit FTS independently from the 5.4 implementation and 4.9 vendor source, including FT8719 panel pairing and notifier/power dependencies. No FTS enablement or firmware update until those checks close.
+4. Continue boot-critical framework work in isolated, reversible patches. For QMP/AOP, finish client/IRQ/shared-memory ownership inventory before adding a controller or DTS node.
+5. Build and inspect vmlinux/DTBs after each dependency-closed patch. Runtime success requires device logs and physical touch/suspend-resume tests.
+
+Current evidence status: NVT-only runtime log supplied; FTS runtime log absent; FTS unpressable-from-boot is user observation; physical panel/controller identity remains unconfirmed.
