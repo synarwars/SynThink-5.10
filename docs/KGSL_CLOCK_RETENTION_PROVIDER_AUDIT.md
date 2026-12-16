@@ -6,11 +6,11 @@ Beryllium donor: `umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6e
 
 ## Result
 
-**Status: BLOCKED — provider API gap confirmed; no implementation patch yet.**
+**Status: AUDIT COMPLETE — provider API gap confirmed; implementation deferred until a real target consumer is selected.**
 
 The target Linux 5.10.3 clock provider has the basic `clk_regmap` and `devm_clk_register_regmap()` implementation, but it does not contain the Beryllium donor's provider operations/registration registry needed by downstream consumers of `qcom_clk_set_flags()`.
 
-This is not yet an implementation or compile pass. No no-op provider or stub has been added.
+This is not an implementation or compile pass. No no-op provider or stub has been added. The pinned target base does not currently expose the donor API, and the existing stock SDM845 GPUCC driver is not the donor's full KGSL-era GPUCC implementation; importing the provider before selecting real consumers would add unused global API surface.
 
 ## Exact target-vs-donor findings
 
@@ -53,9 +53,17 @@ The API is not KGSL-exclusive. The pinned donor has call sites in:
 
 These call sites mean the provider belongs to the Qualcomm common clock framework, not a GPU-only local workaround.
 
+## Additional target-specific findings (2026-12-16)
+
+- The pinned target `gpucc-sdm845.c` has two `clk_branch2_ops` clocks: `gpu_cc_cx_gmu_clk` with CBCR/enable offset `0x1098`, and `gpu_cc_cxo_clk` with offset `0x109c`. Its clock table does not contain the donor's expanded GPU clock set.
+- The donor `clk_regmap.c` maintains a global list using `list_add()` and iterates it without a lock. It does not install a devm cleanup action for list membership. That implementation is not safe to transplant unchanged into a driver-unbind/lifetime-aware target.
+- `devm_clk_hw_register()` adds its unregister devres after registration; a future registry entry must be removed in the correct reverse-devres order and synchronized against concurrent `qcom_clk_set_flags()` lookup.
+- The target's stock branch2 ops currently provide enable/disable/is_enabled only. Adding retention flags to every branch2 clock without validating CBCR layout and call sites risks writing unrelated register bits.
+- No selected target consumer currently justifies adding this API before the KGSL/USB/UFS/Venus port set is defined. The dependency is retained as a gate, not marked complete.
+
 ## Minimal safe port plan
 
-1. Add a reviewed `include/linux/clk/qcom.h` API with the donor flag enum and prototype, after checking for namespace/name collisions in the target tree.
+1. Select and pin the exact target consumer(s), and map their clock handles/IDs to the target provider. Only then add a reviewed `include/linux/clk/qcom.h` API with the required flag enum/prototype, after checking namespace collisions.
 2. Extend `clk_regmap.h` with the smallest necessary `clk_regmap_ops` and registry metadata. Avoid importing donor-only VDD, debugfs or runtime-PM features unless a selected target caller requires them.
 3. Extend `clk-regmap.c` to maintain a safe registry of registered regmap clocks. Ensure devm teardown removes registry nodes; the donor's global-list lifetime must be reviewed rather than copied blindly.
 4. Add `qcom_clk_set_flags()` to the appropriate common provider implementation with pointer/type validation and error propagation.

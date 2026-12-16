@@ -1,6 +1,6 @@
 # Beryllium kernel 5.10 structural completeness plan
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## Objective and non-goals
 
@@ -42,6 +42,12 @@ Do not copy a donor driver wholesale. Compare Kconfig, Makefile/Kbuild, structur
 | Camera / video / FastRPC | Needed for camera and media acceleration | SDM845 SoC tree defines camera/CDSP/Venus carveouts; defconfig enables FastRPC | Compare camera/ISP/ICP/CDSP/Venus firmware, IOMMU mappings and vendor HAL interfaces |
 | Sensors / haptics / NFC | Device feature completeness | Not yet fully mapped in this pass | Inventory ROM sensor HAL devices, DT nodes, I2C/SPI drivers, IRQs, regulator rails and firmware |
 | Modules / firmware delivery | Early boot must not depend on absent modules | Arrosos13 audit found no standard module/DLKM set in the release payload | Keep boot-critical drivers built-in; scan non-standard .ko paths and verify firmware mounts before final decision |
+
+## Latest CI checkpoint — 2026-12-16
+
+- Source/framework audit run [49685064247](https://github.com/synarwars/SynThink-5.10/actions/runs/49685064247) passed on branch `work/full-source-bootstrap`, commit `5b7e14e892474dab3d0b5413c00f47568120562b`.
+- This verifies pinned source completeness, GPU/Android ABI source audit execution, AnyKernel3 template, build scripts and manifest. It does not compile the complete kernel and does not prove device boot.
+- Qualcomm clock-retention provider is an audited dependency, not an implemented feature. Its implementation is gated on selecting/importing actual consumers and validating target CBCR register layouts; donor's unlocked global registry must not be copied unchanged.
 
 ## Current hard blockers
 

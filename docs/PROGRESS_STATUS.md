@@ -1,6 +1,6 @@
 # SynThink-5.10 — live progress and audit ledger
 
-Last verified: 2026-12-16 (LZ4 tooling PASS; Qualcomm clock provider audit documented; source audit pending)
+Last verified: 2026-12-16 (source audit PASS on 5b7e14e; LZ4 v1.11.1 host CLI PASS; clock provider implementation deliberately dependency-gated)
 Working branch: `work/full-source-bootstrap`
 Repository: https://github.com/synarwars/SynThink-5.10
 Target: POCO F1 / Beryllium, pinned Linux 5.10.3 source, boot goal: Arrosos13 and compatible ROMs whose existing vendor/userspace baseline is Linux 4.9.
@@ -8,12 +8,12 @@ Packaging constraint: do not build/package `Image.gz` yet.
 
 ## Repository and CI checkpoint
 
-- Branch HEAD at the start of this update: `835ff51c5ebece2cb61eead8117d5a782984dba8`.
+- Branch HEAD at the start of this update: `5b7e14e892474dab3d0b5413c00f47568120562b` (`work/full-source-bootstrap`).
 - Main branch is separate; do not merge or rewrite it during this bring-up.
 - Kernel source pin: `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903` (Linux 5.10.3).
 - Beryllium donor: `umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed`.
 - Linux 4.9 ROM donor: `Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66`.
-- Latest checked source audit: run [49682600070](https://github.com/synarwars/SynThink-5.10/actions/runs/49682600070), job 153035603879 — SUCCESS. All 9 job steps completed, including pinned submodule checkout, source completeness, GPU/Android ABI source audit, AnyKernel3 template and build-script/manifest validation.
+- Latest checked source audit: run [49685064247](https://github.com/synarwars/SynThink-5.10/actions/runs/49685064247), job 153044144787 — SUCCESS. Checkout, pinned Linux 5.10 source completeness, GPU/Android ABI audit, artifact publication, AnyKernel3 validation, build-script/manifest checks and job completion all passed.
 - This is a source/framework audit pass only. It is NOT a successful kernel compile, boot, or hardware test.
 - The previous audit workflow now includes a specific KGSL clock-retention provider API gap in its report title; this remains an open implementation dependency.
 - New commits add `docs/LZ4_COMPATIBILITY_PLAN.md` and `.github/workflows/lz4-compat-audit.yml`; upstream LZ4 v1.11.1 is pinned separately for host CLI tooling. Dedicated run 49684821092 passed all 10 steps.
@@ -28,7 +28,7 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - [x] KGSL Stage B provider audit identified missing clock-regmap callback/registry support, QMP mailbox packet/controller, secure-buffer assignment, ION ABI and IOMMU integration requirements. No fake stubs were accepted.
 - [x] Touchscreen source audit distinguished NVT NT36xxx, FocalTech FT8719 and unrelated STMFTS. Exact panel/controller revision still requires physical or known-good stock evidence.
 - [x] BakaSU v4.2.0-rc3 release and exact kernel-side source were inspected. Non-GKI integration candidate is built-in Manual Hook; Tracepoint hook is not approved for this custom device; SUSFS is a separate later backport.
-- [x] Latest CI source audit confirms the pinned source and framework checkout is intact.
+- [x] Latest CI source audit 49685064247 confirms the pinned source and framework checkout is intact (commit 5b7e14e).
 - [x] LZ4 v1.11.1 upstream release commit pinned: `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`; dedicated CLI build/round-trip workflow added.
 - [x] Kernel in-tree LZ4 implementation deliberately left unchanged; userspace LZ4 source is not a drop-in replacement for kernel-adapted LZ4.
 - [x] Qualcomm clock-retention provider gap re-audited against exact Linux 5.10.3 target and Beryllium 5.4 donor; exact `clk_regmap` registry, ops callback, branch2 CBCR bit behavior and non-GPU call sites documented in `docs/KGSL_CLOCK_RETENTION_PROVIDER_AUDIT.md`.
@@ -72,20 +72,23 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - LZ4 CLI tooling is not yet wired into the kernel build because the current staging build target is `vmlinux dtbs` and `Image.gz`/initramfs packaging is intentionally deferred.
 - Dedicated audit: `docs/LZ4_COMPATIBILITY_PLAN.md`; workflow: `.github/workflows/lz4-compat-audit.yml`.
 
-## Immediate next framework: Qualcomm clock-retention provider
+## Immediate next framework: Qualcomm clock-retention provider — dependency-gated
 
 - Focused audit: `docs/KGSL_CLOCK_RETENTION_PROVIDER_AUDIT.md`.
-- Confirmed missing pieces include `clk_regmap_ops`, safe regmap-clock registry, `qcom_clk_set_flags()`, public flag definitions, and branch2 CBCR callback/init registration.
-- The donor API is also used by UFS, DWC3, SDHCI and Venus, so this must be a shared Qualcomm provider port rather than a GPU-only stub.
-- No provider code patch has been applied yet; the next change must be minimal, lifetime-safe and call-site-driven.
+- Target base has no public `qcom_clk_set_flags()` API or `clk_regmap_ops` dispatch. The donor exposes those APIs for GPU, UFS, DWC3, SDHCI and Venus consumers.
+- The target's stock SDM845 GPUCC currently declares only two `clk_branch2_ops` branch clocks (`gpu_cc_cx_gmu_clk` at CBCR 0x1098 and `gpu_cc_cxo_clk` at 0x109c); its driver is not the donor's full KGSL-era GPUCC implementation.
+- The donor's global `clk_regmap_list` is unprotected and has no devm list-node removal. Do not copy it as-is; registry lookup needs synchronization and teardown ordering before any API is introduced.
+- Decision: do not add an unused global provider API before importing a real consumer. First close KGSL/A630, USB/UFS/SDHCI/Venus caller selection and SDM845 clock-ID mapping; then implement only the exact required provider callbacks and test them. No provider code patch is claimed.
 
-## Immediate next framework: KGSL clock-retention provider
+## Qualcomm provider dependency review (2026-12-16)
 
-The latest KGSL provider audit compared the pinned target and Beryllium 5.4 donor:
+The latest provider review compared the pinned target and Beryllium 5.4 donor:
 - Target `clk_regmap` lacks the donor's `clk_regmap_ops.set_flags`, registry/identity validation and associated registration fields.
 - Target `clk_branch2_ops` lacks the donor's `clk_branch2_set_flags` callback used to control peripheral-off, retain-peripheral and retain-memory CBCR bits.
 - Adding only `include/linux/clk/qcom.h` or a no-op `qcom_clk_set_flags()` would compile around the interface but would not implement the required GPU power-retention behavior.
-- Next work is a minimal call-site-driven provider patch: map the exact A6xx clock IDs and flags, port only the necessary callback/registration path, validate the SDM845 GPUCC register definitions, add focused static/build checks, and keep the patch isolated/revertible. Do not import the donor's whole clock framework.
+- Before implementation, identify which donor consumers will actually be ported into the target and map each requested clock to the SDM845 GPUCC/GCC provider. The target's existing GPUCC is much smaller than the donor's and must not be treated as equivalent.
+- The donor's simple list registry is not lifetime-safe for direct reuse: it has no lock and no devm unregister action. Any future implementation must serialize membership/lookup and remove entries before clock storage becomes invalid.
+- Once concrete consumers are selected, implement a minimal call-site-driven provider patch with focused build/static checks. Keep the patch isolated and revertible.
 - `qcom_clk_dump()` is diagnostic and can be deferred unless an active required call site proves otherwise.
 - No clock provider source changes are claimed in this checkpoint.
 
