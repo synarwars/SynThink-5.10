@@ -35,6 +35,7 @@ jobs:
           set -euo pipefail
           test -s kernel/Makefile
           test "$(git -C kernel rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
+          test "$(git -C third_party/BakaSU rev-parse HEAD)" = "239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb"
           test "$(sed -n 's/^VERSION = //p' kernel/Makefile)" = "5"
           test "$(sed -n 's/^PATCHLEVEL = //p' kernel/Makefile)" = "10"
           test -s kernel/arch/arm64/configs/beryllium_defconfig
@@ -73,6 +74,7 @@ jobs:
             echo "## Pinned source and toolchain"
             echo "- Kernel: pundiramit/linux @ 8675b51ec28a3feafed4e230dd9f62f11b3d8903"
             echo "- AnyKernel3: osm0sis/AnyKernel3 @ 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
+            echo "- BakaSU: Baka-SU/BakaSU @ 239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb (Manual Hook)"
             echo "- Neutron Clang selector: $NEUTRON_CLANG_TAG"
             clang --version | head -n 1
             ld.lld --version

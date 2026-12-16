@@ -1,6 +1,6 @@
 # BakaSU v4.2.0-rc3 Manual Hook source audit — Linux 5.10.3 Beryllium
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## Scope and pinned inputs
 
@@ -28,12 +28,12 @@ The following function names were verified directly in the pinned Linux 5.10.3 s
 
 | Hook | Target source / function | Source evidence | Status |
 |---|---|---:|---|
-| stat pre-hook | `fs/stat.c` / `newfstatat` | line 370 | PRESENT; patch not applied |
-| stat compat pre-hook | `fs/stat.c` / `fstatat64` | line 521 | PRESENT; required for 32-bit |
-| stat return hooks | `fs/stat.c` / `newfstat`, `fstat64` | functions present in stat syscall section | PRESENT; exact return path needs patch design |
-| execve pre/post | `fs/exec.c` / `do_execveat_common` | line 1855 | PRESENT; patch not applied |
-| faccessat | `fs/open.c` / `SYSCALL_DEFINE3(faccessat)` | line 469 | PRESENT; patch not applied |
-| reboot | `kernel/reboot.c` / `SYSCALL_DEFINE4(reboot)` | line 312 | PRESENT; patch not applied |
+| stat pre-hook | `fs/stat.c` / `newfstatat` | line 370 | Prepared by pinned integration script; CI pending |
+| stat compat pre-hook | `fs/stat.c` / `fstatat64` | line 521 | Prepared by pinned integration script; CI pending |
+| stat return hooks | `fs/stat.c` / `newfstat`, `fstat64` | functions present in stat syscall section | Prepared by pinned integration script; CI pending |
+| execve pre/post | `fs/exec.c` / `do_execveat_common` | line 1855 | Prepared by pinned integration script; CI pending |
+| faccessat | `fs/open.c` / `SYSCALL_DEFINE3(faccessat)` | line 469 | Prepared; `faccessat2` also receives flags-aware hook; CI pending |
+| reboot | `kernel/reboot.c` / `SYSCALL_DEFINE4(reboot)` | line 312 | Prepared by pinned integration script; CI pending |
 | setresuid | `kernel/sys.c` / `__sys_setresuid` | line 632 | PRESENT; LSM auto-hook option needs build/runtime validation |
 | sys_read | `fs/read_write.c` / `SYSCALL_DEFINE3(read)` | line 642 | PRESENT; LSM auto-initrc option needs build/runtime validation |
 | input | `drivers/input/input.c` / `input_event` | line 433 | PRESENT; Kconfig auto-input hook is enabled by default; avoid duplicate manual hook |
@@ -42,7 +42,7 @@ The following function names were verified directly in the pinned Linux 5.10.3 s
 ## Compatibility implications
 
 - The source has `do_execveat_common(int fd, struct filename *filename, struct user_arg_ptr argv, struct user_arg_ptr envp, int flags)`, matching the 3.14+ hook family documented upstream. Do not copy the deprecated `do_execve` pattern.
-- The source exposes `faccessat` and `faccessat2`; hook the exact upstream-required `faccessat` path and review whether the manager/userspace needs `faccessat2` behavior separately. Do not blindly hook both.
+- The source exposes `faccessat` and `faccessat2`. The integration script applies the handler to `faccessat` with `flags=NULL`, and to `faccessat2` with `&flags`; this is an explicit extension because the audited handler prototype accepts an optional flags pointer.
 - The source has `__sys_setresuid`, not a reason to add a duplicate hook to the public `setresuid` syscall wrapper. Use the release's documented 4.17+ site if manual fallback is required.
 - The source's `input_event` function is present and exported. The Kconfig's `KSU_MANUAL_HOOK_AUTO_INPUT_HOOK` defaults to y; test the automatic hook first and do not add a second hook that would process events twice.
 - `CONFIG_KALLSYMS_ALL` is already required by the current baseline build checks. This should satisfy the documented symbol-visibility alternative, but verify the resolved config in the eventual BakaSU build.
@@ -68,9 +68,9 @@ The exact setup script at the pinned BakaSU release commit clones `ReSukiSU/ReSu
 
 ## Current decision
 
-Static hook-site inventory is complete, but no BakaSU source or hook patch has been applied. Root remains NOT INTEGRATED / NOT TESTED. This audit is not approval to modify the kernel's syscall, SELinux or input paths until the exact release function prototypes and hook call semantics are checked.
+Static hook-site inventory and handler-prototype mapping are complete. The repository now pins the exact BakaSU source and includes an idempotent preparation script that applies the reviewed hooks in the build workspace. This is not yet a compile or runtime pass; BakaSU root remains NOT VERIFIED until CI resolves Kconfig and the full kernel build compiles the built-in objects.
 
-No kernel source, defconfig, DTS, firmware, boot image or ROM partition was changed by this audit.
+The preparation script does not commit generated modifications into the kernel submodule, change DTS/firmware/boot images, or touch ROM partitions.
 
 
 ## 2026-12-16 — exact release Kbuild and hook-check audit
@@ -116,3 +116,14 @@ The target's underlying functions were inspected at the pinned Linux 5.10.3 comm
 - [ ] Test manager handshake, su grant, app profiles, module install/uninstall, SELinux, reboot and ARM32 compatibility on device.
 
 **Status remains NOT INTEGRATED.** This source audit found the exact compile-time blockers; no kernel source, defconfig, DTS, firmware or boot image was modified. The root integration must remain a separate revertible patch series and must not be mixed into the boot-critical GPU/display or memory-management changes.
+
+
+## 2026-12-16 — pinned source preparation added
+
+- Added BakaSU as a Git submodule at `third_party/BakaSU`, pinned to release commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+- Added `tools/prepare_bakasu.py`. It verifies both source pins, fetches the exact release tag and complete BakaSU history for deterministic Kbuild metadata, creates the `drivers/kernelsu` symlink, wires Kconfig/Kbuild, applies exact-context guarded Manual Hook call sites, and updates only the target defconfig.
+- Mandatory call sites prepared: execveat pre/post, faccessat plus faccessat2 flags-aware call, native/compat stat path and return hooks, and sys_reboot.
+- Automatic setuid/initrc LSM and input-handler routes are explicitly enabled from the release Kconfig defaults. No duplicate manual input hook is added.
+- `CONFIG_KALLSYMS_ALL=y` is retained, so optional static SELinux export changes are not applied. SUSFS and Tracepoint hook remain disabled.
+- The source-audit workflow runs the preparation script, resolves `beryllium_defconfig`, and invokes the release Kbuild in dry-run mode to execute its own Manual Hook checks.
+- The full build script invokes the same preparation step before compile. This does not claim BakaSU compilation, manager handshake, root grant or on-device success; those remain pending.

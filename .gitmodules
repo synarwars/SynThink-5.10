@@ -6,3 +6,6 @@
 	path = packaging/AnyKernel3
 	url = https://github.com/osm0sis/AnyKernel3.git
 	branch = master
+[submodule "third_party/BakaSU"]
+	path = third_party/BakaSU
+	url = https://github.com/Baka-SU/BakaSU.git

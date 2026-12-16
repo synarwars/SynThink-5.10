@@ -90,3 +90,14 @@ tracking a moving branch head.
 - Audit workflow: `.github/workflows/lz4-compat-audit.yml`
 - Compatibility decision: upstream CLI is built and round-trip tested as a separate host tool. Do not replace the kernel-adapted `kernel/lib/lz4/` implementation with userspace upstream sources.
 - The host CLI is not yet part of the current `vmlinux dtbs` build; evaluate its need when initramfs/Image packaging resumes.
+
+
+## BakaSU kernel-side source
+
+- Repository: https://github.com/Baka-SU/BakaSU
+- Release tag: `v4.2.0-rc3`
+- Immutable commit: `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`
+- Integration: Git submodule at `third_party/BakaSU/`; kernel source is `third_party/BakaSU/kernel/`.
+- Preparation: `tools/prepare_bakasu.py` creates the Kbuild symlink, adds Kconfig/Kbuild entries, applies reviewed Manual Hook call sites, and selects built-in Manual Hook in `beryllium_defconfig`.
+- The script verifies the exact tag/commit and fetches complete BakaSU history for deterministic Kbuild version metadata. It never runs upstream `setup.sh`.
+- Initial scope excludes Tracepoint hook and SUSFS. Magisk remains a separate boot-ramdisk integration/test path.

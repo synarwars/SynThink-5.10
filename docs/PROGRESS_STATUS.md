@@ -27,7 +27,7 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - [x] A630 KGSL/SDE donor inventory and Kbuild suitability comparison completed. The 5.4 Beryllium donor is the hardware-specific candidate; the 5.10.251 donor is reference-only for selected API patterns.
 - [x] KGSL Stage B provider audit identified missing clock-regmap callback/registry support, QMP mailbox packet/controller, secure-buffer assignment, ION ABI and IOMMU integration requirements. No fake stubs were accepted.
 - [x] Touchscreen source audit distinguished NVT NT36xxx, FocalTech FT8719 and unrelated STMFTS. Exact panel/controller revision still requires physical or known-good stock evidence.
-- [x] BakaSU v4.2.0-rc3 release and exact kernel-side source were inspected. Non-GKI integration candidate is built-in Manual Hook; Tracepoint hook is not approved for this custom device; SUSFS is a separate later backport.
+- [x] BakaSU v4.2.0-rc3 exact release source inspected and pinned as `third_party/BakaSU` submodule. Manual Hook preparation script and build integration are added; Tracepoint and SUSFS remain disabled. CI config resolution and full compile are pending.
 - [x] Latest CI source audit 49685567711 confirms the pinned source and framework checkout is intact (commit fffde5f).
 - [x] LZ4 v1.11.1 upstream release commit pinned: `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`; dedicated CLI build/round-trip workflow added.
 - [x] Kernel in-tree LZ4 implementation deliberately left unchanged; userspace LZ4 source is not a drop-in replacement for kernel-adapted LZ4.
@@ -48,20 +48,22 @@ Packaging constraint: do not build/package `Image.gz` yet.
 | USB / transfer / OTG / charging | NOT VERIFIED | DWC3/QMP PHY, role switch, Type-C, PMIC charger/fuel gauge and power-supply ABI. |
 | Camera | NOT STARTED | Camera sensor/CCI/CSIPHY/CSID/VFE/ISP, firmware, IOMMU and vendor ABI inventory. |
 | Audio / modem / sensors | NOT STARTED | WCD/ADSP/GLINK/remoteproc and board sensor stack audit. |
-| BakaSU / ReSukiSU | NOT INTEGRATED | Separate pinned Manual Hook patch series; validate exact prototypes, compat hooks, build and device behavior. |
+| BakaSU / ReSukiSU | SOURCE PREPARATION ADDED; CI/COMPILE PENDING | Resolve pinned Manual Hook config, run release checker, compile built-in objects and test on device. |
 | Magisk | NOT TESTED | Separate ramdisk/boot integration and on-device test; do not infer from BakaSU compile. |
 | Kernel modules | BLOCKED | Decide built-in/module split; verify module list, vermagic, symbols and load path. |
 | LZ4 v1.11.1 | PASS (host CLI) | Run 49684821092 passed exact tag, build and round-trip; kernel codec replacement deliberately deferred. |
 | Physical boot / recovery | NOT TESTED | Board revision, partition geometry, backup and tested rollback route before flashing. |
 
-## BakaSU v4.2.0-rc3 — integration decision
+## BakaSU v4.2.0-rc3 — pinned Manual Hook integration stage
 
 - Upstream: https://github.com/Baka-SU/BakaSU
 - Requested release: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
 - Release is prerelease and provides manager APK assets; APK presence is not kernel-side integration.
 - Upstream states older non-GKI kernels need manual integration. For this custom non-GKI target, use `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`; leave Tracepoint hook and SUSFS out of the initial integration.
-- Exact source audit found the target 5.10.3 tree lacks mandatory Manual Hook call names in `fs/exec.c`, `fs/open.c`, `fs/stat.c` and `kernel/reboot.c`. Function presence alone does not mean hooks are integrated.
-- The BakaSU setup script must not be run unreviewed: it can pull moving source state and edit target Kconfig/Kbuild. Use exact pinned source and reviewed patches.
+- `third_party/BakaSU` is pinned to `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`; `tools/prepare_bakasu.py` performs exact source checks, creates the Kbuild symlink, wires Kconfig/Kbuild, inserts mandatory hook calls and selects built-in Manual Hook.
+- Hook preparation covers execveat pre/post, faccessat/faccessat2, native and compat stat hooks, and reboot. LSM setuid/initrc plus input handler are enabled through the release Kconfig options; no duplicate manual input hook is added.
+- The script checks `CONFIG_KALLSYMS_ALL=y`, `CONFIG_COMPAT=y`, and rejects incompatible legacy hook markers. The source-audit workflow resolves and checks the resulting config. No full compile or root behavior is claimed yet.
+- The upstream `setup.sh` remains intentionally unused because it clones/pulls moving state.
 - Detailed records: `docs/BAKASU_INTEGRATION_AUDIT.md` and `docs/BAKASU_MANUAL_HOOK_SOURCE_AUDIT.md`.
 
 ## LZ4 v1.11.1 update
@@ -117,3 +119,13 @@ Until those gates pass, keep `Image.gz`, flash ZIP and firmware writes deferred.
 - QMP transport: AUDIT COMPLETE; source/DT integration NOT STARTED. ROM 4.9 DTS provides the exact QMP AOP node contract, but target 5.10 lacks the matching controller. The Beryllium 5.4 donor is the device-specific controller candidate; selectively review 5.10.251 receive-buffer bounds fixes before port.
 - Secure-buffer: AUDIT COMPLETE; implementation NOT STARTED. The target SCM API is not a substitute for donor scatter-gather assignment. A correct port needs batched SCM region assignment, DMA/cache alignment, VMID permission semantics, page-accessibility tracking and rollback/error handling.
 - Next: complete provider/API and memory ownership design, then implement isolated patches with focused compile checks. Do not enable protected KGSL/ION paths before this is closed.
+
+
+## BakaSU build-workspace integration checkpoint — 2026-12-16
+
+- Source pin: Baka-SU/BakaSU `v4.2.0-rc3` at `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`, tracked as `third_party/BakaSU`.
+- Preparation script: `tools/prepare_bakasu.py`. It checks exact kernel/BakaSU pins and release tag, fetches complete BakaSU history for version metadata, links `kernel/drivers/kernelsu`, adds Kconfig/Kbuild wiring, injects mandatory hooks with exact-context/idempotent edits, and sets the defconfig to built-in Manual Hook.
+- Mandatory hooks prepared: execveat pre/post, faccessat and faccessat2, newfstatat/fstatat64, newfstat/fstat64 return, and sys_reboot. Automatic LSM setuid/initrc and input-handler hooks remain selected; no duplicate manual input path.
+- `CONFIG_KALLSYMS_ALL=y` and `CONFIG_COMPAT=y` are required and checked. Tracepoint and SUSFS remain disabled.
+- The source-audit workflow executes this preparation, resolves `beryllium_defconfig`, and invokes BakaSU's own Manual Hook checks in Kbuild dry-run mode; the full build script runs the same preparation before compile.
+- Status: integration automation committed; source-audit/defconfig resolution pending. Full kernel compile, manager handshake, su grant, module operations, ARM32 userspace and device boot are NOT YET VERIFIED.
