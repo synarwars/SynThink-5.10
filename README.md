@@ -34,6 +34,8 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 ## Bring-up and integration audits
 
 - [Whole-kernel integration master audit](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md)
+- [Current engineering checkpoint — Build #280 and open work](docs/bringup/CURRENT_CHECKPOINT_2026-12-16.md)
+- [Build #280 compiler warning audit](docs/bringup/BUILD_280_WARNING_AUDIT.md)
 - [Consolidated progress and subsystem audit — 2026-12-16](docs/PROGRESS_2026-12-16.md)
 - [Latest progress ledger and open blockers — 2026-12-16](docs/bringup/PROGRESS_2026-12-16.md)
 - [Bring-up status and CI history](docs/bringup/STATUS.md)
@@ -51,11 +53,13 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-**Full Build #278 passed** on source commit `65096cfaa03368d98f70354f19270cfc5680ea56`: [GitHub Actions run #278](https://github.com/synarwars/SynThink-5.10/actions/runs/49792216904). All workflow steps passed, including the pinned Linux 5.10.3 source checkout, compile, resolved-config/output/checksum verification, and diagnostic artifact upload. The build produced AArch64 `vmlinux`, the modules target and the Beryllium MP v2.1 DTB. [Build diagnostics artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49792216904/artifacts/16998470941).
+**Full Build #280 passed** on framework commit `364d6cd0b760d65d422fc7def7cf1980414a36a0`: [GitHub Actions run #280](https://github.com/synarwars/SynThink-5.10/actions/runs/49800091812). It built AArch64 `vmlinux`, the modules target and the Beryllium MP v2.1 DTB. The DTB is FDT v17, 87,848 bytes, with board ID `(69,0)` and MSM ID `(321,0x20001)`. Configuration, output and SHA-256 checks passed. The verified module inventory contains zero loadable `.ko` files. [Build diagnostics artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49800091812/artifacts/16999559817).
 
-**Patch validation #70 also passed** on the same source commit: [validation run #70](https://github.com/synarwars/SynThink-5.10/actions/runs/49792216913). The tested build path includes BakaSU v4.2.0-rc3 Manual Hook staging, NVT NT36672A + DT2W patch, EDT FT5452/FT8719 match data, optional IOVCC power sequencing, and FT8719-specific DT2W code. These are source/compile checks only, not hardware behavior tests. The module inventory currently contains zero loadable `.ko` files.
+**Patch validation #70 passed** on source framework commit `65096cfaa03368d98f70354f19270cfc5680ea56`: [validation run #70](https://github.com/synarwars/SynThink-5.10/actions/runs/49792216913). The tested source/build path stages BakaSU v4.2.0-rc3, Manual Hook call sites, NVT NT36672A + DT2W, EDT FT5452/FT8719 match data, optional IOVCC power sequencing and FT8719-specific DT2W. Build #280 confirms `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y` and the selected automatic hooks survive Kconfig and compile. These are source/compile checks only: BakaSU root grant/revoke and device behavior are not tested.
 
-The current `main` HEAD is a documentation-only descendant of the tested source commit; a fresh CI run on the exact current HEAD is tracked in [the live progress ledger](docs/bringup/PROGRESS_2026-12-16.md). Linux 5.10 remains **not yet proven to boot** the Linux 4.9-based ArrowOS ROM. Vendor ABI, full DTB/board revisions, KGSL/GMU, camera/VIDC, PMIC charging/USB-PD, panel firmware, runtime gestures, Magisk ramdisk and physical-device validation remain open. DT2S is not yet implemented/validated. `Image.gz` and flashable packaging remain deferred.
+The current repository now also contains a targeted KVM CLIDR explicit-initialization patch, with the build script and patch-validation workflow updated to apply/check it. These commits are **after Build #280** and await a new CI result. See [current engineering checkpoint](docs/bringup/CURRENT_CHECKPOINT_2026-12-16.md) and [Build #280 warning audit](docs/bringup/BUILD_280_WARNING_AUDIT.md).
+
+The kernel is still **not proven to boot** the Linux 4.9.337-based ArrowOS 13 environment. Linux 4.9 vendor modules are not binary-compatible by assumption. Full DTB/board revisions, KGSL/GMU, camera/VIDC, PMIC charging/USB-PD, panel firmware, DT2S, Magisk ramdisk and physical-device validation remain open. NVT and FT8719 DT2W source paths are not yet proven on hardware; FT5452 gesture support is not established. `Image.gz` and flashable packaging remain deferred.
 
 ## Hardware and release policy
 
