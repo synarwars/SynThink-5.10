@@ -168,3 +168,28 @@ Until those gates pass, keep `Image.gz`, flash ZIP and firmware writes deferred.
 - Latest checked branch head before this ledger update was `7ea8f9def2177c83cecce5866cc77f2c2d4c9025`; this section records the subsequent commits in order. Do not treat the docs-only run 49691303356 as a kernel build.
 - Next engineering stage remains QMP/AOP mailbox integration. The current QMP audit establishes the ROM 4.9 and Beryllium 5.4 donor node shape, but no controller code or DTS node has been ported. The separate Linux 5.10 AOSS QMP client must not retain a competing handler for the same shared-memory/IRQ resource.
 - Boot/runtime acceptance remains open: no physical boot, display/GPU, FTS/NVT hardware probe, camera, USB data/charging, thermal/suspend, Magisk, or BakaSU manager handshake is claimed. `Image.gz` remains deferred.
+
+
+## Conservative bring-up decision — 2026-12-16
+
+### Source roles (do not conflate)
+
+- Target to build: pinned Linux 5.10.3 Beryllium source.
+- ROM/vendor compatibility baseline: Linux 4.9.337 Aozora/vendor source and the Arrosos13 ROM's existing boot/vendor contracts.
+- Device-specific donor/reference: Beryllium Linux 5.4.302 (umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed). Use it to compare mature Beryllium drivers and Qualcomm APIs, then adapt only dependency-closed pieces to 5.10. Do not treat 5.4 as the target kernel and do not cherry-pick whole subsystems blindly.
+
+### Touchscreen log evidence correction
+
+The user clarified that the supplied boot log is purely NVT. It contains no FTS audit output because FTS cannot be pressed from boot and no FTS log was captured. NVT observations must be limited to messages actually present; “FTS not touchable from boot” is a user-reported symptom, not proof of a particular FTS probe failure.
+
+Do not use the NVT-only log to claim FTS failed, and do not enable NVT and FTS simultaneously based solely on alternative ROM FDT entries. Keep both paths gated on physical panel/controller identity, exact GPIO/supply/pinctrl mapping and driver compatibility. See docs/TOUCHSCREEN_BACKPORT_PLAN.md and docs/TOUCHSCREEN_PANEL_AUDIT.md.
+
+### Safer build sequence from this checkpoint
+
+1. Preserve the known compiling 5.10 baseline; avoid broad subsystem imports and unrelated config changes while closing one dependency at a time.
+2. Keep Image.gz packaging deferred. Continue source, vmlinux and DTB validation only.
+3. For QMP/AOP and KGSL, complete the ROM 4.9 + donor 5.4 + target 5.10 client/IRQ/shared-memory ownership map before code changes. Never add a second handler for the same AOP RAM/IRQ without a single-owner design.
+4. Keep GPU/KGSL, secure memory, clock-retention and touchscreen patches isolated and revertible. No fake stubs, no-op notifier or speculative firmware auto-update.
+5. Run focused static/source checks, Kconfig/Kbuild checks, compile and generated-DTB validation after each patch. Mark physical boot, root-manager behavior, touch and suspend/resume unverified until tested on the actual phone.
+
+This is a process/status update; it does not claim a new kernel build or device boot.
