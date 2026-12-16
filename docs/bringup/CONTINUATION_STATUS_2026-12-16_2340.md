@@ -87,3 +87,22 @@ GitHub source, CI and audit ledger are updated. A full persistent local kernel c
   v1.11.1 files is not a safe upgrade.
 - No LZ4 production source was changed. The kernel remains on its existing implementation
   until a complete Linux 5.10 adaptation and regression suite are available.
+
+
+## Follow-up review — LZ4 v1.10.0 candidate
+
+- Added `docs/bringup/LZ4_V1.10.0_KERNEL_BACKPORT_REVIEW_2026-12-17.md`
+  in commit `9a03c152378fd8fa273e68a9786f0e72657f307f`; README index updated in
+  `201b2724322ce7e0006cbb48d16be67e4902f483`.
+- The requested release URL resolves to the official upstream `v1.10.0` tag.
+- Compared its upstream public headers against the Linux 5.10 kernel LZ4 API.
+  Upstream uses opaque stream types in its normal API, while the kernel exposes
+  concrete kernel stream layouts and work-memory sizing. The boot decompressor
+  also has a separate freestanding build path.
+- A direct replacement of kernel LZ4 sources/headers is rejected. A controlled
+  Linux 5.10 API-preserving port experiment is the next valid route.
+- No production LZ4 code has changed; no performance or boot improvement is
+  claimed. Existing call-site inventory remains reconnaissance only.
+- Kernel Build #340 (`49935678282`) remains in progress at the last check;
+  patch validation #108 passed. This documentation-only LZ4 review does not
+  alter the build's source inputs.
