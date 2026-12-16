@@ -249,7 +249,8 @@ jobs:
             echo "- Loadable modules: $module_count"
             echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK interface: enabled for fs_mgr backing_dev; BFQ blkio group support: enabled; no automatic ZRAM writeback policy"
             echo "- Android cgroups/uclamp/scheduler sysctl config: verified; legacy schedtune port remains a separate gate"
-            echo "- LZ4 call-site inventory: archived for v1.11.1 backport planning"\n            echo "- SHA256SUMS: passed"
+            echo "- LZ4 call-site inventory: archived for v1.11.1 backport planning"
+            echo "- SHA256SUMS: passed"
             echo "- Image.gz: intentionally deferred"
           } >> "$GITHUB_STEP_SUMMARY"
 
