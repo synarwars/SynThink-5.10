@@ -165,11 +165,7 @@ if ! grep -Fq 'obj-$(CONFIG_KSU) += kernelsu/' "$KERNEL_DIR/drivers/Makefile"; t
   printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> "$KERNEL_DIR/drivers/Makefile"
 fi
 
-KSU_HOOK_PATCH="$SCRIPT_DIR/../patches/beryllium/0007-bakasu-manual-hooks.patch"
-if ! grep -Fq 'ksu_handle_post_execveat' fs/exec.c; then
-  git apply --check "$KSU_HOOK_PATCH"
-  git apply "$KSU_HOOK_PATCH"
-fi
+python3 "$SCRIPT_DIR/apply-bakasu-manual-hooks.py" "$KERNEL_DIR"
 grep -Fq 'ksu_handle_execveat' fs/exec.c
 grep -Fq 'ksu_handle_post_execveat' fs/exec.c
 grep -Fq 'ksu_handle_faccessat' fs/open.c
