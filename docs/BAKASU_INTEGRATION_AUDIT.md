@@ -92,3 +92,15 @@ The earlier NOT INTEGRATED checklist above is historical and is superseded by th
 - [ ] Physical POCO F1 boot and root operation on the exact Arrosos13 ROM.
 
 Magisk is a separate boot/ramdisk installation path and is not proven by BakaSU compilation. Validate Magisk separately when boot-image handling is scheduled. Do not claim Magisk and BakaSU can coexist or be selected simultaneously until tested.
+
+
+## Root/installer checkpoint — 2026-12-16
+
+Build #205's actual generated config and build log now confirm:
+- BakaSU v4.2.0-rc3 Manual Hook objects compiled into `drivers/kernelsu/built-in.a` and the final `vmlinux` link succeeded.
+- `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, `CONFIG_KALLSYMS_ALL=y`, `CONFIG_COMPAT=y`, `CONFIG_SECURITY_SELINUX=y`, `CONFIG_OVERLAY_FS=y`, `CONFIG_TMPFS=y`, `CONFIG_FUSE_FS=y`.
+- `CONFIG_MODULES` is not set. This does not block BakaSU root or filesystem-based systemless modules, but prevents loading external `.ko` modules. Do not expect 4.9 vendor kernel modules to load into 5.10.
+
+Magisk remains a separate ramdisk path. The pinned AnyKernel3 core (submodule commit `41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1`) dumps and repacks the existing boot ramdisk, detects Magisk state with magiskboot, and retains its backup metadata. This is a source-level compatibility path only. The device overlay hardcodes the candidate A-only `boot` block path; verify on the actual recovery/phone before packaging. No flashable ZIP or boot image has been generated because `Image.gz` remains deferred.
+
+Do not infer Magisk+BakaSU coexistence from `KSU_MULTI_MANAGER_SUPPORT`; test each root path separately. Manager handshake, root grants, SELinux behavior, Magisk patched boot preservation and physical boot remain pending. Full details: `docs/ROOT_BAKASU_MAGISK_INSTALLER_AUDIT.md`.
