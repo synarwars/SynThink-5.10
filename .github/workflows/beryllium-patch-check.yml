@@ -10,6 +10,10 @@ on:
       - ".github/workflows/beryllium-patch-check.yml"
   workflow_dispatch:
 
+concurrency:
+  group: synthink-510-patch-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
