@@ -10,6 +10,7 @@ on:
       - '.github/workflows/build-5.10.yml'
       - '.github/scripts/build-beryllium.sh'
       - 'tools/prepare_bakasu.py'
+      - 'tools/apply_nvt_beryllium_patch.py'
       - '.gitmodules'
       - 'SOURCE_MANIFEST.md'
       - 'kernel'
