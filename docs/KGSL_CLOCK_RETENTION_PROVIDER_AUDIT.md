@@ -6,7 +6,7 @@ Beryllium donor: `umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6e
 
 ## Result
 
-<badge>Provider API gap confirmed</badge>
+**Status: BLOCKED — provider API gap confirmed; no implementation patch yet.**
 
 The target Linux 5.10.3 clock provider has the basic `clk_regmap` and `devm_clk_register_regmap()` implementation, but it does not contain the Beryllium donor's provider operations/registration registry needed by downstream consumers of `qcom_clk_set_flags()`.
 
