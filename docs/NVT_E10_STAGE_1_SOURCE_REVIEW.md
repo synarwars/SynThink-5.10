@@ -127,3 +127,21 @@ The current build helper `.github/scripts/build-beryllium.sh` applies `tools/app
 - ROM E10 wake path: vendor gesture packet parser and IRQ-wake lifecycle.
 
 Consequently, Build #218 proves the generic NT36xxx baseline compiles, not that NVT E10 is integrated. Added `tools/audit_nvt_e10_contract.py` and a build-workflow diagnostic step so CI records the gap explicitly. The next implementation must be a separate 5.10-native E10 port; do not relabel the generic driver as full E10 support.
+
+
+## Follow-up CI evidence — Build #219 / Source Audit #617
+
+- Build #219 [49732940885](https://github.com/synarwars/SynThink-5.10/actions/runs/49732940885) completed successfully on framework HEAD `9d88225ed11117023bc90e26e67ab9ead8c3b769`; `vmlinux` and Beryllium DTB compile and all static steps passed.
+- Its generated-DTB audit explicitly says **no FTS-compatible node was found**. FT5452/FT8719 alias strings in the driver are not evidence that either FTS panel is selected or functional.
+- The NVT E10 vendor-contract diagnostic is **BLOCKED**. It states the generic NT36xxx path is not a complete E10 vendor port; no E10/DT2W/DT2S claim is allowed.
+- Source Audit #617 [49732968347](https://github.com/synarwars/SynThink-5.10/actions/runs/49732968347) passed on framework HEAD `5500be8061729bf338365e115597a9bea41f2140`, including BakaSU Manual Hook source preparation and GPU/Android ABI audit. This is not BakaSU runtime proof.
+- Build #219 artifact: `16968129910`, ZIP digest `sha256:a9dc3588bf9ebb5d57935a896135ec79499fcc20d789c790563c777e7b38392f`.
+- The current branch's latest change after Build #219 is documentation-only. Source Audit #617 covers the current branch HEAD.
+
+## Revised gate order
+
+Do not begin by enabling FTS compatible strings or merging NVT and FTS into a single active DT node. First resolve the live Arrosos13 panel variant and its exact 4.9.337 DTS/vendor driver. NVT E10 remains the 100% implementation priority. FT8719 (60%) and FT5452 (40%) are alternate panel targets and require separate, mutually exclusive board descriptions if they share GPIO31/32.
+
+For NVT E10, next implementation is a dedicated 5.10-native driver, not another generic NT36xxx patch. Required gates remain per-device lifetime, managed resource unwind, vddio/LAB/IBB, exact OF binding, packet validation, balanced IRQ wake, display-state lifecycle, firmware provenance/rollback and hardware suspend/wake testing. Keep auto-flash disabled.
+
+DT2W is a touch-controller gesture/wakeup path; DT2S is Android input/display policy. The kernel driver must not directly blank DSI or cut panel rails to implement DT2S.
