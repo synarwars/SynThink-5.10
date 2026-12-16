@@ -150,3 +150,9 @@ No KGSL driver source has been imported into Linux 5.10.3 yet. The ext4 first-st
 ## ZAP MDT loader verification gate
 
 The refreshed vendor audit now also records raw ELF32 program-header flags from `a630_zap.mdt`, including Qualcomm's `QCOM_MDT_RELOCATABLE` bit, and calculates the exact `qcom_mdt_get_size()` result (4 KiB-aligned span). This is required before adapting the 5.10 MDT/PAS ZAP loader or adding any reserved-memory node. Do not infer the required reserved region from `p_memsz` alone or from the ELF `p_align` field.
+
+## Transfer-list strict reconstruction check — 2026-12-16
+
+The payload auditor now treats transfer-list header line 2 as the target image block count, ignores `erase` ranges as old-layout metadata, and strictly validates every `new`/`zero` range against that count. It rejects overlapping ranges, incomplete coverage, out-of-bounds ranges, unsupported commands, and mismatched `.new.dat` byte counts. The output image is sized to the exact header block count, not inferred from the last range. The audit also records the `blkid` filesystem type for each reconstructed partition.
+
+The ROM release audit workflow is triggered by this script update. Until that run completes, system/system_ext/vendor image reconstruction and actual ext4 superblock results remain pending. The boot ramdisk's ext4 fstab declarations are not treated as proof of the partition payload filesystem.

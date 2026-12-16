@@ -138,3 +138,8 @@ Until those gates pass, keep `Image.gz`, flash ZIP and firmware writes deferred.
 - The BakaSU release Kbuild was invoked in dry-run mode and its Manual Hook checks passed. This validates source hook presence and Kconfig/Kbuild wiring, not object compilation or kernel linking.
 - Earlier failed attempts are recorded: run 49687472955 rejected an ambiguous native/compat `newfstat` selector; run 49687898725 found a shell quoting error in the build script. Both were corrected before 49688261779.
 - Next proof: compile `vmlinux` and Beryllium DTB with the pinned Neutron Clang toolchain. The build workflow is now triggered by relevant source/build changes on this branch and deliberately does not generate `Image.gz`.
+## ArrowOS 13 partition payload gate — 2026-12-16
+
+- The 34.68 MB `arrowos.zip` evidence bundle contains boot images, vbmeta and transfer-list metadata only; it does not contain system/vendor block payloads. The full release asset `source-romarrow13.zip` (1.166 GB) is available from the `Arrosos13` release and contains `system.new.dat.br`, `system_ext.new.dat.br`, `vendor.new.dat.br` plus transfer lists.
+- The boot ramdisk audit records Linux 4.9.337 in both boot candidates and ext4 first-stage declarations for system, system_ext (device node `cust`) and vendor. This is fstab evidence only; actual filesystem superblocks are not yet verified.
+- `tools/audit_rom_payloads.py` now ignores old-layout `erase` ranges while enforcing exact total block coverage, bounds, non-overlap and `.new.dat` byte counts. It records `blkid` filesystem type. The release workflow will re-download and reconstruct all three payloads; system ext4, vendor contents/modules and GPU firmware remain pending until that run passes.
