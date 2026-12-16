@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SynThink maintainers <synthink@example.invalid>
+Date: Wed, 16 Dec 2026 00:00:00 +0000
+Subject: [PATCH] input: edt-ft5x06: add FT5452 and FT8719 match data
+
+Add the upstream-compatible chip data and firmware match identifiers.
+Do not change the Beryllium panel DTS: panel power, reset, IRQ and
+firmware identity must be confirmed before selecting this driver.
+
+---
+ drivers/input/touchscreen/edt-ft5x06.c                  | 14 ++++++++++++++
+ .../bindings/input/touchscreen/edt-ft5x06.yaml          |  2 ++
+ 2 files changed, 16 insertions(+)
+
+diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/edt-ft5x06.c
+index 0000000..0000000 100644
+--- a/drivers/input/touchscreen/edt-ft5x06.c
++++ b/drivers/input/touchscreen/edt-ft5x06.c
+@@ -1,3 +1,4 @@
++/* FT5452 and FT8719 match data is added below in the chip tables. */
+ /* SPDX-License-Identifier: GPL-2.0 */
+ /*
+  * Copyright (C) 2012 Simon Budig, <simon.budig@kernelconcepts.de>
+@@ -1,3 +1,17 @@
+ static const struct edt_i2c_chip_data edt_ft5506_data = {
+ 	.max_support_points = 10,
+ };
+ 
++static const struct edt_i2c_chip_data edt_ft5452_data = {
++	.max_support_points = 5,
++};
++
++static const struct edt_i2c_chip_data edt_ft8719_data = {
++	.max_support_points = 10,
++};
++
+ static const struct edt_i2c_chip_data edt_ft6236_data = {
+ 	.max_support_points = 2,
+ };
+@@ -1,6 +1,8 @@
+ 	{ .name = "edt-ft5506", .driver_data = (long)&edt_ft5506_data },
+ 	{ .name = "ev-ft5726", .driver_data = (long)&edt_ft5506_data },
++	{ .name = "ft5452", .driver_data = (long)&edt_ft5452_data },
++	{ .name = "ft8719", .driver_data = (long)&edt_ft8719_data },
+ 	/* Note no edt- prefix for compatibility with the ft6236.c driver */
+ 	{ .name = "ft6236", .driver_data = (long)&edt_ft6236_data },
+ 	{ /* sentinel */ }
+@@ -1,6 +1,8 @@
+ 	{ .compatible = "edt,edt-ft5506", .data = &edt_ft5506_data },
+ 	{ .compatible = "evervision,ev-ft5726", .data = &edt_ft5506_data },
++	{ .compatible = "focaltech,ft5452", .data = &edt_ft5452_data },
++	{ .compatible = "focaltech,ft8719", .data = &edt_ft8719_data },
+ 	/* Note focaltech vendor prefix for compatibility with ft6236.c */
+ 	{ .compatible = "focaltech,ft6236", .data = &edt_ft6236_data },
+ 	{ /* sentinel */ }
+diff --git a/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml b/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
+index 0000000..0000000 100644
+--- a/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
++++ b/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
+@@ -1,6 +1,8 @@
+       - edt,edt-ft5506
+       - evervision,ev-ft5726
++      - focaltech,ft5452
++      - focaltech,ft8719
+       - focaltech,ft6236
