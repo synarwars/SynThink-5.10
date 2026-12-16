@@ -86,6 +86,29 @@ grep -Fq '.compatible = "focaltech,ft5452"' "$FTS_DRIVER" || fail "FT5452 OF mat
 grep -Fq 'focaltech,ft8719' "$FTS_BINDING" || fail "FT8719 DT binding missing"
 grep -Fq 'focaltech,ft5452' "$FTS_BINDING" || fail "FT5452 DT binding missing"
 
+# Close the Beryllium NVT baseline against the NT36672A controller already
+# represented by the board's internal chip-ID map. Keep only the board's
+# existing VDD rail; the driver now treats an absent optional VIO rail safely.
+NVT_PATCH="$ROOT_DIR/patches/touchscreen/0002-nt36xxx-beryllium-nt36672a-optional-supplies.patch"
+NVT_DRIVER="$KERNEL_DIR/drivers/input/touchscreen/nt36xxx.c"
+NVT_BINDING="$KERNEL_DIR/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml"
+NVT_DTS="$KERNEL_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts"
+if grep -Fq '.compatible = "novatek,nt36672a"' "$NVT_DRIVER" &&
+   grep -Fq 'devm_regulator_get_optional' "$NVT_DRIVER" &&
+   grep -Fq 'compatible = "novatek,nt36672a";' "$NVT_DTS" &&
+   grep -Fq 'reset-gpios = <&tlmm 32' "$NVT_DTS"; then
+  echo "Beryllium NVT NT36672A compatibility patch already applied"
+else
+  [[ -s "$NVT_PATCH" ]] || fail "Beryllium NVT patch missing"
+  git -C "$KERNEL_DIR" apply --check "$NVT_PATCH"
+  git -C "$KERNEL_DIR" apply "$NVT_PATCH"
+fi
+grep -Fq '.compatible = "novatek,nt36672a"' "$NVT_DRIVER" || fail "NVT NT36672A OF match missing"
+grep -Fq 'novatek,nt36672a' "$NVT_BINDING" || fail "NVT NT36672A DT binding missing"
+grep -Fq 'compatible = "novatek,nt36672a";' "$NVT_DTS" || fail "Beryllium NVT DTS compatible missing"
+grep -Fq 'reset-gpios = <&tlmm 32' "$NVT_DTS" || fail "Beryllium NVT reset-gpios property missing"
+grep -Fq 'devm_regulator_get_optional' "$NVT_DRIVER" || fail "NVT optional regulator handling missing"
+
 # Prepare the exact pinned BakaSU release in the build workspace.
 BAKASU_DIR="$ROOT_DIR/third_party/BakaSU"
 [[ -d "$BAKASU_DIR/kernel" ]] || fail "Pinned BakaSU source submodule missing"
