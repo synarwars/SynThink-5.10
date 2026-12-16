@@ -163,3 +163,16 @@ The target generic NVT path requests optional `vdd/vio` supplies, while the dono
   - https://android.googlesource.com/kernel/msm/+/b6410c3f75259c0ca2df45a01838d2e46272723e/drivers/input/touchscreen/nt36xxx/nt36xxx.h
 - The vendor NVT header reference sets WAKEUP_GESTURE to 0 by default, reinforcing that gesture support must be explicitly enabled and validated per firmware/panel.
 - Current result: NVT/FTS driver compile and match-table presence PASS; physical binding, firmware, power sequencing, DT2W/DT2S and runtime suspend/resume remain BLOCKED/NOT TESTED.
+
+## Exact Beryllium vendor panel and runtime evidence — 2026-12-16
+
+- Confirmed source versions: target Linux 5.10.3; Beryllium vendor baseline Linux 4.9.337; intermediate donor Linux 5.4.302. Full donor inventory and paths are in VENDOR_DONOR_4.9_5.4_AUDIT.md.
+- Saved device dmesg is from 5.4.302-SynThink and identifies the active panel as Novatek NT36672 E10, TP vendor 0x46 (70), hardware revision 1 or 2. It is hardware/runtime evidence, not the exact Arrosos13 4.9 boot image.
+- Vendor firmware names are novatek_nt36672_e10_hw01.fw and novatek_nt36672_e10_hw02.fw. The saved log reports the requested firmware file missing. The controller may have pre-existing firmware in its flash, but the kernel firmware deployment is not reproducible until the correct blob is available.
+- Vendor DTS: I2C address 0x62, compatible novatek,NVT-ts, vddio from pm8998_l14, LAB from lab_regulator, IBB from ibb_regulator, IRQ GPIO31 (flags 0x2001), reset GPIO32, and config array for TP vendor 0x46 / hardware revisions 1 and 2.
+- The vendor driver uses the 0x13 host command, gesture packet parser, enable_irq_wake and KEY_WAKEUP reporting. Saved runtime log says gesture wake mode enabled but repeatedly reports gesture_id 31 invalid. Treat this as a real gesture/firmware protocol defect to reproduce and fix, not as a working DT2W implementation.
+- Current 5.10.3 generic driver only has a wake-mode command and no equivalent vendor packet parser/firmware selection path. The current generated DTB uses novatek,nt36672a and the existing applicator's vdd/vio rails; this does not reproduce the vendor NVT-ts + vddio/LAB/IBB contract. Do not add a compatible alias alone.
+- Optional FTS vendor node: compatible focaltech,focal at I2C 0x38; same GPIO31 IRQ and GPIO32 reset; vddio/LAB/IBB rails; project e10, coordinates 1080x2246, max 10 touches and cutoff-power property. Saved device log shows FTS driver initialization but no FTS probe, supporting NVT as the active panel and FTS as alternate only.
+- 5.4.302 donor FTS source includes focaltech_gesture.c and FT8719 firmware/pramboot (fw_ft8719_e10.i and FT8719_Pramboot_V0.5_20171221.i). FT5452 upgrade source exists, but a dedicated FT5452 firmware/pramboot blob was not found in the donor tree.
+- NVT priority 100%, FT8719 60%, FT5452 40%. NVT/FTS must be mutually exclusive due shared GPIO/reset/rail ownership.
+- DT2W is accepted only after correct firmware, gesture parser, IRQ wake and repeated suspend/resume tests. DT2S is an Android display/input policy action, not a direct panel power-cut command from the touch driver.
