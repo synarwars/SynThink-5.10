@@ -174,3 +174,10 @@ Decision: no donor GPUCC/GMU wholesale copy, no guessed ZAP carveout and no fake
 ## Stage H — display stack ownership / HWC ABI — 2026-12-16
 
 Target Linux 5.10.3 uses DRM/MSM DPU KMS and DRM DSI. The Beryllium 5.4 donor carries a separate vendor SDE KMS and techpack DSI stack with additional secure-display and vendor dependencies. Do not bind both stacks to the same DPU/MDSS/DSI resources. Target Beryllium DTS has a Novatek `nt36525` panel compatible with an explicit TODO for `nt36672a`, plus a Tianma `nt36672a` endpoint; physical panel revision is not established. Arrosos13 HWC/gralloc binaries are present in vendor inventory but their expected DRM/SDE ioctl, fence, ION/DMA-BUF, UBWC and secure-display ABI has not been checked. Stage H remains partial; see `docs/KGSL_STAGE_H_DISPLAY_DPU_DSI_HWC_AUDIT.md`.
+
+
+## Stage G — A630 GMU firmware / ZAP / PAS / clock retention (2026-12-16)
+
+Target has an existing DRM/MSM A630 ZAP loader using `qcom_mdt_get_size()`, `qcom_mdt_load()` and `qcom_scm_pas_auth_and_reset()`. Target Beryllium DTS already declares ZAP firmware `qcom/sdm845/a630_zap.mbn`, PAS ID 13 is confirmed by target A6xx DRM, and target SDM845 DTS reserves `gpu_mem` at `0x8c415000` / `0x2000`, matching donor's `pil_gpu_mem`. Preferred ZAP adaptation is to reuse this target loader sequence, not copy donor `subsystem_get()` unchanged.
+
+Donor A630 GMU firmware names (`a630_sqe.fw`, `a630_gmu.bin`) match target DRM's firmware table. GMU binary is block-formatted and parsed by donor KGSL; it is not an MDT/PAS payload. Target GPUCC supplies GMU clocks, but donor's `qcom_clk_set_flags()` retention API and regmap clock registry are missing in target. Target GMU DTS uses GMU SID 5 and target clock names `gmu/cxo/axi/memnoc`; donor has separate GMU user/kernel contexts (SIDs 4/5) and different names. **Classification:** ZAP/PAS adaptation path present; GMU firmware/HFI port pending; clock retention blocked; GMU SMMU/QMP dependencies blocked by Stages C/F. See `docs/KGSL_STAGE_G_GMU_FIRMWARE_POWER_AUDIT.md`.
