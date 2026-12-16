@@ -29,3 +29,12 @@ Target: POCO F1 (beryllium), Linux 5.10 kernel on ArrowOS 13 / Linux 4.9.337 ven
 ## Packaging rule
 
 Do not package until the source/DTB/boot-image/AVB/root compatibility audit and current-HEAD build gates pass. Final deliverable remains one guarded TWRP/OrangeFox All-in-One recovery ZIP; never write modem/vendor/firmware or unrelated partitions.
+
+
+## Live recheck — 2026-12-16 17:50 UTC
+
+- The checkpoint itself is now committed as `397fd8aa7daad099d2af85be4b296c26abbea73b`; this is the current `main` HEAD.
+- Build #315 (current build for the fixed workflow HEAD `8903dca770c6e85cc5d2b93298e2d99af91e77e1`) has passed setup, framework checkout, patch-format validation, host dependency installation and pinned toolchain installation. Source checkout is in progress; kernel compilation and output validation have not started yet.
+- Build #314 is still compiling the earlier LZ4 inventory pipeline commit. It is not a current-HEAD verification.
+- The FT5452 gesture RFC has been reviewed as an architectural reference. It uses newer helpers (`guard(mutex)`, `input_device_enabled()`) and is an RFC, so it cannot be applied verbatim to this 5.10.3 tree. The 5.10 adaptation must preserve input open/close and suspend/resume locking.
+- No new flashable artifact or device boot result exists.
