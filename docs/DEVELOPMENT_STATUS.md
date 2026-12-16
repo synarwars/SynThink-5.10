@@ -1,6 +1,6 @@
 # SynThink 5.10 Development Status
 
-Last updated: 2026-12-15 (Build #26 + source audit #23 passed)
+Last updated: 2026-12-16 (source audit #453 failure diagnosis and build-script repair)
 
 ## Primary objective
 
@@ -19,6 +19,10 @@ is ready for device testing.
 - Packaging source: AnyKernel3 pinned in `SOURCE_MANIFEST.md`
 
 ## CI history
+
+| Run | Result | Finding |
+|---|---|---|
+| #453 — 49694372264 | Failed | All earlier validation steps passed; build-script/source-manifest validation failed because `.github/scripts/build-beryllium.sh` contained duplicated malformed config-check fragments and an unterminated single-quoted grep expression. Repaired the script in commit `989c95c8638cc253c4beca6b6187a662f0bf8514`; rerun validation is pending. |
 
 | Build run | Result | Finding |
 |---|---|---|
@@ -810,3 +814,12 @@ The exact requirements, per-file findings and remaining gates are recorded in `d
 The next KGSL framework was advanced from donor inventory to direct provider inspection. Target Linux 5.10.3 has SDM845 clock-controller, AOSS QMP, MDT/PAS, Qualcomm SMMU, generic ION and DMA-BUF/fence foundations. It does not have the donor's `qcom_clk_set_flags` / `qcom_clk_dump` API, `struct qmp_pkt`, legacy `msm_ion.h` / CP_PIXEL interface, or secure-buffer `hyp_assign_table` provider. Target `qcom_scm_assign_mem` is not equivalent to the donor secure-buffer API. The target MDT/PAS loader and SCM auth/shutdown APIs may support a carefully verified A630 ZAP-loader adaptation.
 
 Detailed evidence is in `docs/KGSL_STAGE_B_PROVIDER_AUDIT.md`; the dependency matrix was updated. Stage B is PARTIAL and no KGSL/SDE/provider code has been imported. Next gates are clock helper API mapping, AOP mailbox contract, secure VMID assignment design, KGSL SMMU context-bank comparison, legacy ION compat, and ZAP firmware/reserved-memory validation. Do not compile a pretend KGSL by adding headers or fake-success stubs.
+
+
+## 2026-12-16 — build-script recovery
+
+- Failure source confirmed from Actions job 153075821060: `.github/scripts/build-beryllium.sh` had repeated, corrupted config-check/build blocks and unterminated grep patterns. The reported EOF at line 190 was a symptom of this file corruption.
+- Replaced the malformed script with one coherent source-stage sequence: validate pinned kernel/device inputs, apply KVM and Beryllium XBL patches idempotently, prepare pinned BakaSU, configure Android memory prerequisites, verify ext4/BakaSU/ARM32 config, then build `vmlinux` and DTBs only.
+- Commit: `989c95c8638cc253c4beca6b6187a662f0bf8514`.
+- Explicitly defers `Image.gz`; this script does not create it.
+- Next gate: rerun source audit and inspect the complete build job. Config symbol resolution and actual compile remain unverified until CI finishes.
