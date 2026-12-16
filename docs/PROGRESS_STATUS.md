@@ -306,3 +306,52 @@ The Build #205 diagnostics archive was retrieved and unpacked for source/config 
 - SELinux enforcing, module mount namespaces, post-fs-data/services, hook ABI, AVB/ramdisk layout and suspend/resume are open.
 - Stage J initial audit PARTIAL; no source/config/ramdisk/SELinux change and no new kernel build.
 - Next Stage K: reproducibility, ROM 4.9 ABI/DTB/boot image closure and final packaging. Physical boot remains mandatory proof.
+
+
+## Stage I — Touchscreen FTS/NVT and DT2W/DT2S (2026-12-16)
+
+- [x] Verified Build #205 config compiles `nt36xxx.o` and `edt-ft5x06.o`.
+- [x] Inspected generated Build #205 Beryllium DTB: active touch node is `novatek,nt36525`; no FTS node.
+- [x] Verified generic NVT target OF match and its suspend path; wake-gesture command constant is unused.
+- [x] Verified FTS patch only adds EDT match-data IDs for `focaltech,ft5452` and `focaltech,ft8719`; it does not port the vendor FT8719 driver or gestures.
+- [x] Compared ROM FDT compatible names and vendor Beryllium NVT/FTS power rails with target generic drivers.
+- [x] Added `docs/TOUCHSCREEN_STAGE_I_FTS_NVT_AUDIT.md`; updated touchscreen panel, gesture and backport reports.
+- [ ] Confirm physical panel/touch IC and exact ROM-selected FDT.
+- [ ] Reconcile NVT/FTS supply rails, reset, IRQ and compatible strings.
+- [ ] Implement and test NVT/FTS DT2W; implement DT2S through Android input/display policy.
+- [ ] Physical probe, multitouch, gesture wake, suspend/resume and battery-drain testing.
+
+Stage I is **generic driver compile PASS only**. Full FTS/NVT vendor support and DT2W/DT2S remain NOT IMPLEMENTED.
+
+## Stage J — CPU, memory, GPU devfreq and thermal policy (2026-12-16)
+
+- [x] Build #205 confirms `ARM_QCOM_CPUFREQ_HW`, schedutil, CPU thermal, devfreq thermal, TSENS, PSI, memcg, swap, ZRAM, zsmalloc and CMA.
+- [x] Confirmed two SDM845 CPU frequency domains, OPP tables and `qcom-cpufreq-hw` DT binding.
+- [x] Confirmed upstream DRM/MSM Adreno devfreq uses simple_ondemand and target GPU OPP table spans 257–710 MHz; this is not KGSL ABI.
+- [x] Compared donor Beryllium 4.9 defconfig: CMA size 16 MiB matches; donor adds ZRAM writeback/dedup/entropy; target defaults schedutil vs donor performance.
+- [x] Identified downstream QTI thermal stack absent from target: BCL PMIC5, LMH DCVS, virtual sensors, low-limits governor and associated AOP/QMI/regulator cooling.
+- [x] Updated `docs/CPU_MEMORY_THERMAL_PERFORMANCE_AUDIT.md`, `docs/THERMAL_TSENS_AUDIT.md`, and `docs/RESERVED_MEMORY_RECONCILIATION.md`.
+- [ ] Map thermal-engine/HAL zone names, governors, BCL/LMH thresholds and SCM behavior.
+- [ ] Verify ZRAM init size/algorithm/writeback and CMA/ION/camera allocation requirements.
+- [ ] Physical CPU/GPU stress, frame-time, thermal throttling, suspend/resume and PSI/lmkd tests.
+
+Stage J is **compile/config baseline PASS; vendor thermal HAL and runtime performance remain unverified**. Do not claim stutter-free behavior or thermal safety before device testing.
+
+## Stage I/J documentation ledger
+
+- Touchscreen Stage I report: `238a14a32318deb6ca036749fb2fbc322d9da8d7`.
+- Touchscreen panel audit update: `d15596a0dfd70a1291ac6a0e536f3ea56120ac12`.
+- Touchscreen DT2W audit update: `e3ce2451770c0ba6a994678290113e5161d19687`.
+- Touchscreen backport plan update: `52c4e9fa350c42faa06c05b5493094a01b25d950`.
+- CPU/memory/thermal report: `e9a1ef13c17cb230894351d91b0f6b631f427e38`.
+- TSENS/QTI thermal audit update: `9d05db893a4298fe9a43f8cd36c84ea2d76e2532`.
+- CMA/reserved-memory checkpoint: `829fc93e3abea3b4f8f3c6d41a3981ff9e330db7`.
+- Progress ledger update: this commit.
+
+## Current build and validation boundary
+
+- Latest confirmed kernel build remains Build #205, run `49711439953`, SUCCESS; built `vmlinux` and Beryllium DTB. `Image.gz` intentionally deferred.
+- Build #205 artifact `16960217286` was retrieved and inspected for actual config/object evidence.
+- No kernel C source, Kconfig, Kbuild or DTS was modified in Stages E–J; these were source/config audits and documentation updates.
+- The final docs batch triggers a new full-source audit. Build #205 is not a new build of these documentation commits.
+- No physical POCO F1 boot, root-manager runtime, touch gesture, camera, USB/charging, thermal or sustained performance test has yet been performed.
