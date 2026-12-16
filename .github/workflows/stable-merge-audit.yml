@@ -1,0 +1,33 @@
+name: Audit Linux 5.10.3 to current 5.10.y stable merge
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/stable-merge-audit.yml"
+      - ".github/scripts/audit-5.10-stable-merge.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Non-destructive stable merge-base/conflict audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout SynThink framework
+        uses: actions/checkout@v4
+
+      - name: Audit downstream source against Linux 5.10.276
+        run: bash .github/scripts/audit-5.10-stable-merge.sh
+
+      - name: Upload stable merge audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-5.10-stable-merge-audit
+          path: stable-audit-report/
+          if-no-files-found: warn
+          retention-days: 30
