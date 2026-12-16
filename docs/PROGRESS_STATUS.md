@@ -1,0 +1,83 @@
+# SynThink-5.10 — live progress and audit ledger
+
+Last verified: 2026-12-16 00:28 UTC
+Working branch: `work/full-source-bootstrap`
+Repository: https://github.com/synarwars/SynThink-5.10
+Target: POCO F1 / Beryllium, pinned Linux 5.10.3 source, boot goal: Arrosos13 and compatible ROMs whose existing vendor/userspace baseline is Linux 4.9.
+Packaging constraint: do not build/package `Image.gz` yet.
+
+## Repository and CI checkpoint
+
+- Branch HEAD at the start of this update: `835ff51c5ebece2cb61eead8117d5a782984dba8`.
+- Main branch is separate; do not merge or rewrite it during this bring-up.
+- Kernel source pin: `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903` (Linux 5.10.3).
+- Beryllium donor: `umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed`.
+- Linux 4.9 ROM donor: `Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66`.
+- Latest checked source audit: run [49682600070](https://github.com/synarwars/SynThink-5.10/actions/runs/49682600070), job 153035603879 — SUCCESS. All 9 job steps completed, including pinned submodule checkout, source completeness, GPU/Android ABI source audit, AnyKernel3 template and build-script/manifest validation.
+- This is a source/framework audit pass only. It is NOT a successful kernel compile, boot, or hardware test.
+- The previous audit workflow now includes a specific KGSL clock-retention provider API gap in its report title; this remains an open implementation dependency.
+
+## Completed / verified source-level work
+
+- [x] Full source framework and pinned submodule structure are present in the repository.
+- [x] Source manifest, build scripts, toolchain references and AnyKernel3 template have passed the latest source-audit workflow.
+- [x] Arrosos13 ROM release and Beryllium firmware inventory work is recorded in `roms/` and `docs/`.
+- [x] ROM 4.9 KGSL UAPI comparison: 55 common ioctl numbers and 50 common ioctl structure sizes matched in the compiled 64-bit probes. This does not prove 32-bit compat or semantic behavior.
+- [x] A630 KGSL/SDE donor inventory and Kbuild suitability comparison completed. The 5.4 Beryllium donor is the hardware-specific candidate; the 5.10.251 donor is reference-only for selected API patterns.
+- [x] KGSL Stage B provider audit identified missing clock-regmap callback/registry support, QMP mailbox packet/controller, secure-buffer assignment, ION ABI and IOMMU integration requirements. No fake stubs were accepted.
+- [x] Touchscreen source audit distinguished NVT NT36xxx, FocalTech FT8719 and unrelated STMFTS. Exact panel/controller revision still requires physical or known-good stock evidence.
+- [x] BakaSU v4.2.0-rc3 release and exact kernel-side source were inspected. Non-GKI integration candidate is built-in Manual Hook; Tracepoint hook is not approved for this custom device; SUSFS is a separate later backport.
+- [x] Latest CI source audit confirms the pinned source and framework checkout is intact.
+
+## Open blockers — do not mark as working
+
+| Area | Status | Next proof required |
+|---|---|---|
+| First clean kernel build | NOT PROVEN | Run reproducible compile on pinned source/config; resolve toolchain/fixdep and config failures. |
+| Linux 5.10 on Linux 4.9 ROM | NOT PROVEN | Exact DTB/FDT, bootargs, reserved memory, vendor ABI, first-stage ext4 mount and runtime boot logs. |
+| KGSL / Adreno 630 | BLOCKED | Complete clock retention provider, AOP QMP transport, secure memory policy, ION/DMA-BUF and SMMU closure; then isolated compile. |
+| Display / DSI / SDE | NOT STARTED | Choose a single GPU/display ownership model and verify panel timing, notifier, HWC and ROM display ABI. |
+| NVT touch | PARTIAL | Resolve ROM compatible, firmware, GPIO naming and controller ID; compile and probe. |
+| FocalTech FTS FT8719 | NOT PORTED | Port exact 4.9 vendor driver with reviewed notifier compatibility and matching panel DTS. |
+| Memory / LMK / zRAM / MGLRU | NOT STARTED | Preserve boot baseline first; audit Android reclaim and PSI/LMK userspace contracts before tuning. |
+| CPUFreq / idle / thermal | NOT VERIFIED | SDM845 OPP, regulator, cooling maps, thermal sensors and sustained-load safety audit. |
+| USB / transfer / OTG / charging | NOT VERIFIED | DWC3/QMP PHY, role switch, Type-C, PMIC charger/fuel gauge and power-supply ABI. |
+| Camera | NOT STARTED | Camera sensor/CCI/CSIPHY/CSID/VFE/ISP, firmware, IOMMU and vendor ABI inventory. |
+| Audio / modem / sensors | NOT STARTED | WCD/ADSP/GLINK/remoteproc and board sensor stack audit. |
+| BakaSU / ReSukiSU | NOT INTEGRATED | Separate pinned Manual Hook patch series; validate exact prototypes, compat hooks, build and device behavior. |
+| Magisk | NOT TESTED | Separate ramdisk/boot integration and on-device test; do not infer from BakaSU compile. |
+| Kernel modules | BLOCKED | Decide built-in/module split; verify module list, vermagic, symbols and load path. |
+| Physical boot / recovery | NOT TESTED | Board revision, partition geometry, backup and tested rollback route before flashing. |
+
+## BakaSU v4.2.0-rc3 — integration decision
+
+- Upstream: https://github.com/Baka-SU/BakaSU
+- Requested release: https://github.com/Baka-SU/BakaSU/releases/tag/v4.2.0-rc3
+- Release is prerelease and provides manager APK assets; APK presence is not kernel-side integration.
+- Upstream states older non-GKI kernels need manual integration. For this custom non-GKI target, use `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`; leave Tracepoint hook and SUSFS out of the initial integration.
+- Exact source audit found the target 5.10.3 tree lacks mandatory Manual Hook call names in `fs/exec.c`, `fs/open.c`, `fs/stat.c` and `kernel/reboot.c`. Function presence alone does not mean hooks are integrated.
+- The BakaSU setup script must not be run unreviewed: it can pull moving source state and edit target Kconfig/Kbuild. Use exact pinned source and reviewed patches.
+- Detailed records: `docs/BAKASU_INTEGRATION_AUDIT.md` and `docs/BAKASU_MANUAL_HOOK_SOURCE_AUDIT.md`.
+
+## Immediate next framework: KGSL clock-retention provider
+
+The latest KGSL provider audit compared the pinned target and Beryllium 5.4 donor:
+- Target `clk_regmap` lacks the donor's `clk_regmap_ops.set_flags`, registry/identity validation and associated registration fields.
+- Target `clk_branch2_ops` lacks the donor's `clk_branch2_set_flags` callback used to control peripheral-off, retain-peripheral and retain-memory CBCR bits.
+- Adding only `include/linux/clk/qcom.h` or a no-op `qcom_clk_set_flags()` would compile around the interface but would not implement the required GPU power-retention behavior.
+- Next work is a minimal call-site-driven provider patch: map the exact A6xx clock IDs and flags, port only the necessary callback/registration path, validate the SDM845 GPUCC register definitions, add focused static/build checks, and keep the patch isolated/revertible. Do not import the donor's whole clock framework.
+- `qcom_clk_dump()` is diagnostic and can be deferred unless an active required call site proves otherwise.
+- No clock provider source changes are claimed in this checkpoint.
+
+## Required evidence before advancing to image packaging
+
+1. Clean, reproducible full kernel compile succeeds on the pinned source and config.
+2. All required Kconfig/Kbuild dependencies are closed; no unresolved symbols or fake-success hardware stubs.
+3. Generated DTB and reserved-memory map match the selected Beryllium board revision.
+4. Android vendor-facing ABI checks pass, including 32-bit compat where relevant.
+5. First-stage ext4 mount and actual Arrosos13 boot are verified on hardware with logs.
+6. Display, touch, GPU, thermal, memory, USB/charging and camera are tested individually.
+7. Magisk and BakaSU are each tested as separate root paths.
+8. Recovery/rollback is verified.
+
+Until those gates pass, keep `Image.gz`, flash ZIP and firmware writes deferred.
