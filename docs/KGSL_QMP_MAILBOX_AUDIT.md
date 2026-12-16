@@ -95,3 +95,25 @@ The 5.4 qmp_aop node describes 0xc300000/0x100000 message RAM and 0x1799000c/4 I
 5. Only then implement the minimal controller/transport, run W=1 compile and DT validation, and test AOP message flow plus remoteproc/QDSS clients on hardware.
 
 No QMP implementation or DTS enablement is made by this inventory update.
+
+
+## Target 5.10 AOSS implementation and resource ownership — 2026-12-16
+
+Direct inspection of the pinned target pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903 shows that drivers/soc/qcom/qcom_aoss.c is not merely a consumer wrapper. It is itself the qcom,sdm845-aoss-qmp platform driver and owns the AOSS QMP protocol lifecycle:
+
+- Maps the DT memory resource reg = <0 0x0c300000 0 0x100000>.
+- Acquires mailbox channel 0 from &apss_shared and uses it as the doorbell (mbox_send_message / mbox_client_txdone).
+- Requests GIC SPI 389 itself using devm_request_irq(... IRQF_ONESHOT, "aoss-qmp", ...).
+- Validates QMP magic and protocol version 1, negotiates link/channel state, then serializes message-RAM transactions and waits for the remote side to clear the message length.
+- Registers QDSS clock support, generic power domains and AOSS cooling devices. Target DTS consumers reference &aoss_qmp for remoteproc load-state power domains and CoreSight/STM APB clock paths.
+
+This sharpens the previous shared-resource warning: the target already has an active AOSS QMP implementation and a defined doorbell/IRQ/message-RAM contract. The donor 5.4 drivers/mailbox/msm_qmp.c is a separate mailbox-controller architecture exposing per-channel struct qmp_pkt transactions. It cannot be dropped on top of the target AOSS driver without first reconciling who owns the message RAM, how IRQ 389 is delivered/acknowledged, the doorbell channel, packet framing and the target AOSS services. Do not assume the two implementations are interchangeable merely because both use the name QMP.
+
+### Safe decision / next design gate
+
+1. Preserve the existing target AOSS driver and its services as the baseline; do not replace it or add another handler for the same resource yet.
+2. Audit the actual target KGSL/GMU source tree and DT mailbox references to determine whether it already has a target-compatible AOP client. The donor GMU expects mailbox channel 0 and struct qmp_pkt; that contract must be implemented deliberately, not emulated by a blind cast into the target AOSS string-message protocol.
+3. If GMU needs a new packet channel, design a single provider/resource owner that preserves AOSS link negotiation, QDSS clock, power domains, cooling, remoteproc and CoreSight clients. Document message layout and IRQ/doorbell routing before code.
+4. Only after design review, implement a minimal adapter/provider patch and validate with W=1 compile, DT schema/DTB checks, and hardware tests for AOSS, remoteproc, QDSS and GMU.
+
+Current status: target AOSS owner mapped; donor 5.4 QMP packet API mapped; no compatible GMU bridge proven; no QMP source or DTS change made. KGSL/A6xx integration remains blocked by this transport/API gap.
