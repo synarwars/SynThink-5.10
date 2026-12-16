@@ -246,7 +246,7 @@ jobs:
           for file in source-commit.txt build.log; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
-          for file in kernel/out/dist/vmlinux kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/SHA256SUMS; do
+          for file in kernel/out/dist/vmlinux kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/SHA256SUMS; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
 
