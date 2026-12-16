@@ -1230,3 +1230,7 @@ Source-tree gaps: no legacy KGSL `drivers/gpu/msm`; no SDM845 vendor `camera_v2`
 Still not boot-ready: four other board DTB variants, reserved-memory semantic parity, vendor 4.9 ABI ports, GPU/camera/charger/touch firmware and hardware validation, Magisk/BakaSU runtime tests, encrypted `/data`, physical boot and stutter/thermal/charging/camera/suspend tests. `Image.gz` remains deferred.
 
 Detailed evidence: [Build #306 verification and next hardware stage](BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md). Local `/mnt/data/SynThink-5.10` is not synchronized because this runtime cannot resolve `github.com`.
+
+## Touchscreen compatibility correction
+
+Build #306 confirms generic NVT NT36XXX and EDT FT5x06 objects compile as built-ins. It does not establish vendor panel compatibility. The target's NVT compatible/property contract still differs from ROM `novatek,NVT-ts`; generic EDT FT5452/FT8719 match data is not the Xiaomi `focaltech,focal` vendor protocol. The Akedore FTS reference depends on Xiaomi DRM notifier/display callbacks, `tp_common.h`, charger hook and firmware/pramboot assets. DT2W is not hardware-verified; DT2S remains a userspace/display policy unless the ROM defines a kernel input contract. Details: [touch/display reference](AKEDORE-TOUCH-DISPLAY-REFERENCE.md).
