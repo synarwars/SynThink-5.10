@@ -1,3 +1,10 @@
+## Current Build #311 status — 2026-12-16 18:05 UTC
+
+The earlier sections that describe BakaSU as not yet linked are historical and superseded by Build #311. The current build script fetches the exact pinned commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`, stages the kernel subtree and Manual Hook call sites, selects `CONFIG_KSU=y` + `CONFIG_KSU_MANUAL_HOOK=y`, disables Tracepoint and SUSFS, and compiles the BakaSU subtree. Build #311 logs identify BakaSU v4.2.0-rc3 and the Manual Hook selection; the compile and Kbuild source checks pass.
+
+Still unverified: BakaSU manager detection, root grant/revoke, SELinux runtime, app process execution, reboot, suspend/resume, and physical POCO F1 boot. The source compile does not establish working root access. Magisk ramdisk preservation is separate and untested; simultaneous module-manager support is not promised.
+
+See [current continuation ledger](bringup/CONTINUATION_STATUS_2026-12-16_1805.md).
 # BakaSU / ReSukiSU v4.2.0-rc3 Integration Plan
 
 Updated: 2026-12-15
