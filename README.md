@@ -1,3 +1,4 @@
+- [FT5452 gesture RFC review and Linux 5.10 adaptation plan](docs/bringup/FT5452_GESTURE_RFC_REVIEW_2026-12-16.md)
 - [Latest continuation — Build #339 and touch wake CI verified (2026-12-16 23:40 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2340.md)
 - [Latest continuation — touchscreen wake lifecycle CI gate (2026-12-16 23:25 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2325.md)
 - [Latest continuation — Build #338 artifact review and next release gates (2026-12-16 22:50 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2250.md)
