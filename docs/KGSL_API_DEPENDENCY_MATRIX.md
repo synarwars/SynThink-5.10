@@ -136,3 +136,8 @@ The pinned Linux 5.10.3 target was checked directly against the Akedore-neo Bery
 - Target arm-smmu-qcom provider exists; KGSL context-bank/domain semantics still need a detailed call-site comparison.
 
 Detailed evidence and next gates: `docs/KGSL_STAGE_B_PROVIDER_AUDIT.md`. **Stage B remains PARTIAL; no provider or KGSL code has been imported.**
+
+
+## Stage C provider ownership closure — 2026-12-16
+
+The QMP dependency is now classified as a shared-resource/provider-ownership blocker, not a missing-header-only task. Target `qcom_aoss.c` owns the AOP message RAM and SPI 389 and also supplies QDSS clock, power-domain and cooling services. Donor `msm_qmp.c` uses the same resources with a separate packet/channel protocol and requests the IRQ with `IRQF_SHARED`; target AOSS does not. Do not add the donor controller as a second driver or alter IRQ flags in isolation. A single-owner migration/multiplexer design must preserve all current AOSS clients before the GMU packet API can be integrated. See `docs/KGSL_STAGE_C_QMP_TRANSPORT_AUDIT.md`.
