@@ -43,6 +43,8 @@ jobs:
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0003-edt-ft5452-ft8719-compatible.patch"
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0004-edt-ft5x06-iovcc-regulator.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0004-edt-ft5x06-iovcc-regulator.patch"
+          git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0005-nt36xxx-double-tap-wake.patch"
+          git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0005-nt36xxx-double-tap-wake.patch"
           python3 - <<'PY'
           from pathlib import Path
 
@@ -65,6 +67,11 @@ jobs:
                   text = text.replace(old, new)
               elif new not in text:
                   raise SystemExit(f"neither old nor new DTS property found: {old!r}")
+          reset_property = 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;'
+          if reset_property not in text:
+              raise SystemExit("Beryllium NVT reset-gpios property missing")
+          if 'wakeup-source;' not in text:
+              text = text.replace(reset_property, reset_property + '\\n                wakeup-source;', 1)
           path.write_text(text)
           PY
           git -C kernel apply --check "$GITHUB_WORKSPACE/patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
@@ -77,8 +84,12 @@ jobs:
           grep -Fq 'devm_regulator_get_optional(&client->dev, "iovcc")' kernel/drivers/input/touchscreen/edt-ft5x06.c
           grep -Fq 'regulator_enable(tsdata->iovcc)' kernel/drivers/input/touchscreen/edt-ft5x06.c
           grep -Fq '  iovcc-supply:' kernel/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
+          grep -Fq 'NT36XXX_CMD_ENTER_WKUP_GESTURE' kernel/drivers/input/touchscreen/nt36xxx.c
+          grep -Fq 'NT36XXX_GESTURE_DOUBLE_TAP' kernel/drivers/input/touchscreen/nt36xxx.c
+          grep -Fq 'wakeup-source: true' kernel/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
           grep -Fq 'compatible = "novatek,nt36672a";' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          grep -Fq 'wakeup-source;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           ! grep -Fq 'reset-gpio = ' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq '      - novatek,nt36672a' kernel/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
           grep -Fq '/delete-node/ &xbl_mem;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
