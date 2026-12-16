@@ -171,3 +171,21 @@ The Build #185 diagnostic artifact was downloaded and its actual DTB parsed:
 - Full details and checksums: `docs/BERYLLIUM_BOARD_RESERVED_MEMORY_AUDIT.md`.
 
 Updated gate: generated-DTB board identity and XBL output = STATIC PASS. Complete reserved-memory/firmware ownership = BLOCKED. Physical boot = NOT TESTED.
+
+
+## Build #185 resolved-config gap review — 2026-12-16
+
+The actual `kernel.config` from artifact 16954165149 was inspected; see `docs/BUILD_185_CONFIG_GAP_AUDIT.md`.
+
+Confirmed configured: ext4/F2FS, Android Binder/ashmem, PSI/memcg/swap/zRAM, BakaSU Manual Hook, Qualcomm CPUFreq HW, generic thermal, DRM/MSM DSI, UFS/QCOM, and USB gadget/Type-C framework.
+
+Material blockers or incomplete providers:
+- Graphics: DRM/MSM is enabled, but the Arrosos13 vendor KGSL/SDE/legacy ION ABI remains a separate and currently blocked path. Do not assume DRM/MSM replaces KGSL.
+- Thermal: generic thermal framework is enabled but `CONFIG_QCOM_TSENS` is unset; sensor and calibration closure remains open.
+- USB: DWC3 gadget is enabled, but DWC3 host/dual-role and Qualcomm PMIC Type-C integration are not selected; OTG/host and charging are not closed.
+- Charging: generic power_supply is enabled, but the actual Beryllium charger/gauge provider is not yet identified and validated.
+- Camera: generic media/V4L2 symbols do not establish Qualcomm ISP/ICP, sensor, firmware or vendor camera ABI support.
+- Touch: NVT is selected but not runtime verified; FTS is not selected and its vendor binding/notifier path remains unresolved.
+- Root: BakaSU Manual Hook is configured; Magisk ramdisk and manager/root-grant behavior remain untested.
+
+No configuration or driver changes were made from this gap review. Missing symbols must not be enabled blindly; each requires exact DTS, Kconfig/Kbuild, vendor 4.9 ABI, firmware and power/resource review.
