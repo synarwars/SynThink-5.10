@@ -81,3 +81,25 @@ No proof has yet been established that the exact Beryllium DT stream IDs, GPU SI
 - Target IOMMU API: https://github.com/pundiramit/linux/blob/8675b51ec28a3feafed4e230dd9f62f11b3d8903/include/linux/iommu.h
 - Donor KGSL IOMMU: https://github.com/umrsrn1318/akedore-neo/blob/435c610eeec8938f69134a63e7723fdb9c8fe6ed/drivers/gpu/msm/kgsl_iommu.c
 - Donor Qualcomm IOMMU API: https://github.com/umrsrn1318/akedore-neo/blob/435c610eeec8938f69134a63e7723fdb9c8fe6ed/include/linux/iommu.h
+
+
+## Additional pinned-DT and context-topology comparison (2026-12-16)
+
+The pinned target's `arch/arm64/boot/dts/qcom/sdm845.dtsi` (blob `38486cd3b5b4a4c7670d70de4d9e5e981ba8041f`) already describes:
+- GPU `qcom,adreno-630.2` / `qcom,adreno` at `0x05000000`, with `iommus = <&adreno_smmu 0>` (GPU SID 0).
+- GMU at `0x0506a000`, attached to the same Adreno SMMU node with its own stream ID.
+- Adreno SMMU at `0x05040000`, compatible `qcom,sdm845-smmu-v2` / `qcom,smmu-v2`, with its own IRQs, clocks and GPU power domain.
+- A separate Apps SMMU at `0x15000000`.
+
+The Beryllium overlay `sdm845-xiaomi-beryllium.dts` (blob `711b0696eea3e6488e9f865f55fb20cb1ef0dc62`) does not define another SMMU node. The 5.4 donor `msm-arm-smmu-sdm845.dtsi` (blob `fa624a51c36ba7e96693108585272db5cefde3b4`) defines a KGSL SMMU at the same physical base `0x05040000`; its GPU DTS adds child context devices for user, secure, GMU-user and GMU-kernel paths. This confirms that donor and target describe the same physical SMMU resource with different driver-facing topology. Do not add both nodes.
+
+The target provider's `qcom_adreno_smmu_alloc_context_bank()` reserves context bank 0 for GPU SID 0 and allocates non-GPU domains from context bank 1 onward. Its `adreno_smmu_priv` API is only two callbacks (`get_ttbr1_cfg`, `set_ttbr0_cfg`). The donor KGSL implementation additionally expects vendor domain attributes for dynamic domains, process IDs, context-bank selection, TTBR0/context ID reads, split tables, LLC hints and secure VMID. Target DRM/MSM `msm_iommu.c` is a useful reference for TTBR0 page-table configuration through the callback, but is not a KGSL adapter.
+
+**New decision detail:** preserve target `adreno_smmu` and `apps_smmu` as the only hardware owners. Translate donor's named context-bank topology into a provider-owned design. Do not let KGSL directly program context-bank registers while the target provider owns context-bank allocation and TTBR setup.
+
+Additional evidence blobs:
+- Target `arm-smmu-qcom.c`: `4b2e391cb673d774bd5dfd8e7a94939f7599cb60`.
+- Target `adreno-smmu-priv.h`: `a889f28afb424f205e02a11cc27a8634bec14313`.
+- Target DRM/MSM IOMMU adapter: `22ac7c692a81d30f9a6d7da60a75842efc69c4a3`.
+- Donor `kgsl_iommu.h`: `2163c15a410c0f6973fb141adf021526cf6946d4`.
+- Donor `sdm845-gpu.dtsi`: `b36e79e7da95a39be18eb2c7ae72e97b67cb0a13`.
