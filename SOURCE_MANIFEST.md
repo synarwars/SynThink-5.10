@@ -112,3 +112,11 @@ tracking a moving branch head.
 - Generated DTB board ID `(69,0)`, MSM ID `(321,0x20001)`, and XBL reservation `0x85d00000 + 0x200000` were verified. 21 reserved-memory intervals had no pairwise overlap within the generated DTB.
 - Full evidence: `docs/BUILD_185_SOURCE_STAGE_AUDIT.md` and `docs/BERYLLIUM_BOARD_RESERVED_MEMORY_AUDIT.md`.
 - Important: build success and static DTB checks are not physical boot proof. ROM-vs-target reserved-memory ownership, exact bootloader-selected FDT, vendor ABI, graphics and hardware runtime remain open.
+
+
+## Build #185 resolved-config audit
+
+- Actual resolved configuration and subsystem gaps are recorded in `docs/BUILD_185_CONFIG_GAP_AUDIT.md`.
+- Important distinction: generic DRM/MSM DSI, thermal, USB gadget, Type-C, and V4L2 symbols being enabled do not prove compatibility with Arrosos13's vendor KGSL/SDE, Qualcomm TSENS, PMIC charger/dual-role USB, or camera ISP stack.
+- Known missing/unclosed items include KGSL/SDE/legacy ION vendor ABI, QCOM_TSENS, DWC3 host/dual-role, Qualcomm PMIC Type-C, charger/gauge provider, camera ISP/ICP chain, FTS binding/driver and runtime NVT probe.
+- No config or driver was changed in this audit. These are blockers requiring source/DTS/firmware/API closure before device boot testing.
