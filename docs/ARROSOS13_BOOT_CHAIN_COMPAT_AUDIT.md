@@ -68,3 +68,21 @@ This narrows the boot compatibility work substantially: use 4.9.337 for exact RO
 The 4.9/5.4 vendor DTS identifies NVT as novatek,NVT-ts with vddio/LAB/IBB, GPIO31 IRQ, GPIO32 reset, TP vendor 0x46 and hardware revisions 1/2. The target generated DTB still differs. The same vendor DTS carries an alternate FocalTech node sharing GPIO/reset/rail resources. Only one panel variant may be enabled.
 
 The 5.4.302 donor has KGSL A6xx/GMU, techpack/display, camera-sdm845, techpack/audio, QPNP SMB2, FG Gen3 and SMB1355. The 5.10.3 target lacks those vendor stacks; this is now the explicit porting backlog, not an assumed working feature set.
+
+## Build #215 evidence and exact next requirement
+
+Build #215 completed source compile/link and DTB structural audit. Artifact hashes and findings are recorded in BUILD_215_VERIFIED_SOURCE_DTB_AUDIT.md. The generated DTB root IDs match the Beryllium MP v2.1 identity described by an external Beryllium boot-chain project, but this is not a substitute for the actual Arrosos13 boot image or live FDT.
+
+External Beryllium reference:
+- The Bergamota project describes stock POCO F1 boot.img as header v1 with 21 DTBs appended to the gzipped kernel, and identifies a Beryllium MP v2.1 candidate using msm-id 0x141/0x20001 and board-id 0x45/0. This is a useful hypothesis for the stock device, not proof that the user's installed Arrosos13 ROM has an identical boot image.
+- AOSP documents distinct boot-image and DTB placement rules by header/GKI generation. Android 13 version naming alone cannot establish whether a device uses boot, vendor_boot, init_boot or appended DTBs.
+- The upstream Beryllium bring-up notes a bootloader-specific SMMU/splash framebuffer handoff hazard and later reserved-memory changes. Treat SMMU, display splash ownership and reserved memory as a mandatory compatibility gate.
+
+References:
+- https://github.com/goose-archives/Bergamota
+- https://source.android.com/docs/core/architecture/bootloader/boot-image-header
+- https://source.android.com/docs/core/architecture/bootloader/dtb-images
+- https://lkml.iu.edu/hypermail/linux/kernel/2008.2/09583.html
+- https://fossies.org/linux/kernel/v5.10/linux-5.10.276.tar.xz/linux-5.10.276/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+
+Do not generate the final boot payload until the original Arrosos13 boot.img and running FDT (/sys/firmware/fdt) have been captured and decoded. The 21-DTB appended-kernel layout remains a candidate, not a confirmed property of this ROM.
