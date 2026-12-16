@@ -380,9 +380,9 @@ echo "ZRAM backing contract: writeback interface enabled; no automatic writeback
 echo "Resolved storage/root config:"
 grep -E '^CONFIG_(MODULES|SWAP|ZSMALLOC|ZRAM|ZRAM_WRITEBACK|BLK_CGROUP|IOSCHED_BFQ|BFQ_GROUP_IOSCHED|EXT4_FS|F2FS_FS|VFAT_FS|DM_VERITY|DM_CRYPT|FS_ENCRYPTION|FS_ENCRYPTION_INLINE_CRYPT|BLK_INLINE_ENCRYPTION)=' "$OUT_DIR/.config"
 
-# Build the kernel core, loadable modules and device trees first.
-# Image.gz is intentionally deferred until the kernel structure is validated.
-make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux modules dtbs
+# Build the kernel core, uncompressed ARM64 Image, loadable modules and DTBs.
+# Image.gz remains deferred; the raw Image is exported for boot-image integration.
+make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux Image modules dtbs
 
 # Validate identity tuples for Beryllium DTBs actually present in this source.
 # Missing vendor board variants are reported as deferred, never synthesized.
@@ -391,14 +391,17 @@ DTB_DIR="$OUT_DIR/arch/arm64/boot/dts/qcom"
 bash "$SCRIPT_DIR/verify-beryllium-dtb-matrix.sh" "$DTB_DIR"
 
 VMLINUX="$OUT_DIR/vmlinux"
+IMAGE="$OUT_DIR/arch/arm64/boot/Image"
 DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
 test -s "$VMLINUX"
+test -s "$IMAGE"
 test -s "$DTB"
 bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" mp-v2.1 "$DTB"
 mkdir -p "$OUT_DIR/dist"
 cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
 # Keep a flat artifact copy and the canonical kernel-tree paths expected by CI.
 cp "$VMLINUX" "$OUT_DIR/dist/vmlinux"
+cp "$IMAGE" "$OUT_DIR/dist/Image"
 cp "$DTB" "$OUT_DIR/dist/"
 mkdir -p "$OUT_DIR/dist/arch/arm64/boot/dts/qcom"
 cp "$DTB" "$OUT_DIR/dist/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
@@ -423,6 +426,6 @@ grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
 echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
-sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" "$OUT_DIR/dist/modules.list" "$OUT_DIR/dist/modules.count" "$OUT_DIR/dist/modules.builtin" "$OUT_DIR/dist/modules.builtin.count" > "$OUT_DIR/dist/SHA256SUMS"
+sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/Image" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" "$OUT_DIR/dist/modules.list" "$OUT_DIR/dist/modules.count" "$OUT_DIR/dist/modules.builtin" "$OUT_DIR/dist/modules.builtin.count" > "$OUT_DIR/dist/SHA256SUMS"
 sha256sum -c "$OUT_DIR/dist/SHA256SUMS"
-echo "Kernel core, modules and beryllium DTB verified. Loadable modules found: $MODULE_COUNT. Built-in inventory entries: $BUILTIN_COUNT. Image.gz remains deferred."
+echo "Kernel core, uncompressed ARM64 Image, modules and beryllium DTB verified. Loadable modules found: $MODULE_COUNT. Built-in inventory entries: $BUILTIN_COUNT. Image.gz remains deferred."
