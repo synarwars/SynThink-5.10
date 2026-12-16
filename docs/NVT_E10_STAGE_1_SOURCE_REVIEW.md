@@ -116,3 +116,14 @@ Until the 5.10-native E10 port closes these contracts, keep the generic baseline
 - BOOT PASS: exact POCO F1 + exact Arrosos13 build boots, Android userspace starts, storage mounts, and core hardware/root tests pass.
 
 Current NVT E10 status: donor source reviewed; implementation not yet ported; firmware, live FDT, power/IRQ and gesture runtime remain open. Do not mark DT2W/DT2S or physical boot complete.
+
+
+## Build-pipeline correction discovered after Stage 1 review
+
+The current build helper `.github/scripts/build-beryllium.sh` applies `tools/apply_nvt_beryllium_patch.py` to the generic `drivers/input/touchscreen/nt36xxx.c`. That applicator adds the generic `novatek,nt36672a` compatible and optional `vdd/vio` regulator handling. This is not the exact ROM vendor E10 contract:
+- ROM E10 compatible: `novatek,NVT-ts`.
+- ROM E10 rails: `vddio`, `lab`, `ibb`.
+- ROM E10 firmware selection: `novatek_nt36672_e10_hw01.fw` / `novatek_nt36672_e10_hw02.fw`.
+- ROM E10 wake path: vendor gesture packet parser and IRQ-wake lifecycle.
+
+Consequently, Build #218 proves the generic NT36xxx baseline compiles, not that NVT E10 is integrated. Added `tools/audit_nvt_e10_contract.py` and a build-workflow diagnostic step so CI records the gap explicitly. The next implementation must be a separate 5.10-native E10 port; do not relabel the generic driver as full E10 support.
