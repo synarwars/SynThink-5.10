@@ -97,7 +97,7 @@ The patch-validation regression was in the older workflow revision, which assert
 - Build #220 compiled the kernel core, modules and DTB, then failed only in the output verification gate because `out/dist/vmlinux` was not staged. The build script now stages `vmlinux` plus both flat and canonical nested DTB copies.
 - The first FT5x06 patch attempt had malformed unified-diff hunk counts. Actions #224/#225 and patch validation #16 correctly caught this before compilation. The patch has since been replaced with corrected hunks.
 - A local structural/context validation against the exact pinned 5.10.3 source confirms all three driver hunks and the DT binding hunk match the source text. This is a preliminary check; GitHub Actions remains the authoritative `git apply`/compile gate.
-- Latest full build #227 and patch validation #18 are running on commit `afcbda6`. Earlier run #226 / validation #17 used the immediately preceding patch revision and should not be treated as final.
+- Patch validation #18 passed on commit `afcbda6`; full build #227 is still in progress on that same source revision. Earlier run #226 / validation #17 used the immediately preceding patch revision and should not be treated as final.
 - Build #220 diagnostic artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49737215542
 
 ### FocalTech support boundary
