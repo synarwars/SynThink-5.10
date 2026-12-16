@@ -198,3 +198,8 @@ Donor uses downstream techpack SDE/DSI with custom-client behavior, panel/backli
 - Camera: generic CAMSS is not proof of Android SDM845 vendor camera ABI; vendor camera/firmware, memory and SMMU contract remain open.
 - Memory: board carveouts inventoried; LMK/LMKD, PSI, zRAM, CMA, reclaim and allocator compatibility remain open.
 - Audio/WCN3990/UFS/SD device tree nodes exist; vendor firmware and userspace integration not proven. See `docs/STAGE_I_BERYLLIUM_HARDWARE_FEATURE_AUDIT.md`.
+
+
+## Stage J — root/security/runtime compatibility — 2026-12-16
+
+Build #205 compiled `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y` and BakaSU built-in objects; this does not prove manager handshake, root grant, modules, SELinux policy or runtime stability. Magisk remains a separate ramdisk/boot-image path and is not tested. SELinux enforcing, hook ABI, namespace/overlay behavior, module services, AVB/fstab and suspend/resume remain open. See `docs/STAGE_J_ROOT_SECURITY_RUNTIME_AUDIT.md`.
