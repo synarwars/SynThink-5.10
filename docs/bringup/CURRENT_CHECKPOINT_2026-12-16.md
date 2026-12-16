@@ -85,3 +85,16 @@ A targeted patch has since been added to explicitly initialize the local arm64 K
 ## Release gate
 
 No flashable release, bug-free claim, all-hardware-supported claim, or bootability claim until the exact Beryllium board/panel, boot chain, encrypted storage, vendor HAL interfaces, root modes, touch/display, power/thermal, camera, USB/charging and stability have passed physical-device testing.
+
+
+---
+
+## Newest checkpoint — Build #309 passed; raw Image build queued (2026-12-16 16:14 UTC)
+
+Build #309 is the latest completed full build: [run 49838207464](https://github.com/synarwars/SynThink-5.10/actions/runs/49838207464), all 12 steps passed. Its artifact is diagnostics only, not flashable. The build framework now adds the uncompressed ARM64 `Image` target and exports it to `out/dist/Image`; `Image.gz` remains deferred.
+
+- Build #310: [run 49842804344](https://github.com/synarwars/SynThink-5.10/actions/runs/49842804344), compiling the new raw Image target.
+- Build #311: [run 49842839718](https://github.com/synarwars/SynThink-5.10/actions/runs/49842839718), newest workflow revision; toolchain setup passed and source checkout/build were still running at the last check.
+- Patch validation #86: [run 49842803365](https://github.com/synarwars/SynThink-5.10/actions/runs/49842803365), passed.
+
+Do not call raw Image flashable. After the newest build passes, integrate it into a temporary boot image using the exact ArrowOS 13 boot image, actual board-matched DTB and preserved Android boot v1 ramdisk/header/AVB metadata. No physical boot has yet been verified. Local GitHub checkout synchronization is blocked in this environment by DNS resolution failure; repository updates are committed to GitHub and this limitation is explicit.
