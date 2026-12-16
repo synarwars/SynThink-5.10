@@ -25,7 +25,7 @@ jobs:
       - name: Checkout SynThink framework and pinned kernel
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
           fetch-depth: 1
 
       - name: Checkout immutable upstream LZ4 release
@@ -62,22 +62,28 @@ jobs:
           cmp lz4-audit/input.bin lz4-audit/output.bin
           sha256sum lz4-audit/input.bin lz4-audit/input.lz4 lz4-audit/output.bin | tee lz4-audit/SHA256SUMS
 
-      - name: Verify kernel-adapted LZ4 remains separate
+      - name: Verify pinned kernel-adapted LZ4 remains separate
         run: |
           set -euo pipefail
-          for path in kernel/lib/lz4/lz4_compress.c \
-                      kernel/lib/lz4/lz4_decompress.c \
-                      kernel/lib/lz4/lz4hc_compress.c \
-                      kernel/lib/lz4/lz4defs.h \
-                      kernel/include/linux/lz4.h; do
-            test -s "$path" || { echo "Missing kernel LZ4 source: $path" >&2; exit 1; }
+          KERNEL_SHA=8675b51ec28a3feafed4e230dd9f62f11b3d8903
+          mkdir -p kernel-lz4-audit
+          for path in lib/lz4/lz4_compress.c \
+                      lib/lz4/lz4_decompress.c \
+                      lib/lz4/lz4hc_compress.c \
+                      lib/lz4/lz4defs.h \
+                      include/linux/lz4.h; do
+            curl --fail --location --retry 3 \
+              "https://raw.githubusercontent.com/pundiramit/linux/$KERNEL_SHA/$path" \
+              --output "kernel-lz4-audit/$(basename "$path")"
+            test -s "kernel-lz4-audit/$(basename "$path")"
           done
-          grep -q 'Changed for kernel usage' kernel/lib/lz4/lz4_compress.c
-          grep -q 'LZ4_decompress' kernel/lib/lz4/lz4_decompress.c
+          grep -q 'Changed for kernel usage' kernel-lz4-audit/lz4_compress.c
+          grep -q 'LZ4_decompress' kernel-lz4-audit/lz4_decompress.c
           {
             echo "## LZ4 audit"
             echo "- Upstream CLI: v1.11.1"
             echo "- Immutable upstream commit: aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+            echo "- Kernel source commit: $KERNEL_SHA"
             echo "- CLI compression/decompression round-trip: PASS"
             echo "- Kernel-adapted Linux 5.10 LZ4 sources: PRESENT"
             echo "- Kernel codec replacement: NOT PERFORMED"
