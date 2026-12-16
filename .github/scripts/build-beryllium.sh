@@ -133,6 +133,52 @@ grep -Fq 'device_may_wakeup(dev) && tsdata->has_gesture' "$FTS_DRIVER"
 grep -Fq '.has_gesture = true' "$FTS_DRIVER"
 grep -Fq 'wakeup-source: true' "$FTS_BINDING"
 
+# BakaSU v4.2.0-rc3 is pinned as a full Git checkout because its Kbuild
+# verifies the parent .git directory and derives its version from Git tags.
+KSU_COMMIT="239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb"
+KSU_DIR="$KERNEL_DIR/KernelSU"
+if [ ! -d "$KSU_DIR/.git" ]; then
+  rm -rf "$KSU_DIR"
+  git clone --filter=blob:none --no-checkout --branch v4.2.0-rc3 \
+    https://github.com/Baka-SU/BakaSU.git "$KSU_DIR"
+fi
+git -C "$KSU_DIR" checkout --detach "$KSU_COMMIT"
+test "$(git -C "$KSU_DIR" rev-parse HEAD)" = "$KSU_COMMIT"
+rm -rf "$KERNEL_DIR/drivers/kernelsu"
+ln -s ../KernelSU/kernel "$KERNEL_DIR/drivers/kernelsu"
+
+python3 - "$KERNEL_DIR/drivers/Kconfig" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+entry = 'source "drivers/kernelsu/Kconfig"'
+if entry not in source:
+    pos = source.rfind("endmenu")
+    if pos < 0:
+        raise SystemExit("drivers/Kconfig has no endmenu insertion point")
+    source = source[:pos] + entry + "\\n\\n" + source[pos:]
+    path.write_text(source)
+PY
+if ! grep -Fq 'obj-$(CONFIG_KSU) += kernelsu/' "$KERNEL_DIR/drivers/Makefile"; then
+  printf '\\nobj-$(CONFIG_KSU) += kernelsu/\\n' >> "$KERNEL_DIR/drivers/Makefile"
+fi
+
+KSU_HOOK_PATCH="$SCRIPT_DIR/../patches/beryllium/0007-bakasu-manual-hooks.patch"
+if ! grep -Fq 'ksu_handle_post_execveat' fs/exec.c; then
+  git apply --check "$KSU_HOOK_PATCH"
+  git apply "$KSU_HOOK_PATCH"
+fi
+grep -Fq 'ksu_handle_execveat' fs/exec.c
+grep -Fq 'ksu_handle_post_execveat' fs/exec.c
+grep -Fq 'ksu_handle_faccessat' fs/open.c
+grep -Fq 'ksu_handle_stat' fs/stat.c
+grep -Fq 'ksu_handle_newfstat_ret' fs/stat.c
+grep -Fq 'ksu_handle_fstat64_ret' fs/stat.c
+grep -Fq 'ksu_handle_sys_reboot' kernel/reboot.c
+echo "BakaSU v4.2.0-rc3 source and manual hook contracts staged."
+
 # The Beryllium NT36672A firmware supports host command 0x13 and double-tap
 # gesture ID 15. Only enable wake mode when the DT node opts in.
 NVT_GESTURE_PATCH="$SCRIPT_DIR/../patches/beryllium/0005-nt36xxx-double-tap-wake.patch"
@@ -215,6 +261,17 @@ MAKE_ARGS=(
 
 make "${MAKE_ARGS[@]}" beryllium_defconfig
 
+# Non-GKI Beryllium requires BakaSU's manual syscall hook path. Automatic
+# LSM/input hooks remain enabled; SUSFS is intentionally not enabled here.
+bash scripts/config --file "$OUT_DIR/.config" --enable KSU
+bash scripts/config --file "$OUT_DIR/.config" --enable KSU_MANUAL_HOOK
+bash scripts/config --file "$OUT_DIR/.config" --disable KSU_TRACEPOINT_HOOK
+bash scripts/config --file "$OUT_DIR/.config" --enable KSU_MANUAL_HOOK_AUTO_SETUID_HOOK
+bash scripts/config --file "$OUT_DIR/.config" --enable KSU_MANUAL_HOOK_AUTO_INITRC_HOOK
+bash scripts/config --file "$OUT_DIR/.config" --enable KSU_MANUAL_HOOK_AUTO_INPUT_HOOK
+bash scripts/config --disable KSU_SUSFS
+bash scripts/config --file "$OUT_DIR/.config" --set-str KSU_FULL_NAME_FORMAT "BakaSU %TAG_NAME%-%COMMIT_SHA%"
+
 # This ROM uses vendor/device services that may need loadable modules.
 # The base defconfig has CONFIG_MODULES disabled; explicitly enable it.
 bash scripts/config --file "$OUT_DIR/.config" --enable MODULES
@@ -262,14 +319,14 @@ make "${MAKE_ARGS[@]}" olddefconfig
 
 # Print resolved dependency states before enforcing the ZRAM contract. This
 # makes Kconfig dependency pruning visible in the Actions log.
-for symbol in MODULES SWAP BLOCK SYSFS MMU CRYPTO ZSMALLOC ZRAM ZRAM_WRITEBACK; do
+for symbol in MODULES SWAP BLOCK SYSFS MMU CRYPTO ZSMALLOC ZRAM ZRAM_WRITEBACK KSU KSU_MANUAL_HOOK KSU_MANUAL_HOOK_AUTO_SETUID_HOOK KSU_MANUAL_HOOK_AUTO_INITRC_HOOK KSU_MANUAL_HOOK_AUTO_INPUT_HOOK; do
   printf "Kconfig state %-18s " "$symbol"
   bash scripts/config --file "$OUT_DIR/.config" --state "$symbol"
 done
 
 # Core Android + Qualcomm + ROM filesystem/encryption requirements.
 for symbol in \
-  MODULES SWAP ZSMALLOC ZRAM BLK_DEV_INITRD RD_GZIP DEVTMPFS DEVTMPFS_MOUNT TMPFS TMPFS_XATTR TMPFS_POSIX_ACL OVERLAY_FS SECCOMP SECCOMP_FILTER KPROBES KPROBE_EVENTS TRACING KALLSYMS KALLSYMS_ALL HAVE_KPROBES ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
+  MODULES KSU KSU_MANUAL_HOOK KSU_MANUAL_HOOK_AUTO_SETUID_HOOK KSU_MANUAL_HOOK_AUTO_INITRC_HOOK KSU_MANUAL_HOOK_AUTO_INPUT_HOOK SWAP ZSMALLOC ZRAM BLK_DEV_INITRD RD_GZIP DEVTMPFS DEVTMPFS_MOUNT TMPFS TMPFS_XATTR TMPFS_POSIX_ACL OVERLAY_FS SECCOMP SECCOMP_FILTER KPROBES KPROBE_EVENTS TRACING KALLSYMS KALLSYMS_ALL HAVE_KPROBES ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
   EXT4_FS EXT4_FS_SECURITY F2FS_FS VFAT_FS \
   BLOCK BLK_CGROUP BLK_DEV_LOOP IOSCHED_BFQ BFQ_GROUP_IOSCHED MMC MMC_BLOCK MMC_SDHCI MMC_SDHCI_PLTFM MMC_SDHCI_MSM SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
   BLK_DEV_DM DM_VERITY DM_VERITY_AVB DM_CRYPT DM_DEFAULT_KEY \
