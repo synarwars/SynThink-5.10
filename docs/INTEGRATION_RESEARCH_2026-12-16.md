@@ -69,7 +69,7 @@ References:
 ## Current CI checkpoint
 
 The main branch now builds automatically when relevant framework, script, patch or workflow paths change. Two Actions runs were started after the CI workflow update:
-- Patch validation run 12: https://github.com/synarwars/SynThink-5.10/actions/runs/49737208274
-- Full Linux 5.10 build run 220: https://github.com/synarwars/SynThink-5.10/actions/runs/49737215542
+- Patch validation run 12: **SUCCESS** — https://github.com/synarwars/SynThink-5.10/actions/runs/49737208274. The exact pinned 5.10.3 source accepted both Beryllium patches, and the shared NVT DTS transformation/assertions passed.
+- Full Linux 5.10 build run 220: **IN PROGRESS at last poll** — https://github.com/synarwars/SynThink-5.10/actions/runs/49737215542. Host dependencies and pinned Neutron Clang setup passed; source checkout was still running. No kernel compile result is claimed yet.
 
-Their final conclusions must be recorded after completion. Do not mark them green while in progress.
+The patch-validation regression was in the older workflow revision, which asserted the transformed `reset-gpios` property without first running the build script's DTS transformation. The current workflow includes that transformation and passed run 12. Build run 220 must still complete all compile/output checks.
