@@ -99,88 +99,16 @@ grep -q '^CONFIG_PSI=y$' "$OUT_DIR/.config" || fail "PSI is required for Android
 grep -q '^CONFIG_MEMCG=y$' "$OUT_DIR/.config" || fail "Memory cgroups are required for Android lmkd"
 grep -q '^CONFIG_MEMCG_SWAP=y$' "$OUT_DIR/.config" || fail "Memory cgroup swap accounting is required"
 grep -q '^CONFIG_ZSMALLOC=y$' "$OUT_DIR/.config" || fail "zsmalloc is not enabled"
-grep -q '^CONFIG_ZRAM=y "$OUT_DIR/.config" || fail "BakaSU is not built in"
+grep -q '^CONFIG_ZRAM=y$' "$OUT_DIR/.config" || fail "zRAM is not enabled"
 grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' "$OUT_DIR/.config" || fail "BakaSU Manual Hook is not enabled"
 grep -q '^CONFIG_KALLSYMS_ALL=y$' "$OUT_DIR/.config" || fail "BakaSU symbol lookup requires KALLSYMS_ALL"
 grep -q '^CONFIG_COMPAT=y$' "$OUT_DIR/.config" || fail "ARM32 userspace compatibility is not enabled"
 ! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y$' "$OUT_DIR/.config" || fail "GKI2 Tracepoint hook must remain disabled"
 ! grep -q '^CONFIG_KSU_SUSFS=y$' "$OUT_DIR/.config" || fail "SUSFS must remain deferred"
 
-# Source-stage build only: deliberately do not generate Image.gz here.
-make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux dtbs
-DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-[[ -s "$OUT_DIR/vmlinux" ]] || fail "vmlinux was not produced"
-[[ -s "$DTB" ]] || fail "POCO F1 DTB was not produced"
-mkdir -p "$OUT_DIR/dist"
-cp "$OUT_DIR/vmlinux" "$DTB" "$OUT_DIR/dist/"
-cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-(cd "$OUT_DIR/dist" && sha256sum vmlinux sdm845-xiaomi-beryllium.dtb kernel.config > SHA256SUMS)
-ls -lh "$OUT_DIR/dist/"
-echo "Source-stage build completed. Image.gz remains deferred."
- "$OUT_DIR/.config" || fail "zRAM is not enabled"
-grep -q '^CONFIG_QCOM_QFPROM=y "$OUT_DIR/.config" || fail "BakaSU is not built in"
-grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' "$OUT_DIR/.config" || fail "BakaSU Manual Hook is not enabled"
-grep -q '^CONFIG_KALLSYMS_ALL=y$' "$OUT_DIR/.config" || fail "BakaSU symbol lookup requires KALLSYMS_ALL"
-grep -q '^CONFIG_COMPAT=y$' "$OUT_DIR/.config" || fail "ARM32 userspace compatibility is not enabled"
-! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y$' "$OUT_DIR/.config" || fail "GKI2 Tracepoint hook must remain disabled"
-! grep -q '^CONFIG_KSU_SUSFS=y$' "$OUT_DIR/.config" || fail "SUSFS must remain deferred"
-
-# Source-stage build only: deliberately do not generate Image.gz here.
-make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux dtbs
-DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-[[ -s "$OUT_DIR/vmlinux" ]] || fail "vmlinux was not produced"
-[[ -s "$DTB" ]] || fail "POCO F1 DTB was not produced"
-mkdir -p "$OUT_DIR/dist"
-cp "$OUT_DIR/vmlinux" "$DTB" "$OUT_DIR/dist/"
-cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-(cd "$OUT_DIR/dist" && sha256sum vmlinux sdm845-xiaomi-beryllium.dtb kernel.config > SHA256SUMS)
-ls -lh "$OUT_DIR/dist/"
-echo "Source-stage build completed. Image.gz remains deferred."
- "$OUT_DIR/.config" || fail "QCOM QFPROM is required by TSENS"
-grep -q '^CONFIG_QCOM_TSENS=y "$OUT_DIR/.config" || fail "BakaSU is not built in"
-grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' "$OUT_DIR/.config" || fail "BakaSU Manual Hook is not enabled"
-grep -q '^CONFIG_KALLSYMS_ALL=y$' "$OUT_DIR/.config" || fail "BakaSU symbol lookup requires KALLSYMS_ALL"
-grep -q '^CONFIG_COMPAT=y$' "$OUT_DIR/.config" || fail "ARM32 userspace compatibility is not enabled"
-! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y$' "$OUT_DIR/.config" || fail "GKI2 Tracepoint hook must remain disabled"
-! grep -q '^CONFIG_KSU_SUSFS=y$' "$OUT_DIR/.config" || fail "SUSFS must remain deferred"
-
-# Source-stage build only: deliberately do not generate Image.gz here.
-make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux dtbs
-DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-[[ -s "$OUT_DIR/vmlinux" ]] || fail "vmlinux was not produced"
-[[ -s "$DTB" ]] || fail "POCO F1 DTB was not produced"
-mkdir -p "$OUT_DIR/dist"
-cp "$OUT_DIR/vmlinux" "$DTB" "$OUT_DIR/dist/"
-cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-(cd "$OUT_DIR/dist" && sha256sum vmlinux sdm845-xiaomi-beryllium.dtb kernel.config > SHA256SUMS)
-ls -lh "$OUT_DIR/dist/"
-echo "Source-stage build completed. Image.gz remains deferred."
- "$OUT_DIR/.config" || fail "Qualcomm TSENS driver is not enabled"
-grep -q '^CONFIG_KSU=y "$OUT_DIR/.config" || fail "BakaSU is not built in"
-grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' "$OUT_DIR/.config" || fail "BakaSU Manual Hook is not enabled"
-grep -q '^CONFIG_KALLSYMS_ALL=y$' "$OUT_DIR/.config" || fail "BakaSU symbol lookup requires KALLSYMS_ALL"
-grep -q '^CONFIG_COMPAT=y$' "$OUT_DIR/.config" || fail "ARM32 userspace compatibility is not enabled"
-! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y$' "$OUT_DIR/.config" || fail "GKI2 Tracepoint hook must remain disabled"
-! grep -q '^CONFIG_KSU_SUSFS=y$' "$OUT_DIR/.config" || fail "SUSFS must remain deferred"
-
-# Source-stage build only: deliberately do not generate Image.gz here.
-make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux dtbs
-DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-[[ -s "$OUT_DIR/vmlinux" ]] || fail "vmlinux was not produced"
-[[ -s "$DTB" ]] || fail "POCO F1 DTB was not produced"
-mkdir -p "$OUT_DIR/dist"
-cp "$OUT_DIR/vmlinux" "$DTB" "$OUT_DIR/dist/"
-cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-(cd "$OUT_DIR/dist" && sha256sum vmlinux sdm845-xiaomi-beryllium.dtb kernel.config > SHA256SUMS)
-ls -lh "$OUT_DIR/dist/"
-echo "Source-stage build completed. Image.gz remains deferred."
- "$OUT_DIR/.config" || fail "BakaSU is not built in"
-grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' "$OUT_DIR/.config" || fail "BakaSU Manual Hook is not enabled"
-grep -q '^CONFIG_KALLSYMS_ALL=y$' "$OUT_DIR/.config" || fail "BakaSU symbol lookup requires KALLSYMS_ALL"
-grep -q '^CONFIG_COMPAT=y$' "$OUT_DIR/.config" || fail "ARM32 userspace compatibility is not enabled"
-! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y$' "$OUT_DIR/.config" || fail "GKI2 Tracepoint hook must remain disabled"
-! grep -q '^CONFIG_KSU_SUSFS=y$' "$OUT_DIR/.config" || fail "SUSFS must remain deferred"
-
+grep -q '^CONFIG_QCOM_QFPROM=y$' "$OUT_DIR/.config" || fail "QCOM QFPROM is required by TSENS"
+grep -q '^CONFIG_QCOM_TSENS=y$' "$OUT_DIR/.config" || fail "Qualcomm TSENS driver is not enabled"
+grep -q '^CONFIG_KSU=y$' "$OUT_DIR/.config" || fail "BakaSU is not built in"
 # Source-stage build only: deliberately do not generate Image.gz here.
 make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux dtbs
 DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
