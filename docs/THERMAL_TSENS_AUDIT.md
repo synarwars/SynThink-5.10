@@ -7,7 +7,7 @@ Updated: 2026-12-16
 - Target kernel: `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903` (Linux 5.10.3).
 - ROM baseline: `Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66`.
 - Device: Xiaomi POCO F1 / Beryllium, Qualcomm SDM845.
-- Build baseline: SynThink Build #187, commit `187f2596cad3f958ad3ab9606a37bb0172265a17`; `CONFIG_THERMAL=y`, `CONFIG_CPU_THERMAL=y`, `CONFIG_DEVFREQ_THERMAL=y`, and `CONFIG_QCOM_QFPROM=y`, but `CONFIG_QCOM_TSENS` was not enabled.
+- Initial pre-fix baseline: Build #187 had `CONFIG_QCOM_TSENS` disabled. The corrected Build #205 artifact `16960217286` (run `49711439953`, source `b0676710058051cf1836f528e0b72b927e29ef05`) now confirms `CONFIG_QCOM_TSENS=y` and compiles both `tsens.o` and `tsens-v2.o`.
 
 ## Source and device-tree findings
 
@@ -57,3 +57,21 @@ Do not raise thermal limits, remove vendor throttling, or tune cooling states to
 - ROM Linux 4.9 DTSI: https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium/blob/49ad7e7fe816d44bc99f6cacd21c142e79e04e66/arch/arm64/boot/dts/qcom/sdm845.dtsi
 - TSENS binding: https://android.googlesource.com/kernel/common/+/31a4327ffe2d8cbd0f51a3af6a3ffc5ecd7fdbee/Documentation/devicetree/bindings/thermal/qcom-tsens.yaml
 - Qualcomm TSENS Kconfig description: https://gbmc.googlesource.com/linux/+/afe0579334f622c803f2864f22c04c20c320bd80/drivers/thermal/qcom/Kconfig
+
+
+## Build #205 compile validation — 2026-12-16
+
+The downloaded Build #205 diagnostics artifact (ID `16960217286`) confirms:
+- `CONFIG_QCOM_TSENS=y`
+- `CONFIG_QCOM_QFPROM=y`
+- Build log compiles `drivers/thermal/qcom/tsens.o` and `tsens-v2.o`.
+- The same generated DTB is the Beryllium target DTB used by Build #205.
+
+Update to validation checklist:
+- [x] CI build with `CONFIG_QCOM_TSENS=y` and TSENS objects linked (Build #205).
+- [ ] Generated DTB thermal-zone binding/probe validation.
+- [ ] Device runtime: both TSENS controllers register, readings are plausible, IRQ trips work.
+- [ ] Sustained CPU/GPU load and suspend/resume thermal safety tests.
+- [ ] Confirm Android thermal HAL/thermal-engine sees expected zones and no duplicate/conflicting cooling policy.
+
+This closes the compile/config gate only. Thermal sensor probe, calibration accuracy, trip handling, cooling and Android policy remain untested.
