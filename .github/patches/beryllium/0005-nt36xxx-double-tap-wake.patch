@@ -14,7 +14,7 @@ button press.
 ---
  drivers/input/touchscreen/nt36xxx.c                  | 84 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
   Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml | 1 +
- 2 files changed, 96 insertions(+), 1 deletions(-)
+ 2 files changed, 94 insertions(+), 7 deletions(-)
 
 diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt36xxx.c
 --- a/drivers/input/touchscreen/nt36xxx.c
@@ -104,7 +104,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
  	__set_bit(EV_KEY, input->evbit);
  	__set_bit(EV_ABS, input->evbit);
  	input_set_capability(input, EV_KEY, BTN_TOUCH);
-@@ -823,17 +869,44 @@ static int __maybe_unused nt36xxx_i2c_suspend(struct device *dev)
+@@ -823,17 +869,43 @@ static int __maybe_unused nt36xxx_i2c_suspend(struct device *dev)
  {
  	struct nt36xxx_i2c *ts = i2c_get_clientdata(to_i2c_client(dev));
  	int ret;
@@ -155,7 +155,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
  
  	return 0;
  }
-@@ -842,4 +922,16 @@ static int __maybe_unused nt36xxx_i2c_resume(struct device *dev)
+@@ -842,4 +914,16 @@ static int __maybe_unused nt36xxx_i2c_resume(struct device *dev)
  {
  	struct nt36xxx_i2c *ts = i2c_get_clientdata(to_i2c_client(dev));
 +	bool wakeup_gesture = ts->wakeup_gesture;
@@ -176,7 +176,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
  	mutex_lock(&ts->lock);
  
  	gpiod_set_value(ts->reset_gpio, 0);
-@@ -860,6 +952,7 @@ static int __maybe_unused nt36xxx_i2c_resume(struct device *dev)
+@@ -860,6 +944,7 @@ static int __maybe_unused nt36xxx_i2c_resume(struct device *dev)
  	if (ret < 0)
  		goto end;
  
