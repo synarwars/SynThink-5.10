@@ -127,7 +127,7 @@ jobs:
             cp kernel/out/.config dist/kernel.config
           fi
           if [ -s dist/vmlinux ] && [ -s dist/sdm845-xiaomi-beryllium.dtb ]; then
-            sha256sum dist/vmlinux dist/sdm845-xiaomi-beryllium.dtb > dist/SHA256SUMS
+            (cd dist && sha256sum vmlinux sdm845-xiaomi-beryllium.dtb > SHA256SUMS)
           fi
 
       - name: Upload diagnostic outputs
