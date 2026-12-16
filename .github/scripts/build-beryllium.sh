@@ -323,8 +323,8 @@ for option in BLK_DEV_INITRD RD_GZIP DEVTMPFS DEVTMPFS_MOUNT TMPFS TMPFS_XATTR T
   bash scripts/config --file "$OUT_DIR/.config" --enable "$option"
 done
 # Keep kernel tracing/kprobe diagnostics available for later root/debug
-# evaluation. These options do NOT integrate KernelSU or BakaSU; BakaSU uses
-# the separately audited Manual Hook path and remains deferred until boot.
+# evaluation. These options do not replace BakaSU's separately compiled
+# non-GKI Manual Hook integration; runtime root behavior remains untested.
 for option in KPROBES KPROBE_EVENTS TRACING KALLSYMS KALLSYMS_ALL; do
   bash scripts/config --file "$OUT_DIR/.config" --enable "$option"
 done
@@ -398,6 +398,18 @@ MODULE_COUNT="$(wc -l < "$OUT_DIR/dist/modules.list" | tr -d ' ')"
 [[ "$MODULE_COUNT" =~ ^[0-9]+$ ]]
 printf '%s\n' "$MODULE_COUNT" > "$OUT_DIR/dist/modules.count"
 test "$(cat "$OUT_DIR/dist/modules.count")" = "$MODULE_COUNT"
-sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" "$OUT_DIR/dist/modules.list" "$OUT_DIR/dist/modules.count" > "$OUT_DIR/dist/SHA256SUMS"
+
+# A zero .ko count is not a driver-coverage report. Preserve Kbuild's
+# modules.builtin inventory so each selected built-in driver can be audited.
+BUILTIN_INVENTORY="$OUT_DIR/modules.builtin"
+test -s "$BUILTIN_INVENTORY"
+cp "$BUILTIN_INVENTORY" "$OUT_DIR/dist/modules.builtin"
+BUILTIN_COUNT="$(wc -l < "$OUT_DIR/dist/modules.builtin" | tr -d ' ')"
+printf '%s\n' "$BUILTIN_COUNT" > "$OUT_DIR/dist/modules.builtin.count"
+grep -Fq 'drivers/input/touchscreen/nt36xxx' "$OUT_DIR/dist/modules.builtin"
+grep -Fq 'drivers/input/touchscreen/edt-ft5x06' "$OUT_DIR/dist/modules.builtin"
+echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT and EDT touch drivers confirmed."
+
+sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" "$OUT_DIR/dist/modules.list" "$OUT_DIR/dist/modules.count" "$OUT_DIR/dist/modules.builtin" "$OUT_DIR/dist/modules.builtin.count" > "$OUT_DIR/dist/SHA256SUMS"
 sha256sum -c "$OUT_DIR/dist/SHA256SUMS"
-echo "Kernel core, modules and beryllium DTB verified. Loadable modules found: $MODULE_COUNT. Image.gz remains deferred."
+echo "Kernel core, modules and beryllium DTB verified. Loadable modules found: $MODULE_COUNT. Built-in inventory entries: $BUILTIN_COUNT. Image.gz remains deferred."
