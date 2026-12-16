@@ -939,3 +939,7 @@ See [SUBSYSTEM_BOOT_READINESS_MATRIX.md](SUBSYSTEM_BOOT_READINESS_MATRIX.md) for
 Build #215 completed successfully on commit 470ed0786988129aba388d250110031e172b90f9: vmlinux linked, Beryllium DTB generated, config/DTB verification passed, and generated-DTB audit completed. Artifact SHA-256 and all scope limitations are in BUILD_215_VERIFIED_SOURCE_DTB_AUDIT.md.
 
 Important: structural DTB audit reports NVT compatible novatek,nt36672a and no FTS-compatible node. Source inspection confirms neither the current NVT nor generic EDT FT5x06 path implements the complete double-tap gesture + IRQ wake chain. NVT/FTS DT2W/DT2S remain blocked. KGSL, Qualcomm camera ISP, dedicated charger/fuel-gauge, runtime Magisk/BakaSU and exact Arrosos13 ROM boot compatibility remain unverified or blocked. Image.gz remains deferred.
+
+## NVT E10 vendor port planning gate — 2026-12-16
+
+Pinned Beryllium Linux 4.9.337 DTS and 5.4.302 donor source were inspected. Exact E10 wiring and firmware selection are now recorded in NVT_E10_PORT_STAGE_AUDIT.md. The vendor driver cannot be copied wholesale: it depends on DRM notifier/touch-common headers absent from the 5.10 tree, has legacy global/resource handling, and needs balanced IRQ-wake handling. Firmware blobs are missing and the saved device logs report invalid gesture_id 31. NVT E10 vendor port has not yet been implemented; gesture support remains blocked. This is the next implementation priority before FTS.
