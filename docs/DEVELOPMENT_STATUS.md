@@ -921,3 +921,4 @@ Build #214 diagnostic artifact was independently inspected from the extracted lo
 
 
 See [SUBSYSTEM_BOOT_READINESS_MATRIX.md](SUBSYSTEM_BOOT_READINESS_MATRIX.md) for the subsystem-by-subsystem status and remaining gates.
+\n\nVendor donor source audit and subsystem port sequence: [VENDOR_DONOR_4.9_5.4_AUDIT.md](VENDOR_DONOR_4.9_5.4_AUDIT.md). The exact active panel/runtime evidence is recorded in TOUCHSCREEN_PANEL_AUDIT.md.\n
