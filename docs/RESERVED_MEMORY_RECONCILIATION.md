@@ -103,3 +103,10 @@ The actual Build #189 DTB was extracted and compared with the Arrosos13 MP v2.1 
 The ROM removed-region aggregate ends at 0x8a900000; the kernel's split reservations extend through 0x8ab00000. The 2 MiB endpoint difference remains unresolved. ROM-only splash, ramdump framebuffer and ramoops, and kernel-only RMTFS ownership remain open. No same-tree overlaps were found in the extracted kernel reservation list. The actual physical board ID and bootloader-selected FDT remain unverified.
 
 **Decision:** XBL mismatch is closed for Build #189's generated DTB only. The overall reserved-memory contract remains BLOCKED. Do not alter other ranges or flash a DTB until bootloader/firmware ownership is proven.
+
+
+## Build #205 CMA configuration checkpoint — 2026-12-16
+
+The Build #205 generated config confirms `CONFIG_CMA=y`, `CONFIG_DMA_CMA=y`, `CONFIG_CMA_SIZE_MBYTES=16`, `CONFIG_CMA_AREAS=16`. The Aozora Beryllium 4.9 donor `beryllium_defconfig` also uses `CONFIG_CMA_SIZE_MBYTES=16` (its `CMA_AREAS` is 7). Thus the configured CMA byte size matches the donor baseline; this does not validate the final Android bootargs, all reserved-memory overlaps, or future camera/ION/secure allocation demand.
+
+Keep the 16 MiB setting unchanged until the full ION/CP_PIXEL, camera, display and multimedia heap inventory is complete. Do not increase CMA speculatively or overlap the existing modem, ADSP, CDSP, GPU ZAP, WLAN, TZ/HYP or other reserved regions. Final CMA size and bootargs must be tested against the exact ROM-selected DTB and allocation traces.
