@@ -41,6 +41,8 @@ jobs:
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0003-edt-ft5452-ft8719-compatible.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0003-edt-ft5452-ft8719-compatible.patch"
+          git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0004-edt-ft5x06-iovcc-regulator.patch"
+          git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0004-edt-ft5x06-iovcc-regulator.patch"
           python3 - <<'PY'
           from pathlib import Path
 
@@ -72,6 +74,9 @@ jobs:
           grep -Fq '{ .compatible = "focaltech,ft8719", .data = &edt_ft8719_data }' kernel/drivers/input/touchscreen/edt-ft5x06.c
           grep -Fq '      - focaltech,ft5452' kernel/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
           grep -Fq '      - focaltech,ft8719' kernel/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
+          grep -Fq 'devm_regulator_get_optional(&client->dev, "iovcc")' kernel/drivers/input/touchscreen/edt-ft5x06.c
+          grep -Fq 'regulator_enable(tsdata->iovcc)' kernel/drivers/input/touchscreen/edt-ft5x06.c
+          grep -Fq 'iovcc-supply: true' kernel/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
           grep -Fq 'compatible = "novatek,nt36672a";' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           ! grep -Fq 'reset-gpio = ' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
