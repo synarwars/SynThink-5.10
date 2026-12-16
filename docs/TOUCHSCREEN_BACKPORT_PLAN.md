@@ -159,3 +159,24 @@ This makes EBBG support a coordinated set, not a touchscreen-only patch:
 3. Backport EDT IOVCC sequencing and binding support.
 4. Add a separate EBBG DTS/DTB and keep Tianma/NVT as a separate target.
 5. Build both DTBs and run schema checks before device tests.
+
+
+## IOVCC/VCC sequencing backport — 2026-12-16
+
+Patch: `.github/patches/beryllium/0004-edt-ft5x06-iovcc-regulator.patch`.
+
+- Adds an optional `iovcc` regulator handle to the pinned Linux 5.10.3 EDT driver.
+- Preserves old devices that only declare `vcc-supply`: `devm_regulator_get_optional()` treats only `-ENODEV` as absent and propagates `-EPROBE_DEFER`/other errors.
+- When IOVCC exists, the probe/resume sequence is IOVCC → 10–100 µs delay → VCC; power-off suspend/remove reverses the supply order.
+- If VCC enable fails, IOVCC is disabled to unwind. Both supplies are acquired before either is enabled.
+- Adds `iovcc-supply` to the 5.10 binding schema with the existing binding style.
+- The exact pinned-source patch context and hunk counts were independently checked; GitHub patch validation #27 passed: https://github.com/synarwars/SynThink-5.10/actions/runs/49783195865.
+- Full Build #234 includes the patch and corrected config assertions; it was still compiling at the latest check: https://github.com/synarwars/SynThink-5.10/actions/runs/49783181936.
+
+This is regulator lifecycle groundwork only. It does not add an EBBG DTS node, verify physical rails, implement the EBBG DRM panel driver, or prove FT8719 touch operation.
+
+### CI corrections during this backport
+
+- Patch validation #25 failed because the workflow still asserted the previous binding form `iovcc-supply: true`, while the pinned 5.10 schema uses a `maxItems` supply property. The assertion was corrected to check the property name.
+- Patch validation #27 passed with the corrected schema assertion and all patch applications.
+- Builds #232/#233 are earlier intermediate revisions and must not be used as the final IOVCC build result.
