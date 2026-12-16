@@ -249,3 +249,37 @@ Stage G is **source mapping / PARTIAL**, not a working GPU driver. No kernel sou
 - Run `49716295250` (#523) for an intermediate documentation commit was CANCELLED by later branch updates before source validation; this is not a test failure.
 - Run `49716648227` (#529) for the subsequent intermediate commit was also CANCELLED. The next audit should be allowed to finish after the documentation batch is complete.
 - Build #205 remains the last confirmed kernel build; these documentation-only commits did not modify kernel source and did not trigger a new kernel compile.
+
+
+## Stage H — SDM845 DPU / DSI / panel compatibility (2026-12-16)
+
+- [x] Audited target upstream DPU, DSI host, 10nm PHY and Tianma NT36672A panel driver.
+- [x] Confirmed Beryllium DTS panel compatible, supplies, reset GPIO, pinctrl and DSI endpoint.
+- [x] Compared target Tianma 1080x2246@60 timing with donor Beryllium Tianma DTS; values match.
+- [x] Downloaded and inspected Build #205 artifact `16960217286`: `CONFIG_DRM_MSM_DSI=y`, `CONFIG_DRM_MSM_DSI_10NM_PHY=y`, `CONFIG_DRM_PANEL_TIANMA_FHD_NT36672A=y`; DPU, DSI host, 10nm PHY and Tianma panel objects are present in build log.
+- [x] Confirmed target build has `CONFIG_DRM_FBDEV_EMULATION` unset.
+- [x] Compared donor downstream SDE/DSI custom-client, backlight and display-parameter paths with target upstream DPU/DSI.
+- [x] Added `docs/KGSL_STAGE_H_DISPLAY_DSI_DPU_AUDIT.md` and updated the KGSL API dependency matrix.
+- [ ] Confirm actual device panel vendor and test panel probe/reset/ESD.
+- [ ] Verify backlight/WLED linkage; target Tianma panel node lacks a backlight phandle in pinned DTS.
+- [ ] Verify actual Arrosos13/Android 13 HWC/display HAL expects DRM or fbdev and identify required ioctls/sysfs.
+- [ ] Decide upstream DPU vs any required downstream compatibility layer without double-owning display hardware.
+- [ ] Physical display, brightness, suspend/resume and long-run validation.
+
+Stage H is **basic display compile PASS only**. The target source is configured for DPU + DSI + 10nm PHY + Tianma panel, but no physical panel probe or Android 4.9 vendor-HAL compatibility has been demonstrated. EBBG FT8719 display-panel variant remains unsupported in the target panel driver tree; this is separate from FocalTech FT8719 touch.
+
+## Documentation commit ledger — Stage H
+
+- Stage H display audit report: `01a5bf1082a6497d4fc71c0e7d227cc2c468a2b6`.
+- Stage H KGSL API matrix: `09af3d60e183030d65e89d4c3b01fce0ea14c8ff`.
+- Progress ledger update: this commit.
+
+## Build #205 display evidence
+
+The Build #205 diagnostics archive was retrieved and unpacked for source/config verification:
+- Artifact ID: `16960217286`.
+- Build run: `49711439953` (Build #205).
+- Source commit: `b0676710058051cf1836f528e0b72b927e29ef05`.
+- Archived config confirms DPU/DSI/10nm PHY/Tianma panel are enabled and compiled.
+- `CONFIG_DRM_FBDEV_EMULATION` is not set.
+- This remains a compile result; no physical display or HWC test was performed.
