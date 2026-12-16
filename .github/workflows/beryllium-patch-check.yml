@@ -38,6 +38,30 @@ jobs:
           bash -n .github/scripts/build-beryllium.sh
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts")
+          text = path.read_text()
+          replacements = (
+              (
+                  'compatible = "novatek,nt36525"; /* Should be novatek,nt36672A instead #TODO */',
+                  'compatible = "novatek,nt36672a";',
+              ),
+              (
+                  'reset-gpio = <&tlmm 32 0x00 /* GPIO_ACTIVE_HIGH */ >;',
+                  'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;',
+              ),
+          )
+          for old, new in replacements:
+              if old in text:
+                  if text.count(old) != 1:
+                      raise SystemExit(f"expected one occurrence of {old!r}")
+                  text = text.replace(old, new)
+              elif new not in text:
+                  raise SystemExit(f"neither old nor new DTS property found: {old!r}")
+          path.write_text(text)
+          PY
           git -C kernel apply --check "$GITHUB_WORKSPACE/patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
           grep -Fq '{ .compatible = "novatek,nt36672a" }' kernel/drivers/input/touchscreen/nt36xxx.c
