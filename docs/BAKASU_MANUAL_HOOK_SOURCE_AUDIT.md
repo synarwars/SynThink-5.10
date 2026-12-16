@@ -28,11 +28,11 @@ The following function names were verified directly in the pinned Linux 5.10.3 s
 
 | Hook | Target source / function | Source evidence | Status |
 |---|---|---:|---|
-| stat pre-hook | `fs/stat.c` / `newfstatat` | line 370 | Prepared by pinned integration script; CI pending |
+| stat pre-hook | `fs/stat.c` / `newfstatat` | line 370 | Prepared by pinned integration script; source audit PASS, compile pending |
 | stat compat pre-hook | `fs/stat.c` / `fstatat64` | line 521 | Prepared by pinned integration script; CI pending |
 | stat return hooks | `fs/stat.c` / `newfstat`, `fstat64` | functions present in stat syscall section | Prepared by pinned integration script; CI pending |
 | execve pre/post | `fs/exec.c` / `do_execveat_common` | line 1855 | Prepared by pinned integration script; CI pending |
-| faccessat | `fs/open.c` / `SYSCALL_DEFINE3(faccessat)` | line 469 | Prepared; `faccessat2` also receives flags-aware hook; CI pending |
+| faccessat | `fs/open.c` / `SYSCALL_DEFINE3(faccessat)` | line 469 | Prepared; `faccessat2` also receives flags-aware hook; source audit PASS, compile pending |
 | reboot | `kernel/reboot.c` / `SYSCALL_DEFINE4(reboot)` | line 312 | Prepared by pinned integration script; CI pending |
 | setresuid | `kernel/sys.c` / `__sys_setresuid` | line 632 | PRESENT; LSM auto-hook option needs build/runtime validation |
 | sys_read | `fs/read_write.c` / `SYSCALL_DEFINE3(read)` | line 642 | PRESENT; LSM auto-initrc option needs build/runtime validation |
@@ -127,3 +127,11 @@ The target's underlying functions were inspected at the pinned Linux 5.10.3 comm
 - `CONFIG_KALLSYMS_ALL=y` is retained, so optional static SELinux export changes are not applied. SUSFS and Tracepoint hook remain disabled.
 - The source-audit workflow runs the preparation script, resolves `beryllium_defconfig`, and invokes the release Kbuild in dry-run mode to execute its own Manual Hook checks.
 - The full build script invokes the same preparation step before compile. This does not claim BakaSU compilation, manager handshake, root grant or on-device success; those remain pending.
+
+## Source-audit verification — 2026-12-16
+
+- Source/framework run [49688261779](https://github.com/synarwars/SynThink-5.10/actions/runs/49688261779) completed SUCCESS on `e84f663ffd3e11333f7edd59dc0073d878256cac`.
+- `tools/prepare_bakasu.py` completed on the pinned kernel and BakaSU commits. The generated config resolved successfully with built-in Manual Hook, automatic LSM/input hooks, ARM32 compatibility and KALLSYMS_ALL enabled; Tracepoint and SUSFS remained disabled.
+- `make -n drivers/kernelsu/` parsed the BakaSU Kbuild and passed its own Manual Hook source checks. This was a Kbuild dry-run, not compilation of BakaSU objects.
+- The source audit's shell validation passed after restoring the build script and adding the BakaSU config assertions. Previous failures were fail-closed selector ambiguity and shell syntax; both were fixed and are not current blockers.
+- Remaining gates: full object compilation, `vmlinux` link, runtime manager/API handshake, root grant, module behavior, Magisk ramdisk test and physical boot.

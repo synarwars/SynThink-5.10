@@ -1,8 +1,20 @@
 name: Build SynThink Kernel 5.10 - POCO F1
 
-# Manual only: source/ABI gates must be accepted before requesting compilation.
+# Manual dispatch plus a gated branch source-change trigger. Compile vmlinux and DTB only; Image.gz remains deferred.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - work/full-source-bootstrap
+    paths:
+      - '.github/workflows/build-5.10.yml'
+      - '.github/scripts/build-beryllium.sh'
+      - 'tools/prepare_bakasu.py'
+      - '.gitmodules'
+      - 'SOURCE_MANIFEST.md'
+      - 'kernel'
+      - 'third_party/BakaSU'
+      - 'patches/**'
 
 permissions:
   contents: read

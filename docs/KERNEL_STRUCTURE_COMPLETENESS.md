@@ -45,8 +45,8 @@ Do not copy a donor driver wholesale. Compare Kconfig, Makefile/Kbuild, structur
 
 ## Latest CI checkpoint — 2026-12-16
 
-- Source/framework audit run [49685064247](https://github.com/synarwars/SynThink-5.10/actions/runs/49685064247) passed on branch `work/full-source-bootstrap`, commit `5b7e14e892474dab3d0b5413c00f47568120562b`.
-- This verifies pinned source completeness, GPU/Android ABI source audit execution, AnyKernel3 template, build scripts and manifest. It does not compile the complete kernel and does not prove device boot.
+- Source/framework audit run [49688261779](https://github.com/synarwars/SynThink-5.10/actions/runs/49688261779) passed on branch `work/full-source-bootstrap`, commit `e84f663ffd3e11333f7edd59dc0073d878256cac`.
+- This verifies pinned source completeness, GPU/Android ABI source audit execution, AnyKernel3 template, build scripts and manifest. It also resolves BakaSU Manual Hook config and passes the release Kbuild dry-run checks. It does not compile the complete kernel or prove device boot.
 - Qualcomm clock-retention provider is an audited dependency, not an implemented feature. Its implementation is gated on selecting/importing actual consumers and validating target CBCR register layouts; donor's unlocked global registry must not be copied unchanged.
 
 ## Current hard blockers
@@ -171,7 +171,7 @@ Next work is tracked in [ARROSOS13_BOOT_CRITICAL_CLOSURE.md](ARROSOS13_BOOT_CRIT
 - Latest full-source audit #380 ([run 49679428300](https://github.com/synarwars/SynThink-5.10/actions/runs/49679428300)) completed SUCCESS.
 - The latest patch set is now patch-application verified, not yet compile-verified. Main full-build workflow is manual-only; next action is a manual full build with the current patch set. Image.gz remains deferred.
 - FTS vendor driver is not yet ported. Exact Aozora v10 4.9.337 FTS/NVT sources are pinned in TOUCHSCREEN_BACKPORT_PLAN.md; FTS remains blocked on a real target DRM panel notifier and panel-specific doze integration.
-- BakaSU v4.2.0-rc3 Manual Hook and Magisk remain separate, unintegrated root workstreams. No physical boot is claimed.
+- BakaSU v4.2.0-rc3 Manual Hook source preparation and Kconfig/Kbuild dry-run audit now pass; object compilation and root-manager behavior remain unverified. Magisk remains a separate boot-ramdisk workstream. No physical boot is claimed.
 
 
 ## LZ4 tooling update — 2026-12-16
@@ -181,3 +181,10 @@ Next work is tracked in [ARROSOS13_BOOT_CRITICAL_CLOSURE.md](ARROSOS13_BOOT_CRIT
 - The Linux 5.10.3 kernel-adapted codec under `lib/lz4/` is intentionally unchanged. The upstream userspace library is not a source-compatible replacement for the kernel's LZ4 API, types, and unaligned-access helpers.
 - The LZ4 workflow validates host tooling and source presence only. It does not prove kernel LZ4 runtime behavior or device boot.
 - The host CLI can be connected to a future initramfs/Image packaging stage if the actual packaging commands require it. Until then it is not added to the current `vmlinux dtbs` compile path.
+
+## BakaSU Manual Hook source checkpoint — 2026-12-16
+
+- BakaSU v4.2.0-rc3 is pinned as a submodule at commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+- Source audit run 49688261779 passed the exact source pin, hook preparation, Kconfig resolution and BakaSU Kbuild Manual Hook checks.
+- The current build workflow is configured to compile `vmlinux` and the Beryllium DTB only; `Image.gz` and flash packaging remain deferred.
+- Root runtime, full kernel link, Magisk ramdisk, physical board revision and boot tests remain open.

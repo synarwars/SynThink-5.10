@@ -1,6 +1,6 @@
 # SynThink-5.10 — live progress and audit ledger
 
-Last verified: 2026-12-16 (source audit PASS on fffde5f; QMP/AOP DT delta and secure-buffer SCM API mismatch audited; LZ4 v1.11.1 host CLI PASS)
+Last verified: 2026-12-16 (source audit PASS on e84f663; BakaSU Manual Hook config/Kbuild checks PASS; QMP/AOP and secure-buffer audits recorded; LZ4 v1.11.1 host CLI PASS)
 Working branch: `work/full-source-bootstrap`
 Repository: https://github.com/synarwars/SynThink-5.10
 Target: POCO F1 / Beryllium, pinned Linux 5.10.3 source, boot goal: Arrosos13 and compatible ROMs whose existing vendor/userspace baseline is Linux 4.9.
@@ -8,12 +8,12 @@ Packaging constraint: do not build/package `Image.gz` yet.
 
 ## Repository and CI checkpoint
 
-- Branch HEAD at the start of this update: `fffde5f4f452c07f84b553a3536f841a81e3a710` (`work/full-source-bootstrap`).
+- Branch HEAD at the start of this update: `e84f663ffd3e11333f7edd59dc0073d878256cac` (`work/full-source-bootstrap`).
 - Main branch is separate; do not merge or rewrite it during this bring-up.
 - Kernel source pin: `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903` (Linux 5.10.3).
 - Beryllium donor: `umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed`.
 - Linux 4.9 ROM donor: `Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66`.
-- Latest checked source audit: run [49685567711](https://github.com/synarwars/SynThink-5.10/actions/runs/49685567711) on commit `fffde5f4f452c07f84b553a3536f841a81e3a710` — SUCCESS. All 9 job steps passed: checkout, pinned Linux 5.10 source completeness, GPU/Android ABI audit, artifact publication, AnyKernel3 validation, build-script/manifest checks and job completion.
+- Latest checked source audit: run [49688261779](https://github.com/synarwars/SynThink-5.10/actions/runs/49688261779) on commit `e84f663ffd3e11333f7edd59dc0073d878256cac` — SUCCESS. This run also resolved BakaSU Manual Hook config and passed the release Kbuild dry-run checks. All 9 job steps passed: checkout, pinned Linux 5.10 source completeness, GPU/Android ABI audit, artifact publication, AnyKernel3 validation, build-script/manifest checks and job completion.
 - This is a source/framework audit pass only. It is NOT a successful kernel compile, boot, or hardware test.
 - The previous audit workflow now includes a specific KGSL clock-retention provider API gap in its report title; this remains an open implementation dependency.
 - New commits add `docs/LZ4_COMPATIBILITY_PLAN.md` and `.github/workflows/lz4-compat-audit.yml`; upstream LZ4 v1.11.1 is pinned separately for host CLI tooling. Dedicated run 49684821092 passed all 10 steps.
@@ -27,7 +27,7 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - [x] A630 KGSL/SDE donor inventory and Kbuild suitability comparison completed. The 5.4 Beryllium donor is the hardware-specific candidate; the 5.10.251 donor is reference-only for selected API patterns.
 - [x] KGSL Stage B provider audit identified missing clock-regmap callback/registry support, QMP mailbox packet/controller, secure-buffer assignment, ION ABI and IOMMU integration requirements. No fake stubs were accepted.
 - [x] Touchscreen source audit distinguished NVT NT36xxx, FocalTech FT8719 and unrelated STMFTS. Exact panel/controller revision still requires physical or known-good stock evidence.
-- [x] BakaSU v4.2.0-rc3 exact release source inspected and pinned as `third_party/BakaSU` submodule. Manual Hook preparation script and build integration are added; Tracepoint and SUSFS remain disabled. CI config resolution and full compile are pending.
+- [x] BakaSU v4.2.0-rc3 exact release source pinned as `third_party/BakaSU`; Manual Hook preparation, resolved defconfig and release Kbuild dry-run checks PASS in run 49688261779. Full compile, manager handshake and device root behavior remain pending.
 - [x] Latest CI source audit 49685567711 confirms the pinned source and framework checkout is intact (commit fffde5f).
 - [x] LZ4 v1.11.1 upstream release commit pinned: `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`; dedicated CLI build/round-trip workflow added.
 - [x] Kernel in-tree LZ4 implementation deliberately left unchanged; userspace LZ4 source is not a drop-in replacement for kernel-adapted LZ4.
@@ -48,7 +48,7 @@ Packaging constraint: do not build/package `Image.gz` yet.
 | USB / transfer / OTG / charging | NOT VERIFIED | DWC3/QMP PHY, role switch, Type-C, PMIC charger/fuel gauge and power-supply ABI. |
 | Camera | NOT STARTED | Camera sensor/CCI/CSIPHY/CSID/VFE/ISP, firmware, IOMMU and vendor ABI inventory. |
 | Audio / modem / sensors | NOT STARTED | WCD/ADSP/GLINK/remoteproc and board sensor stack audit. |
-| BakaSU / ReSukiSU | SOURCE PREPARATION ADDED; CI/COMPILE PENDING | Resolve pinned Manual Hook config, run release checker, compile built-in objects and test on device. |
+| BakaSU / ReSukiSU | SOURCE PREP + KBUILD AUDIT PASS; COMPILE PENDING | Resolve pinned Manual Hook config, run release checker, compile built-in objects and test on device. |
 | Magisk | NOT TESTED | Separate ramdisk/boot integration and on-device test; do not infer from BakaSU compile. |
 | Kernel modules | BLOCKED | Decide built-in/module split; verify module list, vermagic, symbols and load path. |
 | LZ4 v1.11.1 | PASS (host CLI) | Run 49684821092 passed exact tag, build and round-trip; kernel codec replacement deliberately deferred. |
@@ -129,3 +129,12 @@ Until those gates pass, keep `Image.gz`, flash ZIP and firmware writes deferred.
 - `CONFIG_KALLSYMS_ALL=y` and `CONFIG_COMPAT=y` are required and checked. Tracepoint and SUSFS remain disabled.
 - The source-audit workflow executes this preparation, resolves `beryllium_defconfig`, and invokes BakaSU's own Manual Hook checks in Kbuild dry-run mode; the full build script runs the same preparation before compile.
 - Status: integration automation committed; source-audit/defconfig resolution pending. Full kernel compile, manager handshake, su grant, module operations, ARM32 userspace and device boot are NOT YET VERIFIED.
+
+## BakaSU Manual Hook source-audit result — 2026-12-16
+
+- Run [49688261779](https://github.com/synarwars/SynThink-5.10/actions/runs/49688261779) passed on commit `e84f663ffd3e11333f7edd59dc0073d878256cac`.
+- Pinned BakaSU submodule and tag verification passed; the preparation script completed exact-context hook insertion and resolved `beryllium_defconfig`.
+- Resolved config confirmed built-in `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, automatic setuid/initrc/input hooks, `CONFIG_KALLSYMS_ALL=y`, and `CONFIG_COMPAT=y`; Tracepoint and SUSFS were not enabled.
+- The BakaSU release Kbuild was invoked in dry-run mode and its Manual Hook checks passed. This validates source hook presence and Kconfig/Kbuild wiring, not object compilation or kernel linking.
+- Earlier failed attempts are recorded: run 49687472955 rejected an ambiguous native/compat `newfstat` selector; run 49687898725 found a shell quoting error in the build script. Both were corrected before 49688261779.
+- Next proof: compile `vmlinux` and Beryllium DTB with the pinned Neutron Clang toolchain. The build workflow is now triggered by relevant source/build changes on this branch and deliberately does not generate `Image.gz`.

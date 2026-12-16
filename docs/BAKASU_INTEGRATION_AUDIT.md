@@ -57,4 +57,11 @@ The pinned `beryllium_defconfig` currently contains no `CONFIG_KSU*` options. If
 
 Do not integrate root patches into the current boot-critical compatibility work in the same patch set as UFS, DT, thermal, GPU or display changes. First finish the source/board ABI audit and recover a known-good baseline. Then integrate BakaSU in a separate, revertible patch series. Magisk support is validated separately at the boot-image/ramdisk layer.
 
-No BakaSU code has been copied into the kernel source yet. No root functionality is claimed as working.
+The repository now pins BakaSU v4.2.0-rc3 as a submodule and prepares the reviewed Manual Hook integration in the build workspace. Source-audit Kconfig resolution and the release Kbuild Manual Hook dry-run checks passed in run 49688261779. No BakaSU object compile, manager handshake, root grant or physical-device behavior is claimed as working.
+
+## 2026-12-16 — source preparation validated
+
+- Pinned BakaSU source: `third_party/BakaSU` at `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+- `tools/prepare_bakasu.py` prepares the Kbuild symlink, Kconfig/Kbuild wiring, native/compat syscall hooks and built-in Manual Hook defconfig.
+- Source audit run [49688261779](https://github.com/synarwars/SynThink-5.10/actions/runs/49688261779) passed the config-resolution and BakaSU release Kbuild dry-run checks.
+- Full `vmlinux`/DTB compile and runtime root tests remain pending. Magisk remains a separate boot ramdisk workstream; no simultaneous-root compatibility is assumed.
