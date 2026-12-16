@@ -33,6 +33,8 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Bring-up and integration audits
 
+- [Boot-image development ledger and raw Image checkpoint](docs/boot-image/DEVELOPMENT_LEDGER_2026-12-16.md)
+
 - [Whole-kernel integration master audit](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md)
 - [Current engineering checkpoint — Build #280 and open work](docs/bringup/CURRENT_CHECKPOINT_2026-12-16.md)
 - [Build #280 compiler warning audit](docs/bringup/BUILD_280_WARNING_AUDIT.md)
