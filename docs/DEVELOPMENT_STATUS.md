@@ -857,3 +857,12 @@ Continue Arrosos13/Linux 4.9 boot-critical closure, not performance tuning: sele
 - Parsed 21 reserved-memory `reg` intervals; no pairwise overlaps were found within the generated DTB.
 - This does not resolve firmware ownership or ROM-vs-target differences, and it does not prove the bootloader selects this exact appended FDT. Reserved-memory gate remains BLOCKED pending complete ROM FDT reconciliation and physical board evidence.
 - Detailed result: `docs/BERYLLIUM_BOARD_RESERVED_MEMORY_AUDIT.md`.
+
+
+## 2026-12-16 — resolved-config gap audit
+
+- Added `docs/BUILD_185_CONFIG_GAP_AUDIT.md`, based on the actual Build #185 `kernel.config`, not assumed defconfig values.
+- Confirmed enabled: ext4/F2FS, Binder/ashmem, PSI/memcg/zRAM, BakaSU Manual Hook, Qualcomm CPUFreq HW, generic thermal, DRM/MSM DSI, UFS/QCOM and USB gadget/Type-C frameworks.
+- Confirmed unresolved: vendor KGSL/SDE/legacy ION ABI (DRM/MSM is not a drop-in replacement); QCOM_TSENS unset; DWC3 host/dual-role and Qualcomm PMIC Type-C not selected; charger/gauge provider unresolved; camera ISP/ICP/vendor ABI unproven; FTS not selected; NVT selected but unproven at runtime.
+- No Kconfig or driver changes were made. The audit records gaps and next source/DTS/firmware checks; do not enable missing symbols without dependency closure.
+- Current priority remains graphics/vendor ABI, then board thermal/charger/USB, camera, and panel-specific touch.
