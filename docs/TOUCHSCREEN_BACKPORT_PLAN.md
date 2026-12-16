@@ -135,3 +135,15 @@ Status:
 - [ ] Identify the exact physical panel/controller variant and reconcile regulator, reset, IRQ, pinctrl and firmware properties.
 - [ ] Implement and test controller-specific DT2W for the actual NVT/FTS hardware.
 - [ ] Keep DT2S in the Android UI/framework layer unless device evidence requires a kernel hook.
+
+
+### Additional EBBG integration blocker found in upstream comparison
+
+A direct comparison with current upstream Linux confirms that the pinned 5.10.3 EDT driver has only a single `vcc` regulator handle, while the EBBG FT8719 device description supplies both `iovcc-supply` and `vcc-supply`. Current upstream EDT probe explicitly acquires/enables IOVCC first, waits, then enables VCC and registers cleanup. Therefore the newly added FT8719 match entry alone is **not sufficient** to bring up the EBBG panel. The next driver patch must backport the regulator lifecycle safely (including error unwinding and suspend/resume) and update the binding for `iovcc-supply` before an EBBG node is added.
+
+The current upstream EBBG board DTS uses a separate `sdm845-xiaomi-beryllium-ebbg.dts` and `ebbg,ft8719` panel compatible, with FTS at I2C14 address 0x38, IRQ GPIO31 and reset GPIO32. Keep this as a separate DTB target; do not modify the Tianma/NVT board DTS in-place. Verify the generic `panel` property against the exact 5.10 binding before carrying it over.
+
+References:
+- Upstream EBBG DTS: https://github.com/torvalds/linux/blob/d74658b96e25068f71203c4be3d2c2c827f8b10c/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dts
+- Upstream EDT driver: https://github.com/torvalds/linux/blob/d74658b96e25068f71203c4be3d2c2c827f8b10c/drivers/input/touchscreen/edt-ft5x06.c
+- Upstream EDT binding: https://github.com/torvalds/linux/blob/d74658b96e25068f71203c4be3d2c2c827f8b10c/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
