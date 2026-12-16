@@ -110,10 +110,10 @@ text = insert_after_in_function(
     "\tint error;\n",
     """
 #ifdef CONFIG_KSU_MANUAL_HOOK
-\tksu_handle_stat(&dfd, &filename, &flag);
+\t/* BakaSU native stat path hook */\n\tksu_handle_stat(&dfd, &filename, &flag);
 #endif
 """,
-    "ksu_handle_stat(&dfd")
+    "BakaSU native stat path hook")
 text = insert_after_in_function(
     text, "SYSCALL_DEFINE2(newfstat",
     "\t\terror = cp_new_stat(&stat, statbuf);\n",
@@ -139,10 +139,10 @@ text = insert_after_in_function(
     "\tint error;\n",
     """
 #ifdef CONFIG_KSU_MANUAL_HOOK
-\tksu_handle_stat(&dfd, &filename, &flag);
+\t/* BakaSU compat stat path hook */\n\tksu_handle_stat(&dfd, &filename, &flag);
 #endif
 """,
-    "ksu_handle_stat(&dfd")
+    "BakaSU compat stat path hook")
 path.write_text(text)
 
 # kernel/reboot.c: expose the BakaSU descriptor-install command before CAP_SYS_BOOT.
@@ -166,8 +166,8 @@ path.write_text(text)
 checks = {
     "fs/exec.c": ["ksu_handle_execveat(&fd", "ksu_handle_post_execveat(&fd"],
     "fs/open.c": ["ksu_handle_faccessat(&dfd"],
-    "fs/stat.c": ["ksu_handle_stat(&dfd", "ksu_handle_newfstat_ret(&fd",
-                  "ksu_handle_fstat64_ret(&fd"],
+    "fs/stat.c": ["BakaSU native stat path hook", "BakaSU compat stat path hook",
+                  "ksu_handle_newfstat_ret(&fd", "ksu_handle_fstat64_ret(&fd"],
     "kernel/reboot.c": ["ksu_handle_sys_reboot(magic1"],
 }
 for relative, markers in checks.items():
