@@ -76,3 +76,14 @@ GitHub source, CI and audit ledger are updated. A full persistent local kernel c
   A verified panel-specific DTS overlay may opt in later after its rails, reset,
   IRQ and firmware contract are confirmed.
 - This is a fail-closed safety correction; it does not add or claim working DT2W.
+
+
+## Follow-up review — LZ4 v1.11.1 kernel integration
+
+- Added `docs/bringup/LZ4_V1.11.1_KERNEL_BACKPORT_REVIEW_2026-12-16.md`
+  in commit `23222e0c17ab026beb2bb1e793c374e133d7aee1`.
+- Reviewed the upstream 18-patch Linux integration series. It requires coordinated
+  kernel API, zram/f2fs caller, and pre-boot decompressor changes; copying standalone
+  v1.11.1 files is not a safe upgrade.
+- No LZ4 production source was changed. The kernel remains on its existing implementation
+  until a complete Linux 5.10 adaptation and regression suite are available.
