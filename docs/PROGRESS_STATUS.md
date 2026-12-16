@@ -1,6 +1,6 @@
 # SynThink-5.10 — live progress and audit ledger
 
-Last verified: 2026-12-16 (LZ4 v1.11.1 tooling CI passed; source audit pending)
+Last verified: 2026-12-16 (LZ4 tooling PASS; Qualcomm clock provider audit documented; source audit pending)
 Working branch: `work/full-source-bootstrap`
 Repository: https://github.com/synarwars/SynThink-5.10
 Target: POCO F1 / Beryllium, pinned Linux 5.10.3 source, boot goal: Arrosos13 and compatible ROMs whose existing vendor/userspace baseline is Linux 4.9.
@@ -31,6 +31,7 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - [x] Latest CI source audit confirms the pinned source and framework checkout is intact.
 - [x] LZ4 v1.11.1 upstream release commit pinned: `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`; dedicated CLI build/round-trip workflow added.
 - [x] Kernel in-tree LZ4 implementation deliberately left unchanged; userspace LZ4 source is not a drop-in replacement for kernel-adapted LZ4.
+- [x] Qualcomm clock-retention provider gap re-audited against exact Linux 5.10.3 target and Beryllium 5.4 donor; exact `clk_regmap` registry, ops callback, branch2 CBCR bit behavior and non-GPU call sites documented in `docs/KGSL_CLOCK_RETENTION_PROVIDER_AUDIT.md`.
 
 ## Open blockers — do not mark as working
 
@@ -70,6 +71,13 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - The Linux 5.10.3 in-tree kernel LZ4 files remain kernel-adapted (`linux/lz4.h`, kernel types, unaligned helpers and decompressor interfaces); they are not replaced by upstream userspace `lib/lz4.c`/`lib/lz4hc.c`.
 - LZ4 CLI tooling is not yet wired into the kernel build because the current staging build target is `vmlinux dtbs` and `Image.gz`/initramfs packaging is intentionally deferred.
 - Dedicated audit: `docs/LZ4_COMPATIBILITY_PLAN.md`; workflow: `.github/workflows/lz4-compat-audit.yml`.
+
+## Immediate next framework: Qualcomm clock-retention provider
+
+- Focused audit: `docs/KGSL_CLOCK_RETENTION_PROVIDER_AUDIT.md`.
+- Confirmed missing pieces include `clk_regmap_ops`, safe regmap-clock registry, `qcom_clk_set_flags()`, public flag definitions, and branch2 CBCR callback/init registration.
+- The donor API is also used by UFS, DWC3, SDHCI and Venus, so this must be a shared Qualcomm provider port rather than a GPU-only stub.
+- No provider code patch has been applied yet; the next change must be minimal, lifetime-safe and call-site-driven.
 
 ## Immediate next framework: KGSL clock-retention provider
 
