@@ -102,3 +102,33 @@ The Beryllium donor identifies Tianma/NT36672A + Novatek and EBBG + FT8719 as al
 - [ ] Verify wake/sleep, battery drain and suspend/resume on hardware.
 
 **No DT2W/DT2S functionality is claimed at this checkpoint.**
+
+
+## Exact Linux 4.9.337 vendor wake-gesture flow inspected
+
+### Novatek vendor driver
+
+Pinned source: `Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66`, `drivers/input/touchscreen/nt36xxx/nt36xxx.c`.
+
+- Gesture IDs include double-click ID 15; the vendor mapping reports it as `KEY_WAKEUP`.
+- While the display is powered down, the vendor driver writes host command `0x13` to enter wake-gesture mode and calls `enable_irq_wake()`; it does not take the generic target driver's current deep-sleep/reset path.
+- The IRQ worker checks the `bTouchIsAwake == 0` state, reads the touch packet, routes the packet ID to `nvt_ts_wakeup_gesture_report()`, re-enables the IRQ and exits normal touch parsing.
+- The display integration is coupled to `DRM_EARLY_EVENT_BLANK` / `DRM_EVENT_BLANK`; it also calls vendor panel reset-skip hooks around blank/unblank. This is a real dependency, not just a gesture bit.
+- On resume it coordinates with display reset/DSI command ordering, performs a bootloader reset and waits for firmware recalibration. The target generic driver has a different PM/IRQ implementation and cannot safely receive only the 0x13 write.
+
+### FocalTech vendor driver
+
+Pinned source: same Aozora v10 donor, `drivers/input/touchscreen/focaltech_touch/focaltech_gesture.c`.
+
+- The vendor gesture parser recognizes double-click ID `0x24` and reports a gesture key; the driver also supports swipe and letter gestures.
+- Gesture enable state is exposed through vendor sysfs and is coordinated with touch suspend/resume and the Xiaomi DRM blank notifier.
+- Its gesture implementation depends on the matching FT8719 firmware/protocol and vendor FTS core/I2C driver. It is not interchangeable with the generic EDT driver.
+- The generic EDT 2026 RFC's gesture input path currently marks FT5452 only as wake-gesture capable; no FT8719 equivalent was found in that RFC.
+
+### Port decision
+
+A robust DT2W port must preserve the vendor panel/DRM ordering while replacing the unavailable notifier with a lifecycle-safe target 5.10 panel notification path. It must also balance IRQ wake enable/disable, ensure regulator/pinctrl retention, release active touch slots, handle gesture packets separately from normal touch reports, and recover the controller on unblank. Until that bridge exists, DT2W stays disabled for both vendor drivers in the 5.10 production DTB.
+
+DT2S is still treated as a separate Android input/display policy: the driver can expose an on-screen double-tap event, but the Android policy must consume it and request display blanking. Do not make the controller driver directly disable DSI rails or reset the panel.
+
+**Additional source finding:** the exact vendor NVT path proves the protocol exists in the donor firmware/driver, but does not prove the currently selected Arrosos13 panel/controller firmware has that exact behavior. Validate PID, firmware version and actual panel FDT before port acceptance.
