@@ -128,7 +128,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           grep -Fq 'model = "Xiaomi Pocophone F1";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'compatible = "xiaomi,beryllium", "qcom,sdm845";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          for artifact in out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/modules.count out/dist/SHA256SUMS; do
+          for artifact in out/vmlinux out/dist/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/modules.count out/dist/SHA256SUMS; do
             if [ ! -s "$artifact" ]; then
               echo "::error::Missing or empty build output: $artifact"
               exit 1
@@ -238,7 +238,7 @@ jobs:
           for file in source-commit.txt build.log; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
-          for file in kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/SHA256SUMS; do
+          for file in kernel/out/dist/vmlinux kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/SHA256SUMS; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
 
