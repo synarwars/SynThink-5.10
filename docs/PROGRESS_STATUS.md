@@ -368,3 +368,44 @@ New source audit findings:
 - Existing Build #205 compiled generic EDT FT5452/FT8719 match data, but did not add the ROM `focaltech,focal` binding or the full Xiaomi vendor FTS driver/power/gesture path.
 
 Next: close NVT DT/power/probe contract first; then port and compile FT8719 as an independent optional path; then FT5452. Keep all panel variants mutually exclusive and leave gesture/firmware auto-upgrade disabled until their dependencies and physical behavior are verified. No source, config or DTS changes were made in this documentation-only checkpoint.
+
+
+## Stage K — Camera/media, USB gadget and PMIC charging (2026-12-16)
+
+- [x] Confirmed target Build #205 has `VIDEO_QCOM_CAMSS` and `VIDEO_QCOM_VENUS` disabled.
+- [x] Confirmed pinned target CAMSS OF table supports only MSM8916/MSM8996, not SDM845; target Beryllium DTB has no VFE170/CSID/CSIPHY camera graph.
+- [x] Compared donor SDM845 downstream camera_v2 and `sdm845-camera.dtsi` VFE170 graph.
+- [x] Confirmed target DWC3-QCOM gadget peripheral and FunctionFS compile path; target Beryllium sets `dr_mode=peripheral`, DWC3 dual-role/host disabled.
+- [x] Confirmed target has configfs FunctionFS but no dedicated MTP function; donor has `f_mtp.c` and `USB_CONFIGFS_F_MTP`.
+- [x] Confirmed target PM8998/PMI8998 DTS lacks SMB2/FG Gen3/QPNP PD-PHY; target source lacks the corresponding drivers. Donor has SMB2, FG Gen3 and PD-PHY.
+- [x] Added `docs/DEVICE_IO_CAMERA_USB_CHARGING_AUDIT.md`.
+- [ ] Port SDM845 camera_v2/VFE170 with sensor, ION, SMMU and secure-memory dependencies.
+- [ ] Verify Android 13 USB HAL FunctionFS/MTP/ADB/RNDIS and OTG requirements.
+- [ ] Port PMI8998 SMB2 + FG Gen3 + PD-PHY + batterydata and thermal limits as a reviewed set.
+- [ ] Physical camera, USB data/host, charging, PD negotiation, battery SOC and thermal safety tests.
+
+Stage K is **camera/charging BLOCKED; USB peripheral compile PASS only**. Current kernel is not daily-driver ready for camera/charging.
+
+## Stage K documentation ledger
+
+- Stage K camera/USB/charging report: `73738479bfb734ff80a7405cdb61aeecab486a9b`.
+- Progress ledger update: this commit.
+
+## Overall subsystem status
+
+- [x] Kernel compile baseline Build #205: SUCCESS (vmlinux + Beryllium DTB); `Image.gz` deferred.
+- [x] Generic BakaSU Manual Hook source/Kbuild compile path.
+- [x] Generic NVT + EDT FTS driver objects compile.
+- [x] Basic upstream DPU/DSI/10nm PHY/Tianma panel objects compile.
+- [x] CPUFreq hardware driver, upstream GPU devfreq, PSI/memcg/ZRAM/CMA and generic TSENS config compile.
+- [x] DWC3-QCOM gadget peripheral + FunctionFS config compile.
+- [ ] KGSL/Adreno 630 Android userspace ABI (ION/UAPI, SMMU, GMU/QMP, secure buffers).
+- [ ] FTS/NVT full vendor driver bindings and DT2W/DT2S.
+- [ ] Android 4.9 vendor display/HWC compatibility and fbdev expectations.
+- [ ] SDM845 camera_v2/VFE170 and sensor pipeline.
+- [ ] PMI8998 SMB2/FG/PD-PHY charging stack.
+- [ ] QTI thermal BCL/LMH/virtual sensors and ROM thermal HAL compatibility.
+- [ ] Runtime Magisk/BakaSU root and module tests.
+- [ ] Physical boot, suspend/resume, stutter/frame-time, thermal, touch, camera, USB and charging validation.
+
+**Bootability remains unproven.** Build #205 is an older source commit and does not cover all docs-only checkpoints. No claim of bug-free boot, root-manager compatibility, camera, charging or stutter-free behavior is made until the missing stacks are implemented and physical tests pass.
