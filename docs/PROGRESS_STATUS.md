@@ -429,3 +429,16 @@ Branch and validation scope:
 - Only a limited Beryllium DTB configuration is compiled; all board/panel variants are not established.
 - KGSL/Adreno 630, SDE/display HAL, camera/media, charger/fuel gauge, full USB role/charging, complete thermal policy, NVT/FTS runtime, DT2W/DT2S, Magisk and hardware root behavior remain open.
 - Image.gz, boot-image repacking and flashable packaging remain deferred.
+
+
+## Continuation checkpoint — 2026-12-16 04:xx UTC
+
+- Latest source audit run [49714573277](https://github.com/synarwars/SynThink-5.10/actions/runs/49714573277) completed **SUCCESS**; all 10 steps passed on branch head `6959a9143acc52e389b45037a17ae232d836dbf2`.
+- Kernel build baseline remains Build #205 [49711439953](https://github.com/synarwars/SynThink-5.10/actions/runs/49711439953) **SUCCESS**; do not mistake source-audit success for a new kernel compile.
+- Completed additional source-level KGSL Stage C QMP ownership audit against target AOSS and Beryllium 5.4 donor. Confirmed shared AOP message RAM `0x0c300000/0x100000`, shared GIC SPI 389, incompatible IRQ sharing flags, and target AOSS's additional QDSS clock/power-domain/cooling responsibilities. Dual-driver MSM_QMP import is rejected; no target source/DTS modified. Detailed report: `docs/KGSL_STAGE_C_QMP_TRANSPORT_AUDIT.md`.
+- Updated `docs/KGSL_QMP_MAILBOX_AUDIT.md` and `docs/KGSL_API_DEPENDENCY_MATRIX.md` with the provider ownership decision.
+- Rechecked LZ4 upstream tag ref: `v1.11.1` resolves to `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`. Updated `docs/LZ4_COMPATIBILITY_PLAN.md`; kernel in-tree codec remains unchanged.
+- BakaSU v4.2.0-rc3 Manual Hook remains compile-verified, not device/runtime verified. Official integration guidance confirms Manual Hook is the non-GKI-compatible route; keep `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`, but still test manager/root/module behavior on device.
+- Still not implemented: KGSL driver/UAPI, GMU bridge/provider, secure-buffer SCM region assignment, legacy MSM ION/heap ABI, 32-bit sparse/compat ioctl gaps, SMMU context-bank mapping, firmware ZAP reserved-memory integration.
+- Also pending: ROM 4.9 boot/vendor ABI proof, panel identification, FTS/NVT hardware probe and DT2W/DT2S, SDE/HWC, camera/media, USB/charging, thermal, Magisk ramdisk, physical boot and stability testing.
+- `Image.gz` remains deferred.
