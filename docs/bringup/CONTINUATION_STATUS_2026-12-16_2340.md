@@ -12,10 +12,12 @@ Branch: `main`
 
 ## Build outputs and limits
 
+Artifact `17061810710` was downloaded and inspected. Its archive SHA-256 is `2cbea6d8e40e94b50e004c3b3245a3c0451ba88070d0660f7d0111d6d277c2d9`; the embedded kernel source commit is `8675b51ec28a3feafed4e230dd9f62f11b3d8903`. `Image` is an AArch64 boot executable and `vmlinux` is AArch64 ELF. The DTB identity is board-id `[45 0]`, msm-id `[141 20001]` (the artifact audit is authoritative; an earlier checkpoint tuple was incorrect and is corrected here).
+
 - ARM64 uncompressed `Image`, `vmlinux`, config, MP v2.1 Beryllium DTB, module inventories, LZ4 callsite inventory, KGSL dependency audit and compiler warning audit were produced and checksummed.
 - `Image.gz` is still deferred.
 - Loadable modules: **0**; built-in inventory entries: **707**.
-- Available Beryllium DTB identity checks: **1 passed** (MP v2.1, board-id `[69 0]`, msm-id `[321 131073])); **4 board variants remain deferred**.
+- Available Beryllium DTB identity checks: **1 passed** (MP v2.1, board-id `[45 0]`, msm-id `[141 20001]`); **4 board variants remain deferred**.
 - Compiler inventory: **313 warnings, 0 errors**. This is not a clean-warning build; warnings still require triage.
 - Build success proves compilation and output integrity only. It does not prove Android boot, vendor-module ABI compatibility, device hardware operation, thermal stability, suspend current, or charging behavior.
 
