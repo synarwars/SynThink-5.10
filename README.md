@@ -1,4 +1,5 @@
-- [Latest CI continuation — Build #338 success and KGSL 12-header dependency inventory (2026-12-16 22:35 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2235.md)
+- [Latest continuation — KGSL DMA-BUF port research (2026-12-16 22:42 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2242.md)
+- [Build #338 success and KGSL 12-header dependency inventory (2026-12-16 22:35 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2235.md)
 - [Previous CI continuation — rebaseexp KGSL header audit and serialized builds (2026-12-16 22:27 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2227.md)
 - [Latest continuation checkpoint — Build #334 success; rebaseexp KGSL dependency audit (2026-12-16 22:20 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2220.md)
 - [Latest continuation checkpoint — Build #332 KGSL dependency gate (2026-12-16 22:05 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2205.md)
