@@ -9,7 +9,7 @@ on:
       - ".github/scripts/**"
       - ".github/patches/**"
       - "arch/arm64/configs/**"
-      - "docs/bringup/**"
+      # Documentation-only changes do not need a 5.10 toolchain/kernel rebuild.
   workflow_dispatch:
     inputs:
       kernel_ref:
