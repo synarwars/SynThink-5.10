@@ -69,3 +69,14 @@ The exact 4.9.337 vendor reference includes `kernel/sched/walt.c`, `kernel/sched
 Therefore the current 5.10 build preserves modern upstream pressure/reclaim and utilization controls but does not preserve the ROM's WALT/schedtune policy interface. Android 13's performance/power HAL may expect `/dev/stune` or WALT-specific scheduler interfaces; this must be checked against the exact ROM init/perf configuration. Do not promise stutter reduction or simply copy WALT 4.9 into 5.10: scheduler internals changed substantially. Port WALT/tune as a coherent, source-reviewed scheduler series, or prove that the ROM's cgroup/uclamp path fully replaces it, then benchmark frame-time tails, app launch, app switching, reclaim latency, thermal throttling and idle drain.
 
 The target tree also does not expose an MGLRU implementation at this 5.10 source revision. Do not turn on a guessed Kconfig symbol; MGLRU backport requires the full mm/reclaim series and workload validation.
+
+## Linux 5.10 stable/security baseline
+
+The pinned Beryllium 5.10 source commit `8675b51ec28a3feafed4e230dd9f62f11b3d8903` reports `VERSION=5`, `PATCHLEVEL=10`, `SUBLEVEL=3` (Linux 5.10.3). Its commit metadata dates to 2020-11-24. This is an old 5.10 baseline and must not be presented as current 5.10 LTS.
+
+At this audit date, the upstream Greg Kroah-Hartman `linux-5.10.y` branch is at commit `07cb8213d114e4f92a680fdc0c8466a7f4cb23e7`, whose Makefile reports Linux 5.10.276 (2026-12-01). The 5.10.3-to-5.10.276 stable delta is a separate security/stability porting project.
+
+Do not blindly change the pinned source ref or cherry-pick a giant range into the device branch. First determine the exact common ancestor and merge/conflict set, preserve downstream Qualcomm/Android patches, then build and validate the complete DTB/driver matrix. The current Build #301–#307 successes prove only the old 5.10.3-based source tree. A future release candidate should either be rebased onto an audited current 5.10.y baseline or explicitly carry a documented, justified stable-backport series.
+
+Reference stable branch: https://github.com/gregkh/linux/tree/linux-5.10.y
+Reference stable commit: https://github.com/gregkh/linux/commit/07cb8213d114e4f92a680fdc0c8466a7f4cb23e7
