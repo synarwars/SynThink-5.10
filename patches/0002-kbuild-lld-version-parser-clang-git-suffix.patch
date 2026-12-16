@@ -1,7 +1,7 @@
 diff --git a/scripts/lld-version.sh b/scripts/lld-version.sh
 --- a/scripts/lld-version.sh
 +++ b/scripts/lld-version.sh
-@@ -14,9 +14,14 @@ if ! ( echo $linker_string | grep -q LLD ); then
+@@ -9,9 +9,14 @@ if ! ( echo $linker_string | grep -q LLD ); then
  	exit 1
  fi
  
