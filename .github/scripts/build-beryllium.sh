@@ -82,6 +82,23 @@ grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' "$BERYLLIUM_DTS"
 grep -Fq '      - novatek,nt36672a' "$NVT_BINDING"
 echo "Beryllium NT36672A driver/DTS compatible contract verified."
 
+# Add generic EDT driver match data for FT5452/FT8719 without changing the
+# selected Beryllium panel node until its exact wiring is identified.
+FTS_PATCH="$SCRIPT_DIR/../patches/beryllium/0003-edt-ft5452-ft8719-compatible.patch"
+FTS_DRIVER="drivers/input/touchscreen/edt-ft5x06.c"
+FTS_BINDING="Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml"
+if ! grep -Fq '"focaltech,ft5452"' "$FTS_DRIVER" ||
+   ! grep -Fq '"focaltech,ft8719"' "$FTS_DRIVER"; then
+  test -s "$FTS_PATCH"
+  git apply --check "$FTS_PATCH"
+  git apply "$FTS_PATCH"
+fi
+grep -Fq '{ .compatible = "focaltech,ft5452", .data = &edt_ft5452_data }' "$FTS_DRIVER"
+grep -Fq '{ .compatible = "focaltech,ft8719", .data = &edt_ft8719_data }' "$FTS_DRIVER"
+grep -Fq '      - focaltech,ft5452' "$FTS_BINDING"
+grep -Fq '      - focaltech,ft8719' "$FTS_BINDING"
+echo "FT5452/FT8719 driver match and DT binding contracts verified; no panel node selected."
+
 # Match the XBL reservation only in the Beryllium board DTS. The generic
 # SDM845 xbl_mem node remains unchanged for other devices.
 XBL_PATCH="$SCRIPT_DIR/../../patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
@@ -164,6 +181,7 @@ bash scripts/config --file "$OUT_DIR/.config" --enable BFQ_GROUP_IOSCHED
 # Android 13 bpfloader requires the eBPF JIT and its sysctl interfaces.
 bash scripts/config --file "$OUT_DIR/.config" --enable BPF_JIT
 bash scripts/config --file "$OUT_DIR/.config" --enable I2C
+bash scripts/config --file "$OUT_DIR/.config" --enable TOUCHSCREEN_EDT_FT5X06
 # Enable the Qualcomm TSENS driver used by the SDM845 thermal-sensor nodes.
 # QCOM_TSENS depends on QCOM_QFPROM, enabled by the Beryllium defconfig.
 bash scripts/config --file "$OUT_DIR/.config" --enable QCOM_TSENS
@@ -212,7 +230,7 @@ for symbol in \
   FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION BLK_INLINE_ENCRYPTION_FALLBACK \
   ANDROID_BINDER_IPC ANDROID_BINDERFS ASHMEM SECURITY_SELINUX \
   USB_DWC3 USB_CONFIGFS TYPEC INPUT_EVDEV \
-  I2C I2C_QUP QCOM_GPI_DMA PINCTRL_SDM845 REGULATOR_QCOM_LABIBB TOUCHSCREEN_NT36XXX \
+  I2C I2C_QUP QCOM_GPI_DMA PINCTRL_SDM845 REGULATOR_QCOM_LABIBB TOUCHSCREEN_NT36XXX TOUCHSCREEN_EDT_FT5X06 \
   DRM_PANEL_TIANMA_FHD_NT36672A THERMAL THERMAL_OF THERMAL_GOV_USER_SPACE CPU_THERMAL DEVFREQ_THERMAL QCOM_QFPROM QCOM_TSENS \
   CPU_FREQ ARM_QCOM_CPUFREQ_HW PSI CGROUPS MEMCG CPUSETS CGROUP_SCHED UCLAMP_TASK UCLAMP_TASK_GROUP \
   BLK_CGROUP CGROUP_FREEZER CGROUP_CPUACCT BPF BPF_SYSCALL BPF_JIT HAVE_EBPF_JIT CGROUP_BPF NET_CLS_BPF SCHEDSTATS DEBUG_KERNEL SCHED_DEBUG \
