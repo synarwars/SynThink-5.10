@@ -42,18 +42,19 @@ jobs:
           git -C kernel archive --format=tar HEAD | zstd -T0 -10 -o source-input/linux-5.10.3-pinned.tar.zst
           printf '%s\n' "pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903" > source-input/KERNEL_SOURCE_PIN.txt
           sha256sum source-input/linux-5.10.3-pinned.tar.zst > source-input/KERNEL_SOURCE_SHA256
-      - name: Fetch Akedore-NEO Beryllium 5.4 donor at immutable commit
+      - name: Fetch Akedore-NEO full POCO F1 Linux 5.4 donor tree
         shell: bash
         run: |
           set -Eeuo pipefail
-          git clone --filter=blob:none --no-checkout --depth=1 --branch akedore-neo https://github.com/umrsrn1318/akedore-neo.git akedore
+          git init akedore
+          git -C akedore remote add origin https://github.com/umrsrn1318/akedore-neo.git
           git -C akedore fetch --depth=1 origin 435c610eeec8938f69134a63e7723fdb9c8fe6ed
-          git -C akedore checkout --detach 435c610eeec8938f69134a63e7723fdb9c8fe6ed
+          git -C akedore checkout --detach FETCH_HEAD
           test "$(git -C akedore rev-parse HEAD)" = "435c610eeec8938f69134a63e7723fdb9c8fe6ed"
+          git -C akedore archive --format=tar HEAD | zstd -T0 -10 -o source-input/akedore-neo-linux-5.4.302.tar.zst
           printf '%s\n' "umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed" > source-input/AKEDORE_SOURCE_PIN.txt
-          git -C akedore archive --format=tar HEAD | zstd -T0 -10 -o source-input/akedore-neo-5.4.302-pinned.tar.zst
-          sha256sum source-input/akedore-neo-5.4.302-pinned.tar.zst > source-input/AKEDORE_SOURCE_SHA256
-      - name: Extract user donor snapshots and create source inventory
+          sha256sum source-input/akedore-neo-linux-5.4.302.tar.zst > source-input/AKEDORE_SOURCE_SHA256
+      - name: Extract supplied donor overlays and inventory all source trees
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -71,10 +72,10 @@ jobs:
               find "$d" -type f | sort
             done
           } > source-input/INTAKE.md
-      - name: Publish target and all donor source inputs
+      - name: Publish all exact target and donor source trees
         uses: actions/upload-artifact@v4
         with:
-          name: complete-source-intake-linux-5.10-akedore
+          name: complete-source-intake-linux-5.10-and-akedore
           path: source-input/
           if-no-files-found: error
           compression-level: 0
