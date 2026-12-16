@@ -21,7 +21,7 @@ The LZ4 block format is intended to remain interoperable, but this must not be c
 ## Current integration scope
 
 - [x] Record immutable upstream v1.11.1 tag and commit.
-- [x] Build and test upstream CLI in a separate CI job.
+- [ ] Build and test upstream CLI in a separate CI job (workflow run is pending).
 - [x] Keep Linux 5.10 in-tree codec and headers on their pinned kernel commit.
 - [ ] Decide whether a host-side `lz4` binary is actually needed by a later image/initramfs packaging stage.
 - [ ] If required, pin the host CLI binary build in the packaging workflow and record its checksum/version.
