@@ -7,10 +7,9 @@ This is only an OF binding correction; vendor regulator, pinctrl and
 firmware handling remain separate porting work.
 
 ---
- drivers/input/touchscreen/nt36xxx.c                 | 1 +
  Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml | 3 ++-
  drivers/input/touchscreen/nt36xxx.c                 | 1 +
- arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts | 7 ++--
+ arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts | 4 ++--
  3 files changed, 5 insertions(+), 3 deletions(-)
 
 diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt36xxx.c
@@ -25,14 +24,10 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
 diff --git a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 --- a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 +++ b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-@@ -277,7 +277,7 @@
-         touchscreen: novatek@62 {
+@@ -278 +278 @@
 -                compatible = "novatek,nt36525"; /* Should be novatek,nt36672A instead #TODO */
 +                compatible = "novatek,nt36672a";
-                 reg = <0x62>;
-                 vdd-supply = <&vreg_l14a_1p88>;
-                 interrupt-parent = <&tlmm>;
-                 interrupts = <31 IRQ_TYPE_EDGE_RISING>;
+@@ -283 +283 @@
 -                reset-gpio = <&tlmm 32 0x00 /* GPIO_ACTIVE_HIGH */ >;
 +                reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;
 diff --git a/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml b/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
