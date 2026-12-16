@@ -70,3 +70,15 @@ The current `pundiramit/linux:beryllium-android-5.10` target does not expose tho
 Source references:
 - Akedore-neo: https://github.com/umrsrn1318/akedore-neo/tree/akedore-neo
 - Akedore-next: https://github.com/umrsrn1318/akedore-next/tree/akedore-next
+
+## 2026-12-16 verification clarification
+
+The successful Build #306 only proves that the current generic upstream `nt36xxx` and `edt-ft5x06` objects compile as built-in drivers. It does **not** prove that the vendor ROM's two touchscreen protocols or both panel assemblies are supported.
+
+- The selected Beryllium target DTS currently binds the Tianma path to `novatek,nt36672a`. The current generic NT36XXX driver does not match the ROM's vendor `novatek,NVT-ts` compatible and does not yet consume the vendor reset/IRQ/regulator property names (`novatek,reset-gpio`, `novatek,irq-gpio`, `novatek,vddio-reg-name`, `novatek,lab-reg-name`, `novatek,ibb-reg-name`). Its `wakeup-source` gesture path is therefore only a compile-tested generic path, not proof of the complete ROM NVT firmware/power contract.
+- The current FTS change adds FT5452/FT8719 compatible data to generic EDT FT5x06. The ROM's EBBG node uses `focaltech,focal` and the Akedore reference uses Xiaomi's vendor FocalTech protocol driver. A compatible alias/match-data table does not make the generic EDT report, firmware upgrade or gesture protocol equivalent to that vendor driver.
+- The pinned Akedore FTS source commit is `de09960e56c2aa0eb68916ffbb708352e43fe46e`. It includes FT8719 and FT5452 upgrade routines and firmware/pramboot assets. However `focaltech_core.c` depends on `<drm/drm_notifier.h>`, `drm_register_client()`, `dsi_get_display_name()` and `dsi_panel_doubleclick_enable()`; `focaltech_gesture.c` depends on `<linux/input/tp_common.h>`; the source also declares an external `fts_charger_mode_set()` hook. Those interfaces are not part of the pinned target kernel's standard interface as-is. Firmware asset licensing/provenance and panel-specific hashes also need confirmation before copying.
+- Do not enable the vendor FTS directory or advertise FT8719 support by copying it wholesale. Port the controller protocol, regulator sequencing, reset/IRQ, firmware validation and gesture handling to standard I2C/regulator/input/dev_pm_ops interfaces, replace display notifier hooks with a target-supported DRM/panel contract, and test the exact ROM DTB panel variant.
+- DT2W is a screen-off controller wake gesture and must be verified through IRQ wake + suspend/resume. DT2S is not the same kernel gesture: when the display is awake, double-tap-to-sleep is normally a userspace/display-framework policy. Do not fake DT2S by injecting `KEY_POWER` from the kernel without a defined ROM input policy.
+
+Therefore the truthful status after Build #306 is: **generic NVT/EDT source compiles; vendor NVT/FTS panel compatibility, both DT2W paths, DT2S policy and hardware behavior remain open.**
