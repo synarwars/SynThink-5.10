@@ -933,3 +933,9 @@ See [SUBSYSTEM_BOOT_READINESS_MATRIX.md](SUBSYSTEM_BOOT_READINESS_MATRIX.md) for
 - New donor inventory docs compare target Linux 5.10.3 with the exact Beryllium vendor Linux 4.9.337 source and a Linux 5.4.302 donor. See VENDOR_DONOR_4.9_5.4_AUDIT.md.
 - Important new source gap: target 5.10.3 is an upstream-style tree missing vendor NVT E10 firmware/gesture integration, FocalTech vendor firmware, KGSL/SDE, camera-sdm845, SMB1355/QPNP charger/fuel-gauge and audio techpack. These must be ported from the 5.4.302 donor with 4.9.337 DTS/ABI as reference; no blind directory copy.
 - Current active hardware evidence from saved 5.4.302-SynThink logs: NT36672 E10 NVT panel (vendor 0x46, HW1/HW2), missing NVT firmware file in firmware search path, wake gesture reports invalid ID 31, FTS init but no probe, SMB1355/QCOM-BATT callback -22, and camera ICP firmware load. This is not proof of the exact Arrosos13 4.9 boot image.
+
+## Build #215 — 2026-12-16
+
+Build #215 completed successfully on commit 470ed0786988129aba388d250110031e172b90f9: vmlinux linked, Beryllium DTB generated, config/DTB verification passed, and generated-DTB audit completed. Artifact SHA-256 and all scope limitations are in BUILD_215_VERIFIED_SOURCE_DTB_AUDIT.md.
+
+Important: structural DTB audit reports NVT compatible novatek,nt36672a and no FTS-compatible node. Source inspection confirms neither the current NVT nor generic EDT FT5x06 path implements the complete double-tap gesture + IRQ wake chain. NVT/FTS DT2W/DT2S remain blocked. KGSL, Qualcomm camera ISP, dedicated charger/fuel-gauge, runtime Magisk/BakaSU and exact Arrosos13 ROM boot compatibility remain unverified or blocked. Image.gz remains deferred.
