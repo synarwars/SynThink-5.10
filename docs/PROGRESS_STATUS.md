@@ -16,7 +16,7 @@ Packaging constraint: do not build/package `Image.gz` yet.
 - Latest checked source audit: run [49682600070](https://github.com/synarwars/SynThink-5.10/actions/runs/49682600070), job 153035603879 — SUCCESS. All 9 job steps completed, including pinned submodule checkout, source completeness, GPU/Android ABI source audit, AnyKernel3 template and build-script/manifest validation.
 - This is a source/framework audit pass only. It is NOT a successful kernel compile, boot, or hardware test.
 - The previous audit workflow now includes a specific KGSL clock-retention provider API gap in its report title; this remains an open implementation dependency.
-- New commits add `docs/LZ4_COMPATIBILITY_PLAN.md` and `.github/workflows/lz4-compat-audit.yml`; upstream LZ4 v1.11.1 is pinned separately for host CLI tooling. The workflow has not yet completed at this checkpoint.
+- New commits add `docs/LZ4_COMPATIBILITY_PLAN.md` and `.github/workflows/lz4-compat-audit.yml`; upstream LZ4 v1.11.1 is pinned separately for host CLI tooling. Dedicated run 49684821092 passed all 10 steps.
 
 ## Completed / verified source-level work
 
@@ -50,7 +50,7 @@ Packaging constraint: do not build/package `Image.gz` yet.
 | BakaSU / ReSukiSU | NOT INTEGRATED | Separate pinned Manual Hook patch series; validate exact prototypes, compat hooks, build and device behavior. |
 | Magisk | NOT TESTED | Separate ramdisk/boot integration and on-device test; do not infer from BakaSU compile. |
 | Kernel modules | BLOCKED | Decide built-in/module split; verify module list, vermagic, symbols and load path. |
-| LZ4 v1.11.1 | TOOLING CI ADDED | Upstream CLI build/round-trip pending; kernel codec replacement deliberately deferred. |
+| LZ4 v1.11.1 | PASS (host CLI) | Run 49684821092 passed exact tag, build and round-trip; kernel codec replacement deliberately deferred. |
 | Physical boot / recovery | NOT TESTED | Board revision, partition geometry, backup and tested rollback route before flashing. |
 
 ## BakaSU v4.2.0-rc3 — integration decision
