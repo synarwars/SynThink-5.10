@@ -56,3 +56,18 @@ The earlier target-vs-donor note is now cross-checked against the pinned ROM bas
 - The ROM DTS evidence resolves the node shape, but not whether the firmware/board revision in the user's installed ROM uses precisely this carveout and interrupt routing. Keep hardware runtime verification open.
 
 **Decision:** QMP audit is complete at source/DT comparison level. No code or DTS patch has been applied. Next implementation must add the mailbox controller, Kconfig/Kbuild, safe diagnostic logging replacement for donor IPC logging, and matching target DTS node as one reviewable series; then compile the controller and validate AOP/GMU message flow before enabling KGSL.
+
+## Target AOSS handler source inspection — 2026-12-16
+
+The pinned target file `drivers/soc/qcom/qcom_aoss.c` was inspected directly at commit `8675b51ec28a3feafed4e230dd9f62f11b3d8903`:
+
+- Its AOSS client maps the first memory resource with `devm_ioremap_resource()`, requests a mailbox channel with `mbox_request_channel()` for the outgoing doorbell, then separately obtains the platform IRQ and calls `devm_request_irq(..., IRQF_ONESHOT, "aoss-qmp", ...)`.
+- The AOSS client implements its own message-buffer handshake, QDSS clock, power domains and thermal cooling devices. It is not the donor `qcom,qmp-mbox` mailbox-controller implementation.
+- The donor `msm_qmp.c` uses the same QMP descriptor/message-RAM protocol family but provides a mailbox controller and has a distinct controller-side IRQ/doorbell path. The donor source includes `linux/ipc_logging.h`, which the target tree does not provide.
+- Therefore, merely adding the donor `qmp_aop` node alongside the target `aoss_qmp` client is unsafe: both drivers may claim the same AOP message RAM and incoming interrupt line. The target AOSS IRQ request is not shared (`IRQF_ONESHOT`, no `IRQF_SHARED`).
+
+The upstream AOSS binding documents the standard `qcom,sdm845-aoss-qmp` client as a per-client message-RAM region plus IRQ and APCS mailbox doorbell; the AOSS driver owns QDSS clock, subsystem power-domain and cooling interfaces. See the [AOSS QMP binding](https://android.googlesource.com/kernel/common/+/90c90cda05aecf0f7c45f9f35384b31bba38455f/Documentation/devicetree/bindings/soc/qcom/qcom,aoss-qmp.yaml) and [AOSS driver implementation](https://cos.googlesource.com/third_party/kernel/+/fd652e8791927778c8a793c9b65fb9d0560329da/drivers/soc/qcom/qcom_aoss.c).
+
+**Implementation gate:** before coding, enumerate every AOP QMP client and its message-buffer offset/channel in both ROM 4.9 and donor 5.4; decide whether to (a) adapt the AOSS client to the donor mailbox controller without duplicate memory/IRQ ownership, or (b) keep the target AOSS client and implement a compatible GMU transport through its existing QMP channel. Preserve QDSS clock, power-domain and cooling semantics. Do not merge handlers or add the DT node until one owner is selected and the shared-memory protocol is verified.
+
+No QMP code or DTS change has been applied by this audit.
