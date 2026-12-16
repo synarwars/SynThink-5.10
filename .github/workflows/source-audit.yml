@@ -14,6 +14,8 @@ on:
       - ".github/workflows/beryllium-firmware-audit.yml"
       - ".github/workflows/boot-compatibility-audit.yml"
       - ".github/workflows/kgsl-reference-audit.yml"
+      - ".github/workflows/lz4-compat-audit.yml"
+      - "docs/LZ4_COMPATIBILITY_PLAN.md"
       - "tools/**"
       - "kernel"
       - "packaging/AnyKernel3"
@@ -103,6 +105,10 @@ jobs:
           grep -q '41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1' SOURCE_MANIFEST.md
           test -s docs/DEVELOPMENT_STATUS.md
           test -s docs/KERNEL_STRUCTURE_COMPLETENESS.md
+          test -s docs/LZ4_COMPATIBILITY_PLAN.md
+          test -s .github/workflows/lz4-compat-audit.yml
+          grep -q "aa4647fad575d01a874aaaadcdbe8e6a40e072f5" docs/LZ4_COMPATIBILITY_PLAN.md
+          grep -q "v1.11.1" docs/LZ4_COMPATIBILITY_PLAN.md
           test -s docs/ROM_4.9_COMPATIBILITY.md
           test -s docs/SDM845_PLATFORM_FEATURE_AUDIT.md
           test -s docs/BOOT_CHAIN_BRINGUP.md
