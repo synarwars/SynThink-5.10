@@ -355,3 +355,16 @@ Stage J is **compile/config baseline PASS; vendor thermal HAL and runtime perfor
 - No kernel C source, Kconfig, Kbuild or DTS was modified in Stages E–J; these were source/config audits and documentation updates.
 - The final docs batch triggers a new full-source audit. Build #205 is not a new build of these documentation commits.
 - No physical POCO F1 boot, root-manager runtime, touch gesture, camera, USB/charging, thermal or sustained performance test has yet been performed.
+
+
+## Touchscreen priority correction and source reconciliation — 2026-12-16
+
+The user-defined implementation priority is NVT 100% (mandatory baseline), FT8719 60% (first FTS alternative), FT5452 40% (second FTS alternative). These are engineering priority weights, not population statistics.
+
+New source audit findings:
+- ROM/vendor NVT FDT uses `novatek,NVT-ts`, but target generic NT36xxx OF matching currently accepts only `novatek,nt36525`.
+- Target generic NVT driver requests `reset-gpios`, while target board DTS currently uses `reset-gpio`; its `vdd/vio` regulator contract differs from the vendor NVT `vddio/LAB/IBB` path. NVT is therefore not closed by the current generic driver build.
+- Aozora 4.9.337 FTS flash Kbuild includes FT8719 and FT5452 upgrade objects and selects FT8719 in its config. Akedore-neo 5.4.302 selects FT3518 upgrade code despite the inspected FT8719 config; do not treat that donor flash selection as correct FT8719 support.
+- Existing Build #205 compiled generic EDT FT5452/FT8719 match data, but did not add the ROM `focaltech,focal` binding or the full Xiaomi vendor FTS driver/power/gesture path.
+
+Next: close NVT DT/power/probe contract first; then port and compile FT8719 as an independent optional path; then FT5452. Keep all panel variants mutually exclusive and leave gesture/firmware auto-upgrade disabled until their dependencies and physical behavior are verified. No source, config or DTS changes were made in this documentation-only checkpoint.
