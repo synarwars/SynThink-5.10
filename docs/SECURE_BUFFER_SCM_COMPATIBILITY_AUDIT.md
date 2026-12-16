@@ -74,3 +74,14 @@ Likewise, `qcom_scm_assign_mem()` is not equivalent to donor `hyp_assign_table()
 - No secure-buffer DT node has been added to the target.
 - No KGSL secure allocation is claimed to work.
 - No physical device has been flashed or tested.
+
+
+## Stage D exact source comparison — 2026-12-16
+
+- Target 5.10.3 header blob `0165824c5128bb53d59d56ac10e6b77f350b9b75`; SCM implementation blob `6f431b73e617d8a6446b94af7dc77f1bc8082790`.
+- Donor 5.4 header blob `5b292531dd2f20f8e18cb769f83f9c8939b28214`; SCM implementation blob `96b71bc4cd990f11cfc01ce71952f860f4b049c9`.
+- Target `qcom_scm_assign_mem()` serializes one contiguous address/size descriptor and destination permissions into a coherent allocation. Donor adds `qcom_scm_assign_mem_regions()` for caller-prepared arrays of SG regions/source VMIDs/destination permissions.
+- Donor KGSL `kgsl_sharedmem.c` calls `hyp_assign_table()` for `VMID_CP_PIXEL` protected memory. Donor secure-buffer batches SG sections (up to 32 entries / 2 MiB), DMA maps descriptor buffers and sets `SECURE_PAGE_MAGIC` page-private state after successful ownership transfer.
+- A loop around target contiguous `qcom_scm_assign_mem()` is not equivalent. Partial batch failure can leave ownership split between HLOS and secure VMIDs; cache/DMA alignment, rollback and page-accessibility semantics must be preserved.
+- Decision: no wrapper, fake success stub, or secure-buffer DT node. Stage D audit is complete; implementation remains blocked pending firmware/DT requirement proof and a reviewed region-array SCM port design.
+- Detailed report: `docs/KGSL_STAGE_D_SECURE_BUFFER_AUDIT.md`.
