@@ -71,3 +71,8 @@ Patch `.github/patches/beryllium/0007-bakasu-manual-hooks.patch` adds the requir
 - `kernel/reboot.c`: `ksu_handle_sys_reboot` before CAP_SYS_BOOT validation.
 
 The automatic setuid, initrc/sys_read and input hooks remain enabled in the tagged Kconfig. The exact tagged `manual_hook_check.mk` must still run inside the full kernel build; source marker checks alone are not sufficient. Build #268 and the latest patch-validation run are pending. No runtime root claim is made.
+
+
+### Deterministic source transformation
+
+The previous hand-written diff is removed. .github/scripts/apply-bakasu-manual-hooks.py now inserts the manual hook declarations and calls using exact function/statement anchors, then verifies all seven required hook markers. The transformer is idempotent and is run by both the patch-validation and full-build workflows. It still needs to pass the next Actions run and the actual BakaSU Kbuild manual-hook checker.
