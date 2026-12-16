@@ -1290,3 +1290,12 @@ The supplied `boot-working.img` kernel is confirmed by its embedded banner to be
 The Linux 5.10.276 stable merge-tree audit reports 63 conflicts and no merge was applied. Wholesale merge is deferred; see [stable merge audit](STABLE_MERGE_AUDIT_2026-12-16.md).
 
 Patch-check workflow parity fix committed as `8795db9604e949369c2cf3c62aa662a3c1f5ae05`: validator now applies the same DSI child address/size-cell transformation as the build script. Validation run #87 (`49852915511`) was still running at the last check; it is not yet marked passed. No new kernel build on this HEAD is claimed.
+
+
+## Boot-image metadata re-check — 2026-12-16
+
+- Both supplied boot images have identical Android v1 kernel command lines; the command line identifies the UFS boot device at `soc/1d84000.ufshc` and DWC3 controller `a600000.dwc3`.
+- Stock boot image has AVB footer `AVBf` v1.0 at byte offset 67,092,416, with 24,154,112-byte original image, vbmeta at offset 24,154,112 and 704-byte vbmeta blob beginning `AVB0`.
+- Working boot image has no detected AVB footer/vbmeta magic. This is an image-level difference only; actual bootloader verification state must be checked against ROM `vbmeta.img` and device state.
+- Patch validator #87 passed on framework commit `8795db9604e949369c2cf3c62aa662a3c1f5ae05` (run https://github.com/synarwars/SynThink-5.10/actions/runs/49852915511). This is patch validation, not a full compile.
+- Updated boot image evidence and checklist: [BOOT_IMAGE_INPUTS_2026-12-16.md](BOOT_IMAGE_INPUTS_2026-12-16.md). Do not build a test boot image or recovery ZIP until avbtool verification, actual board ID and exact DTB/panel selection are established.
