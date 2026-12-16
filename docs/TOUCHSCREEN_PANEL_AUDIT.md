@@ -110,3 +110,23 @@ References:
 - https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/refs/heads/master/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dts
 
 Decision remains unchanged: upstream confirms that Tianma/NT36672A and EBBG/FT8719 are distinct device variants with shared bus resources. Actual panel/controller identification is still required. Do not enable both drivers on the same live node or alter shared reset/IRQ resources without confirming the selected ROM FDT and physical hardware. FTS and NVT runtime support remain unverified.
+
+
+## Upstream FT5452 / FT8719 generic-driver cross-check — 2026-12-16
+
+The upstream Linux patch for `edt-ft5x06` adds two small variant data structures and I2C/OF IDs:
+- FT5452: `max_support_points = 5`, compatible `focaltech,ft5452`.
+- FT8719: `max_support_points = 10`, compatible `focaltech,ft8719`.
+
+The patch author explicitly identifies FT8719 in the POCO F1 EBBG variant and FT5452 in Shift6mq. The generic driver patch is a plausible optional FT8719 path for an EBBG Beryllium device, but does not prove that the phone has EBBG or that the ROM vendor node `focaltech,focal` will bind to this generic driver. The generic compatible is separate.
+
+For FT5452, the generic driver code exists upstream, but the inspected Beryllium 4.9 donor and upstream POCO F1 EBBG DTS do not establish FT5452 as a Beryllium hardware variant. Do not add FT5452 to the active Beryllium DTS without physical chip-ID evidence.
+
+The pinned Linux 5.10.3 target already has the same `struct edt_i2c_chip_data`, generic I2C ID table and OF match table needed by the upstream 12-line driver change. The binding YAML also has a simple compatible enum list. This makes a narrow backport technically plausible, but it has not yet been applied or compiled. The driver remains separate from the legacy Xiaomi vendor FTS driver and its display-notifier/firmware path.
+
+References:
+- https://lkml.iu.edu/hypermail/linux/kernel/2405.2/04443.html
+- https://lkml.iu.edu/hypermail/linux/kernel/2405.2/04444.html
+- https://android.googlesource.com/kernel/common/+/9c39d5ab450f7181775957000f4aff33bfef9f7b/drivers/input/touchscreen/edt-ft5x06.c
+
+**Decision:** add the generic driver support only as an optional source capability after the current baseline build completes; do not change the active Beryllium DT node until panel/controller identity is confirmed. No hardware functionality is claimed.
