@@ -201,3 +201,12 @@ Stage F is currently **source mapping only / PARTIAL**. No SMMU or KGSL code/DTS
 - Latest completed full-source audit before Stage E/F documentation: run `49715527219`, SUCCESS on `5793246b2b0883f95bdcd78bb137182091b7ef79`.
 - A new full-source audit was triggered by Stage E progress commit `e1c5ec54d8da871c153e0c5f8fb4bab8a4b2e126`: run `49716295250` (#523), status IN_PROGRESS at last poll. This audit must be polled before calling the latest docs checkpoint CI-verified.
 - Build #205 remains the last confirmed kernel build. No kernel build was triggered by these documentation-only changes.
+
+
+## Stage G — GPUCC / regulator / GMU power audit — 2026-12-16
+
+- Report: `docs/KGSL_STAGE_G_GPU_GMU_POWER_AUDIT.md`.
+- Target SDM845 GPUCC is substantially smaller than the Beryllium donor GPUCC: target lacks donor-equivalent VDD voltage-corner tables, full PLL/GFX3D clock path, additional clocks and reset map. Clock-retention helper/provider gap also remains.
+- Donor A6xx GMU requires QMP AOP packet channel, PDC/RSCC, HFI, IOMMU contexts, firmware/ZAP loader, CX/GX power and regulator sequencing. Target MDT loader and SCM PAS APIs exist, but exact ZAP PAS ID, segment layout, reserved memory and ownership are not yet proven.
+- Stage G source audit PARTIAL; no source/Kconfig/Kbuild/DTS changes and no new kernel build. Do not import donor GPUCC/GMU wholesale or claim KGSL ready.
+- Next framework Stage H: SDE/DSI/display ownership and HWC/DRM ABI; KGSL remains blocked by Stages C-F and G.
