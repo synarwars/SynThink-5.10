@@ -866,3 +866,16 @@ Continue Arrosos13/Linux 4.9 boot-critical closure, not performance tuning: sele
 - Confirmed unresolved: vendor KGSL/SDE/legacy ION ABI (DRM/MSM is not a drop-in replacement); QCOM_TSENS unset; DWC3 host/dual-role and Qualcomm PMIC Type-C not selected; charger/gauge provider unresolved; camera ISP/ICP/vendor ABI unproven; FTS not selected; NVT selected but unproven at runtime.
 - No Kconfig or driver changes were made. The audit records gaps and next source/DTS/firmware checks; do not enable missing symbols without dependency closure.
 - Current priority remains graphics/vendor ABI, then board thermal/charger/USB, camera, and panel-specific touch.
+
+
+## 2026-12-16 — Build #187 and Source Audit #467 verified
+
+- Build #187: https://github.com/synarwars/SynThink-5.10/actions/runs/49697748464 — SUCCESS. Diagnostic artifact ID 16954341472; ZIP SHA-256 `7e928cfbe7f41cbbd69ebf136d135bccfc9ea9cb9d98017f02fccaae6c5ca33e`.
+- Source Audit #467: https://github.com/synarwars/SynThink-5.10/actions/runs/49697748383 — SUCCESS. GPU/ABI source-audit artifact ID 16953941874.
+- Build log confirms the artifact collector copied `vmlinux`, Beryllium DTB and resolved config and uploaded seven diagnostic files. Image.gz was not generated.
+- Added `docs/BUILD_187_SOURCE_STAGE_AUDIT.md` with verified results, remaining blockers and next work order.
+- LZ4 audit #7 (49697604599) and #8 (49697748381) both SUCCESS; recorded in `docs/LZ4_COMPATIBILITY_PLAN.md`. This is host CLI/round-trip validation only; kernel in-tree LZ4 remains unchanged.
+- The next technical stage remains KGSL Stage B provider closure (clock-regmap, MSM QMP/AOP ownership, secure VMID, SMMU, ION compat and A630 ZAP memory). Do not import KGSL/SDE source or add stubs until provider semantics are closed.
+- Other open gates: FTS vendor driver/notifier and exact NVT binding/firmware; TSENS/PMIC charger/gauge; USB host/dual-role and Type-C; camera ISP/ICP; memory pressure/stutter; BakaSU hook integration and Magisk ramdisk; exact board/FDT/reserved-memory ownership.
+- Build/source audit success is not physical boot. POCO F1 + exact Arrosos13 boot, ext4 mount, graphics, touch, thermal, charging, camera, USB transfer, suspend/resume and root tests remain NOT TESTED.
+- Image.gz, boot image repackaging, flashable ZIP and partition writes remain deferred.
