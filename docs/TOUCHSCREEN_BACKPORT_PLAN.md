@@ -249,3 +249,36 @@ Build #205 artifact `16960217286` verifies that generic NVT and EDT objects comp
 The exact vendor NVT ROM compatible `novatek,NVT-ts` is not in the target generic NVT OF table. The exact FTS ROM compatible `focaltech,focal` is not in the generic EDT OF table. The generic target supply models also differ from the vendor Beryllium rail contract (NVT vddio/LAB/IBB; FTS vddio/avdd/LAB/IBB). Do not add a FTS node or mark either vendor binding supported until the correct driver, power rails, reset/IRQ ownership and panel variant are reconciled.
 
 Full details and current acceptance status: `docs/TOUCHSCREEN_STAGE_I_FTS_NVT_AUDIT.md`.
+
+
+## Updated implementation priority — user clarification, 2026-12-16
+
+The user-defined engineering priority is:
+
+| Path | Priority weight | Meaning |
+|---|---:|---|
+| Novatek NVT | 100% | Mandatory baseline; close first |
+| FocalTech FT8719 | 60% | First FTS alternative to close |
+| FocalTech FT5452 | 40% | Secondary FTS alternative to close |
+
+These are implementation priorities, not measured device-population percentages. NVT is not to be downgraded to a 40% path. FT8719 and FT5452 are independent FTS controller targets; each requires its own verified compatible, controller data, power sequence, firmware/protocol and test evidence.
+
+### New source-level findings
+
+- The exact Aozora 4.9.337 donor's nested `focaltech_flash/Makefile` builds both `focaltech_upgrade_ft8719.o` and `focaltech_upgrade_ft5452.o`. Its `focaltech_config.h` selects `_FT8719`, enables gesture and charger features, and enables automatic firmware upgrade. These options must be split into safe per-controller configurations; automatic upgrade and gesture must remain disabled until firmware and panel lifecycle are validated.
+- The Akedore-neo 5.4.302 donor's composite Makefile selects `focaltech_upgrade_ft3518.o`, while the inspected config defines FT8719. This is not a trustworthy FT8719 firmware-upgrade donor as-is. Do not port its flash object selection blindly.
+- The target build script applies `0001-edt-ft5452-ft8719-match.patch` and enables `CONFIG_TOUCHSCREEN_EDT_FT5X06=y`. Build #205 compiled `edt-ft5x06.o`, but this generic EDT path does not provide the Xiaomi vendor `focaltech,focal` binding, FT8719 vendor gesture implementation, multi-rail vendor power sequencing or firmware upgrade path.
+- The exact ROM/vendor NVT compatible is `novatek,NVT-ts`; the target generic driver's OF table currently matches only `novatek,nt36525`. Its I2C ID table contains `NVT-ts`, but OF matching does not fall back to the I2C ID when a DT node is present and unmatched.
+- The target generic NVT driver obtains reset through `reset-gpios`, while the target board DTS currently spells the property `reset-gpio`. The target generic driver also requests `vdd` and `vio`; the 4.9 vendor NVT node uses a different vendor rail contract including `vddio`, LAB and IBB. These differences mean that a compatible-string-only edit is not a complete NVT port.
+- The 4.9 vendor NVT source matches `novatek,NVT-ts` and contains the device-specific blank/gesture flow. Its display notifier and panel reset-skip dependencies still need a target-5.10 lifecycle adapter.
+
+### Immediate sequence
+
+1. Close the NVT baseline first: reconcile the exact Arrosos13-selected NVT FDT, I2C address, chip ID, interrupt trigger, reset polarity and regulator/panel rails with the target 5.10 implementation. Do not add a string alias alone and call it complete.
+2. Preserve the current generic NVT build as a compile baseline while auditing the vendor 4.9 NVT implementation and its target-5.10 dependencies.
+3. Build the FTS alternatives separately: FT8719 first, FT5452 second. Do not bind both FTS drivers or either FTS driver alongside NVT to the same physical controller.
+4. For FT8719/FT5452, use the Aozora 4.9.337 flash object map as the primary device-specific firmware reference; cross-check the 5.4 donor only for API patterns, not as the firmware-selection authority.
+5. Keep auto-upgrade, gesture, trusted-touch and panel-notifier-dependent features off until their complete paths are ported and validated.
+6. DT2W requires controller-specific gesture packets, IRQ wake, retained power and panel blank/unblank ordering. DT2S remains Android input/display policy work.
+
+No NVT compatible, regulator, GPIO, FTS DT node, firmware update or gesture code has been changed by this audit. Source compilation is not a runtime pass.
