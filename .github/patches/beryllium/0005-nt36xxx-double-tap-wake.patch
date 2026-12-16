@@ -172,14 +172,14 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
 +		}
 +		ts->wakeup_gesture = false;
 +	}
-
+ 
  	mutex_lock(&ts->lock);
  
  	gpiod_set_value(ts->reset_gpio, 0);
 diff --git a/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml b/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
 --- a/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
 +++ b/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
-@@ -20,5 +20,7 @@ properties:
+@@ -16,5 +16,7 @@ properties:
    compatible:
      const: novatek,nt36525
  
