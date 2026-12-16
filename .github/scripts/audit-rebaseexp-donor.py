@@ -35,7 +35,7 @@ def main() -> int:
         names = set(archive.namelist())
         missing = [name for name in REQUIRED if name not in names]
         if missing:
-            raise SystemExit("missing donor inputs:\\n  " + "\\n  ".join(missing))
+            raise SystemExit("missing donor inputs:\n  " + "\n  ".join(missing))
         gpu_files = [n for n in names if n.startswith("gpu-msm/") and
                      PurePosixPath(n).suffix in {".c", ".h"}]
         print(f"archive_sha256={actual}")
