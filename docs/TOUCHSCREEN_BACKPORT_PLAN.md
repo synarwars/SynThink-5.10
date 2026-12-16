@@ -111,3 +111,42 @@ The donor matches the ROM compatible novatek,NVT-ts and uses per-hardware-versio
 ## Display notifier dependency audit
 
 The Xiaomi legacy DRM notifier bridge is separately audited in [DRM_PANEL_NOTIFIER_BACKPORT_AUDIT.md](DRM_PANEL_NOTIFIER_BACKPORT_AUDIT.md). The 5.4 donor shim depends on drm_panel_notifier_register and a qcom,mdss-dsi-panel-name node property; both assumptions differ from the pinned 5.10.3 target. The target DRM panel core has lifecycle wrappers but no notifier chain. A generic panel notifier and legacy bridge must be implemented against the target core before the FTS/NVT blank-state callbacks can be enabled. DT2W remains disabled until an actual panel doze/power-retention hook exists; a weak no-op is not acceptable.
+
+
+## Linux 5.4 donor re-audit — 2026-12-16
+
+Pinned donor: `umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed`.
+
+### Confirmed source facts
+
+- Donor contains `drivers/input/touchscreen/focaltech_touch/` with FocalTech core, I2C, gesture, ESD, flash and point-report components.
+- Its Kconfig option is `CONFIG_TOUCHSCREEN_FTS`; Makefile builds `focaltech_fts.o` and selects `focaltech_flash/focaltech_upgrade_ft3518.o`.
+- `focaltech_config.h` defines FT8719, but the selected upgrade object is FT3518-family. Therefore the presence of the FT8719 define or firmware blob alone does not prove the built driver is configured for FT8719.
+- The donor tree separately contains `drivers/input/touchscreen/xiaomi/focaltech_touch_mi/include/firmware/fw_ft8719_e10.i` and an FT8719 pramboot file. These must be traced to the exact consumer/configuration before enabling any firmware flashing.
+- The donor driver's I2C OF table matches `focaltech,fts_ts`, not the ROM log's previously inventoried `focaltech,focal` string. This is a real binding mismatch that must be resolved by checking the exact selected ROM FDT and driver probe logic; do not change the ROM-compatible string speculatively.
+- The donor's FTS driver registers its I2C and SPI drivers at late init. The log line `fts_ts_init: Enter/Exit(2588)` from the user's device is not enough to establish successful I2C client binding or input registration. The return value must be traced in the exact running kernel source/build, and the later I2C probe/input/IRQ lines must be checked separately.
+- The 5.4 Beryllium P0 DTS includes both Tianma NT36672A and EBBG FT8719 panel alternatives and selects Tianma as default in that file. The existence of the FTS driver and alternate panel is not proof that the physical device has FT8719.
+
+### Safer 5.10 integration decision
+
+1. Preserve the currently evidenced NVT path; its boot log reports NVT PID 5907, input device registration and successful IRQ request.
+2. Keep FTS disabled / unbound in the production DTB until physical touch-controller and panel identity are confirmed.
+3. Port the 5.4 FTS source only as an isolated optional patch series. First resolve the OF-compatible mismatch, actual chip ID, bus address, reset/IRQ GPIO, regulator and pinctrl contract.
+4. Disable auto-upgrade, gesture, trusted-touch and panel-notifier-dependent features for the first compile/probe stage. Do not flash embedded firmware automatically.
+5. Adapt suspend/resume and DRM panel blank handling to the target 5.10 panel lifecycle only after the basic I2C probe and input path are stable.
+6. Verify no conflict with NVT over shared GPIO 31/32 and the alternative panel selection. Never bind both touch drivers to the same physical controller.
+7. Gate acceptance on: driver compiles, selected DT node matches, probe returns success, input device appears, IRQ increments, evdev reports touch events, and suspend/resume works on physical hardware.
+
+### Evidence status
+
+- [x] 5.4 FTS source directory, Kconfig and Kbuild inspected.
+- [x] 5.4 FT8719 firmware/pramboot paths found.
+- [x] Driver OF compatible inspected: `focaltech,fts_ts`.
+- [x] ROM FTS compatible from prior ROM FDT audit recorded as `focaltech,focal`; mismatch remains unresolved.
+- [x] NVT-only nature of supplied boot logs clarified.
+- [ ] Actual physical FTS chip and panel ID confirmed.
+- [ ] FTS probe error 2588 mapped to exact running source revision.
+- [ ] FTS 5.4 driver API compatibility with target 5.10 assessed by compile.
+- [ ] FTS input/IRQ/touch event and suspend/resume tested on device.
+
+**Status: NVT path evidence is positive at boot-log level. FTS remains an optional, unverified hardware path and is intentionally not enabled in the safe baseline. No FTS driver or DTB change is made by this audit.**
