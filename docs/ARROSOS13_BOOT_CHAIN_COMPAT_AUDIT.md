@@ -44,3 +44,17 @@ AOSP documents that Android 11-era GKI moves vendor-specific DTB and ramdisk con
 ## Current result
 
 Build source stage: PASS. ROM boot compatibility: NOT PROVEN. Image.gz/repack/flash: DEFERRED. Physical boot: NOT TESTED.
+
+## Beryllium-specific external boot references (candidate evidence, not ROM proof)
+
+- A Beryllium-specific boot-chain project documents the POCO F1 stock boot image as Android boot header v1 and describes 21 appended DTBs selected by bootloader identity data (MSM ID/board ID). This is a useful candidate model for Beryllium, but the exact Arrosos13 package must be unpacked before applying it. If Arrosos13 retains this layout, a single standalone DTB may not be sufficient; the selected DTB or appended DTB table must match the device's bootloader IDs.
+  - https://github.com/ry-diffusion/bergamota
+- The upstream Beryllium mainline-DTS bring-up notes report that the device can reach ADB over USB-C, but SMMU initialization can clear the bootloader splash framebuffer and hang display handoff on some bootloader versions. The documented workaround is bootloader-specific and is not a general-purpose fix. This makes early SMMU/display handoff a high-priority boot test: do not disable SMMU or change its mapping blindly, and do not assume successful DTB compilation proves display handoff.
+  - https://lore.kernel.org/linux-arm-msm/20220203090218.179862-1-caleb.connolly@linaro.org/
+- Build #214 root DTB properties inspected locally: model/compatible identify Xiaomi Beryllium and Qualcomm SDM845; qcom,msm-id is 0x141 / platform variant 0x20001; qcom,board-id is 0x45. These identifiers must be compared with the bootloader's actual appended-DTB selection rules and original ROM DTB set.
+
+Implications:
+1. Preserve the original bootloader-selected FDT and boot image metadata until the exact Arrosos13 boot package is decoded.
+2. Compare all 21 candidate DTBs if present; do not simply substitute the generated standalone DTB.
+3. Audit SMMU probe order, display splash framebuffer ownership, GPU/IOMMU mappings and secure memory before changing SMMU or KGSL.
+4. The current single-DTB build artifact is a source-stage diagnostic, not yet the correct final boot payload.
