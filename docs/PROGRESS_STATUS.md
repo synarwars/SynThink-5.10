@@ -367,3 +367,13 @@ Do not promote a config overlay or a source-audit result to subsystem PASS. The 
 - The Beryllium 4.9 vendor FTS/NVT drivers have vendor gesture/notifier paths, but the 5.10 target lacks the same Xiaomi DRM notifier API. NVT generic target has no gesture implementation. Do not add a fake wake event or claim DT2W based solely on `wakeup-source`.
 - DT2S (double-tap-to-sleep) is normally a display/userspace action that blanks the panel; kernel touchscreen driver alone cannot safely implement it without Android input gesture policy and display/panel power sequencing. Treat it separately from DT2W wake.
 - Detailed matrix: `docs/TOUCHSCREEN_GESTURE_DT2W_AUDIT.md`.
+
+
+## Optional FTS generic driver stage — 2026-12-16 03:35 UTC
+
+- Build #201 is now confirmed **PASS** (run 49708318244, all 12 steps), including `vmlinux` and Beryllium DTB. Artifact and checksum details are recorded above and in `docs/TOUCHSCREEN_GESTURE_DT2W_AUDIT.md`.
+- A separate optional patch `patches/touchscreen/0001-edt-ft5452-ft8719-match.patch` adds I2C IDs and OF matches for FT5452 (5 points) and FT8719 (10 points) to generic `edt-ft5x06`, plus the DT binding entries. It reuses the target driver's existing 5-point and 10-point data profiles, matching the upstream 2024 patch's behavior.
+- Build script now applies this patch in the disposable kernel workspace, enables `CONFIG_TOUCHSCREEN_EDT_FT5X06=y`, and asserts both compatible strings and Kconfig selection. No FocalTech DTS node is enabled; the current NVT Tianma path remains the active baseline.
+- Build #204, run [49711001066](https://github.com/synarwars/SynThink-5.10/actions/runs/49711001066), commit `f395a328152bd591ed359dccc4b275ccf92318d8`: currently installing pinned Neutron Clang after checkout, source pin verification and host dependency setup passed. The FTS patch application and compile have not yet been verified.
+- Source Audit #505 was cancelled by a subsequent push while checking out; do not treat it as PASS. Build #204 is the active validation gate.
+- The exact Aozora 4.9.337 donor gesture flow is now recorded in `docs/TOUCHSCREEN_GESTURE_DT2W_AUDIT.md`: NVT uses host command 0x13, IRQ wake and separate gesture packet parsing, but also Xiaomi DRM blank/panel-reset hooks. FTS vendor driver uses double-click ID 0x24 and the same family of display-notifier dependencies. These cannot be copied in isolation.
