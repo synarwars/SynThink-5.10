@@ -262,3 +262,32 @@ This is a process/status update; it does not claim a new kernel build or device 
 - Target DTS already has the two SDM845 TSENS v2 controllers (13 + 8 sensors) and thermal-zone consumers; target driver source and QCOM_QFPROM dependency exist. Build #187 had `CONFIG_QCOM_QFPROM=y` but no `CONFIG_QCOM_TSENS`.
 - Minimal config overlay now enables `QCOM_TSENS` and fails closed unless both `QCOM_QFPROM=y` and `QCOM_TSENS=y` resolve. Commit: `b0871e152d65b404585bda743f01d495f64cad24`; audit documentation commit: `fe3f33af8cbf8a21b5e9d5c9172b06a59b118619`.
 - **Pending:** a fresh CI build must prove TSENS objects compile/link and the generated DTB binds. Runtime temperatures, thermal IRQ/trips, cooling behavior, Android thermal HAL visibility and suspend/resume are not tested. No thermal limits or throttling policy have been relaxed.
+
+## Verified checkpoint update — 2026-12-16
+
+- Build #187: [run 49697748464](https://github.com/synarwars/SynThink-5.10/actions/runs/49697748464) SUCCESS on repository commit `187f2596cad3f958ad3ab9606a37bb0172265a17`; `vmlinux` + Beryllium DTB and diagnostic artifact ID `16954341472` uploaded. Image.gz was intentionally deferred.
+- Source Audit #467: [run 49697748383](https://github.com/synarwars/SynThink-5.10/actions/runs/49697748383) SUCCESS on the same repository commit; recursive source, BakaSU Manual Hook preparation, GPU/Android ABI audit, AnyKernel3 and manifest/script gates passed.
+- LZ4 Audit #8: [run 49697748381](https://github.com/synarwars/SynThink-5.10/actions/runs/49697748381) SUCCESS; upstream v1.11.1 CLI round-trip passed, kernel in-tree LZ4 unchanged.
+- The branch subsequently advanced beyond the tested commit. The latest branch comparison showed eight commits ahead of `187f2596...` before the progress-note commit. In particular, `.github/scripts/build-beryllium.sh` now includes the QCOM_TSENS config overlay and fail-closed assertions, as recorded in `docs/THERMAL_TSENS_AUDIT.md`. That newer overlay has NOT yet been verified by a fresh build; do not mark TSENS as working.
+- Full current audit and next gates: `docs/PROGRESS_2026-12-16.md` and `docs/BUILD_187_SOURCE_STAGE_AUDIT.md`.
+
+## Current gate summary
+
+| Area | State |
+|---|---|
+| Pinned Linux 5.10.3 source / recursive submodules | SOURCE AUDIT PASS on 187f2596; newer branch changes need re-audit |
+| vmlinux + Beryllium DTB | BUILD PASS on 187f2596; newer branch build-script changes need fresh build |
+| Arrosos13 Linux 4.9 boot | NOT TESTED |
+| KGSL A630 / SDE / legacy ION | BLOCKED; source/API/provider closure ongoing; no port integrated |
+| Reserved memory / bootloader FDT / firmware ownership | BLOCKED |
+| TSENS | source and config overlay prepared; fresh build and runtime probe pending |
+| USB host/dual-role, Type-C, charging | NOT CLOSED |
+| Camera ISP/ICP and firmware | NOT CLOSED |
+| NVT / FTS panel-specific operation | NOT VERIFIED |
+| BakaSU manager/root grant | kernel Manual Hook prepared; runtime not tested |
+| Magisk | NOT TESTED |
+| LMK/zRAM/CPU/GPU performance and stutter | config prerequisites only; runtime tuning not accepted |
+| Image.gz / boot image / flashable ZIP | DEFERRED |
+| Physical POCO F1 boot | NOT TESTED |
+
+Do not promote a config overlay or a source-audit result to subsystem PASS. The next blocking work remains KGSL A630/GMU provider and UAPI closure, with a fresh build/source audit required against the current branch before accepting the TSENS overlay.
