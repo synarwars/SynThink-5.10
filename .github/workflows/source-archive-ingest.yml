@@ -9,52 +9,62 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
   ingest:
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
-      - name: Download the two source archives published in sourceksl
+      - name: Download and verify supplied source archives
         shell: bash
         run: |
           set -Eeuo pipefail
           mkdir -p source-input
-          curl --fail --location --retry 4 --retry-all-errors \
-            "https://github.com/synarwars/SynThink-5.10/releases/download/sourceksl/hydra5.4.zip" \
-            -o source-input/hydra5.4.zip
-          curl --fail --location --retry 4 --retry-all-errors \
-            "https://github.com/synarwars/SynThink-5.10/releases/download/sourceksl/rebaseexp.zip" \
-            -o source-input/rebaseexp.zip
+          curl --fail --location --retry 4 --retry-all-errors "https://github.com/synarwars/SynThink-5.10/releases/download/sourceksl/hydra5.4.zip" -o source-input/hydra5.4.zip
+          curl --fail --location --retry 4 --retry-all-errors "https://github.com/synarwars/SynThink-5.10/releases/download/sourceksl/rebaseexp.zip" -o source-input/rebaseexp.zip
           echo "b8304d5120cc5b939c85463638234161bd9f0748a0a30fb7c996906f99dbdc0d  source-input/hydra5.4.zip" | sha256sum --check
           echo "551dc9770b09728628478fc9cb016bb4a4d622dd82652a99b87d327140faf26d  source-input/rebaseexp.zip" | sha256sum --check
-      - name: Inspect archive integrity and inventory
+          for archive in source-input/*.zip; do
+            unzip -t "$archive"
+            unzip -Z1 "$archive" > "source-input/$(basename "$archive").files.txt"
+          done
+      - name: Fetch exact pinned Linux 5.10 target tree
         shell: bash
         run: |
           set -Eeuo pipefail
-          mkdir -p source-input/inventory
-          for archive in source-input/*.zip; do
-            unzip -t "$archive"
-            unzip -Z1 "$archive" > "source-input/inventory/$(basename "$archive").files.txt"
-            echo "===== $archive ====="
-            unzip -Z1 "$archive" | head -n 100
-          done
+          git init kernel
+          git -C kernel remote add origin https://github.com/pundiramit/linux.git
+          git -C kernel fetch --depth=1 origin 8675b51ec28a3feafed4e230dd9f62f11b3d8903
+          git -C kernel checkout --detach FETCH_HEAD
+          test "$(git -C kernel rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
+          test "$(sed -n 's/^VERSION = //p' kernel/Makefile)" = "5"
+          test "$(sed -n 's/^PATCHLEVEL = //p' kernel/Makefile)" = "10"
+          git -C kernel archive --format=tar HEAD | zstd -T0 -10 -o source-input/linux-5.10.3-pinned.tar.zst
+          printf '%s\n' "pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903" > source-input/KERNEL_SOURCE_PIN.txt
+          sha256sum source-input/linux-5.10.3-pinned.tar.zst > source-input/KERNEL_SOURCE_SHA256
+      - name: Extract donor trees and create source inventory
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p source-input/hydra54 source-input/rebaseexp
+          unzip -oq source-input/hydra5.4.zip -d source-input/hydra54
+          unzip -oq source-input/rebaseexp.zip -d source-input/rebaseexp
           {
-            echo "# Supplied source archive intake"
+            echo "# Complete source intake"
             date -u
-            sha256sum source-input/*.zip
-            for f in source-input/inventory/*.txt; do
-              echo
-              echo "## $f"
-              wc -l "$f"
-              sed -n '1,160p' "$f"
+            cat source-input/KERNEL_SOURCE_PIN.txt
+            cat source-input/KERNEL_SOURCE_SHA256
+            sha256sum source-input/hydra5.4.zip source-input/rebaseexp.zip
+            for d in source-input/hydra54 source-input/rebaseexp; do
+              echo "## $d"
+              find "$d" -type f | sort
             done
           } > source-input/INTAKE.md
-      - name: Publish exact source archives and inventory for kernel integration
+      - name: Publish source archives, donor trees and exact Linux 5.10 tree
         uses: actions/upload-artifact@v4
         with:
-          name: supplied-kernel-source-archives
+          name: complete-source-intake-linux-5.10
           path: source-input/
           if-no-files-found: error
+          compression-level: 0
           retention-days: 30
