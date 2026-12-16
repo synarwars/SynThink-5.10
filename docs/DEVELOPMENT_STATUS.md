@@ -918,3 +918,6 @@ Build #214 diagnostic artifact was independently inspected from the extracted lo
 - USB host/device framework is enabled in config, but role-switch/PHY/Type-C/charger behavior still needs exact DTS and runtime validation. A config symbol alone is not evidence of correct board wiring.
 - The generated touch DTB uses novatek,nt36672a; the known Arrosos13 vendor FDT candidate previously inspected advertises novatek,NVT-ts. The actual installed ROM FDT has not yet been supplied/compared byte-for-byte. Do not infer that generated DTB will bind to the ROM panel just because NVT object compiles.
 - These findings are recorded in docs/BUILD_214_RESOLVED_CONFIG_DTB_AUDIT.md and docs/ARROSOS13_BOOT_CHAIN_COMPAT_AUDIT.md.
+
+
+See [SUBSYSTEM_BOOT_READINESS_MATRIX.md](SUBSYSTEM_BOOT_READINESS_MATRIX.md) for the subsystem-by-subsystem status and remaining gates.
