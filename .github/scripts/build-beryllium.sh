@@ -69,8 +69,7 @@ grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$SDM845_DTSI" || fail "XBL range ve
 ! grep -Fq 'xbl_mem: memory@85e00000 {' "$SDM845_DTSI" || fail "Stale XBL node remains"
 
 # Add optional generic FocalTech controller IDs without enabling any FTS DT node.
-# This keeps FT5452/FT8719 support compiled but prevents accidental binding on
-# the wrong Beryllium panel variant. Gesture support is a separate audited stage.
+# The driver is compiled as a capability only; the active Beryllium panel remains NVT.
 FTS_PATCH="$ROOT_DIR/patches/touchscreen/0001-edt-ft5452-ft8719-match.patch"
 FTS_DRIVER="$KERNEL_DIR/drivers/input/touchscreen/edt-ft5x06.c"
 FTS_BINDING="$KERNEL_DIR/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml"
@@ -118,6 +117,7 @@ make "${MAKE_ARGS[@]}" beryllium_defconfig
 scripts/config --file "$OUT_DIR/.config" \
   --enable SWAP --enable PSI --enable MEMCG --enable MEMCG_SWAP \
   --enable ZSMALLOC --enable ZRAM --enable QCOM_TSENS
+scripts/config --file "$OUT_DIR/.config" --enable TOUCHSCREEN_EDT_FT5X06
 make "${MAKE_ARGS[@]}" olddefconfig
 
 grep -q '^CONFIG_ARCH_QCOM=y$' "$OUT_DIR/.config" || fail "CONFIG_ARCH_QCOM is not enabled"
