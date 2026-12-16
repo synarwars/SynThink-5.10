@@ -147,3 +147,15 @@ References:
 - Upstream EBBG DTS: https://github.com/torvalds/linux/blob/d74658b96e25068f71203c4be3d2c2c827f8b10c/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-ebbg.dts
 - Upstream EDT driver: https://github.com/torvalds/linux/blob/d74658b96e25068f71203c4be3d2c2c827f8b10c/drivers/input/touchscreen/edt-ft5x06.c
 - Upstream EDT binding: https://github.com/torvalds/linux/blob/d74658b96e25068f71203c4be3d2c2c827f8b10c/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
+
+
+### EBBG display-driver API porting note
+
+The upstream `panel-ebbg-ft8719.c` is a distinct MIPI-DSI DRM panel driver. It requires three panel supplies (`vddio`, `vddpos`, `vddneg`), reset sequencing, a WLED backlight, four DSI lanes and 1080x2246 timing. Its current upstream source uses newer DRM/MIPI helpers (`devm_drm_panel_alloc`, `mipi_dsi_multi_context`, and newer sleep helpers) that must not be copied verbatim into Linux 5.10. The EBBG port needs to use the 5.10 `drm_panel_init/add/remove` and DSI write APIs available in the pinned branch, with explicit cleanup/error unwinding.
+
+This makes EBBG support a coordinated set, not a touchscreen-only patch:
+1. Backport the EBBG panel driver against Linux 5.10 DRM APIs.
+2. Add its Kconfig/Makefile and panel binding.
+3. Backport EDT IOVCC sequencing and binding support.
+4. Add a separate EBBG DTS/DTB and keep Tianma/NVT as a separate target.
+5. Build both DTBs and run schema checks before device tests.
