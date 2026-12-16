@@ -247,3 +247,28 @@ The exact requested BakaSU release remains pinned to `239e1e8871b8fcd51a6e5b3002
 - [ ] Test coexistence only after both root paths work independently; keep module-manager conflicts isolated.
 
 **Decision:** BakaSU is now eligible for a dedicated compile-only integration branch, but it is not eligible for production enablement or a boot image. The device has not yet demonstrated that the 5.10 kernel can boot the target Linux 4.9 vendor ROM.
+
+
+## Implementation checkpoint — 2026-12-16
+
+The pinned BakaSU integration is now staged in the build framework; the earlier sections above describe the pre-implementation audit.
+
+### Changes now staged
+
+- CI clones BakaSU tag `v4.2.0-rc3` and checks out exact commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+- The clone retains its `.git` metadata and is linked as `drivers/kernelsu`, satisfying the tagged Kbuild's Git-metadata check.
+- The build script adds `source "drivers/kernelsu/Kconfig"` and `obj-$(CONFIG_KSU) += kernelsu/` idempotently.
+- The config now explicitly selects `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, and the automatic setuid/initrc/input hook options. Tracepoint and SUSFS are disabled.
+- Patch `0007-bakasu-manual-hooks.patch` adds the required manual call sites in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, and `kernel/reboot.c`: execveat pre/post, faccessat, stat path/return hooks, and reboot.
+- The build workflow now asserts the resolved BakaSU configuration; the compatibility workflow applies patch 0007 and checks the call-site markers.
+
+### CI status and limits
+
+The first builds/validations before the final EDT patch context correction failed before kernel compilation at the FT8719 patch application step. The latest validation and build runs must complete to prove the combined patch stack and KSU Manual Hook checker:
+- Patch validation #61 (old patch revision): https://github.com/synarwars/SynThink-5.10/actions/runs/49787934867
+- Build #267: https://github.com/synarwars/SynThink-5.10/actions/runs/49787894552
+- Build #268 (includes required KSU config assertions): https://github.com/synarwars/SynThink-5.10/actions/runs/49788030808
+
+The manual hook call sites have been source-context checked against the pinned 5.10.3 tree, but the actual BakaSU `manual_hook_check.mk` and compilation have not yet passed. Do not claim root access works until Build Actions pass and a device test confirms manager detection, grant/revoke, SELinux enforcing, reboot and suspend/resume.
+
+SUSFS remains disabled. Magisk ramdisk support remains a separate, unverified path. No physical boot or root test has been performed.
