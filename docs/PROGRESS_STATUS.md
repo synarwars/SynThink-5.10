@@ -1,6 +1,6 @@
 # SynThink-5.10 — live progress and audit ledger
 
-Last verified: 2026-12-16 (source audit PASS on e84f663; BakaSU Manual Hook config/Kbuild checks PASS; QMP/AOP and secure-buffer audits recorded; LZ4 v1.11.1 host CLI PASS)
+Last verified: 2026-12-16 (Build #205 baseline PASS; full-source audit run 49715527219 PASS on 5793246; KGSL Stages C–E source audits recorded; BakaSU Manual Hook source/Kbuild checks PASS; LZ4 v1.11.1 host CLI PASS)
 Working branch: `work/full-source-bootstrap`
 Repository: https://github.com/synarwars/SynThink-5.10
 Target: POCO F1 / Beryllium, pinned Linux 5.10.3 source, boot goal: Arrosos13 and compatible ROMs whose existing vendor/userspace baseline is Linux 4.9.
@@ -8,12 +8,12 @@ Packaging constraint: do not build/package `Image.gz` yet.
 
 ## Repository and CI checkpoint
 
-- Branch HEAD at the start of this update: `e84f663ffd3e11333f7edd59dc0073d878256cac` (`work/full-source-bootstrap`).
+- Branch HEAD before Stage E documentation: `5793246b2b0883f95bdcd78bb137182091b7ef79` (`work/full-source-bootstrap`). Stage E audit documentation is committed after that checkpoint; see commit ledger below.
 - Main branch is separate; do not merge or rewrite it during this bring-up.
 - Kernel source pin: `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903` (Linux 5.10.3).
 - Beryllium donor: `umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed`.
 - Linux 4.9 ROM donor: `Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66`.
-- Latest checked source audit: run [49688261779](https://github.com/synarwars/SynThink-5.10/actions/runs/49688261779) on commit `e84f663ffd3e11333f7edd59dc0073d878256cac` — SUCCESS. This run also resolved BakaSU Manual Hook config and passed the release Kbuild dry-run checks. All 9 job steps passed: checkout, pinned Linux 5.10 source completeness, GPU/Android ABI audit, artifact publication, AnyKernel3 validation, build-script/manifest checks and job completion.
+- Latest checked full-source audit: run [49715527219](https://github.com/synarwars/SynThink-5.10/actions/runs/49715527219) on commit `5793246b2b0883f95bdcd78bb137182091b7ef79` — SUCCESS. Job `153146197410`; all validation steps passed, including pinned source completeness, BakaSU Manual Hook preparation, GPU/Android ABI audit, AnyKernel3 template and build manifest checks.
 - This is a source/framework audit pass only. It is NOT a successful kernel compile, boot, or hardware test.
 - The previous audit workflow now includes a specific KGSL clock-retention provider API gap in its report title; this remains an open implementation dependency.
 - New commits add `docs/LZ4_COMPATIBILITY_PLAN.md` and `.github/workflows/lz4-compat-audit.yml`; upstream LZ4 v1.11.1 is pinned separately for host CLI tooling. Dedicated run 49684821092 passed all 10 steps.
@@ -451,3 +451,32 @@ Branch and validation scope:
 - A naïve loop over target `qcom_scm_assign_mem()` is unsafe because partial batch failure can leave mixed ownership. Cache/DMA alignment, source VMID updates, rollback and page accessibility semantics must be preserved.
 - New report: `docs/KGSL_STAGE_D_SECURE_BUFFER_AUDIT.md`; existing `docs/SECURE_BUFFER_SCM_COMPATIBILITY_AUDIT.md` updated with exact source blobs and findings.
 - No target SCM code, secure-buffer provider, Kconfig/Kbuild or DTS node was modified. Protected KGSL memory remains blocked/unverified.
+
+
+## Stage E — ION ABI and legacy userspace compatibility (2026-12-16)
+
+- [x] Compared pinned Linux 5.10.3 target ION and Beryllium 5.4 donor.
+- [x] Generic `include/uapi/linux/ion.h` is byte-identical (blob SHA `371e44662755322ca39e74c47e8882c6099d241f`).
+- [x] Confirmed target lacks Qualcomm `msm_ion.h`, `msm_ion_ids.h`, `CONFIG_ION_LEGACY`, `compat_ion.c/.h`, and `ion_legacy.h`.
+- [x] Recorded donor Beryllium legacy heap masks, CP_PIXEL (BIT 19), secure flag (BIT 31), MSM heap types and vendor ioctl IDs.
+- [x] Added detailed report `docs/KGSL_STAGE_E_ION_UAPI_AUDIT.md` and updated `docs/KGSL_API_DEPENDENCY_MATRIX.md`.
+- [ ] Confirm heap IDs/reserved-memory nodes against the exact Arrosos13 ROM/vendor DT and userspace.
+- [ ] Port complete MSM ION + legacy ioctl/compat path; run 32-bit and 64-bit ABI probes.
+- [ ] Integrate secure CP_PIXEL only after Stage D SCM/HYP ownership closure.
+- [ ] KGSL DMA-BUF import/export, mmap/cache and secure-buffer runtime tests.
+
+Stage E is a **source audit pass only**, not a port or compile pass. No kernel source, Kconfig, Kbuild or DTS was changed. Do not mark ION/KGSL ready.
+
+## Updated commit ledger
+
+- Stage E report: `f7bd1c35bde790fe3490ff93cf0960353c93d415`.
+- KGSL API dependency matrix Stage E update: `cf2730cdb5ca21b04a98d8d70a5b9e138605dd5d`.
+- Progress ledger update: pending commit immediately after this edit.
+
+## Next framework — Stage F SMMU/IOMMU
+
+Audit the exact donor-vs-target SMMU contract before any KGSL import: context-bank allocation, domain/page-table format, TTBR/ASID, secure vs non-secure domains, fault IRQ/handler ownership, DMA mapping/attachment lifecycle, IOVA aperture, detach/unmap ordering, and GPU address-space integration. Preserve the target arm-smmu-qcom provider and avoid duplicate ownership of the same SMMU hardware. No KGSL source import until this dependency graph is closed.
+
+## Device boot compatibility — explicit release gate
+
+Linux 5.10 on a ROM whose vendor baseline is Linux 4.9 is a **goal, not a proven compatibility property**. Required gates include matching Beryllium DT/FDT and reserved-memory layout, vendor/userspace ioctl ABI, firmware interfaces, module symbol/version policy, first-stage filesystem and bootargs, init/SELinux behavior, and real device logs. Build success or a source-audit pass cannot establish bootability. Physical POCO F1 boot and suspend/resume tests remain NOT TESTED.
