@@ -130,3 +130,21 @@ Stage J — root/security, suspend/resume, module compatibility, SELinux and run
 - Upstream NVT NT36672A patch describes chip-ID/wake-type differences and regulator handling: https://lists.openwall.net/linux-kernel/2024/05/24/683
 - Upstream FTS FT5452/FT8719 compatible additions: https://marc.info/?l=linux-kernel&m=171630005128092&w=2
 - Beryllium variant identification notes: https://pocketblue.github.io/devices/xiaomi-beryllium/
+
+
+## User-defined touchscreen implementation priority — 2026-12-16
+
+The user corrected the engineering priority to **NVT 100% (mandatory baseline), FT8719 60% (first FTS alternative), FT5452 40% (second FTS alternative)**. These values represent implementation priority, not verified user-population statistics.
+
+The current source evidence makes NVT the first unresolved integration task:
+- The ROM/vendor FDT compatible is `novatek,NVT-ts`; target generic NT36xxx OF matching currently accepts only `novatek,nt36525`.
+- Target generic NT36xxx requests `reset-gpios`, while the current board DTS uses singular `reset-gpio`.
+- Target generic NT36xxx requests `vdd` and `vio`; the vendor NVT path has a different supply/panel-rail contract. A compatible alias alone would not close power sequencing.
+- The 4.9 vendor NVT driver matches the ROM string and includes vendor-specific gesture/display handling, but its notifier and panel reset-skip dependencies must be adapted to target 5.10 before enabling those features.
+
+FTS source clarification:
+- Aozora 4.9.337's flash Makefile includes both FT8719 and FT5452 upgrade objects; its config selects FT8719. This is the preferred device-specific firmware-selection reference.
+- Akedore-neo 5.4.302's composite Makefile selects FT3518 upgrade code despite the inspected FT8719 config define. Do not assume this 5.4 flash object selection supports FT8719.
+- Build #205 only proves that the generic EDT object with FT5452/FT8719 match data compiles. It does not prove support for the ROM's `focaltech,focal` compatible or the Xiaomi vendor FTS implementation.
+
+**Next action:** complete NVT DT/power/API reconciliation first, then port and compile FT8719 as an optional independent path, then FT5452. No production DTS node should be enabled without exact panel/controller identification. No DT2W/DT2S runtime claim is made.
