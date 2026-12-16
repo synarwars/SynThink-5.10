@@ -42,16 +42,39 @@ PATCH_FILE="$SCRIPT_DIR/../patches/beryllium/0001-nt36xxx-add-nt36672a-compatibl
 NVT_DRIVER="drivers/input/touchscreen/nt36xxx.c"
 NVT_BINDING="Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml"
 BERYLLIUM_DTS="arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts"
-if grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER" &&
-   grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"; then
-  echo "Beryllium NT36672A compatible patch already present."
-else
+if ! grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"; then
   grep -Fq '{ .compatible = "novatek,nt36525" }' "$NVT_DRIVER"
-  grep -Fq 'compatible = "novatek,nt36525"' "$BERYLLIUM_DTS"
   test -s "$PATCH_FILE"
   git apply --check "$PATCH_FILE"
   git apply "$PATCH_FILE"
 fi
+
+python3 - "$BERYLLIUM_DTS" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+replacements = (
+    (
+        'compatible = "novatek,nt36525"; /* Should be novatek,nt36672A instead #TODO */',
+        'compatible = "novatek,nt36672a";',
+    ),
+    (
+        'reset-gpio = <&tlmm 32 0x00 /* GPIO_ACTIVE_HIGH */ >;',
+        'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;',
+    ),
+)
+for old, new in replacements:
+    if old in text:
+        if text.count(old) != 1:
+            raise SystemExit(f"expected one occurrence of {old!r}, found {text.count(old)}")
+        text = text.replace(old, new)
+    elif new not in text:
+        raise SystemExit(f"neither old nor new DTS property found: {old!r}")
+path.write_text(text)
+PY
+
 grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"
 grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
 grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' "$BERYLLIUM_DTS"
