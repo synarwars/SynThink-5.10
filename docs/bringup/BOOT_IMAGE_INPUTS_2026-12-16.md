@@ -49,3 +49,34 @@ These are initial header-level observations only. They do not identify the board
 - [ ] Physical backup/flash/boot/restore test.
 
 The presence of these two inputs removes the previous blocker of having no boot-image references available. It does **not** yet establish a safe flashable ZIP; the next task is to unpack and compare both images, not to ask the user to upload them again.
+
+
+## Unpack-level inspection (2026-12-16)
+
+Both ramdisks were decompressed from their gzip streams and parsed as Android `newc` CPIO archives without modifying the uploaded inputs.
+
+| Component | Stock `boot.img` | Working `boot-working.img` |
+|---|---:|---:|
+| Kernel stream | gzip, 22,779,258 bytes | gzip, 16,749,844 bytes |
+| Ramdisk stream | gzip, 1,364,576 bytes | gzip, 1,362,322 bytes |
+| Ramdisk decompressed size | 3,029,760 bytes | 3,030,432 bytes |
+| CPIO entries (including trailer) | 14 | 19 |
+| `init` file | 3,023,224 bytes | 3,023,224 bytes |
+| `fstab.qcom` | 3,607 bytes | 3,607 bytes |
+| `system/etc/ramdisk/build.prop` | 1,119 bytes | 1,119 bytes |
+
+Shared `init`, `fstab.qcom`, and ramdisk `build.prop` payloads have identical SHA-256 hashes in both images. The working ramdisk additionally contains `init.tuna.rc` (129 bytes), `fstab.tuna` (6 bytes), and two tiny backup-like entries (`init.tuna.rc~`, `fstab.tuna~`). The stock archive does not contain those tuna-named entries. The zero-byte directory entries are not meaningful payload differences.
+
+The boot header is v1 with 4096-byte pages and `second_size=0`. Android header v1 does not define the v2 appended-DTB-size field; the bytes at the v2 field offset must not be interpreted as a valid DTB size for these v1 images. No separate second-stage image is declared. The kernel streams begin with gzip magic. A verified `magiskboot`/AOSP unpacker is not installed in the current local runtime, so cmdline, AVB footer, full kernel decompression, embedded FDT table and component signing/footer metadata are **not yet fully unpacked or validated**.
+
+### What this establishes / does not establish
+
+- [x] The ramdisk archives are readable and structurally valid newc CPIO after gzip decompression.
+- [x] The key shared ramdisk payloads (`init`, `fstab.qcom`, `build.prop`) are byte-identical.
+- [x] The working image carries extra tuna-named ramdisk files absent from the stock image; their purpose must be traced before choosing a ramdisk baseline.
+- [ ] Kernel payload identity/source/build string comparison.
+- [ ] Kernel-embedded FDT inventory and exact board/panel selection.
+- [ ] AVB/vbmeta/footer and boot cmdline verification.
+- [ ] Verified-tool full unpack and repack round-trip test.
+
+**Integration rule:** do not simply replace the kernel in either image yet. First identify why the working image has the tuna-named additions, determine the actual bootloader-selected DTB/board revision, and validate the original boot-chain metadata. Preserve the working ramdisk only if its extra files are understood and required by this ROM/device.
