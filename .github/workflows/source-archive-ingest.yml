@@ -62,6 +62,8 @@ jobs:
             date -u
             cat source-input/KERNEL_SOURCE_PIN.txt
             cat source-input/KERNEL_SOURCE_SHA256
+            cat source-input/AKEDORE_DONOR_PIN.txt
+            cat source-input/AKEDORE_DONOR_SHA256
             cat source-input/AKEDORE_SOURCE_PIN.txt
             cat source-input/AKEDORE_SOURCE_SHA256
             sha256sum source-input/hydra5.4.zip source-input/rebaseexp.zip
@@ -108,6 +110,19 @@ jobs:
           git -C akedore-neo archive --format=tar HEAD | zstd -T0 -10 -o source-input/akedore-neo-linux-5.4-donor.tar.zst
           printf '%s\\n' "umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed (Linux 5.4.302; donor/reference only)" > source-input/AKEDORE_SOURCE_PIN.txt
           sha256sum source-input/akedore-neo-linux-5.4-donor.tar.zst > source-input/AKEDORE_SOURCE_SHA256
+      - name: Fetch Akedore-NEO POCO F1 5.4 donor tree
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git init akedore-neo
+          git -C akedore-neo remote add origin https://github.com/umrsrn1318/akedore-neo.git
+          git -C akedore-neo fetch --depth=1 origin 435c610eeec8938f69134a63e7723fdb9c8fe6ed
+          git -C akedore-neo checkout --detach FETCH_HEAD
+          test "$(git -C akedore-neo rev-parse HEAD)" = "435c610eeec8938f69134a63e7723fdb9c8fe6ed"
+          grep -q "Linux 5.4.302 kernel for the POCO F1" akedore-neo/README
+          git -C akedore-neo archive --format=tar HEAD | zstd -T0 -10 -o source-input/akedore-neo-5.4.302-donor.tar.zst
+          printf '%s\\n' "umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed" > source-input/AKEDORE_DONOR_PIN.txt
+          sha256sum source-input/akedore-neo-5.4.302-donor.tar.zst > source-input/AKEDORE_DONOR_SHA256
       - name: Extract donor trees and create source inventory
         shell: bash
         run: |
