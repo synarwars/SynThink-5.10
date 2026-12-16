@@ -206,6 +206,17 @@ grep -Fq '/delete-node/ &xbl_mem;' "$BERYLLIUM_DTS"
 grep -Fq 'xbl-mem@85d00000 {' "$BERYLLIUM_DTS"
 grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$BERYLLIUM_DTS"
 echo "Beryllium device-specific XBL reservation contract verified."
+# Explicitly initialize the KVM CLIDR descriptor to clear the compiler warning
+# without changing the value supplied by the invariant-register read helper.
+KVM_CLIDR_PATCH="$SCRIPT_DIR/../patches/beryllium/0007-kvm-clidr-explicit-init.patch"
+if ! grep -Fq 'struct sys_reg_desc clidr = {};' arch/arm64/kvm/sys_regs.c; then
+  test -s "$KVM_CLIDR_PATCH"
+  git apply --check "$KVM_CLIDR_PATCH"
+  git apply "$KVM_CLIDR_PATCH"
+fi
+grep -Fq 'struct sys_reg_desc clidr = {};' arch/arm64/kvm/sys_regs.c
+echo "KVM CLIDR descriptor initialization patch verified."
+
 test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
 test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
 test -s arch/arm64/configs/beryllium_defconfig
