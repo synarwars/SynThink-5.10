@@ -1,3 +1,6 @@
+## Runtime custody correction — 2026-12-16 18:05 UTC
+
+The table and SHA-256 values above are retained as the prior extraction record. The extracted golden FDT binary files under the previously recorded `/mnt/data/SynThink-5.10/golden/boot-working/` path are not present in the current continuation runtime. Only the Build #311 artifact files are currently mounted locally. Treat the hashes/identity tuples as historical evidence, not as proof that the raw golden FDT blobs are presently available for semantic DTB diff. Restore the original private boot images and re-extract/re-verify the five FDT blobs before claiming semantic parity.
 # ROM golden DTB matrix — 2026-12-16
 
 ## Source and handling
