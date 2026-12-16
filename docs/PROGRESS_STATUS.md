@@ -158,3 +158,13 @@ Until those gates pass, keep `Image.gz`, flash ZIP and firmware writes deferred.
 - Vendor payload contains no conventional `/lib/modules`, `/vendor_dlkm/lib/modules` or `/odm_dlkm/lib/modules` trees in the inspected paths. It does contain 32/64-bit Adreno EGL/GLES/Vulkan, GSL, gralloc and HWC userspace libraries, plus A630 ZAP, GMU and SQE firmware. Exact hashes are in `partition-audit.json` artifact.
 - Compiled target DTB has Novatek NT36525/Tianma NT36672A panel data and NVT touchscreen support enabled. FTS/FT8719 is not enabled or identified in this DTB; audit and port remain open.
 - Physical boot, display/touch validation, GPU runtime, charging/USB, camera, thermal and root-manager tests remain pending.
+
+## Follow-up validation fixes — 2026-12-16
+
+- Fixed `tools/audit_rom_payloads.py` filesystem-type extraction so `TYPE=ext4` is parsed from `blkid -o export` output (the raw `blkid` evidence was already preserved in the successful ROM audit artifact).
+- Fixed both build checksum writers: `.github/scripts/build-beryllium.sh` and `.github/workflows/build-5.10.yml` now generate `SHA256SUMS` from inside `dist/`. This makes the manifest portable when GitHub Actions uploads the contents of `dist/*` as flattened artifact files.
+- These are audit/packaging correctness fixes; they do not change kernel code, config, DTB or boot behavior. The full compile result remains run 49688813856; this new checksum layout still requires a fresh build artifact verification.
+- Branch updates: parser fix commit `3f6e5373caed75b78a30a1fcfa11531fbfec3d97`; build script checksum fix `483bcf5c4643b69897f4a6be3ff293fa57065485`; workflow checksum fix `c6f84ecfd364e671a6950167e53bdbcc86146b8c`.
+- Latest checked branch head before this ledger update was `7ea8f9def2177c83cecce5866cc77f2c2d4c9025`; this section records the subsequent commits in order. Do not treat the docs-only run 49691303356 as a kernel build.
+- Next engineering stage remains QMP/AOP mailbox integration. The current QMP audit establishes the ROM 4.9 and Beryllium 5.4 donor node shape, but no controller code or DTS node has been ported. The separate Linux 5.10 AOSS QMP client must not retain a competing handler for the same shared-memory/IRQ resource.
+- Boot/runtime acceptance remains open: no physical boot, display/GPU, FTS/NVT hardware probe, camera, USB data/charging, thermal/suspend, Magisk, or BakaSU manager handshake is claimed. `Image.gz` remains deferred.
