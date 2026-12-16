@@ -51,13 +51,11 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-Build #221 (run `49739186377`, commit `fc63f0f`) and Build #222 (run `49739227750`) both completed successfully. They compiled AArch64 `vmlinux`, modules target and the current MP v2.1 Beryllium DTB; resolved config, artifact paths, SHA256 and FDT identity checks passed. Build #221 artifact: [download from Actions](https://github.com/synarwars/SynThink-5.10/actions/runs/49739186377/artifacts/16971114470).
+**Build #227 (run `49740094409`, commit `afcbda6dcf7c4ae50312012bcfbad5d549f8563a`) passed all Actions steps.** It compiled AArch64 `vmlinux`, the modules target and the MP v2.1 Beryllium DTB; the FT5452/FT8719 EDT match patch and `CONFIG_TOUCHSCREEN_EDT_FT5X06=y` were included. DTB identity checks passed for board-id (69,0), msm-id (321,0x20001), FDT size 87,822 bytes, and SHA256 verification passed. [Build diagnostics artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49740094409/artifacts/16972163603).
 
-The #221 module inventory contained zero loadable `.ko` files; selected drivers are built-in. The new FT5452/FT8719 EDT match patch has since passed patch validation #18, but the full latest build #227 is still running. The successful #221/#222 builds predate the final FTS patch and do not prove its compilation.
+The build reported zero loadable `.ko` files. The subsequent optional EDT IOVCC/VCC regulator-sequencing patch passed patch validation #27; full Build #234 is currently compiling that newer patch and has not yet been declared successful. [Build #234](https://github.com/synarwars/SynThink-5.10/actions/runs/49783181936) · [Patch validation #27](https://github.com/synarwars/SynThink-5.10/actions/runs/49783195865).
 
-Build #220's compile succeeded but its verifier exposed a missing artifact staging path; that was corrected before #221. Runs #224/#225 and patch validation #16 caught malformed intermediate FT5x06 patch revisions before compile; the patch was corrected and validation #18 passed.
-
-No physical boot, display/touch runtime, charging, camera, GPU/KGSL or root validation is claimed. `Image.gz` remains deferred by project instruction.
+Build #227 proves compile and artifact checks only. It does not prove the kernel boots on POCO F1, nor that panel, touch gestures, charging, camera, GPU/KGSL or root work. `Image.gz` remains deferred.
 
 ## Hardware and release policy
 
