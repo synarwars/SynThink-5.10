@@ -1,3 +1,4 @@
+> **Current verified status — 2026-12-16 18:05 UTC:** Build #311 compiled the pinned BakaSU v4.2.0-rc3 source (`239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`) with `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, and the project's manual-hook call sites. BakaSU Kbuild hook checks and kernel compilation passed. This supersedes earlier statements below that the BakaSU source was not linked or that no BakaSU build passed. It does **not** prove manager detection, `su` grant/revoke, SELinux runtime, reboot, suspend/resume, or physical boot. Magisk remains a separate ramdisk/AVB validation gate. See [current continuation ledger](bringup/CONTINUATION_STATUS_2026-12-16_1805.md). Do not claim dual module-manager compatibility or a bug-free kernel.
 # Root Compatibility Plan: Magisk and KernelSU
 
 Updated: 2026-12-16
