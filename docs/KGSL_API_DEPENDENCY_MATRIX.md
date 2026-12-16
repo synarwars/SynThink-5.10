@@ -188,3 +188,13 @@ Donor A630 GMU firmware names (`a630_sqe.fw`, `a630_gmu.bin`) match target DRM's
 Build #205 artifact 16960217286 confirms the pinned target compiled `dpu_kms.o`, `dsi_host.o`, `dsi_phy_10nm.o` and `panel-tianma-nt36672a.o`; archived config has `CONFIG_DRM_MSM_DSI=y`, `CONFIG_DRM_MSM_DSI_10NM_PHY=y`, `CONFIG_DRM_PANEL_TIANMA_FHD_NT36672A=y`. Target Beryllium DT panel compatible matches the driver and the 1080x2246@60 timings match donor Tianma DTS. Basic upstream display compile path = PASS.
 
 Donor uses downstream techpack SDE/DSI with custom-client behavior, panel/backlight scaling and CABC/display controls; target uses upstream DRM DPU/DSI and its Tianma DRM panel driver. Build #205 has `CONFIG_DRM_FBDEV_EMULATION` disabled; target Beryllium Tianma node has no backlight phandle. ROM HWC/display HAL ABI, backlight linkage, panel probe and physical display remain untested. Donor EBBG FT8719 display-panel DTS exists, but no matching target DRM panel driver was found. Do not import downstream SDE as a second owner. Details: `docs/KGSL_STAGE_H_DISPLAY_DSI_DPU_AUDIT.md`.
+
+
+## Stage I — Beryllium platform dependency matrix — 2026-12-16
+
+- Touch: Beryllium target DTS currently declares NVT `novatek,nt36525` with a TODO to use `novatek,nt36672A`. Upstream board split defines Tianma/NT36672A and EBBG/FT8719 separately. Pinned `edt-ft5x06.c` source lacks FT5452/FT8719 OF matches; upstream compatible patch is available. Pinned `nt36xxx.c` contains NT36672A chip ID map but OF match is NT36525; suspend enters sleep, no wake gesture. DT2W/DT2S remain unproven.
+- USB: Qualcomm DWC3 + HS/SS PHY are present, but Beryllium DTS sets DWC3 to peripheral-only. OTG host/role switching and charger/gauge support are unverified.
+- CPU/thermal: qcom-cpufreq-hw, OPP/interconnect data, TSENS and CPU/multi-zone thermal trips exist; calibration and sustained thermal testing remain open.
+- Camera: generic CAMSS is not proof of Android SDM845 vendor camera ABI; vendor camera/firmware, memory and SMMU contract remain open.
+- Memory: board carveouts inventoried; LMK/LMKD, PSI, zRAM, CMA, reclaim and allocator compatibility remain open.
+- Audio/WCN3990/UFS/SD device tree nodes exist; vendor firmware and userspace integration not proven. See `docs/STAGE_I_BERYLLIUM_HARDWARE_FEATURE_AUDIT.md`.
