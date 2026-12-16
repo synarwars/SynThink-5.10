@@ -81,5 +81,5 @@ DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
 mkdir -p "$OUT_DIR/dist"
 cp "$OUT_DIR/vmlinux" "$DTB" "$OUT_DIR/dist/"
 cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
-sha256sum "$OUT_DIR/dist/vmlinux" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" > "$OUT_DIR/dist/SHA256SUMS"
+(cd "$OUT_DIR/dist" && sha256sum vmlinux sdm845-xiaomi-beryllium.dtb > SHA256SUMS)
 ls -lh "$OUT_DIR/dist/"
