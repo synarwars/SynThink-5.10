@@ -92,3 +92,20 @@ For every imported patch: record exact source URL, commit, license, files change
 - Secure-buffer source/API comparison is complete. Implementation is not started because target SCM API does not support donor SG-region batch semantics without a real provider backport.
 - LZ4 v1.11.1 host CLI audit remains PASS; kernel in-tree codec remains unchanged.
 - BakaSU v4.2.0-rc3 remains a planned Manual Hook integration only; not yet integrated or tested.
+
+
+## Evidence corrections and latest CI — 2026-12-16
+
+This section supersedes stale rows above where they conflict with the current branch evidence.
+
+### AOSS/QMP distinction
+
+The target Linux 5.10 source does contain qcom,sdm845-aoss-qmp and an active qcom_aoss.c driver. It maps message RAM 0x0c300000/0x100000, uses &apss_shared mailbox channel 0 as its doorbell, requests GIC SPI 389, negotiates protocol v1, and provides QDSS clock, power-domain and cooling services. What is missing from the target is the donor 5.4 MSM_QMP mailbox-controller / struct qmp_pkt provider expected by the donor A6xx GMU. Therefore the accurate status is **AOSS QMP present; donor GMU packet API not yet bridged; KGSL blocked**. Do not describe the entire AOSS QMP node/driver as absent and do not add a second owner of the same message RAM/IRQ.
+
+### BakaSU status
+
+BakaSU v4.2.0-rc3 is no longer merely planned. It is pinned as a submodule and prepared as built-in KSU Manual Hook. Full build run [49688813856](https://github.com/synarwars/SynThink-5.10/actions/runs/49688813856) succeeded; the log confirms BakaSU objects in drivers/kernelsu/built-in.a and successful vmlinux link plus DTB output. The source/framework audit [49693535111](https://github.com/synarwars/SynThink-5.10/actions/runs/49693535111) also passed. Manager handshake, su grants, module operations and physical device behavior remain NOT TESTED. Magisk remains a separate ramdisk/boot-image path and is NOT TESTED.
+
+### Latest framework source audit
+
+Run [49693535111](https://github.com/synarwars/SynThink-5.10/actions/runs/49693535111) completed SUCCESS on framework commit e25cffe84cbd31a718324c895e02e0b618bfcedc. It validated pinned Linux 5.10 source, BakaSU preparation/Manual Hook checks, GPU and Android ABI source audit, AnyKernel3 template and build scripts/source manifest. This is a source audit, not a new kernel build or physical boot.
