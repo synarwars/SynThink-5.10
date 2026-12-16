@@ -123,29 +123,57 @@ jobs:
               label = archive.stem
               report += [f"## {label}", ""]
               with zipfile.ZipFile(archive) as z:
-                  names = z.namelist()
-                  files = [n for n in names if not n.endswith("/")]
+                  names = [n for n in z.namelist() if not n.endswith("/")]
                   bad = z.testzip()
-                  report += [f"- ZIP entries: {len(names)}",
-                             f"- Files: {len(files)}",
+                  report += [f"- ZIP entries: {len(z.namelist())}",
+                             f"- Files: {len(names)}",
                              f"- CRC validation: {'PASS' if bad is None else 'FAIL: '+bad}",
                              f"- Compressed size: {archive.stat().st_size} bytes"]
-                  candidates = [n for n in files if pathlib.PurePosixPath(n).name in
-                                ("Makefile", "Kconfig", "kernel.release", "defconfig")]
-                  report += [f"- Build/config markers: {len(candidates)}"]
-                  for n in candidates[:60]:
+                  markers = [n for n in names if pathlib.PurePosixPath(n).name in
+                             ("Makefile", "Kconfig", "kernel.release", "defconfig")]
+                  report += [f"- Build/config markers: {len(markers)}"]
+                  for n in markers[:80]:
                       report.append(f"  - `{n}`")
-                  top_makefiles = [n for n in files if pathlib.PurePosixPath(n).name == "Makefile"
-                                   and n.count("/") <= 2]
-                  report += ["", "### Initial interpretation",
-                             "- Potential kernel source tree: " +
-                             ("yes; Makefile markers found" if top_makefiles
-                              else "not established; may be a flashable package or partial tree"),
-                             "- Kernel version: requires confirmation from source Makefile/config",
-                             "- ROM Linux 4.9 boot compatibility: **not proven by archive inspection**; treated as user-reported test baseline.",
-                             "- KGSL/Adreno 630, GMU, FTS/NVT, root and power-management compatibility require code-level review."]
+              tree = root / "extracted" / label
+              if tree.exists():
+                  files = [p for p in tree.rglob("*") if p.is_file()]
+                  rels = [p.relative_to(tree).as_posix() for p in files]
+                  makefiles = [p for p in files if p.name == "Makefile"]
+                  root_make = next((p for p in makefiles if len(p.relative_to(tree).parts) <= 2), None)
+                  version = {}
+                  if root_make:
+                      try:
+                          txt = root_make.read_text(errors="ignore")
+                          for key in ("VERSION", "PATCHLEVEL", "SUBLEVEL", "EXTRAVERSION"):
+                              m = re.search(r"^" + key + r"\\s*=\\s*(.*?)\\s*$", txt, re.M)
+                              if m: version[key] = m.group(1)
+                      except OSError:
+                          pass
+                  gpu = [p for p in rels if any(k in p.lower() for k in
+                         ("kgsl", "adreno", "msm_gpu", "gpu/"))]
+                  touch = [p for p in rels if any(k in p.lower() for k in
+                           ("fts", "focaltech", "nvt", "novatek"))]
+                  config = [p for p in rels if p.endswith((".config", "defconfig"))]
+                  report += ["", "### Extracted tree inspection",
+                             f"- Extracted files: {len(files)}",
+                             f"- Makefiles: {len(makefiles)}",
+                             f"- Top-level Makefile: {'found' if root_make else 'not found'}",
+                             f"- Kernel Makefile version fields: {version or 'not detected'}",
+                             f"- Config/defconfig files: {len(config)}",
+                             f"- KGSL/Adreno/GPU path matches: {len(gpu)}",
+                             f"- FTS/NVT touchscreen path matches: {len(touch)}"]
+                  for heading, paths in (("GPU paths", gpu), ("Touchscreen paths", touch)):
+                      report += ["", f"#### {heading}"]
+                      report += [f"- `{p}`" for p in paths[:100]] or ["- No matches"]
+                  report += ["", "### Compatibility interpretation",
+                             "- Archive integrity is checked; this does not prove a successful kernel boot.",
+                             "- Linux 4.9 ROM compatibility remains a user-reported test result and must be confirmed against the actual device/ROM.",
+                             "- KGSL/Adreno 630, GMU, memory allocation, devfreq, thermal, sync/fence, FTS/NVT, root and power-management interfaces require manual source-level comparison with SynThink-5.10."]
+              else:
+                  report += ["", "### Extracted tree inspection",
+                             "- Extraction disabled; only archive integrity and file listing were audited."]
               report.append("")
-          (root / "audit-report" / "AUDIT.md").write_text("\n".join(report) + "\n")
+          (root / "audit-report" / "AUDIT.md").write_text("\\n".join(report) + "\\n")
           PY
 
           {
