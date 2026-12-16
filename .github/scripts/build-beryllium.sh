@@ -72,12 +72,19 @@ for old, new in replacements:
         text = text.replace(old, new)
     elif new not in text:
         raise SystemExit(f"neither old nor new DTS property found: {old!r}")
+
+reset_property = 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;'
+if reset_property not in text:
+    raise SystemExit("Beryllium NVT reset-gpios property missing")
+if 'wakeup-source;' not in text:
+    text = text.replace(reset_property, reset_property + '\\n                wakeup-source;', 1)
 path.write_text(text)
 PY
 
 grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"
 grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
 grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' "$BERYLLIUM_DTS"
+grep -Fq 'wakeup-source;' "$BERYLLIUM_DTS"
 ! grep -Fq 'reset-gpio = ' "$BERYLLIUM_DTS"
 grep -Fq '      - novatek,nt36672a' "$NVT_BINDING"
 echo "Beryllium NT36672A driver/DTS compatible contract verified."
@@ -111,6 +118,19 @@ grep -Fq 'devm_regulator_get_optional(&client->dev, "iovcc")' "$FTS_DRIVER"
 grep -Fq 'regulator_enable(tsdata->iovcc)' "$FTS_DRIVER"
 grep -Fq '  iovcc-supply:' "$FTS_BINDING"
 echo "EDT optional IOVCC/VCC power sequencing contract verified."
+
+# The Beryllium NT36672A firmware supports host command 0x13 and double-tap
+# gesture ID 15. Only enable wake mode when the DT node opts in.
+NVT_GESTURE_PATCH="$SCRIPT_DIR/../patches/beryllium/0005-nt36xxx-double-tap-wake.patch"
+if ! grep -Fq 'NT36XXX_GESTURE_DOUBLE_TAP' "$NVT_DRIVER"; then
+  test -s "$NVT_GESTURE_PATCH"
+  git apply --check "$NVT_GESTURE_PATCH"
+  git apply "$NVT_GESTURE_PATCH"
+fi
+grep -Fq 'NT36XXX_CMD_ENTER_WKUP_GESTURE' "$NVT_DRIVER"
+grep -Fq 'device_may_wakeup(dev)' "$NVT_DRIVER"
+grep -Fq 'input_report_key(ts->input, KEY_WAKEUP, 1)' "$NVT_DRIVER"
+grep -Fq 'wakeup-source: true' "$NVT_BINDING"
 
 # Match the XBL reservation only in the Beryllium board DTS. The generic
 # SDM845 xbl_mem node remains unchanged for other devices.
