@@ -195,7 +195,7 @@ def main() -> None:
          "#endif\n"
          "\terror = vfs_fstatat(dfd, filename, &stat, flag);")
     ], "fs/stat.c newfstatat")
-    source = patch_function(source, "SYSCALL_DEFINE2(newfstat, unsigned int, fd,", [
+    source = patch_function(source, "SYSCALL_DEFINE2(newfstat, unsigned int, fd, struct stat __user *, statbuf)", [
         ("\treturn error;",
          "#ifdef CONFIG_KSU_MANUAL_HOOK\n"
          "\tksu_handle_newfstat_ret(&fd, &statbuf);\n"
