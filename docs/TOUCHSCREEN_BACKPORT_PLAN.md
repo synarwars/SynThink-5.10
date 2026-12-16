@@ -108,3 +108,30 @@ Corrected status:
 - [ ] Add matching EBBG panel driver and separate EBBG DTS/DTB.
 - [ ] Add board-revision-specific DTS targets and compare all five ROM golden FDTs.
 - [ ] Validate both panel families on physical hardware.
+
+
+## FT5452 / FT8719 incremental backport — 2026-12-16
+
+Patch tracked: `.github/patches/beryllium/0003-edt-ft5452-ft8719-compatible.patch`.
+
+- Adds `edt_i2c_chip_data` entries (FT5452: 5 contacts; FT8719: 10 contacts), I2C IDs and OF matches `focaltech,ft5452` / `focaltech,ft8719` to the pinned 5.10.3 EDT driver.
+- Adds both compatibles to the EDT binding schema.
+- Enables `CONFIG_TOUCHSCREEN_EDT_FT5X06=y` in the build configuration and asserts it in CI.
+- The patch intentionally does **not** add or select an EBBG DTS node. The actual FTS8719 dedicated-driver route (`focaltech,fts8719`) and the EDT-compatible route (`focaltech,ft8719`) are distinct driver/binding choices; do not mix their properties.
+- The new patch-application and full-build Actions runs are in progress. No compile success for this incremental patch is claimed until those runs finish.
+
+### Gesture scope (kept separate)
+
+- **NVT DT2W:** still requires the correct NT36672A firmware gesture command/ID, IRQ wake path and Android wake event; the current NT36xxx compatible patch does not implement it.
+- **FTS/EDT DT2W:** requires controller-specific low-power gesture support and wake IRQ handling. The FT5452 upstream RFC is not evidence of FT8719 support.
+- **DT2S:** treat as a display-on Android framework/launcher gesture unless a specific controller requirement is proven. It is not equivalent to kernel suspend wake and must not be implemented as an unconditional power-key loop.
+- Neither NVT nor FTS DT2W/DT2S is currently runtime-verified.
+
+Status:
+- [x] Add FT5452 / FT8719 match data and DT binding compatibles as an isolated patch.
+- [x] Add CI application/configuration assertions for the EDT driver.
+- [ ] Confirm the new patch applies cleanly to the exact pinned 5.10.3 source (Actions pending).
+- [ ] Compile the EDT driver and pass the full output verification (Actions pending).
+- [ ] Identify the exact physical panel/controller variant and reconcile regulator, reset, IRQ, pinctrl and firmware properties.
+- [ ] Implement and test controller-specific DT2W for the actual NVT/FTS hardware.
+- [ ] Keep DT2S in the Android UI/framework layer unless device evidence requires a kernel hook.
