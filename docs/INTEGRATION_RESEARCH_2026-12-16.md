@@ -138,3 +138,12 @@ Therefore the project deliberately does **not** copy the userspace release into 
 - Patch validation #74: success — https://github.com/synarwars/SynThink-5.10/actions/runs/49803702738; patch 0007 applies cleanly to the exact pinned Linux 5.10.3 source.
 - Full build #285: in progress at last poll — https://github.com/synarwars/SynThink-5.10/actions/runs/49803702520. The KVM CLIDR translation unit has compiled with the new explicit-initialization patch and no longer emits the prior `clidr` warning in the observed log. Final output/checksum gates are still pending.
 - Builds #282–#284 and patch validation #73 failed because the initial 0007 patch had an incorrect unified-diff hunk count. The hunk count was corrected; validation #74 then passed. Treat those failures as historical, not as successful builds.
+
+
+## LZ4 v1.11.1 — additional upstream kernel research (2026-12-16)
+
+- Official upstream LZ4 v1.11.1 is tag commit `aa4647f` (signed). Its principal point fix restores the legacy dirty-state behavior of `LZ4_resetStreamHC()`; in v1.11.0, using that obsolete function on dirty memory could write out of bounds at compression levels >=10. See https://github.com/lz4/lz4/releases/tag/v1.11.1.
+- The pinned Beryllium Linux 5.10.3 source still has the older kernel-adapted implementation in `lib/lz4/lz4_compress.c`, `lz4_decompress.c`, `lz4hc_compress.c`, and `lz4defs.h`. This is not a drop-in copy of the standalone userspace library.
+- Additional current upstream Linux discussion proposes a structured vendoring of LZ4 v1.11.1 into the kernel, with kernel glue, freestanding headers, and changes to decompressor and zram call paths. The series is multi-patch (18 patches in the v3 posting) and explicitly addresses kernel-specific alignment, memory allocation and pre-boot decompression constraints. References: https://lists.openwall.net/linux-kernel/2026/12/02/2801 and https://lkml.iu.edu/hypermail/linux/kernel/2612.0/06047.html.
+- This is a useful engineering reference, not a ready-to-apply Linux 5.10 backport. Its kernel baseline and surrounding API/call-site assumptions must be compared against the pinned 5.10.3 source before any adoption.
+- Decision: do not replace `lib/lz4` wholesale in the boot-critical branch yet. First build an API/call-site delta and isolate decompression, compression, HC, zram and pre-boot consumers; then backport the minimum compatible safety fixes with round-trip, malformed-input, boundary-size, HC-level and zram tests. Keep the boot compression format unchanged.
