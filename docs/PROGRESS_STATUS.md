@@ -172,3 +172,32 @@ The pinned target includes ARM SMMU v1/v2, Qualcomm SDM845 SMMU500 integration, 
 Detailed report: `docs/KGSL_STAGE_F_SMMU_IOMMU_AUDIT.md`.
 
 **Stage F status: source audit PARTIAL/PASS for inventory; implementation BLOCKED pending DT and API mapping.** No kernel source, Kconfig/Kbuild or DTS changes were made. Build #205 remains the latest verified kernel compile; Audit #520 is source-audit-only. `Image.gz` remains deferred.
+
+
+## Stage F — SMMU/IOMMU source mapping (2026-12-16)
+
+- [x] Inspected target ARM SMMU v1/v2 core and Qualcomm SDM845 provider.
+- [x] Confirmed target Beryllium DTS inherits the SDM845 Adreno SMMU node at `0x05040000`, GPU SID 0, GMU stream, and separate Apps SMMU.
+- [x] Compared donor 5.4 KGSL SMMU DTS: it describes the same physical GPU SMMU with a different `kgsl_smmu` parent/child context-bank topology.
+- [x] Identified target Adreno private callback API (`get_ttbr1_cfg`, `set_ttbr0_cfg`) and target DRM/MSM usage as a reference.
+- [x] Mapped donor KGSL's Qualcomm-specific domain attributes and named user/secure/LPAC/GMU contexts as an integration gap.
+- [x] Extended `docs/KGSL_STAGE_F_SMMU_IOMMU_AUDIT.md` and updated `docs/KGSL_API_DEPENDENCY_MATRIX.md`.
+- [ ] Reconcile exact ROM-selected DTB stream IDs/context topology.
+- [ ] Map each donor domain attribute to a target provider callback or a reviewed replacement.
+- [ ] Implement and compile KGSL SMMU adapter; test page faults, TLB, context switching, DMA-BUF lifecycle and suspend/resume.
+
+Stage F is currently **source mapping only / PARTIAL**. No SMMU or KGSL code/DTS was changed. Do not import the donor SMMU node, duplicate physical ownership, or directly program context-bank registers from KGSL.
+
+## Documentation commit ledger
+
+- Stage E ION audit report: `f7bd1c35bde790fe3490ff93cf0960353c93d415`.
+- Stage E API matrix: `cf2730cdb5ca21b04a98d8d70a5b9e138605dd5d`.
+- Stage F SMMU report update: `29e660a9122fd602bf0166c0a26cc11079899ffc`.
+- Stage F API matrix: `00753da98e1c0784a0aa045a81baa8b9714861e8`.
+- Progress ledger update: this commit.
+
+## Current validation note
+
+- Latest completed full-source audit before Stage E/F documentation: run `49715527219`, SUCCESS on `5793246b2b0883f95bdcd78bb137182091b7ef79`.
+- A new full-source audit was triggered by Stage E progress commit `e1c5ec54d8da871c153e0c5f8fb4bab8a4b2e126`: run `49716295250` (#523), status IN_PROGRESS at last poll. This audit must be polled before calling the latest docs checkpoint CI-verified.
+- Build #205 remains the last confirmed kernel build. No kernel build was triggered by these documentation-only changes.
