@@ -259,7 +259,7 @@ The pinned BakaSU integration is now staged in the build framework; the earlier 
 - The clone retains its `.git` metadata and is linked as `drivers/kernelsu`, satisfying the tagged Kbuild's Git-metadata check.
 - The build script adds `source "drivers/kernelsu/Kconfig"` and `obj-$(CONFIG_KSU) += kernelsu/` idempotently.
 - The config now explicitly selects `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, and the automatic setuid/initrc/input hook options. Tracepoint and SUSFS are disabled.
-- Patch `0007-bakasu-manual-hooks.patch` adds the required manual call sites in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, and `kernel/reboot.c`: execveat pre/post, faccessat, stat path/return hooks, and reboot.
+- Patch `apply-bakasu-manual-hooks.py` adds the required manual call sites in `fs/exec.c`, `fs/open.c`, `fs/stat.c`, and `kernel/reboot.c`: execveat pre/post, faccessat, stat path/return hooks, and reboot.
 - The build workflow now asserts the resolved BakaSU configuration; the compatibility workflow applies patch 0007 and checks the call-site markers.
 
 ### CI status and limits
@@ -276,4 +276,11 @@ SUSFS remains disabled. Magisk ramdisk support remains a separate, unverified pa
 
 ### Latest combined validation
 
-The FT8719 DT2W patch hunk ranges have been corrected and merged to avoid overlapping old-file ranges. The BakaSU source fetch, Kconfig/Makefile integration and manual-hook patch are now in the same build pipeline. Validation #64 and full Build #272 are the current gates; both were still running at the last poll. No BakaSU compile or runtime root support is claimed until those gates pass.
+The FT8719 DT2W patch hunk ranges have been corrected and merged to avoid overlapping old-file ranges. The BakaSU source fetch, Kconfig/Makefile integration and manual-hook source transformer are now in the same build pipeline. Validation #64 and full Build #272 are the current gates; both were still running at the last poll. No BakaSU compile or runtime root support is claimed until those gates pass.
+
+
+### Manual Hook application method update — 2026-12-16
+
+GitHub Actions #64 / Build #272 confirmed that the hand-authored unified diff for the manual hooks was brittle against the pinned source's fs/exec.c context. That patch has been removed. The build and validation workflows now use the idempotent .github/scripts/apply-bakasu-manual-hooks.py transformer, which inserts the same hook declarations/calls at named function anchors and fails immediately if any anchor or required marker is missing. This avoids line-offset/fuzz ambiguity and keeps patch application deterministic.
+
+The transformer itself has not yet passed the new validation/full-build gates. The earlier #64/#272 failures are historical and do not indicate a successful BakaSU compile.
