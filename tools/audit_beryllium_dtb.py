@@ -28,7 +28,7 @@ def parse_fdt(blob: bytes):
         token = struct.unpack_from(">I", struct_block, pos)[0]
         pos += 4
         if token == FDT_BEGIN_NODE:
-            end = struct_block.find(b"\\0", pos)
+            end = struct_block.find(b"\0", pos)
             if end < 0:
                 raise ValueError("unterminated node name")
             name = struct_block[pos:end].decode("utf-8", "replace")
@@ -47,7 +47,7 @@ def parse_fdt(blob: bytes):
             pos += 8
             if pos + length > len(struct_block) or nameoff >= len(strings):
                 raise ValueError("property exceeds FDT block")
-            end = strings.find(b"\\0", nameoff)
+            end = strings.find(b"\0", nameoff)
             if end < 0:
                 raise ValueError("unterminated property name")
             key = strings[nameoff:end].decode("utf-8", "replace")
@@ -67,7 +67,7 @@ def parse_fdt(blob: bytes):
 def strings(raw):
     if raw is None:
         return []
-    return [item.decode("utf-8", "replace") for item in raw.split(b"\\0") if item]
+    return [item.decode("utf-8", "replace") for item in raw.split(b"\0") if item]
 
 
 def main():
