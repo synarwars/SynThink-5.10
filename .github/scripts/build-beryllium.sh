@@ -26,6 +26,7 @@ cd "$KERNEL_DIR"
 [[ -s arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts ]] || fail "POCO F1 DT missing"
 mkdir -p "$OUT_DIR"
 
+# LLD parser patch context was corrected for the pinned kernel at commit 8675b51.
 # Linux 5.10's lld-version.sh expects a strictly numeric patch component.
 # Neutron LLD identifies itself with a git suffix (for example 24.0.0git).
 # Normalize the version parser in the build workspace; keep the pinned source immutable.
