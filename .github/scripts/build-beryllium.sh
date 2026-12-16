@@ -295,11 +295,11 @@ if [[ -s drivers/gpu/msm/Kconfig && -s drivers/gpu/msm/Makefile && \
   # Linux 5.10 port. Build #332 proved that kgsl.c requires the downstream
   # uapi/linux/msm_ion.h ABI, which is absent from the selected target tree.
   # Do not enable/compile an incomplete vendor stack or claim DRM as KGSL.
-  printf '%s\\n' "KGSL donor staged for porting; CONFIG_QCOM_KGSL intentionally disabled pending complete 5.10 ION/DMA-BUF, UAPI, SMMU and GMU dependency reconciliation." > "$KGSL_STATUS_FILE"
+  printf '%s\n' "KGSL donor staged for porting; CONFIG_QCOM_KGSL intentionally disabled pending complete 5.10 ION/DMA-BUF, UAPI, SMMU and GMU dependency reconciliation." > "$KGSL_STATUS_FILE"
   bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL
   echo "::warning::KGSL donor is present but intentionally disabled: required downstream ION UAPI is not yet ported."
 else
-  printf '%s\\n' "KGSL source absent from selected kernel checkout; DRM_MSM is not counted as KGSL. Rebaseexp donor integration remains required." > "$KGSL_STATUS_FILE"
+  printf '%s\n' "KGSL source absent from selected kernel checkout; DRM_MSM is not counted as KGSL. Rebaseexp donor integration remains required." > "$KGSL_STATUS_FILE"
   echo "::warning::KGSL source tree is absent; Adreno 630 KGSL is not enabled or claimed."
 fi
 
