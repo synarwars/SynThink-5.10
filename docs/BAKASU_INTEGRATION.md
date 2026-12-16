@@ -272,3 +272,8 @@ The first builds/validations before the final EDT patch context correction faile
 The manual hook call sites have been source-context checked against the pinned 5.10.3 tree, but the actual BakaSU `manual_hook_check.mk` and compilation have not yet passed. Do not claim root access works until Build Actions pass and a device test confirms manager detection, grant/revoke, SELinux enforcing, reboot and suspend/resume.
 
 SUSFS remains disabled. Magisk ramdisk support remains a separate, unverified path. No physical boot or root test has been performed.
+
+
+### Latest combined validation
+
+The FT8719 DT2W patch hunk ranges have been corrected and merged to avoid overlapping old-file ranges. The BakaSU source fetch, Kconfig/Makefile integration and manual-hook patch are now in the same build pipeline. Validation #64 and full Build #272 are the current gates; both were still running at the last poll. No BakaSU compile or runtime root support is claimed until those gates pass.
