@@ -91,7 +91,7 @@ The main branch now builds automatically when relevant framework, script, patch 
 The patch-validation regression was in the older workflow revision, which asserted the transformed `reset-gpios` property without first running the build script's DTS transformation. The current workflow includes that transformation and passed run 12. Build run 220 must still complete all compile/output checks.
 
 
-## CI and FT5x06 backport update — 2026-12-16 07:0x UTC
+## CI and FT5x06 backport update — 2026-12-16 07:00 UTC
 
 ### Build pipeline correction
 - Build #220 compiled the kernel core, modules and DTB, then failed only in the output verification gate because `out/dist/vmlinux` was not staged. The build script now stages `vmlinux` plus both flat and canonical nested DTB copies.
