@@ -160,7 +160,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
  	struct nt36xxx_i2c *ts = i2c_get_clientdata(to_i2c_client(dev));
 +	bool wakeup_gesture = ts->wakeup_gesture;
  	int ret;
- 
++
 +	if (wakeup_gesture) {
 +		/* Stop the IRQ thread before resetting the controller on resume. */
 +		disable_irq(ts->hw_client->irq);
