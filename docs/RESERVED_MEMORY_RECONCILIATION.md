@@ -94,3 +94,12 @@ Main branch now contains a reversible CI-only patch candidate that changes the X
 The XBL candidate on main was revised to match the upstream Beryllium-specific pattern: the Beryllium DTS deletes the generic xbl_mem node and adds a board-local xbl-mem@85d00000 reservation (2 MiB). The shared sdm845.dtsi is left unchanged, avoiding a global change to unrelated SDM845 devices.
 
 The lightweight main workflow beryllium-patch-check.yml now applies the NVT and XBL patches to the exact pinned Linux 5.10.3 source and checks that the generic SDM845 DTSI is unchanged. This checks patch applicability only, not compilation, DTB semantics, physical firmware ownership or boot. Full kernel builds are manual-dispatch only.
+
+
+## Build #189 generated DTB reconciliation — 2026-12-16
+
+The actual Build #189 DTB was extracted and compared with the Arrosos13 MP v2.1 FDT extracted from boot-compatibility artifact 16933861045. The XBL range now exactly matches: 0x85d00000 + 0x200000. Across all reserved-memory entries there are 15 exact start+size matches, 4 ROM entries without exact matches (removed-region, continuous splash, ramoops and ramdump framebuffer), and 5 kernel entries without exact matches (four split removed-region child reservations and RMTFS). Four cross-tree intersections are the split kernel ranges inside the ROM's removed-region aggregate.
+
+The ROM removed-region aggregate ends at 0x8a900000; the kernel's split reservations extend through 0x8ab00000. The 2 MiB endpoint difference remains unresolved. ROM-only splash, ramdump framebuffer and ramoops, and kernel-only RMTFS ownership remain open. No same-tree overlaps were found in the extracted kernel reservation list. The actual physical board ID and bootloader-selected FDT remain unverified.
+
+**Decision:** XBL mismatch is closed for Build #189's generated DTB only. The overall reserved-memory contract remains BLOCKED. Do not alter other ranges or flash a DTB until bootloader/firmware ownership is proven.

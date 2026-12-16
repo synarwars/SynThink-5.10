@@ -120,3 +120,12 @@ The target does not contain the legacy staging Android lowmemorykiller driver. F
 A minimal build-script overlay now enables built-in ZSMALLOC and ZRAM after beryllium_defconfig, runs olddefconfig, and fail-closes unless SWAP, PSI, MEMCG, MEMCG_SWAP, ZSMALLOC, ZRAM and CRYPTO_LZ4 resolve to y. This only makes /dev/zram0 available; it does not configure swap size, swappiness, compression algorithm or activation policy. Those remain userspace/device-specific and must be tested before tuning.
 
 Acceptance status: source/config rationale PASS; new CI build pending; zRAM runtime and memory-pressure/stutter benchmarks NOT TESTED. Do not import legacy LMK or MGLRU until its exact Android 13 userspace ABI and 5.10 dependency closure are separately audited.
+
+
+## Build #189 direct FDT evidence — 2026-12-16
+
+Build #189 generated DTB was compared directly with the Arrosos13 MP v2.1 FDT. Board/MSM IDs match statically. XBL range matches; overall reserved-memory remains blocked by removed-region endpoint, splash, ramoops, ramdump framebuffer and RMTFS differences.
+
+Vendor ABI blockers are confirmed: ROM has KGSL/GMU/SDE and vendor DSI compatibles; Build #189 has DRM/MSM Adreno/DPU. ROM has vendor IPA, camera sensor/CSIPHY/CCI and MSM VIDC; Build #189 uses alternate SDM845 bindings or lacks those nodes. ROM AOP QMP is `qcom,qmp-mbox`; target has `qcom,sdm845-aoss-qmp`, whose shared-memory/IRQ ownership cannot be duplicated. ROM touch nodes are NVT + FTS; Build #189 has a different Novatek compatible and no FTS. These are source/DTB findings, not runtime tests.
+
+BakaSU Manual Hook is built-in in Build #189 and expected handler symbols are present in vmlinux. Manager handshake and actual root behavior remain NOT TESTED. Magisk remains a separate untested boot/ramdisk integration.

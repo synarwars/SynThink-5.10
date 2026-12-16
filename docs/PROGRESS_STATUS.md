@@ -312,3 +312,23 @@ Do not promote a config overlay or a source-audit result to subsystem PASS. The 
 - [ ] Continue with reserved-memory/DTB contract, KGSL provider closure, panel-specific FTS/NVT, USB/charging, camera and runtime driver dependencies.
 - [ ] Keep `Image.gz`, boot repacking and flashable packaging deferred.
 
+
+
+## Build #189 DTB and ROM FDT comparison — 2026-12-16
+
+- Build #189 run [49700790819](https://github.com/synarwars/SynThink-5.10/actions/runs/49700790819) generated `vmlinux` and the Beryllium DTB; artifact ZIP, `vmlinux` SHA-256 and DTB SHA-256 verified against the manifest.
+- Direct binary FDT comparison against Arrosos13 boot-compatibility artifact `16933861045` confirms both FDTs identify board ID 0x45 / subrevision 0. This is static DTB identity, not a physical board readout.
+- Build #189 XBL reservation is `0x85d00000 + 0x200000`, matching the ROM MP v2.1 candidate.
+- Current Build #189 reservation comparison: 15 exact start+size matches; 4 ROM regions without exact matches (removed-region, splash, ramoops, ramdump framebuffer); 5 build-only ranges (four split removed-region children and RMTFS). The ROM removed-region ends at 0x8a900000 while kernel split ranges extend to 0x8ab00000; overall memory contract remains BLOCKED.
+- Direct compatible diff confirms ROM KGSL/GMU/SDE, vendor IPA, camera CSIPHY/CCI/sensors, MSM VIDC and AOP `qcom,qmp-mbox` are absent or replaced by different mainline bindings in Build #189. Touch differs: ROM NVT + FTS; Build #189 `novatek,nt36525` candidate and no FTS.
+- BakaSU symbols `ksu_handle_execveat`, `ksu_handle_faccessat`, `ksu_handle_setuid`, `ksu_handle_sys_read` and initialization symbols are present in Build #189 `vmlinux`. This is link evidence, not runtime root validation.
+- Detailed local report: `BUILD_189_DTB_AUDIT.md` and `ROM_DTB_COMPATIBLE_DIFF_BUILD189.md` in the audit notes bundle.
+
+## LLD parser patch retry history — 2026-12-16
+
+- Build #194 `49705555480`: initial hunk offset mismatch.
+- Build #195 `49706197249`: corrupt hunk line count.
+- Build #197 `49706712428`: hunk started too early.
+- Build #198 `49707143574`: hunk still started too early because the source has 12 lines of leading comments before the first represented context line.
+- Corrected patch header to `@@ -13,8 +13,12 @@` in commit `7fcf10d9a0759e51aa92c9dd8c25ba8059db28fe`. Exact-source local test passes `git apply --check` and returns LLD version `240000` for Neutron LLD 24.0.0.
+- Fresh Build #199 run [49707600489](https://github.com/synarwars/SynThink-5.10/actions/runs/49707600489) and source audit #490 [49707600442](https://github.com/synarwars/SynThink-5.10/actions/runs/49707600442) are the current CI validation pair. Source audit #490 has completed successfully; Build #199 is still running. No LLD CI pass is claimed until Build #199 completes.
