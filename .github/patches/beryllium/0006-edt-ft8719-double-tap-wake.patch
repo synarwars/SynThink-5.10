@@ -77,8 +77,10 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +	}
 +
  	switch (tsdata->version) {
-@@ -1060,4 +1094,9 @@ static void edt_ft5x06_disable_regulator(void *arg)
+@@ -1069,6 +1103,11 @@ static void edt_ft5x06_disable_regulator(void *arg)
  	regulator_disable(data->vcc);
+ 	if (data->iovcc)
+ 		regulator_disable(data->iovcc);
  }
  
 +static void edt_ft5x06_disable_wakeup(void *arg)
