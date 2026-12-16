@@ -36,8 +36,8 @@ def main():
     if not args.log.is_file():
         ap.error(f"build log not found: {args.log}")
     lines = args.log.read_text(errors="replace").splitlines()
-    warnings = [line.strip() for line in lines if re.search(r"\\bwarning:", line)]
-    errors = [line.strip() for line in lines if re.search(r"\\berror:", line)]
+    warnings = [line.strip() for line in lines if re.search(r"\bwarning:", line)]
+    errors = [line.strip() for line in lines if re.search(r"\berror:", line)]
     groups = collections.Counter()
     samples = collections.defaultdict(list)
     for line in warnings:
@@ -69,7 +69,7 @@ def main():
         out += [f"- `{sample}`" for sample in samples[category]]
         out.append("")
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text("\\n".join(out) + "\\n")
+    args.output.write_text("\n".join(out) + "\n")
     print(f"Compiler warning inventory: {len(warnings)} warnings, {len(errors)} errors -> {args.output}")
     if errors:
         print("Compiler errors were found in the log; inspect the build result.", file=sys.stderr)
