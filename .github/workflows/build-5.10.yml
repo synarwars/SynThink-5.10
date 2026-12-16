@@ -140,7 +140,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           grep -Fq 'model = "Xiaomi Pocophone F1";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'compatible = "xiaomi,beryllium", "qcom,sdm845";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          for artifact in out/vmlinux out/dist/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/modules.count out/dist/SHA256SUMS; do
+          for artifact in out/vmlinux out/arch/arm64/boot/Image out/dist/vmlinux out/dist/Image out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/modules.count out/dist/SHA256SUMS; do
             if [ ! -s "$artifact" ]; then
               echo "::error::Missing or empty build output: $artifact"
               exit 1
@@ -173,7 +173,7 @@ jobs:
             exit 1
           fi
           echo "Verified loadable module inventory: $module_count module(s)."
-          file out/vmlinux out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
+          file out/vmlinux out/arch/arm64/boot/Image out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
           readelf -h out/vmlinux | grep -Eq 'Machine:[[:space:]]+AArch64'
           python3 - out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb <<'PY'
           import pathlib
@@ -244,6 +244,7 @@ jobs:
             echo "## Kernel build verification"
             echo "- Linux 5.10 source: passed"
             echo "- vmlinux: present"
+            echo "- Uncompressed ARM64 Image: present (Image.gz remains deferred)"
             echo "- Beryllium DTB: present"
             echo "- Loadable modules: $module_count"
             echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK interface: enabled for fs_mgr backing_dev; BFQ blkio group support: enabled; no automatic ZRAM writeback policy"
@@ -260,7 +261,7 @@ jobs:
           for file in source-commit.txt build.log; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
-          for file in kernel/out/dist/vmlinux kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/SHA256SUMS; do
+          for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/SHA256SUMS; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
 
