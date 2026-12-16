@@ -53,16 +53,19 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 - [Continuation audit — latest CI, subsystem blockers and local directory status](docs/bringup/SESSION_AUDIT_2026-12-16_1452.md)
 - [CI failure root cause and verifier fix — 2026-12-16](docs/bringup/CI_FAILURE_ROOT_CAUSE_2026-12-16.md)
 - [DSI panel address-cell correction and built-in driver inventory — 2026-12-16](docs/bringup/DSI_PANEL_ADDRESS_CELLS_AND_DRIVER_INVENTORY_2026-12-16.md)
+- [Build #306 verification and next hardware stage — 2026-12-16](docs/bringup/BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md)
 
 ## Latest verified build checkpoint
 
-**Full Build #301 passed** on framework commit `26cf590a532265c5bd9ac4cefe5c855415cf4f1d`: [GitHub Actions run #301](https://github.com/synarwars/SynThink-5.10/actions/runs/49825914214). Patch validation also passed: [run 49825914212](https://github.com/synarwars/SynThink-5.10/actions/runs/49825914212). CI checked out external kernel source revision `8675b51ec28a3feafed4e230dd9f62f11b3d8903`, compiled AArch64 `vmlinux`, the modules target and the MP v2.1 Beryllium DTB, then passed resolved-config, output, DTB identity and SHA-256 checks.
+**Full Build #306 passed** on framework commit `7784ca57b85796b834de30438dd809720c36adef`: [GitHub Actions run #306](https://github.com/synarwars/SynThink-5.10/actions/runs/49829756120). All 12 steps passed, including pinned Linux 5.10.3 source checkout, AArch64 `vmlinux`, modules target, MP v2.1 DTB, resolved config, output/checksum validation and artifact upload.
 
-The verified DTB is FDT v17, 87,848 bytes, with board ID `(69,0)` and MSM ID `(321,0x20001)`. BakaSU v4.2.0-rc3 is now linked into the build path and its kernel objects compiled with Manual Hook configuration; this is compile validation only, not runtime root proof. The loadable module inventory remains `0` `.ko` files, so built-in driver presence must be audited separately. [Build #301 diagnostics artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49825914214/artifacts/17014041745).
+The build produced a 704-entry Kbuild built-in inventory. It confirms NVT `nt36xxx` and EDT `edt-ft5x06` are built-in. The exact Beryllium DSI `panel@0:reg` DTC warning gate passed without the targeted warning. The build still produced zero loadable `.ko` files; this is not a completeness claim. Compiler warning backlog remains and physical hardware has not been tested. [Build #306 diagnostic artifact](https://github.com/synarwars/SynThink-5.10/actions/runs/49829756120/artifacts/17014289313).
 
-The earlier DTB identity false failure was caused by a literal newline typo in the verifier, not a bad DTB; commit `26cf590` fixes it. The current build still emits a DTC warning for the DSI `panel@0:reg` address/size-cell contract. Only MP v2.1 is built; the other four board variants, full vendor ABI ports and hardware subsystems remain incomplete. There is no physical boot evidence. `Image.gz` and flashable packaging remain deferred.
+**Next configuration stage is under test:** framework commits `0ae3489` and `7ff23d9` enable the PM8998 SPMI ADC5 + thermal alarm path and Qualcomm DWC3 glue driver, with explicit resolved-config and built-in inventory gates. [Build #307](https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829) and [Build #308](https://github.com/synarwars/SynThink-5.10/actions/runs/49833537555) are the validation runs. Do not mark these options verified until one full build passes.
 
-See the [Build #301 verification and next-stage audit](docs/bringup/BUILD_301_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md) and [latest progress ledger](docs/bringup/PROGRESS_2026-12-16.md).
+Only MP v2.1 is currently built. The other four Beryllium board variants, full vendor ABI ports, KGSL/GMU, camera_v2, charger/USB-PD and physical boot tests remain open. Linux 4.9 vendor `.ko` files are not assumed compatible with Linux 5.10. `Image.gz` and flashable packaging remain deferred.
+
+See the [Build #306 verification and next-stage audit](docs/bringup/BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md), [Build #301 baseline audit](docs/bringup/BUILD_301_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md), [latest progress ledger](docs/bringup/PROGRESS_2026-12-16.md), and [bring-up status](docs/bringup/STATUS.md).
 
 ## Hardware and release policy
 
