@@ -179,9 +179,11 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
 diff --git a/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml b/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
 --- a/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
 +++ b/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
-@@ -16,5 +16,7 @@ properties:
+@@ -16,7 +16,9 @@ properties:
    compatible:
-     const: novatek,nt36525
+     enum:
+       - novatek,nt36525
+       - novatek,nt36672a
  
 +  wakeup-source: true
 +
