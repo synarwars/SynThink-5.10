@@ -21,6 +21,7 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 @@ -26,3 +26,4 @@
  #include <linux/module.h>
 +#include <linux/pm_wakeup.h>
++#include <linux/property.h>
  #include <linux/ratelimit.h>
  #include <linux/regulator/consumer.h>
 @@ -66,4 +67,8 @@
@@ -43,10 +44,15 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
  	int  max_support_points;
 +	bool has_gesture;
  };
-@@ -285,5 +293,27 @@ static irqreturn_t edt_ft5x06_ts_isr(int irq, void *dev_id)
- 					error);
- 		goto out;
- 	}
+@@ -133,3 +141,5 @@
+ };
+ 
++static int edt_ft5x06_register_read(struct edt_ft5x06_ts_data *tsdata,
++				    u8 addr);
++
+ static int edt_ft5x06_ts_readwrite(struct i2c_client *client,
+@@ -194,3 +206,27 @@ static irqreturn_t edt_ft5x06_ts_isr(int irq, void *dev_id)
+ 	int error;
  
 +	if (tsdata->wakeup_gesture) {
 +		u8 cmd = FTS_REG_GESTURE_OUTPUT;
@@ -70,7 +76,7 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +		goto out;
 +	}
 +
- 	for (i = 0; i < tsdata->max_support_points; i++) {
+ 	switch (tsdata->version) {
 @@ -1060,4 +1090,9 @@ static void edt_ft5x06_disable_regulator(void *arg)
  	regulator_disable(data->vcc);
  }
