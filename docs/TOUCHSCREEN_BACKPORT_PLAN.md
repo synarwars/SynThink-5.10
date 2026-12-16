@@ -206,3 +206,37 @@ This creates two distinct possible integration paths and they must not be confla
 - [ ] Build the isolated driver and generated DTB, then verify probe, input events, IRQ, multi-touch, suspend/resume and wake behavior on hardware.
 
 **Status: upstream source support identified; no FT5452/FT8719 code or DTS change has yet been applied to SynThink-5.10.**
+
+
+## Build #201 result and DT2W/DT2S requirement — 2026-12-16
+
+Build #201 (run 49708318244) now passes `vmlinux + DTB` compilation. Its exact config and DTB were inspected from the uploaded artifact. Current config has `CONFIG_TOUCHSCREEN_NT36XXX=y`, but `CONFIG_TOUCHSCREEN_EDT_FT5X06` is disabled; generated DTB has `novatek,nt36525` and no FocalTech node. The target generic NVT driver has an enum value `NT36XXX_CMD_ENTER_WKUP_GESTURE=0x13`, but it is not used. Suspend currently disables IRQ, sends sleep command 0x11 and asserts reset. Thus current NVT DT2W is not implemented.
+
+### Upstream FocalTech update
+
+- The 2024 upstream patch adds `focaltech,ft5452` (5 touch points) and `focaltech,ft8719` (10 touch points) to generic `edt-ft5x06`. The author identifies FT8719 on POCO F1 EBBG and FT5452 on Shift6mq. References: https://lkml.iu.edu/hypermail/linux/kernel/2405.2/04443.html
+- A separate 2026-11 RFC adds wake-gesture event support for the generic driver, but the code marks only FT5452 as gesture-capable. It uses firmware gesture registers and a separate input device; it is not evidence of FT8719 wake support. References: https://lists.openwall.net/linux-kernel/2026/11/04/1733 and https://lists.openwall.net/linux-kernel/2026/11/04/1732
+- Do not claim that both FT5452 and FT8719 support DT2W from the generic patch. FT8719 requires a separately audited vendor gesture implementation or verified firmware support and driver path.
+
+### NVT wake and double-tap behavior
+
+- Target generic NT36xxx currently has no wake gesture reporting path despite the unused command constant 0x13. Its current suspend path powers down/reset the controller and disables IRQ. A correct implementation must understand the NVT gesture packet format, enable gesture firmware mode, keep/arm the IRQ as a wake source, read and validate gesture packets, report a wake key, and restore normal mode safely on resume.
+- The 4.9 vendor NVT driver is a reference for the exact POCO F1 protocol, but its display notifier and firmware handling cannot be copied blindly. First map its gesture register/packet flow and confirm the actual firmware revision/variant.
+
+### DT2W versus DT2S
+
+- DT2W means a touch controller detects a gesture while the display is off and generates a wake event; this needs controller firmware support, IRQ wake, suspend/resume handling and userspace wake-key policy.
+- DT2S (double-tap-to-sleep) is generally handled by the display/UI gesture policy to blank the screen. A touchscreen driver can report gestures while the screen is on, but should not independently manipulate DSI power. It needs Android/userspace integration and panel lifecycle coordination.
+- Do not use `wakeup-source;` as proof of double-tap support. It only declares wake capability to the PM framework.
+
+### Acceptance gate
+
+- [ ] Backport FT5452 and FT8719 generic match data as a separate optional patch; validate DT schema and compile.
+- [ ] Decide whether FT8719 uses generic driver or the Xiaomi vendor FTS path; do not mix bindings/firmware.
+- [ ] Port NVT gesture mode only after exact protocol and firmware are confirmed; add a separate gesture input path and PM wake handling.
+- [ ] FT8719 DT2W requires independent evidence; do not inherit FT5452 RFC behavior.
+- [ ] DT2S integration must be defined with Android userspace/display stack, not faked in the kernel touch driver.
+- [ ] Keep both touch paths out of active DTB until the physical panel/controller variant is confirmed.
+- [ ] Test wake IRQ, double tap, false wakes, battery drain, suspend/resume and normal multitouch on physical hardware.
+
+**Status: Build #201 PASS; NVT DT2W NOT IMPLEMENTED; FT5452/FT8719 IDs NOT YET BACKPORTED; FT8719 DT2W NOT PROVEN; DT2S userspace/display integration NOT IMPLEMENTED.**
