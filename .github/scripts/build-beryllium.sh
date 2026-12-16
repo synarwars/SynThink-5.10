@@ -266,7 +266,7 @@ bash scripts/config --file "$OUT_DIR/.config" --enable KSU_MANUAL_HOOK_AUTO_SETU
 bash scripts/config --file "$OUT_DIR/.config" --enable KSU_MANUAL_HOOK_AUTO_INITRC_HOOK
 bash scripts/config --file "$OUT_DIR/.config" --enable KSU_MANUAL_HOOK_AUTO_INPUT_HOOK
 bash scripts/config --file "$OUT_DIR/.config" --disable KSU_SUSFS
-bash scripts/config --file "$OUT_DIR/.config" --set-str KSU_FULL_NAME_FORMAT "BakaSU %TAG_NAME%-%COMMIT_SHA%"
+bash scripts/config --file "$OUT_DIR/.config" --set-str KSU_FULL_NAME_FORMAT "BakaSU-%TAG_NAME%-%COMMIT_SHA%"
 
 # This ROM uses vendor/device services that may need loadable modules.
 # The base defconfig has CONFIG_MODULES disabled; explicitly enable it.
