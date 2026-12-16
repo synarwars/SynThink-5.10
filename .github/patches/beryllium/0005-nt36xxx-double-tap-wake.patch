@@ -111,28 +111,30 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
  
 -	disable_irq(ts->hw_client->irq);
 +	if (device_may_wakeup(dev)) {
++		/* Quiesce the threaded IRQ while changing the controller mode. */
++		disable_irq(ts->hw_client->irq);
++
 +		ret = enable_irq_wake(ts->hw_client->irq);
-+		if (ret)
++		if (ret) {
++			enable_irq(ts->hw_client->irq);
 +			return ret;
- 
--	ret = regmap_write(ts->fw_regmap, NT36XXX_EVT_HOST_CMD,
--			   NT36XXX_CMD_ENTER_SLEEP);
--	if (ret) {
--		dev_err(&ts->hw_client->dev, "Cannot enter suspend!!\n");
--		return ret;
++		}
++
 +		ret = regmap_write(ts->fw_regmap, NT36XXX_EVT_HOST_CMD,
 +				   NT36XXX_CMD_ENTER_WKUP_GESTURE);
 +		if (ret) {
 +			disable_irq_wake(ts->hw_client->irq);
++			enable_irq(ts->hw_client->irq);
 +			dev_err(&ts->hw_client->dev,
-+				"Cannot enter wake gesture mode: %d\n", ret);
++				"Cannot enter wake gesture mode: %d\\n", ret);
 +			return ret;
 +		}
 +
 +		ts->wakeup_gesture = true;
++		enable_irq(ts->hw_client->irq);
 +		return 0;
- 	}
- 
++	}
++
 +	disable_irq(ts->hw_client->irq);
 +
 +	ret = regmap_write(ts->fw_regmap, NT36XXX_EVT_HOST_CMD,
@@ -153,14 +155,17 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
  	int ret;
  
 +	if (wakeup_gesture) {
++		/* Stop the IRQ thread before resetting the controller on resume. */
++		disable_irq(ts->hw_client->irq);
 +		ret = disable_irq_wake(ts->hw_client->irq);
 +		if (ret) {
-+			dev_err(dev, "Cannot disable IRQ wake: %d\n", ret);
++			enable_irq(ts->hw_client->irq);
++			dev_err(dev, "Cannot disable IRQ wake: %d\\n", ret);
 +			return ret;
 +		}
 +		ts->wakeup_gesture = false;
 +	}
-+
+
  	mutex_lock(&ts->lock);
  
  	gpiod_set_value(ts->reset_gpio, 0);
@@ -168,9 +173,7 @@ diff --git a/drivers/input/touchscreen/nt36xxx.c b/drivers/input/touchscreen/nt3
  	if (ret < 0)
  		goto end;
  
--	enable_irq(ts->hw_client->irq);
-+	if (!wakeup_gesture)
-+		enable_irq(ts->hw_client->irq);
++	enable_irq(ts->hw_client->irq);
  end:
  	mutex_unlock(&ts->lock);
  	return ret;
