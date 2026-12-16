@@ -19,7 +19,7 @@ Last updated: 2026-12-15
 - The ROM selected FDT uses a different vendor compatible string, novatek,NVT-ts. The source's OF table does not match that exact string.
 - The display panel node is tianma,nt36672a; panel controller and touchscreen controller are different devices and must not be conflated.
 
-Status: NVT driver source and defconfig selection are present; ROM-compatible binding, exact controller ID, firmware and runtime probe are NOT VERIFIED.
+Status: target 5.10.3 has a generic NT36xxx driver whose chip table includes NT36672A, but its current OF match is only novatek,nt36525 and the Beryllium DTS uses singular reset-gpio while the driver expects reset-gpios. The main candidate patch adds novatek,nt36672a and reset-gpios. The exact vendor NVT driver from the 4.9.337 donor matches novatek,NVT-ts, but its firmware blob and display notifier dependencies remain unresolved. No runtime probe is verified.
 
 ## FTS / FocalTech ambiguity
 
@@ -30,7 +30,7 @@ The ROM selected FDT reports focaltech,focal. In the pinned upstream input touch
 - No dedicated focaltech_fts/vendor FocalTech driver source was found in the pinned drivers/input/touchscreen directory.
 - stmfts.c / CONFIG_TOUCHSCREEN_STMFTS is a separate STMicroelectronics FingerTip controller driver. It is not a FocalTech driver and must not be treated as FocalTech FTS support.
 
-Status: ROM FocalTech-compatible node exists, but the matching driver/controller protocol is not identified. The generic EDT-FT5x06 driver is not proven to be the correct controller for Beryllium.
+Status: exact FocalTech vendor driver source is now identified in the Beryllium Linux 4.9.337 Aozora v10 donor (commit 49ad7e7fe816d44bc99f6cacd21c142e79e04e66), with matching focaltech,focal OF compatible, FT8719 config and embedded firmware/pramboot. It is not yet ported to 5.10.3; the target lacks the donor's Xiaomi DRM notifier API and the EBBG FT8719 panel variant is not present in the target DTS.
 
 ## Display panel
 
@@ -67,3 +67,13 @@ Status: ROM FocalTech-compatible node exists, but the matching driver/controller
 ## Candidate NVT OF-binding patch on main — validation pending
 
 Main branch now carries a CI-only candidate patch that retains the NT36525 OF match, adds NT36672A, changes the Beryllium DTS node to novatek,nt36672a, and updates the binding schema to accept both compatibles. This corrects the local Beryllium DTS TODO only if the physical controller is confirmed as NT36672A. It does not add a match for the ROM's separate novatek,NVT-ts string and does not establish firmware/probe correctness. The patch remains unaccepted until patch validation, build and generated-DTB checks pass. Runs #173–#176 failed before compilation due to a malformed patch hunk; corrected validation runs #177–#180 are pending.
+
+
+## Exact 4.9.337 vendor driver reference discovered
+
+The exact POCO F1 donor is Aozora v10 commit 49ad7e7fe816d44bc99f6cacd21c142e79e04e66:
+- drivers/input/touchscreen/focaltech_touch matches focaltech,focal and is configured for FT8719 / project e10; its firmware and pramboot are embedded in the source tree.
+- drivers/input/touchscreen/nt36xxx matches novatek,NVT-ts and uses hardware-version firmware names from Beryllium P0 DTS.
+- The donor P0 DTS contains Tianma NT36672A and EBBG FT8719 panel alternatives, with NVT at I2C 0x62 and FTS at 0x38. Both share reset GPIO 32 and interrupt GPIO 31.
+- Both donor drivers use Xiaomi DRM blank notifications; target 5.10.3 lacks that vendor API. The 5.4.302 donor provides a notifier shim, but it depends on drm_panel_notifier_register, which is also absent in the target 5.10.3 tree.
+- See [TOUCHSCREEN_BACKPORT_PLAN.md](TOUCHSCREEN_BACKPORT_PLAN.md) for the complete source inventory, dependencies and safe port sequence.
