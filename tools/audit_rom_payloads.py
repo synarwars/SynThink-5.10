@@ -66,8 +66,8 @@ def ranges(encoded):
 def reconstruct(data_path, transfer_text, output_path):
     lines=transfer_text.splitlines()
     if len(lines)<4 or lines[0].strip() not in ("3","4"): raise ValueError("Only transfer-list version 3 or 4 is accepted")
-    total_blocks=int(lines[1])
-    if total_blocks<=0: raise ValueError("transfer-list total block count must be positive")
+    expected_write_blocks=int(lines[1])
+    if expected_write_blocks<=0: raise ValueError("transfer-list expected write block count must be positive")
     counts=collections.Counter()
     commands=[]
     intervals=[]
@@ -79,33 +79,28 @@ def reconstruct(data_path, transfer_text, output_path):
         cmd,_,arg=line.partition(" ")
         counts[cmd]+=1
         if cmd=="erase":
-            # Erase ranges describe old-layout/don't-care blocks, not bytes in new.dat.
+            # Erase ranges describe old/don't-care blocks; they are not new.dat writes.
             if arg.strip(): erase_ranges_ignored += len(ranges(arg))
             continue
-        if cmd not in ("new","zero"):
-            raise ValueError("unsupported transfer-list command: "+cmd)
+        if cmd not in ("new","zero"): raise ValueError("unsupported transfer-list command: "+cmd)
         for start,end in ranges(arg):
             if start<0 or end<=start: raise ValueError(f"invalid target range: {line!r}")
-            if end>total_blocks: raise ValueError(f"new/zero range exceeds target image: end={end}, total_blocks={total_blocks}, command={line!r}")
             intervals.append((start,end,cmd,line))
             written_blocks += end-start
             if cmd=="new": new_blocks += end-start
             commands.append((cmd,start,end,line))
     ordered=sorted(intervals,key=lambda x:(x[0],x[1]))
     for previous,current in zip(ordered,ordered[1:]):
-        if current[0]<previous[1]:
-            raise ValueError(f"overlapping new/zero target ranges: {previous[3]!r} and {current[3]!r}")
-    max_end=max((x[1] for x in intervals),default=0)
-    if written_blocks!=total_blocks:
-        raise ValueError(f"transfer-list coverage mismatch: header_total={total_blocks}, new+zero ranges={written_blocks}")
-    if max_end!=total_blocks:
-        raise ValueError(f"transfer-list image end mismatch: header_total={total_blocks}, max_range_end={max_end}")
+        if current[0]<previous[1]: raise ValueError(f"overlapping target ranges: {previous[3]!r} and {current[3]!r}")
+    image_blocks=max((x[1] for x in intervals),default=0)
+    if written_blocks!=expected_write_blocks:
+        raise ValueError(f"transfer-list write-count mismatch: header={expected_write_blocks}, new+zero ranges={written_blocks}")
+    if image_blocks<=0: raise ValueError("transfer list contains no new/zero target ranges")
     expected_new_bytes=new_blocks*BLOCK
     actual_new_bytes=Path(data_path).stat().st_size
-    if actual_new_bytes!=expected_new_bytes:
-        raise ValueError(f"new.dat byte count mismatch: expected={expected_new_bytes}, actual={actual_new_bytes}")
+    if actual_new_bytes!=expected_new_bytes: raise ValueError(f"new.dat byte count mismatch: expected={expected_new_bytes}, actual={actual_new_bytes}")
     output_path.parent.mkdir(parents=True,exist_ok=True)
-    image_bytes=total_blocks*BLOCK
+    image_bytes=image_blocks*BLOCK
     new_written=0
     with open(data_path,"rb") as src, open(output_path,"wb") as dst:
         dst.truncate(image_bytes)
@@ -118,10 +113,9 @@ def reconstruct(data_path, transfer_text, output_path):
                     if not chunk: raise ValueError("new.dat ended before transfer-list ranges")
                     dst.write(chunk); left-=len(chunk); new_written+=len(chunk)
         if src.read(1): raise ValueError("new.dat contains unconsumed bytes after transfer-list commands")
-    if new_written!=expected_new_bytes:
-        raise ValueError(f"new.dat written byte count mismatch: expected={expected_new_bytes}, actual={new_written}")
-    return {"total_blocks":total_blocks,"new_blocks":new_blocks,"zero_blocks":written_blocks-new_blocks,
-            "erase_ranges_ignored":erase_ranges_ignored,"image_blocks":total_blocks,"image_bytes":image_bytes,
+    if new_written!=expected_new_bytes: raise ValueError(f"new.dat write mismatch: expected={expected_new_bytes}, actual={new_written}")
+    return {"header_write_blocks":expected_write_blocks,"image_blocks":image_blocks,"image_bytes":image_bytes,
+            "new_blocks":new_blocks,"zero_blocks":written_blocks-new_blocks,"erase_ranges_ignored":erase_ranges_ignored,
             "new_data_bytes_written":new_written,"command_counts":dict(counts),"output":str(output_path)}
 
 def debugfs(image, command):
