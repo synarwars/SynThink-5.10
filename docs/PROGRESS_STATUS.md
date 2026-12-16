@@ -236,3 +236,11 @@ This is a process/status update; it does not claim a new kernel build or device 
 - Target 5.10 includes DRM/MSM Adreno A6xx (a6xx_gpu.c + a6xx_gmu.c), with PAS/ZAP secure loading, SMMU page-table updates, GMU HFI/OOB control and OPP/devfreq support. This path does not use the donor KGSL GMU qmp_pkt mailbox interface.
 - Arrosos13 proprietary 32/64-bit libgsl.so exposes KGSL-specific ioctls; target DRM/MSM is not a drop-in KGSL UAPI replacement. Donor 5.4 KGSL remains a separate backport path with QMP/AOP, SCM/PAS, clock, SMMU and DMA-BUF/ION dependencies.
 - PASS: target source path identified and distinguished. BLOCKED: Android vendor KGSL/SDE ABI closure. NOT TESTED: GPU initialization/rendering on device. No GPU source/config/DTS changes made.
+
+
+### Android 13 memory-management baseline — 2026-12-16
+
+- Target defconfig/build log already confirms PSI, MEMCG, MEMCG_SWAP, Binder/BinderFS, UCLAMP and Energy Model. Legacy staging Android lowmemorykiller driver is absent; keep Android 13 userspace lmkd + PSI/memcg instead of adding duplicate legacy LMK.
+- Target defconfig was missing ZSMALLOC and ZRAM although the Beryllium 5.4 donor enables both. Added a minimal build-script config overlay: built-in ZSMALLOC + ZRAM, then olddefconfig and explicit fail-closed assertions for SWAP, PSI, MEMCG, MEMCG_SWAP, ZSMALLOC, ZRAM and CRYPTO_LZ4.
+- This is not a runtime tuning policy. It does not select zRAM size, swap priority, swappiness or compression algorithm, and it does not prove reduced stutter. Device-side lmkd/zRAM setup and pressure/latency benchmarks remain pending.
+- New full build is required to prove the zRAM objects compile and the config resolves; until its run finishes, mark zRAM build status PENDING. No Image.gz produced.
