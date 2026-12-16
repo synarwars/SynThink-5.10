@@ -47,6 +47,8 @@ jobs:
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0005-nt36xxx-double-tap-wake.patch"
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0006-edt-ft8719-double-tap-wake.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0006-edt-ft8719-double-tap-wake.patch"
+          git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0007-bakasu-manual-hooks.patch"
+          git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0007-bakasu-manual-hooks.patch"
           python3 - <<'PY'
           from pathlib import Path
 
@@ -92,6 +94,13 @@ jobs:
           grep -Fq 'FTS_GESTURE_DOUBLE_TAP' kernel/drivers/input/touchscreen/edt-ft5x06.c
           grep -Fq 'device_may_wakeup(dev) && tsdata->has_gesture' kernel/drivers/input/touchscreen/edt-ft5x06.c
           grep -Fq '.has_gesture = true' kernel/drivers/input/touchscreen/edt-ft5x06.c
+          grep -Fq 'ksu_handle_execveat' kernel/fs/exec.c
+          grep -Fq 'ksu_handle_post_execveat' kernel/fs/exec.c
+          grep -Fq 'ksu_handle_faccessat' kernel/fs/open.c
+          grep -Fq 'ksu_handle_stat' kernel/fs/stat.c
+          grep -Fq 'ksu_handle_newfstat_ret' kernel/fs/stat.c
+          grep -Fq 'ksu_handle_fstat64_ret' kernel/fs/stat.c
+          grep -Fq 'ksu_handle_sys_reboot' kernel/kernel/reboot.c
           grep -Fq 'wakeup-source: true' kernel/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
           grep -Fq 'compatible = "novatek,nt36672a";' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
