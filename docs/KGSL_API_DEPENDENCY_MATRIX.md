@@ -169,3 +169,8 @@ Donor KGSL uses generic IOMMU map/attach/fault APIs plus Qualcomm domain attribu
 Target SDM845 GPUCC (229 lines) is materially smaller than the Beryllium donor (846 lines): donor includes VDD voltage-corner classes, PLL/GFX3D and additional CX/GX clocks, and reset-controller wiring absent from the target provider. Donor A6xx GMU requires QMP AOP packet transport, PDC/RSCC, HFI, GMU IOMMU contexts, firmware/ZAP, regulator/clock sequencing and robust timeout/recovery. Target MDT loader and SCM PAS auth/shutdown APIs exist, but exact firmware PAS ID, segment layout, reserved-memory sizing and ownership are not yet established.
 
 Decision: no donor GPUCC/GMU wholesale copy, no guessed ZAP carveout and no fake clock/firmware stubs. Stage G remains source-audit PARTIAL. Close Stage C QMP, Stage D secure ownership and Stage F SMMU before enabling KGSL. Full report: `docs/KGSL_STAGE_G_GPU_GMU_POWER_AUDIT.md`.
+
+
+## Stage H — display stack ownership / HWC ABI — 2026-12-16
+
+Target Linux 5.10.3 uses DRM/MSM DPU KMS and DRM DSI. The Beryllium 5.4 donor carries a separate vendor SDE KMS and techpack DSI stack with additional secure-display and vendor dependencies. Do not bind both stacks to the same DPU/MDSS/DSI resources. Target Beryllium DTS has a Novatek `nt36525` panel compatible with an explicit TODO for `nt36672a`, plus a Tianma `nt36672a` endpoint; physical panel revision is not established. Arrosos13 HWC/gralloc binaries are present in vendor inventory but their expected DRM/SDE ioctl, fence, ION/DMA-BUF, UBWC and secure-display ABI has not been checked. Stage H remains partial; see `docs/KGSL_STAGE_H_DISPLAY_DPU_DSI_HWC_AUDIT.md`.
