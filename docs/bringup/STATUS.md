@@ -1240,3 +1240,9 @@ Build #306 confirms generic NVT NT36XXX and EDT FT5x06 objects compile as built-
 **Build #307 PASS:** https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829. All 12 steps passed. The resolved config and compile log confirm `CONFIG_QCOM_SPMI_ADC5=y`, `CONFIG_QCOM_SPMI_TEMP_ALARM=y`, and `CONFIG_USB_DWC3_QCOM=y`; the ADC5, PMIC thermal alarm and Qualcomm DWC3 glue objects compile built-in. Inventory: 707 built-in entries, 0 loadable `.ko` files. Artifact: https://github.com/synarwars/SynThink-5.10/actions/runs/49833492829/artifacts/17017572036.
 
 Build #308 (`49833537555`) is still in progress to validate workflow-level config/inventory/checksum assertions. Build #307 does not prove physical USB/charging/thermal behavior.
+
+## Exact 4.9.337 vendor reference found
+
+Inspected `LineageOS/android_kernel_xiaomi_sdm845:lineage-22.2` commit `b6fde6a2f450b5bac9a3db05b3cae3aa835be608`; Makefile confirms Linux 4.9.337. It provides concrete Beryllium reference sources for KGSL/Adreno A6xx, camera_v2, QPNP SMB2/FG/QNovo, ADC-TM/BCL thermal, DWC3 MSM/DBM, MTP/PTP gadget functions, NVT/FTS touch and all five Beryllium board DTS variants. It is a reference, not yet proven identical to the exact ArrowOS vendor commit.
+
+The pinned 5.10 tree lacks legacy KGSL, camera_v2, SMB2/FG/QNovo, DWC3 MSM/DBM and MTP sources. Build #307's upstream PMIC ADC/thermal alarm and DWC3-QCOM drivers are useful foundations but do not close these vendor stacks. Port matrix: [VENDOR_4_9_337_PORT_REFERENCE_MATRIX_2026-12-16.md](VENDOR_4_9_337_PORT_REFERENCE_MATRIX_2026-12-16.md).
