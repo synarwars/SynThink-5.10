@@ -1,10 +1,6 @@
 name: Ingest supplied kernel source archives
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/source-archive-ingest.yml"
   workflow_dispatch:
 
 permissions:
@@ -65,7 +61,7 @@ jobs:
           test "$(sed -n 's/^VERSION = //p' kgsl510/Makefile)" = "5"
           test "$(sed -n 's/^PATCHLEVEL = //p' kgsl510/Makefile)" = "10"
           test "$(sed -n 's/^SUBLEVEL = //p' kgsl510/Makefile)" = "246"
-          git -C kgsl510 archive --format=tar HEAD drivers/gpu/msm drivers/thermal/qcom drivers/power/supply/qcom drivers/media/platform/msm drivers/gpu/trace include/linux/msm_kgsl.h include/trace/events/gpu_mem.h include/soc/qcom | zstd -T0 -10 -o source-input/oculus-linux-5.10.246-qualcomm-drivers.tar.zst
+          git -C kgsl510 archive --format=tar HEAD drivers/gpu/msm drivers/thermal/qcom drivers/power/supply/qcom drivers/media/platform/msm drivers/gpu/trace drivers/soc/qcom drivers/staging/android/ion include/linux/msm_kgsl.h include/linux/msm_ion.h include/uapi/linux/msm_kgsl.h include/uapi/linux/msm_ion.h include/uapi/linux/msm_ion_ids.h include/dt-bindings/arm/msm include/trace/events/gpu_mem.h include/soc/qcom | zstd -T0 -10 -o source-input/oculus-linux-5.10.246-qualcomm-drivers.tar.zst
           printf '%s\n' "facebookincubator/oculus-linux-kernel@dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f (Linux 5.10.246 selected Qualcomm drivers)" > source-input/KGSL_510_SOURCE_PIN.txt
           sha256sum source-input/oculus-linux-5.10.246-qualcomm-drivers.tar.zst > source-input/KGSL_510_SOURCE_SHA256
           git init beryllium49
@@ -75,7 +71,7 @@ jobs:
           test "$(sed -n 's/^VERSION = //p' beryllium49/Makefile)" = "4"
           test "$(sed -n 's/^PATCHLEVEL = //p' beryllium49/Makefile)" = "9"
           test "$(sed -n 's/^SUBLEVEL = //p' beryllium49/Makefile)" = "337"
-          git -C beryllium49 archive --format=tar HEAD drivers/gpu/msm drivers/input/touchscreen/focaltech_touch drivers/input/touchscreen/nt36xxx arch/arm64/boot/dts/qcom drivers/power/supply/qcom drivers/thermal/qcom drivers/usb/dwc3 drivers/media/platform/msm | zstd -T0 -10 -o source-input/aozora-beryllium-4.9.337-device-reference.tar.zst
+          git -C beryllium49 archive --format=tar HEAD drivers/gpu/msm drivers/input/touchscreen/focaltech_touch drivers/input/touchscreen/nt36xxx arch/arm64/boot/dts/qcom drivers/power/supply/qcom drivers/thermal/qcom drivers/usb/dwc3 drivers/media/platform/msm drivers/soc/qcom drivers/staging/android/ion include/linux/msm_ion.h include/linux/msm_kgsl.h include/uapi/linux/msm_ion.h include/uapi/linux/msm_kgsl.h include/soc/qcom include/dt-bindings/arm/msm | zstd -T0 -10 -o source-input/aozora-beryllium-4.9.337-device-reference.tar.zst
           printf '%s\n' "Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66 (Linux 4.9.337 selected device sources)" > source-input/BERYLLIUM_49_SOURCE_PIN.txt
           sha256sum source-input/aozora-beryllium-4.9.337-device-reference.tar.zst > source-input/BERYLLIUM_49_SOURCE_SHA256
       - name: Extract supplied donor overlays and inventory all source trees
