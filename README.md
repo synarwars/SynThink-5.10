@@ -55,6 +55,7 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 - [BakaSU v4.2.0-rc3 integration plan](docs/BAKASU_INTEGRATION.md)
 - [BakaSU 5.10 Manual Hook map](docs/bringup/BAKASU_5_10_HOOK_MAP.md)
 - [FTS/NVT, LZ4 v1.11.1 and BakaSU integration research addendum](docs/INTEGRATION_RESEARCH_2026-12-16.md)
+- [Build #316 verification and next-stage audit](docs/bringup/BUILD_316_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md)
 - [Continuation audit — latest CI, subsystem blockers and local directory status](docs/bringup/SESSION_AUDIT_2026-12-16_1452.md)
 - [CI failure root cause and verifier fix — 2026-12-16](docs/bringup/CI_FAILURE_ROOT_CAUSE_2026-12-16.md)
 - [DSI panel address-cell correction and built-in driver inventory — 2026-12-16](docs/bringup/DSI_PANEL_ADDRESS_CELLS_AND_DRIVER_INVENTORY_2026-12-16.md)
@@ -63,13 +64,13 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-**Full Build #309 passed** on framework commit `33645323920f456fc09f39cff04e14860cc42430`: [GitHub Actions run #309](https://github.com/synarwars/SynThink-5.10/actions/runs/49838207464). All 12 steps passed, including AArch64 `vmlinux`, modules target, MP v2.1 DTB, resolved config, output/checksum verification and diagnostic artifact upload. Artifact: [Build #309 diagnostics](https://github.com/synarwars/SynThink-5.10/actions/runs/49838207464/artifacts/17018823337).
+**Build #316 passed** on framework commit `91d9446bb86f4d9a0f922225352d24a708e7e81b`: [GitHub Actions run #316](https://github.com/synarwars/SynThink-5.10/actions/runs/49868607279). Patch validation #90 also passed. The artifact contains an uncompressed ARM64 `Image` (60,293,632 bytes), `vmlinux`, config, one MP v2.1 DTB, module inventories and an LZ4 call-site inventory. Artifact SHA-256: `18cce3e6fd9406399190d470039f1df75ff448babd126d85e66ee730fcd60571`.
 
-The verified artifact is a diagnostics bundle, **not a flashable kernel**. It does not contain a boot-tested boot image. The latest framework change adds a first-test priority: build and export the uncompressed ARM64 `Image`, while continuing to defer `Image.gz`. The new workflow verifies and uploads `Image` separately; its first full CI run must pass before the raw Image is considered available.
+The Build #316 audit independently verified the artifact checksums. It records 0 loadable modules and 707 built-in inventory entries, 312 compiler warning occurrences and no compiler `error:` matches. The four non-MP board DTBs remain deferred; only MP v2.1 identity is currently checked. BakaSU v4.2.0-rc3 and its manual-hook paths compile, but runtime root, Magisk ramdisk and ReSukiSU compatibility are not yet tested.
 
-The baseline confirms NVT/EDT generic touch objects, PM8998 ADC5/temperature alarm and Qualcomm DWC3 glue are built-in; the latest verified inventory before #309 records 707 built-in entries and zero loadable `.ko` files. BakaSU v4.2.0-rc3 source/config compile gates are present, but runtime root and Magisk ramdisk validation remain outstanding.
+This is a diagnostics bundle, **not a boot image and not a flashable ZIP**. It does not prove the kernel boots on the POCO F1 or that Linux 5.10 is compatible with the current ROM's Linux 4.9 vendor modules. `Image.gz` remains deferred.
 
-Only MP v2.1 is built. Other Beryllium board variants, reserved-memory semantic parity, vendor ABI ports, KGSL/GMU, camera_v2, charger/USB-PD, vendor NVT/FTS panel support and physical boot tests remain open. Linux 4.9 vendor `.ko` files are not assumed compatible with Linux 5.10. The pinned source is Linux 5.10.3, not a current 5.10.y baseline; stable-series rebase/backport audit remains required before release.
+See [Build #316 verification and next-stage audit](docs/bringup/BUILD_316_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md) for artifact hashes, warning classification and remaining release gates.
 
 ## Hardware and release policy
 
