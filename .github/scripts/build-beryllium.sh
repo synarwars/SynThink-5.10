@@ -77,7 +77,7 @@ reset_property = 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;'
 if reset_property not in text:
     raise SystemExit("Beryllium NVT reset-gpios property missing")
 if 'wakeup-source;' not in text:
-    text = text.replace(reset_property, reset_property + '\\n                wakeup-source;', 1)
+    text = text.replace(reset_property, reset_property + '\n                wakeup-source;', 1)
 path.write_text(text)
 PY
 
