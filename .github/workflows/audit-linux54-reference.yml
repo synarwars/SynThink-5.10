@@ -145,7 +145,7 @@ jobs:
                       try:
                           txt = root_make.read_text(errors="ignore")
                           for key in ("VERSION", "PATCHLEVEL", "SUBLEVEL", "EXTRAVERSION"):
-                              m = re.search(r"^" + key + r"\\s*=\\s*(.*?)\\s*$", txt, re.M)
+                              m = re.search(r"^" + key + r"\s*=\s*(.*?)\s*$", txt, re.M)
                               if m: version[key] = m.group(1)
                       except OSError:
                           pass
@@ -173,7 +173,7 @@ jobs:
                   report += ["", "### Extracted tree inspection",
                              "- Extraction disabled; only archive integrity and file listing were audited."]
               report.append("")
-          (root / "audit-report" / "AUDIT.md").write_text("\\n".join(report) + "\\n")
+          (root / "audit-report" / "AUDIT.md").write_text("\n".join(report) + "\n")
           PY
 
           {
