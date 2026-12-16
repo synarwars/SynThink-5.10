@@ -1267,3 +1267,13 @@ Previously verified configuration includes BakaSU v4.2.0-rc3 Manual Hook compile
 Critical blockers remain: exact Beryllium board variant and all five DTB semantics; Linux 4.9 vendor ABI replacements; KGSL/Adreno 630/GMU; camera_v2/VIDC; QPNP fuel gauge/charger/USB-PD/MTP; correct vendor NVT/FTS panel firmware and DT2W; FT5452 gesture backport; DT2S userspace policy; BakaSU runtime and Magisk ramdisk validation; LZ4 selective backport; WALT/schedtune and stutter benchmarks; encrypted /data, thermal, charging, USB, camera and physical stability tests.
 
 The local `/mnt/data/SynThink-5.10` directory is not claimed synchronized until a local checkout is confirmed. GitHub remains the source of truth.
+
+## Superseding checkpoint — Build #311 (2026-12-16 16:22 UTC)
+
+**Build #311 PASS:** https://github.com/synarwars/SynThink-5.10/actions/runs/49842839718, framework SHA 84a13b6ec7b7d22a6c44b5cf9c06a553202e06df. All 12 job steps passed. This run verifies the uncompressed ARM64 Image output, current MP v2.1 DTB identity/FDT, required config, output inventory and SHA256 manifest. Artifact 17020883006 (175,719,643 bytes; SHA-256 2af5fe84454c5afab63b2e8687ab295ca48db4ceef383db8ee17ec0c6e6ba102) is diagnostics only, not a flashable boot image. Build #310 also passed.
+
+Current verified state: AArch64 Image, vmlinux, one MP v2.1 Beryllium DTB, resolved config and checksums. Loadable .ko inventory remains zero. The current DTB does not cover P0/P1/P2 board revisions. No physical boot, ROM 4.9 vendor ABI validation, Magisk runtime test, BakaSU/ReSukiSU root grant test, or camera/charging/USB/touch/thermal soak test has been completed.
+
+**Packaging decision:** one All-in-One recovery ZIP for both TWRP and OrangeFox; no separate module ZIP. The existing AnyKernel3 script is still a scaffold. A safe test ZIP cannot yet be assembled because the exact ArrowOS boot image/boot metadata and matching device board revision/panel tuple are not confirmed in the build context. Do not flash the diagnostics artifact or treat the MP v2.1 DTB as universal.
+
+Immediate blockers: Linux 5.10.3 to current 5.10.y stable audit; five-variant DTB port; vendor 4.9 KGSL/GMU, camera_v2/VIDC, charger/fuel gauge/USB-PD/MTP and touch protocol ports; FT5452 gesture adaptation; Magisk/BakaSU runtime tests; LZ4 1.11.1 selective backport/regression tests; WALT/schedtune or ROM perf-HAL compatibility; physical boot and stability matrix. The ordered list is in PROGRESS_2026-12-16.md.
