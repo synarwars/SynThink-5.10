@@ -6,8 +6,7 @@ on:
     branches: ["main"]
     paths:
       - ".github/workflows/build-5.10.yml"
-      - ".github/scripts/build-beryllium.sh"
-      - ".github/scripts/prepare-neutron-clang.sh"
+      - ".github/scripts/**"
       - ".github/patches/**"
       - "arch/arm64/configs/**"
       - "docs/bringup/**"
