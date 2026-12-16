@@ -35,7 +35,7 @@ index 0000000..0000000 100644
  #define NT36XXX_MAX_RETRIES	 5
  #define NT36XXX_MAX_FW_RST_RETRY 50
  
-@@ -73,7 +72,8 @@ struct nt36xxx_i2c {
+@@ -73,6 +72,7 @@ struct nt36xxx_i2c {
  	struct regmap *fw_regmap;
  	struct input_dev *input;
 -	struct regulator_bulk_data *supplies;
@@ -44,7 +44,7 @@ index 0000000..0000000 100644
  	struct gpio_desc *reset_gpio;
  
  	struct mutex lock;
-@@ -652,10 +652,43 @@ static const struct regmap_config nt36xxx_i2c_regmap_fw_config = {
+@@ -652,9 +652,49 @@ static const struct regmap_config nt36xxx_i2c_regmap_fw_config = {
  
  static void nt36xxx_disable_regulators(void *data)
  {
@@ -95,7 +95,7 @@ index 0000000..0000000 100644
  }
  
  static int nt36xxx_i2c_probe(struct i2c_client *hw_client,
-@@ -680,14 +713,15 @@ static int nt36xxx_i2c_probe(struct i2c_client *hw_client,
+@@ -680,13 +720,6 @@ static int nt36xxx_i2c_probe(struct i2c_client *hw_client,
  	if (!ts)
  		return -ENOMEM;
  
@@ -109,7 +109,7 @@ index 0000000..0000000 100644
  	input = devm_input_allocate_device(&hw_client->dev);
  	if (!input)
  		return -ENOMEM;
-@@ -710,12 +744,16 @@ static int nt36xxx_i2c_probe(struct i2c_client *hw_client,
+@@ -710,14 +737,19 @@ static int nt36xxx_i2c_probe(struct i2c_client *hw_client,
  	gpiod_set_consumer_name(ts->reset_gpio, "nt36xxx reset");
  
  	/* These supplies are optional */
@@ -144,7 +144,7 @@ index 0000000..0000000 100644
  	if (ret)
  		return ret;
  
-@@ -910,6 +948,7 @@ static const struct of_device_id nt36xxx_of_match[] = {
+@@ -869,5 +896,6 @@ static const struct of_device_id nt36xxx_of_match[] = {
  	{ .compatible = "novatek,nt36525" },
 +	{ .compatible = "novatek,nt36672a" },
  	{ }
@@ -154,7 +154,7 @@ diff --git a/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml b/
 index 0000000..0000000 100644
 --- a/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
 +++ b/Documentation/devicetree/bindings/input/touchscreen/nt36xxx.yaml
-@@ -13,7 +13,10 @@ allOf:
+@@ -13,7 +13,9 @@ allOf:
  
  properties:
    compatible:
@@ -177,7 +177,7 @@ diff --git a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts b/arch/arm64/b
 index 0000000..0000000 100644
 --- a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
 +++ b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-@@ -91,11 +91,11 @@
+@@ -91,13 +91,12 @@
          dma-names = "tx", "rx";
  
          touchscreen: novatek@62 {
