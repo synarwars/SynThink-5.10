@@ -42,6 +42,15 @@ Acceptance requires:
 4. Disabled gesture mode enters normal deep sleep and does not cause spurious wakeups.
 5. Repeated suspend/resume, ESD recovery and low-battery behavior are stable.
 
+## Gesture scope: DT2W versus DT2S
+
+Keep the two behaviors as separate requirements:
+
+- **DT2W (double-tap-to-wake)** requires the touchscreen controller/firmware to remain in a low-power gesture scan mode during suspend, a correctly configured wake-capable IRQ, gesture decoding and an Android wake event. NVT has downstream gesture-command examples; the recent EDT FT5452 double-tap proposal is still an RFC. FT8719 support must not inherit FT5452 gesture-register assumptions without evidence.
+- **DT2S (double-tap-to-sleep)** is normally an Android UI/framework or launcher behavior while the display is awake. A kernel driver should not blindly convert arbitrary touch sequences into KEY_POWER because that can create accidental lock/suspend loops and conflicts with the input stack. If the requested behavior is to blank the display from a gesture, implement/test that in the ROM's system UI/gesture layer, with a kernel wake path remaining independent.
+
+Acceptance: test wake and sleep separately, screen on/off, AOD/ambient display, pocket/proximity behavior, repeated taps, power button, suspend current and wake-source attribution. Keep DT2W disabled by default until the firmware and IRQ behavior are verified on the actual panel.
+
 ## LZ4 v1.11.1 — kernel-specific upstream work discovered
 
 The requested userspace LZ4 release v1.11.1 is pinned to upstream tag commit `aa4647f`. The release fixes an old `LZ4_resetStreamHC()` initialization bug on dirty/uninitialized state, among other userspace/build fixes.
