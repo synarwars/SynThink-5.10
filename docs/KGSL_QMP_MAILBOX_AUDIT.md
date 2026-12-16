@@ -117,3 +117,15 @@ This sharpens the previous shared-resource warning: the target already has an ac
 4. Only after design review, implement a minimal adapter/provider patch and validate with W=1 compile, DT schema/DTB checks, and hardware tests for AOSS, remoteproc, QDSS and GMU.
 
 Current status: target AOSS owner mapped; donor 5.4 QMP packet API mapped; no compatible GMU bridge proven; no QMP source or DTS change made. KGSL/A6xx integration remains blocked by this transport/API gap.
+
+
+## IRQ flag and message-RAM collision confirmed from source — 2026-12-16
+
+A direct inspection of the donor 5.4 SDM845 DTS and qmp_mbox probe code confirms the collision is concrete, not only conceptual:
+
+- Donor qmp_aop maps message RAM 0x0c300000/0x100000 and a second register resource at 0x1799000c/4; its GIC SPI is 389 rising-edge and it requests that IRQ with IRQF_TRIGGER_RISING | IRQF_SHARED.
+- Target qcom_aoss maps the same message-RAM physical range 0x0c300000/0x100000 and its DTS also assigns GIC SPI 389 rising-edge. Its probe requests the IRQ with IRQF_ONESHOT but without IRQF_SHARED.
+- Linux shared IRQ registration requires all handlers on the line to opt into sharing. Therefore the donor provider cannot simply be enabled beside the existing target AOSS handler; the flag mismatch alone makes the naive dual-driver arrangement invalid. Even if IRQ flags were reconciled, both implementations map the same message RAM and use different protocol framing/state machines, so concurrent ownership would still be unsafe.
+- The target's APS shared mailbox is a separate doorbell route. The donor qmp provider uses this type of mailbox for TX notification while handling RX on SPI 389; target qcom_aoss also obtains a mailbox channel for its doorbell. Matching the doorbell does not resolve the shared RX IRQ or message-RAM ownership conflict.
+
+**Decision:** keep donor qmp_mbox DTS node and driver disabled/unported until a single-owner migration design is complete. A safe port must consolidate IRQ handling (shared flags and status demultiplexing), message-RAM protocol arbitration, AOSS link negotiation and all client APIs. Do not attempt to solve this by changing IRQF flags alone.
