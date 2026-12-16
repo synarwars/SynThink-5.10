@@ -796,3 +796,10 @@ The requested release tag resolves to exact commit 239e1e8871b8fcd51a6e5b3002e0b
 The detailed subsystem state and exact next gates are tracked in `docs/MASTER_HARDWARE_COMPATIBILITY_MATRIX.md`. In short: boot/DTB and UFS/ext4 are partial; vendor Android ABI, KGSL/SDE, FTS/NVT validation, LMK/MGLRU, USB dual-role/charging, camera, audio, modem, BakaSU, Magisk and physical boot remain incomplete or untested. A successful compile is not a boot pass.
 
 Image.gz packaging remains deferred. Preserve the known-good source/build baseline, do not flash firmware or vendor partitions, and require an actual POCO F1 + exact Arrosos13 test before claiming runtime compatibility.
+
+
+### BakaSU release-source closure update — 2026-12-16
+
+The exact `v4.2.0-rc3` kernel Kbuild, Kconfig, sucompat implementation, setuid hook, LSM hooks and Manual Hook checker were inspected at commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`. The release's checker requires explicit hook call names in `fs/exec.c`, `fs/open.c`, `fs/stat.c` and `kernel/reboot.c`; all mandatory call names are currently absent from the pinned Linux 5.10.3 target. Setuid, initrc/read and input hook checks are conditional on their automatic-hook Kconfig options. Underlying target syscall functions exist, but they are only insertion points and are not working BakaSU hooks.
+
+The exact requirements, per-file findings and remaining gates are recorded in `docs/BAKASU_MANUAL_HOOK_SOURCE_AUDIT.md`. No BakaSU code was merged. Do not enable `CONFIG_KSU` until a reviewed patch series satisfies the release checker and a separate build passes. Keep BakaSU built-in Manual Hook, SUSFS separate, and Magisk ramdisk integration independent.
