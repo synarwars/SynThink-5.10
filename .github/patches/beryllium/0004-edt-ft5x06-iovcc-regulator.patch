@@ -45,14 +45,6 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +			return error;
 +	}
 +
-+	if (tsdata->iovcc) {
-+		error = regulator_enable(tsdata->iovcc);
-+		if (error < 0) {
-+			dev_err(&client->dev, "failed to enable iovcc: %d\n", error);
-+			return error;
-+		}
-+	}
-+
  	tsdata->vcc = devm_regulator_get(&client->dev, "vcc");
  	if (IS_ERR(tsdata->vcc)) {
  		error = PTR_ERR(tsdata->vcc);
@@ -61,8 +53,14 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
  	}
  
 +	/* IOVCC must be stable before VCC is enabled. */
-+	if (tsdata->iovcc)
++	if (tsdata->iovcc) {
++		error = regulator_enable(tsdata->iovcc);
++		if (error < 0) {
++			dev_err(&client->dev, "failed to enable iovcc: %d\n", error);
++			return error;
++		}
 +		usleep_range(10, 100);
++	}
 +
  	error = regulator_enable(tsdata->vcc);
  	if (error < 0) {
