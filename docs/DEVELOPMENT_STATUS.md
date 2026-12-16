@@ -890,3 +890,18 @@ Continue Arrosos13/Linux 4.9 boot-critical closure, not performance tuning: sele
 - Decision: KGSL/SDE/ION compatibility remains BLOCKED. No source, config, firmware or DTS was changed. No stubs or blind Kconfig enables.
 - Next: capture exact Arrosos13 graphics userspace, compare KGSL UAPI/ioctls and ION heap ABI, close GMU/SCM/secure VMID/SMMU/firmware/clock/interconnect dependencies, then plan a staged 5.10 port.
 - Build #187 and Source Audit #467 are SUCCESS; they do not close this graphics ABI gap or prove physical boot. Image.gz remains deferred.
+
+
+## 2026-12-16 — Build #214 and Source Audit #580 verified
+
+- Build #214: https://github.com/synarwars/SynThink-5.10/actions/runs/49721318188 — SUCCESS on commit `bfdeb8818e43c33cd0dc0017e62d0251d33899e1`.
+- Source Audit #580: https://github.com/synarwars/SynThink-5.10/actions/runs/49721271179 — SUCCESS on commit `0e8bf72f70996bcacb09ed7378cfbe69d5188041`.
+- Build job 153165325340 completed all steps: pinned recursive source checkout, source verification, Neutron Clang setup, `vmlinux` link, Beryllium DTB generation, config/DTB checks and artifact upload.
+- Artifact: `SynThink-5.10-beryllium-build-diagnostics`, ID `16964043440`, 150,218,338 bytes. ZIP SHA-256: `78b968286d85c3209fb194f26061367b42f981af2a212ed6cbe6fe4f2c51bc51`. Contents include vmlinux (324 MiB), Beryllium DTB (86 KiB), resolved kernel.config, source/submodule metadata and build diagnostics.
+- Build log explicitly shows `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, `CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK=y`, `CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK=y`, `CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y`; BakaSU objects were compiled and included in `drivers/kernelsu/built-in.a`, and the final `vmlinux` link succeeded. This is a meaningful compile integration pass, not proof of manager handshake, root grant, module behavior or physical boot.
+- Both touchscreen objects `nt36xxx.o` and `edt-ft5x06.o` were compiled. This does not validate the selected physical panel, ROM-compatible binding, firmware, power sequencing, suspend/resume or DT2W/DT2S.
+- Source Audit #580 checked NVT applicator source context, pinned BakaSU release preparation/config/Kbuild checks, full kernel source structure and GPU/Android ABI. GPU audit still reports no `QCOM_KGSL` Kconfig symbol or KGSL source/Makefile entries; DRM/MSM is not an equivalent vendor KGSL ABI.
+- Build emitted non-fatal warnings including existing IPv6 default-init warnings, touchscreen `finger_cnt` unused, and several unused-variable warnings. They did not stop this build; they remain candidates for a separate warning triage after the boot-critical compatibility work.
+- Image.gz was not generated, as requested. No boot image, flashable ZIP, partition write or physical device test was performed.
+- Next work order: (1) reconcile exact Arrosos13 boot FDT, board revision, reserved-memory/firmware ownership and first-stage storage/mount path; (2) close KGSL A630/GMU/SMMU/QMP/secure-buffer/ION/SDE provider dependencies; (3) port/validate panel-specific NVT and vendor FTS including DT2W/DT2S; (4) audit USB host/dual-role, Type-C, charging/gauge, thermal/TSENS, camera ISP/ICP, CPUFreq/devfreq and memory pressure; (5) run Magisk ramdisk and BakaSU runtime tests separately; then proceed to boot image generation and controlled boot validation.
+- Build and source-audit PASS are not boot PASS. The 4.9 ROM compatibility objective remains OPEN until the actual Arrosos13 FDT/vendor ABI and hardware are validated on device.
