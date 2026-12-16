@@ -1252,3 +1252,18 @@ Scheduler/stutter audit: the 4.9.337 reference contains WALT and schedtune (`ker
 **Security baseline warning:** pinned source is Linux 5.10.3 (`SUBLEVEL=3`, 2020-era source commit), while upstream `gregkh/linux:linux-5.10.y` is Linux 5.10.276 at commit `07cb8213d114e4f92a680fdc0c8466a7f4cb23e7` (2026-12-01). Current green builds are not a current-stable/security baseline. The 5.10.3→5.10.276 delta must be audited and rebased/backported without losing Qualcomm/Android changes before release; no bulk merge has been attempted. See the vendor port matrix.
 
 Non-destructive 5.10.3→5.10.276 stable merge-base/conflict audit has been added as a separate workflow. Run #1 (`49838240412`) is in progress. It fetches the pinned device source and upstream stable history, reports the true merge base and conflict set, and does not apply a merge. Build #309 and patch validation #85 were also triggered by the new script commit; Build #308 remains in progress.
+
+
+---
+
+## Superseding live checkpoint — Build #309 and raw Image priority (2026-12-16)
+
+**Build #309 PASS:** [run 49838207464](https://github.com/synarwars/SynThink-5.10/actions/runs/49838207464), framework SHA `33645323920f456fc09f39cff04e14860cc42430`. All 12 steps passed. Diagnostic artifact [17018823337](https://github.com/synarwars/SynThink-5.10/actions/runs/49838207464/artifacts/17018823337), 160,057,319 bytes. It is not a flashable boot image.
+
+The next build-framework change now compiles and exports uncompressed ARM64 `Image` while continuing to defer `Image.gz`. CI checks the raw Image, stages it under `out/dist/Image`, and includes it in the checksum and diagnostic upload. This is the fastest safe route toward a device test, but raw Image still requires integration into the exact ROM boot image with the correct board DTB and preserved ramdisk/header metadata. Do not flash the diagnostics archive or raw Image directly.
+
+Previously verified configuration includes BakaSU v4.2.0-rc3 Manual Hook compile prerequisites, NVT/EDT generic drivers, PM8998 ADC5/thermal alarm, Qualcomm DWC3 glue, UFS/ICE, Android Binder/SELinux and ZRAM backing interface. These are build/config gates only, not runtime proof.
+
+Critical blockers remain: exact Beryllium board variant and all five DTB semantics; Linux 4.9 vendor ABI replacements; KGSL/Adreno 630/GMU; camera_v2/VIDC; QPNP fuel gauge/charger/USB-PD/MTP; correct vendor NVT/FTS panel firmware and DT2W; FT5452 gesture backport; DT2S userspace policy; BakaSU runtime and Magisk ramdisk validation; LZ4 selective backport; WALT/schedtune and stutter benchmarks; encrypted /data, thermal, charging, USB, camera and physical stability tests.
+
+The local `/mnt/data/SynThink-5.10` directory is not claimed synchronized until a local checkout is confirmed. GitHub remains the source of truth.
