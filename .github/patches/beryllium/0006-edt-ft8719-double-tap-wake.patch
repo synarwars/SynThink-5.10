@@ -18,13 +18,13 @@ is confirmed.
 diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/edt-ft5x06.c
 --- a/drivers/input/touchscreen/edt-ft5x06.c
 +++ b/drivers/input/touchscreen/edt-ft5x06.c
-@@ -26,3 +26,4 @@
+@@ -26,3 +26,5 @@
  #include <linux/module.h>
 +#include <linux/pm_wakeup.h>
 +#include <linux/property.h>
  #include <linux/ratelimit.h>
  #include <linux/regulator/consumer.h>
-@@ -66,4 +67,8 @@
+@@ -66,4 +68,8 @@
  #define EDT_RAW_DATA_RETRIES		100
  #define EDT_RAW_DATA_DELAY		1000 /* usec */
 +#define FTS_REG_GESTURE_EN		0xd0
@@ -33,25 +33,25 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +#define FTS_GESTURE_HEADER_LEN		8
  
  enum edt_pmode {
-@@ -121,4 +126,6 @@ struct edt_ft5x06_ts_data {
+@@ -121,4 +127,6 @@ struct edt_ft5x06_ts_data {
  	int report_rate;
  	int max_support_points;
 +	bool has_gesture;
 +	bool wakeup_gesture;
  
  	char name[EDT_NAME_LEN];
-@@ -131,2 +138,3 @@ struct edt_i2c_chip_data {
+@@ -131,2 +139,3 @@ struct edt_i2c_chip_data {
  	int  max_support_points;
 +	bool has_gesture;
  };
-@@ -133,3 +141,5 @@
+@@ -133,3 +142,6 @@
  };
  
 +static int edt_ft5x06_register_read(struct edt_ft5x06_ts_data *tsdata,
 +				    u8 addr);
 +
  static int edt_ft5x06_ts_readwrite(struct i2c_client *client,
-@@ -194,3 +206,27 @@ static irqreturn_t edt_ft5x06_ts_isr(int irq, void *dev_id)
+@@ -194,3 +206,25 @@ static irqreturn_t edt_ft5x06_ts_isr(int irq, void *dev_id)
  	int error;
  
 +	if (tsdata->wakeup_gesture) {
@@ -77,7 +77,7 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +	}
 +
  	switch (tsdata->version) {
-@@ -1060,4 +1090,9 @@ static void edt_ft5x06_disable_regulator(void *arg)
+@@ -1060,4 +1094,9 @@ static void edt_ft5x06_disable_regulator(void *arg)
  	regulator_disable(data->vcc);
  }
  
@@ -87,12 +87,12 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +}
 +
  static int edt_ft5x06_ts_probe(struct i2c_client *client,
-@@ -1098,3 +1133,4 @@ static int edt_ft5x06_ts_probe(struct i2c_client *client,
+@@ -1098,3 +1137,4 @@ static int edt_ft5x06_ts_probe(struct i2c_client *client,
  	tsdata->max_support_points = chip_data->max_support_points;
 +	tsdata->has_gesture = chip_data->has_gesture;
  
  	tsdata->iovcc = devm_regulator_get_optional(&client->dev, "iovcc");
-@@ -1194,5 +1230,18 @@ static int edt_ft5x06_ts_probe(struct i2c_client *client,
+@@ -1194,5 +1234,18 @@ static int edt_ft5x06_ts_probe(struct i2c_client *client,
  	input->name = tsdata->name;
  	input->id.bustype = BUS_I2C;
  	input->dev.parent = &client->dev;
@@ -111,7 +111,7 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +	}
 +
  	if (tsdata->version == EDT_M06 ||
-@@ -1265,5 +1314,56 @@ static int __maybe_unused edt_ft5x06_ts_suspend(struct device *dev)
+@@ -1265,5 +1318,56 @@ static int __maybe_unused edt_ft5x06_ts_suspend(struct device *dev)
  	struct gpio_desc *reset_gpio = tsdata->reset_gpio;
  	int ret;
  
@@ -168,7 +168,7 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +
  	if (device_may_wakeup(dev))
  		return 0;
-@@ -1305,5 +1405,38 @@ static int __maybe_unused edt_ft5x06_ts_resume(struct device *dev)
+@@ -1305,5 +1409,38 @@ static int __maybe_unused edt_ft5x06_ts_resume(struct device *dev)
  	struct edt_ft5x06_ts_data *tsdata = i2c_get_clientdata(client);
  	int ret = 0;
  
@@ -207,7 +207,7 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +
  	if (device_may_wakeup(dev))
  		return 0;
-@@ -1365,2 +1498,3 @@ static const struct edt_i2c_chip_data edt_ft8719_data = {
+@@ -1365,2 +1502,3 @@ static const struct edt_i2c_chip_data edt_ft8719_data = {
  	.max_support_points = 10,
 +	.has_gesture = true,
  };
