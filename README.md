@@ -1,3 +1,4 @@
+- [Latest continuation — touchscreen wake lifecycle CI gate (2026-12-16 23:25 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2325.md)
 - [Latest continuation — Build #338 artifact review and next release gates (2026-12-16 22:50 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2250.md)
 - [Latest continuation — KGSL DMA-BUF port research (2026-12-16 22:42 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2242.md)
 - [Build #338 success and KGSL 12-header dependency inventory (2026-12-16 22:35 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-16_2235.md)
