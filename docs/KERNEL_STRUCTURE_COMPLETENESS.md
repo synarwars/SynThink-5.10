@@ -166,3 +166,12 @@ Next work is tracked in [ARROSOS13_BOOT_CRITICAL_CLOSURE.md](ARROSOS13_BOOT_CRIT
 - The latest patch set is now patch-application verified, not yet compile-verified. Main full-build workflow is manual-only; next action is a manual full build with the current patch set. Image.gz remains deferred.
 - FTS vendor driver is not yet ported. Exact Aozora v10 4.9.337 FTS/NVT sources are pinned in TOUCHSCREEN_BACKPORT_PLAN.md; FTS remains blocked on a real target DRM panel notifier and panel-specific doze integration.
 - BakaSU v4.2.0-rc3 Manual Hook and Magisk remain separate, unintegrated root workstreams. No physical boot is claimed.
+
+
+## LZ4 tooling update — 2026-12-16
+
+- Upstream LZ4 CLI v1.11.1 is pinned separately at commit `aa4647fad575d01a874aaaadcdbe8e6a40e072f5`.
+- A dedicated workflow builds the exact upstream tag and tests a byte-identical compression/decompression round trip.
+- The Linux 5.10.3 kernel-adapted codec under `lib/lz4/` is intentionally unchanged. The upstream userspace library is not a source-compatible replacement for the kernel's LZ4 API, types, and unaligned-access helpers.
+- The LZ4 workflow validates host tooling and source presence only. It does not prove kernel LZ4 runtime behavior or device boot.
+- The host CLI can be connected to a future initramfs/Image packaging stage if the actual packaging commands require it. Until then it is not added to the current `vmlinux dtbs` compile path.
