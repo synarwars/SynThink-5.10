@@ -210,3 +210,12 @@ Stage F is currently **source mapping only / PARTIAL**. No SMMU or KGSL code/DTS
 - Donor A6xx GMU requires QMP AOP packet channel, PDC/RSCC, HFI, IOMMU contexts, firmware/ZAP loader, CX/GX power and regulator sequencing. Target MDT loader and SCM PAS APIs exist, but exact ZAP PAS ID, segment layout, reserved memory and ownership are not yet proven.
 - Stage G source audit PARTIAL; no source/Kconfig/Kbuild/DTS changes and no new kernel build. Do not import donor GPUCC/GMU wholesale or claim KGSL ready.
 - Next framework Stage H: SDE/DSI/display ownership and HWC/DRM ABI; KGSL remains blocked by Stages C-F and G.
+
+
+## Stage H — display / DPU / DSI / HWC audit — 2026-12-16
+
+- Report: `docs/KGSL_STAGE_H_DISPLAY_DPU_DSI_HWC_AUDIT.md`.
+- Target uses DRM/MSM DPU KMS and DRM DSI; donor uses vendor SDE KMS and techpack DSI. Do not enable both stacks as competing owners of the same display hardware.
+- Target Beryllium DTS includes a Novatek `nt36525` compatible with a TODO to change to `nt36672a`, and a Tianma `nt36672a` endpoint. Actual physical panel revision remains unverified.
+- Arrosos13 vendor HWC/gralloc libraries exist, but their expected DRM/SDE private ioctl, ION/DMA-BUF, fences, UBWC and secure-display contracts have not been audited against target. HWC compatibility NOT PROVEN.
+- Stage H inventory PARTIAL; no source/DTS/Kconfig/Kbuild changes and no new kernel build. Next Stage I board peripheral matrix.
