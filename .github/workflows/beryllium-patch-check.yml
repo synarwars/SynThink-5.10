@@ -75,6 +75,17 @@ jobs:
               raise SystemExit("Beryllium NVT reset-gpios property missing")
           if 'wakeup-source;' not in text:
               text = text.replace(reset_property, reset_property + '\n                wakeup-source;', 1)
+
+          # Match build-beryllium.sh: panel@0 is a child of &dsi0 and uses
+          # a one-cell virtual channel with no size cell.
+          dsi_start = '&dsi0 {\n'
+          dsi_cells = '\t#address-cells = <1>;\n\t#size-cells = <0>;\n'
+          if text.count(dsi_start) != 1:
+              raise SystemExit("expected exactly one Beryllium &dsi0 overlay")
+          if dsi_cells.strip() not in text:
+              text = text.replace(dsi_start, dsi_start + dsi_cells, 1)
+          if text.count(dsi_cells.strip()) != 1:
+              raise SystemExit("DSI child address/size cell declarations are ambiguous")
           path.write_text(text)
           PY
           git -C kernel apply --check "$GITHUB_WORKSPACE/patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
