@@ -1,0 +1,48 @@
+# Continuation checkpoint — Build #339 and touch wake CI verified
+
+Updated: 2026-12-16 23:40 UTC  
+Branch: `main`
+
+## Verified CI
+
+- Kernel Build #339: **success** — https://github.com/synarwars/SynThink-5.10/actions/runs/49930819156
+- Beryllium patch validation #107: **success** — https://github.com/synarwars/SynThink-5.10/actions/runs/49930830835
+- Patch validation #106 was cancelled by the newer serialized run #107; it is superseded, not a source failure.
+- Build artifact: `SynThink-5.10-beryllium-build-diagnostics`, artifact ID `17061810710`, SHA-256 `2cbea6d8e40e94b50e004c3b3245a3c0451ba88070d0660f7d0111d6d277c2d9`.
+
+## Build outputs and limits
+
+- ARM64 uncompressed `Image`, `vmlinux`, config, MP v2.1 Beryllium DTB, module inventories, LZ4 callsite inventory, KGSL dependency audit and compiler warning audit were produced and checksummed.
+- `Image.gz` is still deferred.
+- Loadable modules: **0**; built-in inventory entries: **707**.
+- Available Beryllium DTB identity checks: **1 passed** (MP v2.1, board-id `[69 0]`, msm-id `[321 131073])); **4 board variants remain deferred**.
+- Compiler inventory: **313 warnings, 0 errors**. This is not a clean-warning build; warnings still require triage.
+- Build success proves compilation and output integrity only. It does not prove Android boot, vendor-module ABI compatibility, device hardware operation, thermal stability, suspend current, or charging behavior.
+
+## Touchscreen wake status
+
+The patch validator now applies the pinned Linux 5.10.3 compatibility patch set and passes the static wake-lifecycle audit for NVT and EDT/FT8719. The audit checks source-level suspend/resume/IRQ wake handling and event reporting only. It is not hardware validation. FT5452 DT2W remains unimplemented; DT2S remains an Android userspace/UI behavior. Do not enable both controller nodes on a single physical panel without identifying the actual panel/controller and matching DT.
+
+## Subsystem ledger
+
+| Area | Current verified state | Remaining work |
+|---|---|---|
+| Kernel core/build | Build #339 success; ARM64 Image and vmlinux generated | Image.gz; warning triage; boot-image integration and device boot |
+| Linux 4.9 ROM target | ArrowOS 13 boot/vendor baseline documented | Audit exact vendor modules, ramdisk, cmdline, DTB/DTBO and firmware; replace/rebuild 4.9-only modules |
+| Root | BakaSU v4.2.0-rc3 source compiles in kernel build | Runtime grant/revoke, manager app, Magisk coexistence/ramdisk and recovery tests |
+| GPU/KGSL | rebaseexp donor staged and dependency audit retained; KGSL disabled | Resolve ION/DMA-BUF and 12 external dependencies; reconcile SMMU/GMU/DT/clock/regulator/interconnect/LLCC/firmware; avoid DRM/KGSL double ownership |
+| Touch NVT | NT36672A match and guarded wake patch compile; static audit passes | Confirm exact panel, firmware protocol, IRQ wiring/polarity, DT and physical DT2W/suspend-current tests |
+| Touch FTS | FT5452/FT8719 match data; FT8719 guarded wake patch compile; static audit passes | FT5452 gesture implementation; physical FT8719 test; identify actual panel |
+| Display/camera/ISP/VIDC | Not certified by current build | Device-specific port and runtime validation |
+| CPU/memory/thermal/stutter | Core build only | Validate governors, schedutil/uclamp, LMK/PSI, zRAM/writeback, thermal zones/trips, suspend and measured latency |
+| USB/transfer/charging | Not certified by current build | USB role/PHY, UFS, charger/PMIC/fuel-gauge/PD integration and charge safety tests |
+| LZ4 v1.11.1 | Callsite inventory exists; no standalone userspace release replacement | Evaluate kernel API-compatible backport selectively; preserve kernel LZ4 interfaces and on-disk/boot compatibility |
+| Flashable package | Not produced | Requires validated boot image inputs, ramdisk handling, DTB/DTBO selection, install/rollback safeguards and package tests |
+
+## Release gate
+
+No recovery-flashable ZIP is published from this build. No POCO F1 boot test has been performed. Do not flash this diagnostic artifact as a boot image. The target remains ArrowOS 13 with a Linux 4.9-based vendor/userspace, but 5.10 cannot assume the 4.9 vendor module ABI.
+
+## Workspace
+
+GitHub source, CI and audit ledger are updated. A full persistent local kernel checkout is not available in this session, so no separate local working directory has been synchronized.
