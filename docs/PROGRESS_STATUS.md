@@ -377,3 +377,11 @@ Do not promote a config overlay or a source-audit result to subsystem PASS. The 
 - Build #204, run [49711001066](https://github.com/synarwars/SynThink-5.10/actions/runs/49711001066), commit `f395a328152bd591ed359dccc4b275ccf92318d8`: currently installing pinned Neutron Clang after checkout, source pin verification and host dependency setup passed. The FTS patch application and compile have not yet been verified.
 - Source Audit #505 was cancelled by a subsequent push while checking out; do not treat it as PASS. Build #204 is the active validation gate.
 - The exact Aozora 4.9.337 donor gesture flow is now recorded in `docs/TOUCHSCREEN_GESTURE_DT2W_AUDIT.md`: NVT uses host command 0x13, IRQ wake and separate gesture packet parsing, but also Xiaomi DRM blank/panel-reset hooks. FTS vendor driver uses double-click ID 0x24 and the same family of display-notifier dependencies. These cannot be copied in isolation.
+
+
+## FTS patch validation retry — 2026-12-16 03:37 UTC
+
+- Build #204, run [49711001066](https://github.com/synarwars/SynThink-5.10/actions/runs/49711001066): **FAIL** before kernel compilation. Exact error: `git apply` reported a corrupt unified diff at line 35 in the new EDT binding patch. This was a patch hunk line-count error, not a C compiler or driver failure.
+- Corrected the binding hunk from an incorrect 6/8 count and line offset to the actual target YAML range `@@ -40,5 +40,7 @@`. The driver C hunks retain their verified 6/8 counts.
+- Build #205, run [49711439953](https://github.com/synarwars/SynThink-5.10/actions/runs/49711439953), is now running against corrected patch commit `b0676710058051cf1836f528e0b72b927e29ef05`. Patch application, FTS Kconfig selection and compile are pending. Do not mark FTS support PASS until the run completes and the artifact config/symbols are inspected.
+- Build #201 remains the last successful baseline build. The optional FTS patch is isolated and does not modify the active Beryllium DTS.
