@@ -98,13 +98,13 @@ The stock kernel has **17 valid appended FDTs**, including the five Beryllium va
 
 | Beryllium DTB model | MSM ID | Board ID |
 |---|---|---|
-| P2 v2.1 | `(0x141, 0x20001)` | `(0x3e, 0)` |
+| P2 v2.1 | `(0x141, 0x20001)` | `(0x44, 0)` |
 | P1 v2.1 | `(0x141, 0x20001)` | `(0x3d, 0)` |
 | P0 v2 | `(0x141, 0x20000)` | `(0x3c, 0)` |
 | MP v2.1 | `(0x141, 0x20001)` | `(0x45, 0)` |
 | P0 v2.1 | `(0x141, 0x20001)` | `(0x3c, 0)` |
 
-This is a major compatibility finding: the working image contains all five named Beryllium DTB identities, whereas the current SynThink 5.10 CI checkpoint previously built only MP v2.1. That single MP v2.1 DTB must not be used as a substitute for the complete working-image board matrix. The bootloader's actual board ID still must be read from the device/boot logs before selecting a test DTB.
+This is a major compatibility finding: the working image contains all five named Beryllium DTB identities, whereas the current SynThink 5.10 CI checkpoint previously built only MP v2.1. That single MP v2.1 DTB must not be used as a substitute for the complete working-image board matrix. The user-confirmed board matrix is P0 v2 `(0x3C, 0x20000)`, P0 v2.1 `(0x3C, 0x20001)`, P1 v2.1 `(0x3D, 0x20001)`, P2 v2.1 `(0x44, 0x20001)`, and MP v2.1 `(0x45, 0x20001)`. The bootloader's actual board ID still must be read from the device/boot logs before selecting a test DTB.
 
 The FDTs were parsed from their validated FDT headers and structure blocks, and their root `model`, `compatible`, `qcom,msm-id`, and `qcom,board-id` properties were decoded. This establishes appended DTB identity and inventory, not full semantic equivalence of their nodes or panel/touch variants. AVB/footer and cmdline inspection remains pending.
 
