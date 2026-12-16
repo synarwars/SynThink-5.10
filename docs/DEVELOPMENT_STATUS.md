@@ -776,3 +776,23 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - Build #180 verified out/vmlinux in the runner and generated its checksum manifest, but the uploaded diagnostic ZIP did not include the vmlinux file because the workflow collector copied only config, DTB, module inventory and SHA256SUMS.
 - Fixed main workflow in commit a3160d215cc4536ce05809c1502238cefba1eddd: the verification step now requires out/dist/vmlinux and the artifact collector includes kernel/out/dist/vmlinux. This keeps the uploaded vmlinux available for independent checksum verification.
 - The fix is workflow-only and manual-dispatch remains enabled. It has not yet been exercised by a new full build.
+
+
+## 2026-12-16 — cross-source audit checkpoint
+
+Latest verified source/audit runs on this branch:
+
+- Source audit #393, run 49681428282 — SUCCESS. Pinned Linux 5.10 source completeness, GPU/Android ABI audit, AnyKernel3 template, build scripts and source manifest passed.
+- SynThink 5.4.302 reference audit #3, run 49681428281 — SUCCESS. The pinned release source archive and boot references were downloaded and inspected. This donor remains reference-only: user-reported persistent stuttering and non-responsive FTS must not be inherited.
+- KGSL/SDE audit #107, run 49655201004 — SUCCESS. The audit compared the Arrosos13 Linux 4.9 UAPI baseline, Beryllium Linux 5.4.302 implementation and same-major Linux 5.10 API reference. This is static source/ABI evidence only; no KGSL or SDE implementation has been merged into the target.
+- Baseline builds #177 (run 49677565089) and #180 (run 49677600669) — SUCCESS for their configured compile/DTB validation scope. Build #180 generated DTB verifies XBL reservation 0x85d00000 + 0x200000. It produced zero loadable modules; this remains an explicit packaging/vendor-module gap. No physical boot has been performed.
+
+### BakaSU v4.2.0-rc3 source verification
+
+The requested release tag resolves to exact commit 239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb. The release source confirms Manual Hook is the compatibility path for non-GKI; the default Tracepoint hook is documented as GKI2-only. The release setup script performs moving-branch clone/pull behavior and edits drivers/Kconfig and drivers/Makefile, so it must not be run unmodified. BakaSU kernel source is not integrated; SUSFS remains a separate optional backport. Magisk remains a separate ramdisk/install validation path.
+
+### Current engineering truth
+
+The detailed subsystem state and exact next gates are tracked in `docs/MASTER_HARDWARE_COMPATIBILITY_MATRIX.md`. In short: boot/DTB and UFS/ext4 are partial; vendor Android ABI, KGSL/SDE, FTS/NVT validation, LMK/MGLRU, USB dual-role/charging, camera, audio, modem, BakaSU, Magisk and physical boot remain incomplete or untested. A successful compile is not a boot pass.
+
+Image.gz packaging remains deferred. Preserve the known-good source/build baseline, do not flash firmware or vendor partitions, and require an actual POCO F1 + exact Arrosos13 test before claiming runtime compatibility.
