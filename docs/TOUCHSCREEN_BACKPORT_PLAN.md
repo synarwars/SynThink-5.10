@@ -130,8 +130,8 @@ Patch tracked: `.github/patches/beryllium/0003-edt-ft5452-ft8719-compatible.patc
 Status:
 - [x] Add FT5452 / FT8719 match data and DT binding compatibles as an isolated patch.
 - [x] Add CI application/configuration assertions for the EDT driver.
-- [ ] Confirm the new patch applies cleanly to the exact pinned 5.10.3 source (Actions pending).
-- [ ] Compile the EDT driver and pass the full output verification (Actions pending).
+- [x] Confirm the new patch applies cleanly to the exact pinned 5.10.3 source (Actions #18 passed: https://github.com/synarwars/SynThink-5.10/actions/runs/49740094444).
+- [ ] Compile the EDT driver and pass the full output verification (Build #227 is running: https://github.com/synarwars/SynThink-5.10/actions/runs/49740094409).
 - [ ] Identify the exact physical panel/controller variant and reconcile regulator, reset, IRQ, pinctrl and firmware properties.
 - [ ] Implement and test controller-specific DT2W for the actual NVT/FTS hardware.
 - [ ] Keep DT2S in the Android UI/framework layer unless device evidence requires a kernel hook.
