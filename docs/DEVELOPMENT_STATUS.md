@@ -879,3 +879,14 @@ Continue Arrosos13/Linux 4.9 boot-critical closure, not performance tuning: sele
 - Other open gates: FTS vendor driver/notifier and exact NVT binding/firmware; TSENS/PMIC charger/gauge; USB host/dual-role and Type-C; camera ISP/ICP; memory pressure/stutter; BakaSU hook integration and Magisk ramdisk; exact board/FDT/reserved-memory ownership.
 - Build/source audit success is not physical boot. POCO F1 + exact Arrosos13 boot, ext4 mount, graphics, touch, thermal, charging, camera, USB transfer, suspend/resume and root tests remain NOT TESTED.
 - Image.gz, boot image repackaging, flashable ZIP and partition writes remain deferred.
+
+
+## 2026-12-16 — KGSL A630 / SDE / ION source audit
+
+- Added `docs/KGSL_A630_SDE_ION_VENDOR_ABI_AUDIT.md`.
+- Checked the pinned Linux 5.10.3 source directly: `drivers/gpu/msm/Kconfig`, `drivers/gpu/msm/Makefile` and `drivers/gpu/msm/kgsl.h` are absent. The GPU Makefile only wires DRM/VGA paths; `drivers/gpu/drm/msm/Kconfig` is the separate DRM/KMS implementation.
+- Compared the Linux 4.9.337 Aozora Beryllium donor: it has `QCOM_KGSL`, a multi-object KGSL core/A6xx driver, GMU/HFI, MMU, power-control and devfreq governor dependencies, plus `msm_kgsl.h` ABI headers.
+- Target Beryllium DT describes Adreno 630 + GMU + SMMU + OPP/interconnect + A630 ZAP firmware. Hardware description does not supply the missing KGSL driver or guarantee userspace compatibility.
+- Decision: KGSL/SDE/ION compatibility remains BLOCKED. No source, config, firmware or DTS was changed. No stubs or blind Kconfig enables.
+- Next: capture exact Arrosos13 graphics userspace, compare KGSL UAPI/ioctls and ION heap ABI, close GMU/SCM/secure VMID/SMMU/firmware/clock/interconnect dependencies, then plan a staged 5.10 port.
+- Build #187 and Source Audit #467 are SUCCESS; they do not close this graphics ABI gap or prove physical boot. Image.gz remains deferred.
