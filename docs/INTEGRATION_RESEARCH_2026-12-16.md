@@ -10,6 +10,10 @@ A current upstream Linux `edt-ft5x06.c` has explicit chip data and OF matches fo
 
 It also has a generic suspend/resume path, regulator sequencing, reset GPIO handling, threaded IRQ handling and input-mt setup. This makes it a concrete candidate for a carefully versioned backport into the selected 5.10 branch; it is stronger than assuming the old 5.10 generic EDT driver already supports these chips.
 
+The support itself is a small upstream change: commit `832f54c9ccd3a3f32d1db905462d3c58b4df52bd` adds 12 lines to `edt-ft5x06.c` (chip data, I2C IDs and OF matches) and the companion binding commit `fe962300973046147cd6b582fb71aae81e2509be` documents the two compatibles. The selected SynThink 5.10.3 file has the older pre-regmap layout, but its chip-data/ID/OF tables are structurally compatible with that minimal patch; a separate local patch can be adapted and compile-checked without importing the large modern driver rewrite.
+
+There is also a November 2026 RFC series for double-tap wake on FT5452, adding a separate gesture input device and controller gesture-register handling. It is an RFC, not an accepted upstream interface, and it targets FT5452 specifically. Do not assume it applies to FT8719 or that it can be enabled by a DT property alone.
+
 Important limitation: the ROM's EBBG FT8719 node currently uses vendor compatible `focaltech,focal`, vendor reset/IRQ GPIO properties and LAB/IBB/VDDIO rail names. The upstream EDT binding uses standard `focaltech,ft8719` / `focaltech,ft5452` plus its own regulator and GPIO conventions. Do not merely add an OF alias. First compare the 5.10 driver against the current upstream implementation and the ROM's actual electrical/power contract. In particular:
 - Resolve whether the physical panel is FT8719 or FT8716 before selecting its touch node.
 - Preserve active-low reset and IRQ polarity exactly from the ROM FDT.
@@ -20,6 +24,9 @@ Important limitation: the ROM's EBBG FT8719 node currently uses vendor compatibl
 
 References:
 - Current upstream EDT driver with FT5452/FT8719 matches and chip data: https://gbmc.googlesource.com/linux/+/d088afa7de3cbe689954dad49e7058d2c4b8944c/drivers/input/touchscreen/edt-ft5x06.c
+- Minimal upstream FT5452/FT8719 driver commit: https://git.zx2c4.com/linux-rng/commit/drivers?id=832f54c9ccd3a3f32d1db905462d3c58b4df52bd
+- Upstream DT binding commit: https://git.zx2c4.com/linux-rng/commit/Documentation?id=fe962300973046147cd6b582fb71aae81e2509be
+- FT5452 double-tap wake RFC (not merged): https://lists.openwall.net/linux-kernel/2026/11/04/1733
 - Linux kernel touchscreen Kconfig/device support index: https://cateee.net/lkddb/web-lkddb/INPUT_TOUCHSCREEN.html
 - Existing FocalTech FT8719 vendor-family source reference: https://github.com/PrimoDev23/kernel_xiaomi_whyred/tree/master/drivers/input/touchscreen/focal_ft8719
 - Existing Novatek wake-gesture implementation reference: https://android.googlesource.com/kernel/msm/+/03c2d42aa4bc362578b3824a81583638e2e23151/drivers/input/touchscreen/nt36xxx/nt36xxx.c
