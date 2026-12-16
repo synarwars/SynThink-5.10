@@ -308,6 +308,16 @@ bash scripts/config --file "$OUT_DIR/.config" --enable TOUCHSCREEN_EDT_FT5X06
 # Enable the Qualcomm TSENS driver used by the SDM845 thermal-sensor nodes.
 # QCOM_TSENS depends on QCOM_QFPROM, enabled by the Beryllium defconfig.
 bash scripts/config --file "$OUT_DIR/.config" --enable QCOM_TSENS
+# Beryllium's included PM8998 DTSI exposes an active PMIC die-temperature
+# alarm and an SPMI ADC5 node (qcom,spmi-temp-alarm / qcom,spmi-adc-rev2).
+# Enable the matching IIO ADC and thermal sensor drivers, not just TSENS.
+bash scripts/config --file "$OUT_DIR/.config" --enable SPMI
+bash scripts/config --file "$OUT_DIR/.config" --enable IIO
+bash scripts/config --file "$OUT_DIR/.config" --enable QCOM_SPMI_ADC5
+bash scripts/config --file "$OUT_DIR/.config" --enable QCOM_SPMI_TEMP_ALARM
+# Beryllium's active SDM845 USB controller uses the Qualcomm DWC3 glue
+# (qcom,sdm845-dwc3) in addition to the generic DWC3 core.
+bash scripts/config --file "$OUT_DIR/.config" --enable USB_DWC3_QCOM
 # ArrowOS fstab requests zram swap. Build it in so early init can use it
 # without depending on a vendor module loader.
 bash scripts/config --file "$OUT_DIR/.config" --enable SWAP
@@ -352,12 +362,12 @@ for symbol in \
   SCSI_UFSHCD SCSI_UFSHCD_PLATFORM SCSI_UFS_QCOM SCSI_UFS_CRYPTO \
   FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION BLK_INLINE_ENCRYPTION_FALLBACK \
   ANDROID_BINDER_IPC ANDROID_BINDERFS ASHMEM SECURITY_SELINUX \
-  USB_DWC3 USB_CONFIGFS TYPEC INPUT_EVDEV \
+  USB_DWC3 USB_DWC3_QCOM USB_CONFIGFS TYPEC INPUT_EVDEV \
   I2C I2C_QUP QCOM_GPI_DMA PINCTRL_SDM845 REGULATOR_QCOM_LABIBB TOUCHSCREEN_NT36XXX TOUCHSCREEN_EDT_FT5X06 \
   DRM_PANEL_TIANMA_FHD_NT36672A THERMAL THERMAL_OF THERMAL_GOV_USER_SPACE CPU_THERMAL DEVFREQ_THERMAL QCOM_QFPROM QCOM_TSENS \
   CPU_FREQ ARM_QCOM_CPUFREQ_HW PSI CGROUPS MEMCG CPUSETS CGROUP_SCHED UCLAMP_TASK UCLAMP_TASK_GROUP \
   BLK_CGROUP CGROUP_FREEZER CGROUP_CPUACCT BPF BPF_SYSCALL BPF_JIT HAVE_EBPF_JIT CGROUP_BPF NET_CLS_BPF SCHEDSTATS DEBUG_KERNEL SCHED_DEBUG \
-  QCOM_LLCC QCOM_RPMH QCOM_GENI_SE QCOM_SMEM QCOM_SMP2P \
+  QCOM_LLCC QCOM_RPMH QCOM_GENI_SE QCOM_SMEM QCOM_SMP2P QCOM_SPMI_ADC5 QCOM_SPMI_TEMP_ALARM \
   OVERLAY_FS; do
   if ! grep -qx "CONFIG_${symbol}=y" "$OUT_DIR/.config"; then
     echo "ERROR: required kernel option is not enabled: CONFIG_${symbol}=y" >&2
@@ -408,7 +418,10 @@ BUILTIN_COUNT="$(wc -l < "$OUT_DIR/dist/modules.builtin" | tr -d ' ')"
 printf '%s\n' "$BUILTIN_COUNT" > "$OUT_DIR/dist/modules.builtin.count"
 grep -Fq 'drivers/input/touchscreen/nt36xxx' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/input/touchscreen/edt-ft5x06' "$OUT_DIR/dist/modules.builtin"
-echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT and EDT touch drivers confirmed."
+grep -Fq 'drivers/thermal/qcom/qcom-spmi-temp-alarm' "$OUT_DIR/dist/modules.builtin"
+grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
+grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
+echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
 sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" "$OUT_DIR/dist/modules.list" "$OUT_DIR/dist/modules.count" "$OUT_DIR/dist/modules.builtin" "$OUT_DIR/dist/modules.builtin.count" > "$OUT_DIR/dist/SHA256SUMS"
 sha256sum -c "$OUT_DIR/dist/SHA256SUMS"
