@@ -188,3 +188,9 @@ Next work is tracked in [ARROSOS13_BOOT_CRITICAL_CLOSURE.md](ARROSOS13_BOOT_CRIT
 - Source audit run 49688261779 passed the exact source pin, hook preparation, Kconfig resolution and BakaSU Kbuild Manual Hook checks.
 - The current build workflow is configured to compile `vmlinux` and the Beryllium DTB only; `Image.gz` and flash packaging remain deferred.
 - Root runtime, full kernel link, Magisk ramdisk, physical board revision and boot tests remain open.
+## Latest verified build and ROM audit — 2026-12-16
+
+- `vmlinux` + `sdm845-xiaomi-beryllium.dtb` compile: PASS (run 49688813856). BakaSU Manual Hook objects are present in the built-in archive; no `Image.gz` was produced.
+- ArrowOS 13 `system`, `system_ext`, `vendor` reconstructed and identified as ext4 (run 49690696261). The boot ramdisk's fstab declarations are now backed by filesystem superblock probes.
+- Vendor payload has no conventional kernel module trees at the audited paths; the vendor graphics stack is 32/64-bit Adreno 630 userspace and firmware. NVT is enabled; FTS/FT8719 is still missing from the built DTB.
+- Successful compile and ext4 probes do not prove physical device boot. QMP/AOP resource integration, KGSL, secure memory, display, FTS, power/thermal and runtime root remain open.
