@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/patches/beryllium/**"
       - "patches/beryllium/**"
-      - ".github/scripts/build-beryllium.sh"
+      - ".github/scripts/**"
       - ".github/workflows/beryllium-patch-check.yml"
   workflow_dispatch:
 
