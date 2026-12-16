@@ -104,3 +104,21 @@ The stock kernel has **17 valid appended FDTs**, including the five Beryllium va
 This is a major compatibility finding: the working image contains all five named Beryllium DTB identities, whereas the current SynThink 5.10 CI checkpoint previously built only MP v2.1. That single MP v2.1 DTB must not be used as a substitute for the complete working-image board matrix. The bootloader's actual board ID still must be read from the device/boot logs before selecting a test DTB.
 
 The FDTs were parsed from their validated FDT headers and structure blocks, and their root `model`, `compatible`, `qcom,msm-id`, and `qcom,board-id` properties were decoded. This establishes appended DTB identity and inventory, not full semantic equivalence of their nodes or panel/touch variants. AVB/footer and cmdline inspection remains pending.
+
+
+## Boot command line and AVB footer inspection — 2026-12-16 follow-up
+
+- Both images have the same Android boot v1 command line: `console=ttyMSM0,115200n8 earlycon=msm_geni_serial,0xA84000 androidboot.hardware=qcom androidboot.console=ttyMSM0 msm_rtb.filter=0x237 ehci-hcd.park=3 lpm_levels.sleep_disabled=1 service_locator.enable=1 swiotlb=2048 androidboot.configfs=true loop.max_part=7 androidboot.usbcontroller=a600000.dwc3 androidboot.boot_devices=soc/1d84000.ufshc androidboot.init_fatal_reboot_target=recovery buildvariant=user`.
+- Stock `boot.img` has an AVB footer at offset 67,092,416 (64 bytes before EOF): magic `AVBf`, version 1.0, original image size 24,154,112, vbmeta offset 24,154,112, vbmeta size 704 bytes. The vbmeta descriptor begins with `AVB0`. This proves the stock image carries an AVB footer/vbmeta blob; signature/rollback/hashtree policy still needs full avbtool verification against the ROM's top-level vbmeta and boot chain.
+- Working `boot-working.img` has no `AVBf` or `AVB0` magic at the scanned offsets/end. It appears to be an unsigned/unfootered repack relative to the stock image, but do not treat that as proof the device bootloader has verification disabled; check device vbmeta state and bootloader policy.
+- Both boot command lines are byte-identical. The storage path explicitly names UFS: `androidboot.boot_devices=soc/1d84000.ufshc`.
+- Patch validator #87 passed: run [49852915511](https://github.com/synarwars/SynThink-5.10/actions/runs/49852915511), commit `8795db9604e949369c2cf3c62aa662a3c1f5ae05`; all six reported steps completed successfully. This is patch-application validation, not a full kernel build.
+
+### Updated checklist
+
+- [x] Compare boot command lines.
+- [x] Scan stock image AVB footer and vbmeta magic; record exact footer fields.
+- [x] Confirm working image does not contain AVB footer/vbmeta magic at the scanned offsets.
+- [ ] Run pinned `avbtool info_image` / verify against ROM `vbmeta.img` and device lock/verification state.
+- [ ] Complete verified-tool unpack/repack round-trip and verify boot header/AVB metadata preservation.
+- [ ] Confirm device board ID and selected DTB before assembling any test image.
