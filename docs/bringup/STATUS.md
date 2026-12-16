@@ -1299,3 +1299,13 @@ Patch-check workflow parity fix committed as `8795db9604e949369c2cf3c62aa662a3c1
 - Working boot image has no detected AVB footer/vbmeta magic. This is an image-level difference only; actual bootloader verification state must be checked against ROM `vbmeta.img` and device state.
 - Patch validator #87 passed on framework commit `8795db9604e949369c2cf3c62aa662a3c1f5ae05` (run https://github.com/synarwars/SynThink-5.10/actions/runs/49852915511). This is patch validation, not a full compile.
 - Updated boot image evidence and checklist: [BOOT_IMAGE_INPUTS_2026-12-16.md](BOOT_IMAGE_INPUTS_2026-12-16.md). Do not build a test boot image or recovery ZIP until avbtool verification, actual board ID and exact DTB/panel selection are established.
+
+
+## Reconciliation check — latest verified state (2026-12-16)
+
+- Patch validation run #87 (49852915511) completed with conclusion SUCCESS on commit 8795db9604e949369c2cf3c62aa662a3c1f5ae05. All six steps passed. This is patch validation only, not a kernel compile or device boot test.
+- The current build script calls .github/scripts/verify-beryllium-dtb-matrix.sh. That verifier checks DTBs that exist and reports missing variants as DEFERRED; it does not create or compile missing P0/P1/P2 DTBs. The current build path exports one compiled Beryllium DTB: MP v2.1. The five-variant board matrix remains incomplete.
+- The matrix lists P0 v2, P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1. Missing targets must not be fabricated. Port real DTS variants and their panel/touch/memory differences from the working 4.9 tree, then compile and compare complete FDT semantics—not only root IDs.
+- Latest successful full build remains run #311 (49842839718) on older commit 84a13b6ec7b7d22a6c44b5cf9c06a553202e06df. It predates validator #87 and is not a build of current HEAD. Its artifact is diagnostic, not a flashable ZIP.
+- Working boot image is Linux 4.9.337-SynThink, not 5.10. Stock image has AVB footer/vbmeta metadata; working image has no detected AVB footer magic. Both command lines are identical. Validate against ROM vbmeta.img before packaging.
+- Do not claim the 5.10 kernel is complete, bootable, stable-5.10.276, or root-manager compatible based on patch-validation success. Physical tests remain absent.
