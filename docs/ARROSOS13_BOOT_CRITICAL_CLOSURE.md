@@ -158,3 +158,16 @@ Detailed findings are recorded in [TOUCHSCREEN_PANEL_AUDIT.md](TOUCHSCREEN_PANEL
 ## Upstream touchscreen reference update — 2026-12-16
 
 The upstream Beryllium touchscreen patch series provides a useful independent resource/panel reference: shared QUPv3/GPI-DMA/pinctrl setup, Tianma/Novatek NT36672A and EBBG/FocalTech FT8719 panel-specific controller nodes, and panel-linked sequencing for EBBG. The pinned target remains Linux 5.10.3, and ROM vendor strings differ. Keep the touchscreen gate PARTIALLY BLOCKED until actual panel/controller identity, exact compatibles, firmware and notifier/power sequencing are closed. See `docs/TOUCHSCREEN_PANEL_AUDIT.md`. No driver or DTS source was imported by this reference-only update.
+
+
+## Generated DTB evidence from Build #185 — 2026-12-16
+
+The Build #185 diagnostic artifact was downloaded and its actual DTB parsed:
+
+- Board ID `(69,0)` and MSM ID `(321,0x20001)` match the previously identified Arrosos13 Beryllium P2 v2.1 DTB candidate.
+- Beryllium-specific XBL reservation is present at `0x85d00000 + 0x200000` in the generated DTB; the build-time patch is no longer merely a source-level candidate.
+- All 21 generated reserved-memory intervals with `reg` properties are pairwise non-overlapping in this DTB.
+- This does not resolve ROM-vs-kernel range differences, firmware ownership, splash/framebuffer/ramoops, actual bootloader-selected appended FDT, or the physical handset's board revision.
+- Full details and checksums: `docs/BERYLLIUM_BOARD_RESERVED_MEMORY_AUDIT.md`.
+
+Updated gate: generated-DTB board identity and XBL output = STATIC PASS. Complete reserved-memory/firmware ownership = BLOCKED. Physical boot = NOT TESTED.
