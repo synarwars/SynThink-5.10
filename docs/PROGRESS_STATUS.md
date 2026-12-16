@@ -442,3 +442,12 @@ Branch and validation scope:
 - Still not implemented: KGSL driver/UAPI, GMU bridge/provider, secure-buffer SCM region assignment, legacy MSM ION/heap ABI, 32-bit sparse/compat ioctl gaps, SMMU context-bank mapping, firmware ZAP reserved-memory integration.
 - Also pending: ROM 4.9 boot/vendor ABI proof, panel identification, FTS/NVT hardware probe and DT2W/DT2S, SDE/HWC, camera/media, USB/charging, thermal, Magisk ramdisk, physical boot and stability testing.
 - `Image.gz` remains deferred.
+
+
+## KGSL Stage D secure-buffer SCM audit — 2026-12-16
+
+- Completed exact target/donor source comparison: target `qcom_scm_assign_mem()` supports one contiguous region descriptor; donor adds `qcom_scm_assign_mem_regions()` for arrays of SG regions and caller-prepared source/destination descriptors.
+- Donor KGSL protected allocation uses `hyp_assign_table()` for `VMID_CP_PIXEL`; secure-buffer batches SG entries, DMA maps descriptor buffers, and tracks inaccessible pages via `SECURE_PAGE_MAGIC`.
+- A naïve loop over target `qcom_scm_assign_mem()` is unsafe because partial batch failure can leave mixed ownership. Cache/DMA alignment, source VMID updates, rollback and page accessibility semantics must be preserved.
+- New report: `docs/KGSL_STAGE_D_SECURE_BUFFER_AUDIT.md`; existing `docs/SECURE_BUFFER_SCM_COMPATIBILITY_AUDIT.md` updated with exact source blobs and findings.
+- No target SCM code, secure-buffer provider, Kconfig/Kbuild or DTS node was modified. Protected KGSL memory remains blocked/unverified.
