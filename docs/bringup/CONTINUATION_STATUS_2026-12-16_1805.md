@@ -84,3 +84,11 @@ The Build #311 log contains approximately 312 Clang warning lines across roughly
 ## Packaging policy
 
 No `Image.gz`, Android `boot.img` or flashable ZIP is produced by this checkpoint. The current raw `Image` is not release-ready. Never claim bug-free or all-features-supported without physical tests.
+
+
+## LZ4 inventory pipeline validation update — 2026-12-16 17:45 UTC
+
+- Patch-check #88 (run `49862557910`) passed after the new inventory script was added.
+- Patch-check #89 (run `49862571746`) passed after the build script began generating the inventory.
+- The inventory script also passed a local shell syntax check and a minimal Git-repository fixture test, including the excluded `lib/lz4` implementation path and external ZRAM call-site capture.
+- Full build #312 (`49862557862`), #313 (`49862571724`) and #314 (`49862588807`) were still in progress at this checkpoint. #314 is the relevant run that includes the final build script and workflow artifact verification. Do not claim the inventory is archived until #314 or a later run passes and its artifact is inspected.
