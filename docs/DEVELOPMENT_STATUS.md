@@ -769,3 +769,10 @@ The corrected SDE audit in run #79 now resolves all 139 ordinary Kbuild object e
 - The latest patch set is now patch-application verified, not yet compile-verified. Main full-build workflow is manual-only; next action is a manual full build with the current patch set. Image.gz remains deferred.
 - FTS vendor driver is not yet ported. Exact Aozora v10 4.9.337 FTS/NVT sources are pinned in TOUCHSCREEN_BACKPORT_PLAN.md; FTS remains blocked on a real target DRM panel notifier and panel-specific doze integration.
 - BakaSU v4.2.0-rc3 Manual Hook and Magisk remain separate, unintegrated root workstreams. No physical boot is claimed.
+
+
+## Build artifact completeness correction — 2026-12-16
+
+- Build #180 verified out/vmlinux in the runner and generated its checksum manifest, but the uploaded diagnostic ZIP did not include the vmlinux file because the workflow collector copied only config, DTB, module inventory and SHA256SUMS.
+- Fixed main workflow in commit a3160d215cc4536ce05809c1502238cefba1eddd: the verification step now requires out/dist/vmlinux and the artifact collector includes kernel/out/dist/vmlinux. This keeps the uploaded vmlinux available for independent checksum verification.
+- The fix is workflow-only and manual-dispatch remains enabled. It has not yet been exercised by a new full build.
