@@ -823,3 +823,27 @@ Detailed evidence is in `docs/KGSL_STAGE_B_PROVIDER_AUDIT.md`; the dependency ma
 - Commit: `989c95c8638cc253c4beca6b6187a662f0bf8514`.
 - Explicitly defers `Image.gz`; this script does not create it.
 - Next gate: rerun source audit and inspect the complete build job. Config symbol resolution and actual compile remain unverified until CI finishes.
+
+
+## 2026-12-16 — Build #185 and source audit #455 passed
+
+- Build #185: https://github.com/synarwars/SynThink-5.10/actions/runs/49695319280 — SUCCESS.
+- Source audit #455: https://github.com/synarwars/SynThink-5.10/actions/runs/49695334474 — SUCCESS.
+- Build commit: `989c95c8638cc253c4beca6b6187a662f0bf8514`; audit commit: `9da8213fb3deaaca923988e4aac2ed751c909efe`.
+- Build log confirms final `LD vmlinux`, Beryllium DTB output, `CONFIG_EXT4_FS=y`, `CONFIG_KSU=y`, and `CONFIG_KSU_MANUAL_HOOK=y`.
+- Output sizes: vmlinux 324 MiB; Beryllium DTB 86 KiB. The source-stage build explicitly deferred Image.gz.
+- Diagnostic artifact: `SynThink-5.10-beryllium-build-diagnostics`, ID `16954165149`, 150,095,875 bytes; SHA-256 `4bea7ce246e804157d1e742e311981dbc82fadf5d4bfcf34a9b972404069f050`.
+- Full details: `docs/BUILD_185_SOURCE_STAGE_AUDIT.md`.
+- Source audit #455 passed recursive submodule checkout, Linux 5.10 source completeness, BakaSU Manual Hook preparation, GPU/Android ABI source audit, AnyKernel3 validation and build-script/manifest checks.
+- This is a source-stage compile pass only. No Image.gz, boot image, physical boot, Android ext4 mount, hardware runtime test, Magisk root test or BakaSU manager/root-grant test is claimed.
+
+## 2026-12-16 — touchscreen upstream reference cross-check
+
+- Added current evidence and upstream references to `docs/TOUCHSCREEN_PANEL_AUDIT.md`.
+- Upstream Beryllium work separates shared QUP/GPI-DMA/pinctrl setup from panel-specific Tianma/NT36672A and EBBG/FT8719 touchscreen nodes.
+- This reinforces the need to identify the actual panel and controller before enabling or porting either driver. Vendor ROM compatibles `novatek,NVT-ts` and `focaltech,focal` are not automatically covered by upstream compatibles.
+- No touchscreen driver, DTS or firmware code was changed. Runtime support remains unverified.
+
+## Current next gate
+
+Continue Arrosos13/Linux 4.9 boot-critical closure, not performance tuning: selected appended FDT and board revision, full reserved-memory ownership/overlap, UFS/ext4 first-stage boot path, legacy vendor ABI, KGSL/SDE/ION dependency providers, panel/touch controller identification, firmware dependencies, and Magisk/BakaSU boot integration. Image.gz remains deferred until each boot-critical blocker has an evidence-based disposition and rollback plan.
