@@ -292,9 +292,9 @@ if [[ -s drivers/gpu/msm/Kconfig && -s drivers/gpu/msm/Makefile && \
    grep -Eq '^config QCOM_KGSL([[:space:]]|$)' drivers/gpu/msm/Kconfig; then
   KGSL_SOURCE_PRESENT=1
   bash scripts/config --file "$OUT_DIR/.config" --enable QCOM_KGSL
-  printf '%s\\n' "KGSL source present; CONFIG_QCOM_KGSL requested for Adreno 630." > "$KGSL_STATUS_FILE"
+  printf '%s\n' "KGSL source present; CONFIG_QCOM_KGSL requested for Adreno 630." > "$KGSL_STATUS_FILE"
 else
-  printf '%s\\n' "KGSL source absent from selected kernel checkout; DRM_MSM is not counted as KGSL. Rebaseexp donor integration remains required." > "$KGSL_STATUS_FILE"
+  printf '%s\n' "KGSL source absent from selected kernel checkout; DRM_MSM is not counted as KGSL. Rebaseexp donor integration remains required." > "$KGSL_STATUS_FILE"
   echo "::warning::KGSL source tree is absent; Adreno 630 KGSL is not enabled or claimed."
 fi
 
@@ -370,7 +370,7 @@ if [[ "$KGSL_SOURCE_PRESENT" = 1 ]]; then
     grep -E '^#? CONFIG_(QCOM_KGSL|ARCH_QCOM|QCOM_QFPROM|GENERIC_ALLOCATOR|FW_LOADER|PM_DEVFREQ)=' "$OUT_DIR/.config" || true
     exit 1
   fi
-  printf '%s\\n' "KGSL Kconfig resolved: CONFIG_QCOM_KGSL=y." >> "$KGSL_STATUS_FILE"
+  printf '%s\n' "KGSL Kconfig resolved: CONFIG_QCOM_KGSL=y." >> "$KGSL_STATUS_FILE"
 fi
 
 # Print resolved dependency states before enforcing the ZRAM contract. This
@@ -418,7 +418,7 @@ if [[ "$KGSL_SOURCE_PRESENT" = 1 ]]; then
       exit 1
     fi
   done
-  printf '%s\\n' "KGSL core, Adreno A6xx and GMU objects compiled." >> "$KGSL_STATUS_FILE"
+  printf '%s\n' "KGSL core, Adreno A6xx and GMU objects compiled." >> "$KGSL_STATUS_FILE"
 fi
 
 # Validate identity tuples for Beryllium DTBs actually present in this source.
