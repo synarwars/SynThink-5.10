@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
-      - name: Fetch pinned Akedore-NEO tree
+      - name: Fetch pinned Akedore-NEO source archive
         shell: bash
         run: |
           set -euxo pipefail
@@ -27,19 +27,18 @@ jobs:
           grep -q '/arch/arm64/configs/beryllium_defconfig$' donor/file-list.txt
           printf '%s\n' "umrsrn1318/akedore-neo@435c610eeec8938f69134a63e7723fdb9c8fe6ed" > donor/SOURCE_PIN.txt
           sha256sum donor/akedore-neo-5.4.302.tar.gz > donor/SHA256SUMS
-          tar -xzf donor/akedore-neo-5.4.302.tar.gz -C donor
           {
             echo "# Akedore-NEO donor source"
             cat donor/SOURCE_PIN.txt
             cat donor/SHA256SUMS
             echo
-            echo "KGSL source files:"
-            find donor/akedore-neo-*/*/gpu/msm -maxdepth 1 -type f | sort
+            echo "KGSL files:"
+            grep '^.*\/drivers\/gpu\/msm\/' donor/file-list.txt
             echo
             echo "Beryllium DTS files:"
-            find donor/akedore-neo-*/arch/arm64/boot/dts/xiaomi/beryllium -type f | sort
+            grep '^.*\/arch\/arm64\/boot\/dts\/xiaomi\/beryllium\/' donor/file-list.txt
           } > donor/INTAKE.md
-      - name: Upload donor source and inventory
+      - name: Upload pinned donor archive and inventory
         uses: actions/upload-artifact@v4
         with:
           name: akedore-neo-beryllium-donor
