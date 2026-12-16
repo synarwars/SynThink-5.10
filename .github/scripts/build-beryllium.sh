@@ -86,18 +86,6 @@ grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
 grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' "$BERYLLIUM_DTS"
 grep -Fq 'wakeup-source;' "$BERYLLIUM_DTS"
 
-# FT8719 gesture registers are vendor-specific; enable the path only for
-# the FT8719 match data and an EBBG DT node explicitly marked wakeup-source.
-FTS_GESTURE_PATCH="$SCRIPT_DIR/../patches/beryllium/0006-edt-ft8719-double-tap-wake.patch"
-if ! grep -Fq 'FTS_GESTURE_DOUBLE_TAP' "$FTS_DRIVER"; then
-  test -s "$FTS_GESTURE_PATCH"
-  git apply --check "$FTS_GESTURE_PATCH"
-  git apply "$FTS_GESTURE_PATCH"
-fi
-grep -Fq 'FTS_GESTURE_DOUBLE_TAP' "$FTS_DRIVER"
-grep -Fq 'device_may_wakeup(dev) && tsdata->has_gesture' "$FTS_DRIVER"
-grep -Fq '.has_gesture = true' "$FTS_DRIVER"
-grep -Fq 'wakeup-source: true' "$FTS_BINDING"
 ! grep -Fq 'reset-gpio = ' "$BERYLLIUM_DTS"
 grep -Fq '      - novatek,nt36672a' "$NVT_BINDING"
 echo "Beryllium NT36672A driver/DTS compatible contract verified."
@@ -131,6 +119,19 @@ grep -Fq 'devm_regulator_get_optional(&client->dev, "iovcc")' "$FTS_DRIVER"
 grep -Fq 'regulator_enable(tsdata->iovcc)' "$FTS_DRIVER"
 grep -Fq '  iovcc-supply:' "$FTS_BINDING"
 echo "EDT optional IOVCC/VCC power sequencing contract verified."
+
+# FT8719 gesture registers are vendor-specific; enable the path only for
+# the FT8719 match data and an EBBG DT node explicitly marked wakeup-source.
+FTS_GESTURE_PATCH="$SCRIPT_DIR/../patches/beryllium/0006-edt-ft8719-double-tap-wake.patch"
+if ! grep -Fq 'FTS_GESTURE_DOUBLE_TAP' "$FTS_DRIVER"; then
+  test -s "$FTS_GESTURE_PATCH"
+  git apply --check "$FTS_GESTURE_PATCH"
+  git apply "$FTS_GESTURE_PATCH"
+fi
+grep -Fq 'FTS_GESTURE_DOUBLE_TAP' "$FTS_DRIVER"
+grep -Fq 'device_may_wakeup(dev) && tsdata->has_gesture' "$FTS_DRIVER"
+grep -Fq '.has_gesture = true' "$FTS_DRIVER"
+grep -Fq 'wakeup-source: true' "$FTS_BINDING"
 
 # The Beryllium NT36672A firmware supports host command 0x13 and double-tap
 # gesture ID 15. Only enable wake mode when the DT node opts in.
