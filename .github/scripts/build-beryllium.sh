@@ -76,8 +76,12 @@ for old, new in replacements:
 reset_property = 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;'
 if reset_property not in text:
     raise SystemExit("Beryllium NVT reset-gpios property missing")
-if 'wakeup-source;' not in text:
-    text = text.replace(reset_property, reset_property + '\n                wakeup-source;', 1)
+# Do not opt the generic MP v2.1 DTS into touchscreen wake gestures by
+# default. The ROM contains multiple alternative panels/controllers and the
+# active Beryllium panel has not been identified on the target handset.
+# Gesture wake must be enabled only in a verified panel-specific DTS overlay.
+if 'wakeup-source;' in text:
+    raise SystemExit("generic Beryllium DTS unexpectedly enables touchscreen wake; move opt-in to a verified panel-specific overlay")
 
 # panel@0 is a child of the DSI controller and reg=<0> is its virtual
 # channel. Declare the one-cell, zero-size child address format on &dsi0;
@@ -96,7 +100,11 @@ PY
 grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"
 grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
 grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' "$BERYLLIUM_DTS"
-grep -Fq 'wakeup-source;' "$BERYLLIUM_DTS"
+if grep -Fq 'wakeup-source;' "$BERYLLIUM_DTS"; then
+  echo "ERROR: generic Beryllium DTS must not enable touchscreen gesture wake before panel identification." >&2
+  exit 1
+fi
+echo "Touchscreen gesture wake remains opt-in; no unverified controller is armed by the generic DTS."
 
 ! grep -Fq 'reset-gpio = ' "$BERYLLIUM_DTS"
 grep -Fq '      - novatek,nt36672a' "$NVT_BINDING"
