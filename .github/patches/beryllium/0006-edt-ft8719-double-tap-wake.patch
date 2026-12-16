@@ -113,7 +113,7 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +	}
 +
  	if (tsdata->version == EDT_M06 ||
-@@ -1265,5 +1318,56 @@ static int __maybe_unused edt_ft5x06_ts_suspend(struct device *dev)
+@@ -1265,5 +1318,57 @@ static int __maybe_unused edt_ft5x06_ts_suspend(struct device *dev)
  	struct gpio_desc *reset_gpio = tsdata->reset_gpio;
  	int ret;
  
@@ -171,7 +171,7 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +
  	if (device_may_wakeup(dev))
  		return 0;
-@@ -1305,5 +1409,38 @@ static int __maybe_unused edt_ft5x06_ts_resume(struct device *dev)
+@@ -1305,5 +1410,38 @@ static int __maybe_unused edt_ft5x06_ts_resume(struct device *dev)
  	struct edt_ft5x06_ts_data *tsdata = i2c_get_clientdata(client);
  	int ret = 0;
  
@@ -210,7 +210,7 @@ diff --git a/drivers/input/touchscreen/edt-ft5x06.c b/drivers/input/touchscreen/
 +
  	if (device_may_wakeup(dev))
  		return 0;
-@@ -1365,2 +1502,3 @@ static const struct edt_i2c_chip_data edt_ft8719_data = {
+@@ -1365,2 +1503,3 @@ static const struct edt_i2c_chip_data edt_ft8719_data = {
  	.max_support_points = 10,
 +	.has_gesture = true,
  };
