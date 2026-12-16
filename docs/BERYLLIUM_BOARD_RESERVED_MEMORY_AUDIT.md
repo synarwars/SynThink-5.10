@@ -80,3 +80,18 @@ Decision: board identity is statically matched; reserved-memory remains BLOCKED.
 The XBL patch was revised to follow the upstream Beryllium-specific approach: delete the generic shared xbl_mem node from the Beryllium DTS only, then add xbl-mem@85d00000 (2 MiB) in that board's reserved-memory block. The generic sdm845.dtsi is deliberately left unchanged. This is safer than modifying the shared SDM845 carveout for every board.
 
 A lightweight CI workflow, beryllium-patch-check.yml, was added on main to apply both the NT36672A and XBL patches to the exact pinned Linux 5.10.3 source and verify that the generic SDM845 DTSI remains unchanged. This workflow is patch validation only; it does not compile a kernel or produce Image.gz. The full kernel build remains manual-dispatch only.
+
+
+## Build #185 generated-DTB verification — 2026-12-16
+
+The actual `sdm845-xiaomi-beryllium.dtb` was extracted from diagnostic artifact 16954165149 and parsed from its flattened-device-tree structure. The artifact checksum was independently recomputed and matches the build's `SHA256SUMS`.
+
+- DTB SHA-256: `aabfaec7dd6852df1d81393b795a48429edfe2fa7b19b59542a33521d72da540`.
+- vmlinux SHA-256: `00cc24588546034c4a152b0b0ece5999c23294f7e3786a8b3f7a9e4b7ec6c9cb`.
+- Board ID: `(69, 0)`; MSM ID: `(321, 0x20001)`. These match the previously identified Arrosos13 Beryllium P2 v2.1 DTB candidate.
+- XBL node is now present at `0x85d00000 + 0x00200000`, ending at `0x85f00000`. This confirms the Beryllium-only XBL patch reached the generated Build #185 DTB.
+- The generated DTB has 21 `reserved-memory` nodes with `reg` properties. Sorting all decoded intervals found no pairwise overlap in the generated DTB.
+- The 21 ranges include the XBL, cmd-db, TZ, ADSP, WLAN, modem/remoteproc-related and RMTFS reservations. This is an interval-overlap check of the generated tree only; it does not prove firmware ownership, alignment requirements, bootloader-selected FDT identity or runtime reservation success.
+- The known ROM-vs-target removed-region endpoint discrepancy and ROM-only splash/framebuffer/ramoops ownership questions remain unresolved. Do not close the reserved-memory gate from the zero-overlap result alone.
+
+Decision: the Build #185 generated DTB closes the *static board-ID and XBL-patch-output checks*. The complete reserved-memory / firmware ownership gate remains BLOCKED pending exact selected Arrosos13 FDT reconciliation and device/bootloader evidence. No memory ranges were changed during this verification.
