@@ -71,3 +71,48 @@ The exact setup script at the pinned BakaSU release commit clones `ReSukiSU/ReSu
 Static hook-site inventory is complete, but no BakaSU source or hook patch has been applied. Root remains NOT INTEGRATED / NOT TESTED. This audit is not approval to modify the kernel's syscall, SELinux or input paths until the exact release function prototypes and hook call semantics are checked.
 
 No kernel source, defconfig, DTS, firmware, boot image or ROM partition was changed by this audit.
+
+
+## 2026-12-16 — exact release Kbuild and hook-check audit
+
+The complete BakaSU release-tag kernel source was inspected at the pinned commit, including `kernel/Kbuild`, `kernel/Kconfig`, `kernel/feature/sucompat.c`, `kernel/feature/sucompat.h`, `kernel/hook/setuid_hook.c`, `kernel/hook/lsm_hooks.c`, and `kernel/tools/manual_hook_check.mk`.
+
+### Integration constraints confirmed from the actual source
+
+1. `kernel/Kbuild` selects the Tracepoint implementation whenever `CONFIG_KSU_TRACEPOINT_HOOK` is set. Its default Kconfig choice is Tracepoint, so the Beryllium config must explicitly set `CONFIG_KSU_MANUAL_HOOK=y` and leave Tracepoint unset.
+2. Manual Hook requires `CONFIG_KSU=y` (built-in); `KSU=m` is rejected by its Kconfig dependency.
+3. The release Kbuild expects a Git checkout/submodule: it checks for a parent `.git`, calls `git rev-list`, `git describe`, and `git diff-index`. A plain copied directory or an unpinned setup-script clone is not a reproducible integration.
+4. The release Kbuild includes `tools/manual_hook_check.mk`, which performs compile-time grep checks for required hook call names. Merely having the target syscall functions is not enough.
+5. The Kbuild's version classifier labels 5.10+ as “GKI 2.0” based on version number, but that is not proof that this device has a GKI vendor interface. Do not let this internal label override the actual custom non-GKI Beryllium integration decision.
+
+### Exact Manual Hook checks versus the pinned target
+
+The release `manual_hook_check.mk` requires the following call names in these target files:
+
+| Required source check | Pinned target file | Current source finding |
+|---|---|---|
+| `ksu_handle_execveat` | `fs/exec.c` | MISSING; `do_execveat_common` exists, but the BakaSU hook call is not integrated. |
+| `ksu_handle_faccessat` | `fs/open.c` | MISSING; `SYSCALL_DEFINE3(faccessat)` exists, but no BakaSU hook call. |
+| `ksu_handle_stat` | `fs/stat.c` | MISSING; stat syscall implementations exist, but no BakaSU hook call. |
+| `ksu_handle_newfstat_ret` | `fs/stat.c` | MISSING; return hook not integrated. |
+| `ksu_handle_fstat64_ret` | `fs/stat.c` | MISSING; return hook not integrated. |
+| `ksu_handle_sys_reboot` | `kernel/reboot.c` | MISSING; reboot syscall exists, but no BakaSU hook call. |
+| `ksu_handle_setresuid` | `kernel/sys.c` | Conditional: required only if `CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK` is disabled. Target has `__sys_setresuid`; no manual hook call is integrated. |
+| `ksu_handle_sys_read` | `fs/read_write.c` | Conditional: required only if `CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK` is disabled. Target has `SYSCALL_DEFINE3(read)`; no manual hook call is integrated. |
+| `ksu_handle_input_handle_event` | `drivers/input/input.c` | Conditional: required only if `CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK` is disabled. Prefer the release's automatic input-handler route first to avoid duplicate event processing. |
+
+The target's underlying functions were inspected at the pinned Linux 5.10.3 commit. Their presence is only a patch insertion point; it does not satisfy the release's grep-based integration checks or prove correct hook semantics. The exact BakaSU handler prototypes and control flow must be matched before adding each call. In particular, the stat return hooks need careful handling of native and compat syscalls and must preserve original syscall return/error behavior.
+
+### Updated decision
+
+- [x] Exact release-tag kernel Kbuild and Manual Hook checker inspected.
+- [x] Required versus optional/conditional hook call names enumerated.
+- [x] Confirmed current target lacks all mandatory BakaSU hook call names.
+- [x] Confirmed current target has the underlying syscall/function insertion points.
+- [ ] Map every BakaSU handler prototype to the exact target call arguments and return path.
+- [ ] Write separate, minimal patches for mandatory hooks; keep auto LSM/input hooks enabled only after their target API and runtime behavior are validated.
+- [ ] Integrate BakaSU as a pinned Git submodule/source dependency and verify deterministic version metadata.
+- [ ] Run the release's own Manual Hook compile checks and full kernel build with BakaSU enabled.
+- [ ] Test manager handshake, su grant, app profiles, module install/uninstall, SELinux, reboot and ARM32 compatibility on device.
+
+**Status remains NOT INTEGRATED.** This source audit found the exact compile-time blockers; no kernel source, defconfig, DTS, firmware or boot image was modified. The root integration must remain a separate revertible patch series and must not be mixed into the boot-critical GPU/display or memory-management changes.
