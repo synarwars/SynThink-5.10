@@ -1,3 +1,4 @@
+- [Latest continuation status, subsystem ledger and release gates — 2026-12-16 18:40 UTC](docs/bringup/CONTINUATION_STATUS_2026-12-16_1840.md)
 - [Current continuation status and subsystem completion ledger](docs/bringup/CONTINUATION_STATUS_2026-12-16_1805.md)
 # SynThink Kernel 5.10 — POCO F1 (beryllium)
 
