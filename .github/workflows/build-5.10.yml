@@ -140,7 +140,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           grep -Fq 'model = "Xiaomi Pocophone F1";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'compatible = "xiaomi,beryllium", "qcom,sdm845";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          for artifact in out/vmlinux out/arch/arm64/boot/Image out/dist/vmlinux out/dist/Image out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/modules.count out/dist/SHA256SUMS; do
+          for artifact in out/vmlinux out/arch/arm64/boot/Image out/dist/vmlinux out/dist/Image out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/modules.count out/dist/lz4-callsite-inventory.txt out/dist/SHA256SUMS; do
             if [ ! -s "$artifact" ]; then
               echo "::error::Missing or empty build output: $artifact"
               exit 1
@@ -249,7 +249,7 @@ jobs:
             echo "- Loadable modules: $module_count"
             echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK interface: enabled for fs_mgr backing_dev; BFQ blkio group support: enabled; no automatic ZRAM writeback policy"
             echo "- Android cgroups/uclamp/scheduler sysctl config: verified; legacy schedtune port remains a separate gate"
-            echo "- SHA256SUMS: passed"
+            echo "- LZ4 call-site inventory: archived for v1.11.1 backport planning"\n            echo "- SHA256SUMS: passed"
             echo "- Image.gz: intentionally deferred"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -261,7 +261,7 @@ jobs:
           for file in source-commit.txt build.log; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
-          for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/SHA256SUMS; do
+          for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/lz4-callsite-inventory.txt kernel/out/dist/SHA256SUMS; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
 
