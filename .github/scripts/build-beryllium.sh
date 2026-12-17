@@ -176,6 +176,10 @@ grep -Fq 'wakeup-source: true' "$FTS_BINDING"
 # vendor protocol above. The DT event child plus wakeup-source opt in.
 python3 "$SCRIPT_DIR/apply-ft5452-gestures.py" "$KERNEL_DIR"
 
+# P0 v2 uses two revision-specific retention/write workarounds; keep support
+# dormant unless its board-specific DTB explicitly carries the properties.
+python3 "$SCRIPT_DIR/apply-p0v2-hardware-fixups.py" "$KERNEL_DIR"
+
 # BakaSU v4.2.0-rc3 is pinned as a full Git checkout because its Kbuild
 # verifies the parent .git directory and derives its version from Git tags.
 KSU_COMMIT="239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb"
