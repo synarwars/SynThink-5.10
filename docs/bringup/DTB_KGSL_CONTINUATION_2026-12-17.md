@@ -74,3 +74,17 @@ The next audit commit recognizes composite Kbuild targets so `msm_kgsl.o` is not
 ## CI artifact audit visibility fix
 
 Commit `d6a242818bc3fbf07857123de92b8df0f5545cec` adds both `beryllium-dtb-profile-audit.md` and `kgsl-build-closure-audit.md` to the diagnostic artifact copy list. They were already printed to the Actions summary, but were omitted from the downloadable diagnostic ZIP. The next build verifies both reports are packaged.
+
+
+## Reserved-memory port — extracted ROM golden FDTs
+
+The original ROM audit artifact `16940603745` was recovered and the five actual Beryllium DTBs were re-inspected. The ROM's `removed_region` is `0x85fc0000 + 0x4940000`, ending at `0x8a900000`. The earlier 5.10 tree's split AOP/CMD-DB/SMEM/TZ reservations totalled `0x4b40000` because TZ was `0x4900000`; this over-reserved 2 MiB. The correct TZ size is `0x4700000`.
+
+Commits:
+- `8fc209a` adds an idempotent DTS port script that restores the ROM's fixed carveout pool types and adds dynamic ADSP/QSEE TA/secure-SP/secure-display/mem-dump/CMA pools plus splash, ramoops and ramdump framebuffer reservations.
+- `fcf4946` adds a source audit for 22 fixed regions and six dynamic pools.
+- `3a0ffac` and `dc174f7` correct the audit to inspect inherited SDM845 nodes and combine their Beryllium overlay properties.
+- `0ba2cdb` runs the memory-map port and audit before DTB generation.
+- `7a80dda` integrates the new audit into CI and its downloadable artifact.
+
+The audit is intentionally strict. If the fixed ranges, pool compatibles or dynamic sizes do not match the golden manifest, the build stops before compiling a DTB. Root compatible/model and the panel/touch alternatives remain separate unresolved contracts. The next build must prove the DTS parses, all five generated DTBs retain the expected memory map, and the report is packaged; no device boot is claimed.
