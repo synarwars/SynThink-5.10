@@ -83,3 +83,8 @@ A new audit tool `tools/kgsl-510-donor/audit-qualcomm-smmu.py` inventories the s
 5. Only after static and runtime validation on Beryllium should the KGSL overlay and KGSL-enabled image be selected for release.
 
 The 4.9-derived LineageOS SDM845 reference remains useful to check Beryllium-specific behavior, but the pinned downstream 5.10 donor is the primary compatibility base. No code from either reference has yet been installed into the target provider.
+
+### 2026-12-18 automated donor audit refinement
+
+- Donor audit run #6 (`50185582234`) reached the new SMMU/SCM audit and confirmed that the target checkout has no usable `drivers/iommu/qcom-io-pgtable-arm.c` implementation (the donor has a 47 KB Qualcomm implementation). The initial audit script treated this expected absence as an infrastructure error; it has been corrected to report absent target files as a porting gap rather than abort.
+- Audit run #7 (`50185727665`) is queued for commit `acff4ff5a7c919c4ba4f82a465a44f545bbbe957` and will verify the corrected report. The audit remains separate from the main kernel build.
