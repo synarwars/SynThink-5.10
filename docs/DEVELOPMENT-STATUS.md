@@ -6,10 +6,10 @@ Kernel target: Linux 5.10.3 source pinned at `8675b51ec28a3feafed4e230dd9f62f11b
 
 ## Current CI facts
 
-- Build run #494 / commit `9f7da1d2c8a1096e1013898542b2c749fd647384`: failed while compiling the RebaseExp KGSL donor.
-- Confirmed compiler failures in `drivers/gpu/msm/kgsl.c`: missing declaration for `arch_setup_dma_ops`, and malformed multiline `trace_printk` generated from the marker rewrite.
-- These failures exposed two incorrect transformations. The DMA reset must preserve the donor's `set_dma_ops(device->dev, NULL)` semantics using Linux 5.10's `linux/dma-map-ops.h` inline helper; calling `arch_setup_dma_ops()` is not equivalent. Marker conversion must not inject a literal newline into a C string.
-- Follow-up commits on `main` repair the KGSL porting script. A new CI run is required to prove the fixes compile; no successful KGSL build or recovery ZIP is claimed yet.
+- Build run #494 / commit `9f7da1d2c8a1096e1013898542b2c749fd647384`: failed during KGSL compile with `arch_setup_dma_ops` undeclared and a malformed multiline `trace_printk` string.
+- KGSL port script correction is committed at `1ca5bca9ac90c0a9df427481e4dc5ac3ad66f99e`: preserve donor `set_dma_ops(device->dev, NULL)` semantics via Linux 5.10 `linux/dma-map-ops.h`, and convert marker strings without injecting literal newlines.
+- Build run #497 / commit `1ca5bca9ac90c0a9df427481e4dc5ac3ad66f99e`: host dependencies, toolchain, source fetch, LZ4 audit, SSR/PIL staging, donor integrity and KGSL source port script all passed. The job then stopped at a stale workflow assertion that still expected `arch_setup_dma_ops`; it exited before the compiler was invoked. Therefore run #497 does not establish whether KGSL compiles.
+- Workflow assertion corrected in commit `434070a92428fb7d11831b27d5f7aa4be10387a4` to require the donor-compatible `set_dma_ops` call and reject only the obsolete mmap/marker APIs. A new build must still execute to prove compilation and packaging; no successful KGSL build or recovery ZIP is claimed yet.
 - Earlier steps in run #494 passed: toolchain install, pinned Linux 5.10 source checkout, LZ4 v1.10.0 source audit/fetch, pinned Qualcomm SSR/PIL donor fetch, and RebaseExp archive integrity/staging.
 
 ## Work completed / staged (not equivalent to device validation)
