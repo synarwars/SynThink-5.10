@@ -88,3 +88,9 @@ Run the Beryllium build workflow against the current `main` head after the SSR/P
 - Reserved-memory source audit passed (22 fixed regions, six dynamic pools, zero fixed carveout overlaps), but explicitly leaves root compatible, four DSI panel alternatives, and NVT/FTS controller alternatives unresolved.
 - Next DTB work must compare the compiled FDT nodes against the five ArrowOS 4.9 golden FDTs for regulators, GPIO/IRQ, pinctrl, UFS/ICE, USB PHY, PMIC/thermal, camera, display and GPU/GMU. Preserve the separate P2 GUA identity.
 - KGSL remains experimental: its separate GUA test DTB contract is not a runtime proof. Secure-buffer/SCM integration, firmware presence, GPU initialization, rendering, suspend/resume and thermal behavior remain unvalidated. Do not select the KGSL DTB as a normal boot profile yet.
+
+## KGSL audit correction — 2026-12-17
+
+- Commit `ff3e29ef9678a72dd606063b397b36a8dea84675` fixes the KGSL build-closure report's config parser: its raw-string regex was double-escaped and could report `CONFIG_QCOM_KGSL` as unset even when configured. It now recognizes the actual `CONFIG_QCOM_KGSL=y/m` state.
+- This is an audit correctness fix only. It does not enable KGSL, prove dependency closure, or certify GPU runtime.
+- CI run #431 (`50089584435`) is still progressing. Patch-format validation, toolchain installation, source checkout, and the LZ4 v1.10.0 audit have passed so far; kernel compile and DTB verification have not yet run in the latest observed status.
