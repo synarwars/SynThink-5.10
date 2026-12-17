@@ -503,6 +503,5 @@ grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
 echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
-sha256sum "$OUT_DIR/dist/kernel.config" "$OUT_DIR/dist/Image" "$OUT_DIR/dist/sdm845-xiaomi-beryllium.dtb" "$OUT_DIR/dist/modules.list" "$OUT_DIR/dist/modules.count" "$OUT_DIR/dist/modules.builtin" "$OUT_DIR/dist/modules.builtin.count" "$OUT_DIR/dist/lz4-callsite-inventory.txt" "$OUT_DIR/dist/lz4-kernel-api-audit.md" > "$OUT_DIR/dist/SHA256SUMS"
-sha256sum -c "$OUT_DIR/dist/SHA256SUMS"
+(cd "$OUT_DIR/dist" && sha256sum kernel.config Image sdm845-xiaomi-beryllium.dtb modules.list modules.count modules.builtin modules.builtin.count lz4-callsite-inventory.txt lz4-kernel-api-audit.md > SHA256SUMS && sha256sum -c SHA256SUMS)
 echo "Kernel core, uncompressed ARM64 Image, modules and beryllium DTB verified. Loadable modules found: $MODULE_COUNT. Built-in inventory entries: $BUILTIN_COUNT. Image.gz remains deferred."
