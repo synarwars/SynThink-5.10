@@ -1,3 +1,4 @@
+- [Build #367 verification and next-stage release gates (2026-12-17)](docs/bringup/BUILD_367_VERIFICATION_2026-12-17.md)
 - [Latest continuation — Build #367 passed; remaining release gates (2026-12-17 01:45 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0145.md)
 - [Latest continuation — FT5452 DT2W port staged (2026-12-17 01:12 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0112.md)
 - [FocalTech FT5452/FT8719 donor audit (2026-12-17)](docs/bringup/FTS_FT5452_FT8719_DONOR_AUDIT_2026-12-17.md)
