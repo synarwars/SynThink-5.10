@@ -53,6 +53,7 @@ jobs:
           set -euo pipefail
           git apply --numstat .github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch
           git apply --numstat .github/patches/beryllium/0010-clang-typecheck-const-init.patch
+          git apply --numstat .github/patches/0001-kgsl-sdm845-gpucc-genpd.patch
           bash -n .github/scripts/build-beryllium.sh
           bash -n packaging/anykernel3/anykernel.sh
           bash packaging/anykernel3/audit-template.sh packaging/anykernel3

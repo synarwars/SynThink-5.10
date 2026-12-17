@@ -26,8 +26,23 @@ for rel in \
   include/uapi/linux/msm_kgsl.h; do
   copy_header "$rel"
 done
-if ! grep -q 'SDM845 GPUCC owns CX/GX' "$KGSL_DIR/adreno_a6xx_gmu.c"; then
+if grep -q 'SDM845 GPUCC owns CX/GX' "$KGSL_DIR/adreno_a6xx_gmu.c"; then
+  gmu_patched=1
+else
+  gmu_patched=0
+fi
+if grep -q 'of_address_to_resource(node, 0, &res)' "$KGSL_DIR/kgsl_iommu.c"; then
+  iommu_patched=1
+else
+  iommu_patched=0
+fi
+if [[ "$gmu_patched" = 0 && "$iommu_patched" = 0 ]]; then
   patch -d "$KERNEL_DIR" -p1 < "$PATCH_FILE"
+elif [[ "$gmu_patched" = 1 && "$iommu_patched" = 1 ]]; then
+  echo "KGSL SDM845 GMU and 64-bit IOMMU compatibility patches already applied."
+else
+  echo "ERROR: partial KGSL compatibility patch state; refusing to skip or reapply hunks." >&2
+  exit 1
 fi
 while IFS= read -r -d '' file; do
   sed -i '/^[[:space:]]*#include[[:space:]]*[<"]soc\/qcom\/boot_stats\.h[>"]/d' "$file"
