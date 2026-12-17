@@ -105,8 +105,14 @@ def main() -> int:
     ft8719_end = fts.find("};", ft8719_start)
     if ft8719_start < 0 or ft8719_end < 0:
         raise SystemExit("FT8719 chip-data initializer not found")
+    gesture_pos = fts.find(gesture_flag)
+    print(
+        f"DEBUG FT8719 gesture flag: count={fts.count(gesture_flag)} "
+        f"start={ft8719_start} flag={gesture_pos} end={ft8719_end} "
+        f"block={fts[ft8719_start:ft8719_end]!r}"
+    )
     if fts.count(gesture_flag) != 1 or not (
-        ft8719_start < fts.find(gesture_flag) < ft8719_end
+        ft8719_start < gesture_pos < ft8719_end
     ):
         raise SystemExit("FT8719 must be the sole match data enabling its vendor gesture path")
     print("PASS FT8719 alone enables its vendor gesture capability")
