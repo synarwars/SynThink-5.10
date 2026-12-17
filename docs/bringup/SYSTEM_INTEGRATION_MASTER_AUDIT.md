@@ -205,3 +205,14 @@ A separate FT5452 wake-gesture implementation is now staged from the 2026-11-04 
 - Full extracted outputs and audit logs are mirrored locally under `/mnt/data/SynThink-5.10-workspace/build-383/`; archive is `/mnt/data/SynThink-5.10-build-383-diagnostics.zip`.
 - Still not produced: five-profile appended Image.gz-dtb, Android boot.img, recovery-flashable ZIP, runtime Magisk/BakaSU tests, physical touch/display/GPU/camera/thermal/USB/charging tests. No device boot guarantee is claimed.
 
+
+## CI artifact checksum portability fix — 2026-12-17 02:54 UTC
+
+Build #383's manifest hashes were correct, but each entry stored a CI absolute path. This made `sha256sum -c` fail when the artifact was extracted elsewhere. The manifest is now generated from inside `out/dist` using relative basenames, and the workflow verifies it from that same directory.
+
+- Build framework commit: `a4d33a632f5f14bea71dc010fd69eef1a5ddb81e`.
+- Workflow verification commit: `61e09bc9611a0bd62e7384ec66f2991d0a66474a`.
+- Build #384: https://github.com/synarwars/SynThink-5.10/actions/runs/49962798727 (running at checkpoint).
+- Patch Validation #152: https://github.com/synarwars/SynThink-5.10/actions/runs/49962791711 (running at checkpoint).
+- The #383 archive's nine manifest entries were independently checked by basename against all nine local extracted files; all nine hashes match.
+
