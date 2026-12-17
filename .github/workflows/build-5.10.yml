@@ -57,7 +57,7 @@ jobs:
           bash -n packaging/anykernel3/anykernel.sh
           bash packaging/anykernel3/audit-template.sh packaging/anykernel3
           bash -n .github/scripts/prepare-rebaseexp-kgsl-port.sh
-          python3 -m py_compile .github/scripts/audit-beryllium-dtb-profiles.py .github/scripts/audit-kgsl-build-closure.py .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
+          python3 -m py_compile .github/scripts/audit-beryllium-dtb-profiles.py .github/scripts/audit-beryllium-rom-memory-map.py .github/scripts/apply-beryllium-rom-memory-map.py .github/scripts/audit-kgsl-build-closure.py .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
           python3 -m py_compile .github/scripts/apply-ebbg-ft8719-panel.py .github/scripts/generate-beryllium-dtbs.py
 
       - name: Install host dependencies
@@ -330,7 +330,7 @@ jobs:
           for file in source-commit.txt build.log; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
-          for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/Image.gz kernel/out/dist/Image.gz.sha256 kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p1-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/lz4-callsite-inventory.txt kernel/out/dist/lz4-kernel-api-audit.md lz4-v1.10-port-audit.md kernel/out/dist/compiler-warning-audit.md kernel/out/dist/beryllium-dtb-matrix-audit.txt kernel/out/dist/beryllium-dtb-profile-audit.md kernel/out/dist/kgsl-source-status.txt kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/kgsl-build-closure-audit.md kernel/out/dist/SHA256SUMS; do
+          for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/Image.gz kernel/out/dist/Image.gz.sha256 kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p1-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/lz4-callsite-inventory.txt kernel/out/dist/lz4-kernel-api-audit.md lz4-v1.10-port-audit.md kernel/out/dist/compiler-warning-audit.md kernel/out/dist/beryllium-dtb-matrix-audit.txt kernel/out/dist/beryllium-dtb-profile-audit.md kernel/out/dist/beryllium-rom-memory-audit.md kernel/out/dist/kgsl-source-status.txt kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/kgsl-build-closure-audit.md kernel/out/dist/SHA256SUMS; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
 
