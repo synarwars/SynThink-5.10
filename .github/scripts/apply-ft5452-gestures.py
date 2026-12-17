@@ -318,11 +318,11 @@ struct edt_ft5x06_attribute {"""
     driver = replace_once(driver, suspend_old, resume_new, "FT5452 resume wake path")
 
     ft5452_old = """static const struct edt_i2c_chip_data edt_ft5452_data = {
-    .max_support_points = 5,
+\t.max_support_points = 5,
 };"""
     ft5452_new = """static const struct edt_i2c_chip_data edt_ft5452_data = {
-    .max_support_points = 5,
-    .has_wake_gestures = true,
+\t.max_support_points = 5,
+\t.has_wake_gestures = true,
 };"""
     driver = replace_once(driver, ft5452_old, ft5452_new, "FT5452-only gesture capability")
 
