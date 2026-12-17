@@ -30,6 +30,9 @@ Do not collapse these into one guessed P2 identity.
 
 - All five reference DTBs contain the Adreno 630 KGSL, GMU, KGSL-IOMMU and
   KGSL-HYP nodes, including the GPU memory carveout.
+- The PMI8998 WLED backlight controller is present at the 0xd800/0xd900
+  register windows with OVP and short-circuit interrupts. The 5.10 build ports
+  this to its native `qcom,pmi8998-wled` binding and enables the WLED driver.
 - The active display in this supplied TWRP DTB is Tianma NT36672A. An EBBG
   FT8719 display node is also present but is not marked active.
 - The active Novatek touchscreen node is present. A FocalTech node is also
