@@ -57,8 +57,8 @@ jobs:
           bash -n packaging/anykernel3/anykernel.sh
           bash packaging/anykernel3/audit-template.sh packaging/anykernel3
           bash -n .github/scripts/prepare-rebaseexp-kgsl-port.sh
-          bash -n .github/scripts/stage-ssr-pil-framework.sh
-          python3 -m py_compile .github/scripts/audit-beryllium-dtb-profiles.py .github/scripts/audit-beryllium-rom-memory-map.py .github/scripts/apply-beryllium-rom-memory-map.py .github/scripts/audit-kgsl-build-closure.py .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
+          bash -n .github/scripts/stage-ssr-pil-framework.sh .github/scripts/stage-kgsl-compat-headers.sh
+          python3 -m py_compile .github/scripts/audit-beryllium-dtb-profiles.py .github/scripts/audit-beryllium-rom-memory-map.py .github/scripts/apply-beryllium-rom-memory-map.py .github/scripts/audit-kgsl-build-closure.py .github/scripts/audit-kgsl-dtb.py .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
           python3 -m py_compile .github/scripts/apply-ebbg-ft8719-panel.py .github/scripts/generate-beryllium-dtbs.py
 
       - name: Install host dependencies
@@ -120,7 +120,7 @@ jobs:
           set -euo pipefail
           git clone --filter=blob:none --no-checkout --depth=1 https://github.com/facebookincubator/oculus-linux-kernel.git ssr-pil-donor
           git -C ssr-pil-donor sparse-checkout init --cone
-          git -C ssr-pil-donor sparse-checkout set drivers/soc/qcom include/soc/qcom include/trace/events include/linux/mailbox
+          git -C ssr-pil-donor sparse-checkout set drivers/soc/qcom include/soc/qcom include/trace/events include/linux include/uapi/linux include/dt-bindings/regulator
           git -C ssr-pil-donor fetch --depth=1 origin dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f
           git -C ssr-pil-donor checkout --detach FETCH_HEAD
           test "$(git -C ssr-pil-donor rev-parse HEAD)" = "dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f"
@@ -135,8 +135,7 @@ jobs:
           sha256sum rebaseexp.zip
           bash .github/scripts/prepare-rebaseexp-kgsl-port.sh rebaseexp.zip kernel
           echo "KGSL donor source copied byte-for-byte: 105 files; no source pruning or edits." >> "$GITHUB_STEP_SUMMARY"
-          python3 .github/scripts/audit-kgsl-header-deps.py kernel --output kernel/out/dist/kgsl-header-dependency-audit.md
-          cat kernel/out/dist/kgsl-header-dependency-audit.md >> "$GITHUB_STEP_SUMMARY"
+          echo "KGSL compatibility headers and SDM845 GPUCC/GMU adaptation are staged by the build script after SSR/PIL headers." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Configure and compile kernel core, modules and beryllium DTB
         run: |
@@ -154,6 +153,8 @@ jobs:
           echo "- Deterministic Image.gz: generated, gzip integrity and byte-for-byte round-trip passed" >> "$GITHUB_STEP_SUMMARY"
           echo "## Adreno KGSL source/build status" >> "$GITHUB_STEP_SUMMARY"
           cat kernel/out/dist/kgsl-source-status.txt >> "$GITHUB_STEP_SUMMARY"
+          cat kernel/out/dist/kgsl-header-dependency-audit.md >> "$GITHUB_STEP_SUMMARY"
+          cat kernel/out/dist/kgsl-dtb-audit.md >> "$GITHUB_STEP_SUMMARY"
           cat kernel/out/dist/beryllium-dtb-profile-audit.md >> "$GITHUB_STEP_SUMMARY"
           python3 .github/scripts/audit-kgsl-build-closure.py kernel --output kernel/out/dist/kgsl-build-closure-audit.md
           cat kernel/out/dist/kgsl-build-closure-audit.md >> "$GITHUB_STEP_SUMMARY"
@@ -202,14 +203,21 @@ jobs:
             fi
             echo "OK config: ${option}=y"
           done
+          grep -qx "CONFIG_QCOM_KGSL=m" out/.config || { echo "::error::CONFIG_QCOM_KGSL=m missing"; exit 1; }
+          grep -qx "CONFIG_MSM_PIL_SSR_GENERIC=m" out/.config || { echo "::error::CONFIG_MSM_PIL_SSR_GENERIC=m missing"; exit 1; }
+          grep -Fq 'drivers/gpu/msm/msm_kgsl.ko' out/dist/modules.list
+          test -s out/dist/msm_kgsl.ko
+          test -s out/dist/modules.load
+          grep -Fxq 'msm_kgsl.ko' out/dist/modules.load
           {
             echo "- Required config gates passed: UFS 2.1/ICE, ZRAM backing interface, Android initrd/ramdisk, Binder, SELinux, PSI/memcg, cpusets/UCLAMP, KProbe and BakaSU Manual Hook prerequisites."
+            echo "- KGSL module compile gate passed: CONFIG_QCOM_KGSL=m; separate KGSL DTB contract audit required."
             echo "- This validates build/config outputs only; KernelSU/Magisk integration and physical boot are separate gates."
             echo "- Image.gz is generated after Image and verified by deterministic gzip round-trip."
           } >> "$GITHUB_STEP_SUMMARY"
           grep -Fq 'model = "Xiaomi Pocophone F1";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'compatible = "xiaomi,beryllium", "qcom,sdm845";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          for artifact in out/vmlinux out/arch/arm64/boot/Image out/arch/arm64/boot/Image.gz out/dist/Image.gz out/dist/Image.gz.sha256 out/dist/vmlinux out/dist/Image out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p0-v2.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p0-v2.1.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p1-v2.1.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/sdm845-xiaomi-beryllium-p0-v2.dtb out/dist/sdm845-xiaomi-beryllium-p0-v2.1.dtb out/dist/sdm845-xiaomi-beryllium-p1-v2.1.dtb out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb out/dist/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb out/dist/modules.count out/dist/lz4-callsite-inventory.txt out/dist/SHA256SUMS; do
+          for artifact in out/vmlinux out/arch/arm64/boot/Image out/arch/arm64/boot/Image.gz out/dist/Image.gz out/dist/Image.gz.sha256 out/dist/vmlinux out/dist/Image out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p0-v2.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p0-v2.1.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p1-v2.1.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb out/dist/msm_kgsl.ko out/dist/peripheral-loader.ko out/dist/subsystem_restart.ko out/dist/subsys-pil-tz.ko out/dist/modules.load out/dist/kgsl-dtb-audit.md out/dist/kgsl-header-dependency-audit.md out/dist/kgsl-source-status.txt out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/sdm845-xiaomi-beryllium-p0-v2.dtb out/dist/sdm845-xiaomi-beryllium-p0-v2.1.dtb out/dist/sdm845-xiaomi-beryllium-p1-v2.1.dtb out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb out/dist/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb out/dist/modules.count out/dist/lz4-callsite-inventory.txt out/dist/SHA256SUMS; do
             if [ ! -s "$artifact" ]; then
               echo "::error::Missing or empty build output: $artifact"
               exit 1
@@ -220,7 +228,7 @@ jobs:
             echo "::error::Module inventory file is missing"
             exit 1
           fi
-          echo "OK output: out/dist/modules.list (may be empty when all selected drivers are built-in)"
+          echo "OK output: out/dist/modules.list (KGSL and SSR/PIL module entries required)"
           gzip -t out/dist/Image.gz
           gzip -cd out/dist/Image.gz | cmp - out/dist/Image
           (cd out/dist && sha256sum -c Image.gz.sha256)
@@ -333,6 +341,9 @@ jobs:
           set -euo pipefail
           bash .github/scripts/verify-beryllium-dtb-matrix.sh kernel/out/arch/arm64/boot/dts/qcom | tee kernel/out/dist/beryllium-dtb-matrix-audit.txt
           test -s kernel/out/dist/beryllium-dtb-matrix-audit.txt
+          KGSL_DTB=kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb
+          bash .github/scripts/verify-beryllium-dtb.sh p2-v2.1-gua-kgsl "$KGSL_DTB"
+          python3 .github/scripts/audit-kgsl-dtb.py "$KGSL_DTB" --output kernel/out/dist/kgsl-dtb-audit.md
 
       - name: Collect diagnostic build outputs
         if: always()
@@ -342,7 +353,7 @@ jobs:
           for file in source-commit.txt build.log; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
-          for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/Image.gz kernel/out/dist/Image.gz.sha256 kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p1-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/lz4-callsite-inventory.txt kernel/out/dist/lz4-kernel-api-audit.md lz4-v1.10-port-audit.md kernel/out/dist/compiler-warning-audit.md kernel/out/dist/beryllium-dtb-matrix-audit.txt kernel/out/dist/beryllium-dtb-profile-audit.md kernel/out/dist/beryllium-rom-memory-audit.md kernel/out/dist/kgsl-source-status.txt kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/kgsl-build-closure-audit.md kernel/out/dist/SHA256SUMS; do
+          for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/Image.gz kernel/out/dist/Image.gz.sha256 kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p1-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb kernel/out/dist/msm_kgsl.ko kernel/out/dist/peripheral-loader.ko kernel/out/dist/subsystem_restart.ko kernel/out/dist/subsys-pil-tz.ko kernel/out/dist/modules.load kernel/out/dist/kgsl-dtb-audit.md kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/lz4-callsite-inventory.txt kernel/out/dist/lz4-kernel-api-audit.md lz4-v1.10-port-audit.md kernel/out/dist/compiler-warning-audit.md kernel/out/dist/beryllium-dtb-matrix-audit.txt kernel/out/dist/beryllium-dtb-profile-audit.md kernel/out/dist/beryllium-rom-memory-audit.md kernel/out/dist/kgsl-source-status.txt kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/kgsl-build-closure-audit.md kernel/out/dist/SHA256SUMS; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
 
