@@ -14,7 +14,7 @@ Source: CI artifact `SynThink-5.10-beryllium-build-diagnostics`, compiler-warnin
 
 ## High-priority review
 
-1. `kernel/bpf/syscall.c` batch map syscall locals `attr->batch.keys` and `attr->batch.values` trigger Clang `-Wdefault-const-init-var-unsafe`. Trace control flow and copy-to/from-user handling; initialize only after confirming the intended zero/optional-pointer semantics. Do not mass-initialize all 241 warnings.
+1. **Root cause identified for the dominant const-init warnings:** `include/linux/typecheck.h` declares `typeof(x) __dummy2;`. When `x` is const-qualified, Clang 24 warns even though this is an unused compile-time type-check temporary. The BPF diagnostics are macro-expansion sites, not evidence that the batch pointers themselves are uninitialized. Patch `0010-clang-typecheck-const-init.patch` initializes the temporary to `(typeof(x))0`; Build #379/#380 must confirm the warning count reduction.
 2. `block/blk-mq.c:677` reports alignment mismatch passed to `smp_call_function_single_async`. Verify the target structure's required cacheline alignment and allocation/layout; treat as correctness-sensitive.
 3. `drivers/input/touchscreen/of_touchscreen.c:80,93` uses bitwise OR on booleans. Confirm both operands must be evaluated for side effects before replacing with logical OR; inspect the function in pinned source first.
 4. `drivers/usb/gadget/function/f_accessory.c` has three one-bit bitfield truncation diagnostics. Trace the bitfield declaration and assignments; avoid changing ABI/layout without evidence.
@@ -35,6 +35,18 @@ Build #367 linked `vmlinux` and emitted ARM64 `Image` plus Beryllium DTB. The bu
 - LZ4 v1.10.0 audit is contract-only. Kernel in-tree codec remains unchanged; preserve kernel memory-sizing API and freestanding PREBOOT path.
 - No boot.img or recovery ZIP; no physical device test.
 
+## Follow-up commits and CI
+
+- `b432d21` — add the typecheck const-init backport.
+- `a5aa2be` — apply it idempotently in the kernel build script.
+- `11b0026` — validate the patch against the pinned source.
+- `3688abf` — add patch-format checks to the build workflow.
+- `0fb8509` — preserve upstream attribution in the patch metadata.
+- Patch Validation #148: https://github.com/synarwars/SynThink-5.10/actions/runs/49957767103
+- Build #380: https://github.com/synarwars/SynThink-5.10/actions/runs/49957767078
+
+Both latest workflows are in progress. The blk-mq alignment warning remains unresolved in the Build #367 inventory despite the SMP API adaptation helper; inspect the actual #380 warning output before deciding whether the adaptation needs correction. The accessory bitfield and touchscreen boolean warnings remain review items.
+
 ## Next action
 
-Review the alignment-sensitive blk-mq diagnostic and BPF batch-pointer diagnostics against exact pinned Linux 5.10.3 source before changing code. Then handle the accessory bitfield and touchscreen boolean sites. Keep each fix narrow and require a fresh full build plus patch validation.
+Inspect Build #380's warning inventory. Confirm the typecheck fix reduced the correct warning class; then trace the blk-mq alignment warning and the accessory bitfield sites. Keep each fix narrow and require a fresh full build plus patch validation.
