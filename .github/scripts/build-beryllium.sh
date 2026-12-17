@@ -280,6 +280,8 @@ python3 "$SCRIPT_DIR/audit-touch-wake.py" "$KERNEL_DIR"
 # Stage the EBBG FT8719 DSI panel driver as a separate build capability.
 # Its EBBG DTS profile remains a separate bring-up gate; generic Tianma stays selected.
 python3 "$SCRIPT_DIR/apply-ebbg-ft8719-panel.py" "$KERNEL_DIR"
+# Catch DT overlay property-order regressions before dtc runs.
+python3 "$SCRIPT_DIR/verify-kgsl-overlay-order.py" "$SCRIPT_DIR/../overlays/beryllium-kgsl-overlay.dtsi"
 # Generate exact board identity variants from the reviewed MP v2.1 DTS.
 python3 "$SCRIPT_DIR/generate-beryllium-dtbs.py" "$KERNEL_DIR"
 python3 "$SCRIPT_DIR/audit-beryllium-dtb-profiles.py" "$KERNEL_DIR/arch/arm64/boot/dts/qcom" --output "$OUT_DIR/dist/beryllium-dtb-profile-audit.md"
