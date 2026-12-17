@@ -30,11 +30,11 @@ if "qcom,enable-ahb-bus-workaround;" in base or "qcom,no-asid-retention;" in bas
 # Keep both exact identities until the target bootloader/FDT selection is
 # proven on the handset. Do not silently collapse one reference into the other.
 variants = (
-    ("sdm845-xiaomi-beryllium-p0-v2", 60, "0x20000", True, False),
-    ("sdm845-xiaomi-beryllium-p0-v2.1", 60, "0x20001", False, False),
-    ("sdm845-xiaomi-beryllium-p1-v2.1", 61, "0x20001", False, False),
-    ("sdm845-xiaomi-beryllium-p2-v2.1", 68, "0x20001", False, False),
-    ("sdm845-xiaomi-beryllium-p2-v2.1-gua", 62, "0x20001", False, False),
+    ("sdm845-xiaomi-beryllium-p0-v2", 60, "0x20000", True, True),
+    ("sdm845-xiaomi-beryllium-p0-v2.1", 60, "0x20001", False, True),
+    ("sdm845-xiaomi-beryllium-p1-v2.1", 61, "0x20001", False, True),
+    ("sdm845-xiaomi-beryllium-p2-v2.1", 68, "0x20001", False, True),
+    ("sdm845-xiaomi-beryllium-p2-v2.1-gua", 62, "0x20001", False, True),
     ("sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl", 62, "0x20001", False, True),
 )
 for name, board_id, msm_rev, p0_v2, kgsl in variants:
@@ -86,7 +86,7 @@ for name, board_id, msm_rev, p0_v2, kgsl in variants:
     if kgsl and ('compatible = "qcom,kgsl-3d0";' not in text or 'compatible = "qcom,gpu-gmu";' not in text):
         raise SystemExit("KGSL GPU/GMU binding overlay is incomplete")
 
-print(f"PASS: generated {len(variants) - 1} board identity profiles plus one separate KGSL P2 GUA test profile.")
-print("PASS: P2 v2.1 ArrowOS (0x44) and GUA (0x3e) identities are both retained.")
+print("PASS: KGSL GPU/GMU/IOMMU overlay applied to all six Beryllium board profiles.")
+print("PASS: P2 v2.1 ArrowOS (0x44) and TWRP/GUA (0x3e) identities are both retained.")
 print("PASS: P0 v2 includes the three exact 4.9 SPMI/SMMU/GCC deltas.")
-print("NOTE: panel/controller selection remains a separate profile-level task.")
+print("NOTE: Tianma/EBBG panel activation and touchscreen probe selection still require semantic/runtime validation.")
