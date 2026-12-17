@@ -40,3 +40,10 @@ Keep the current DRM/MSM DTB profile intact as the safe baseline. Build downstre
 - Pinned target Linux 5.10.3: `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
 - Pinned Qualcomm SSR/PIL donor Linux 5.10.246: `facebookincubator/oculus-linux-kernel@dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f`.
 - Supplied GUA Linux 4.9 golden FDTs: extracted board identities and SHA-256 values are recorded in `DTB_KGSL_CONTINUATION_2026-12-17.md`.
+
+
+## SSR/PIL compile result — Build #424
+
+Build #424 compiled the three required framework objects successfully: `peripheral-loader.o`, the `subsystem_restart.o` composite (SSR, notifier, ramdump and sysmon-QMI), and `subsys-pil-tz.o`. The build then stopped at `secure_buffer.o`: the 5.10.246 donor implementation requires newer SCM types/functions (`qcom_scm_mem_map_info`, `qcom_scm_current_perm_info`, `qcom_scm_populate_vmperm_info`, `qcom_scm_populate_mem_map_info`) that are not present in the pinned 5.10.3 target SCM API.
+
+The secure-buffer implementation is therefore removed from this first compile gate. Its public header remains, so non-secure SSR/PIL and the generic TrustZone PIL path can be compiled. Protected GPU/IOMMU contexts remain unsupported until the SCM API extension is backported and tested; do not enable secure KGSL contexts in the first DTB profile.

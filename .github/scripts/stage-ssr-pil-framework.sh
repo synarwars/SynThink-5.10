@@ -16,8 +16,6 @@ required=(
   drivers/soc/qcom/peripheral-loader.c
   drivers/soc/qcom/peripheral-loader.h
   drivers/soc/qcom/subsys-pil-tz.c
-  drivers/soc/qcom/secure_buffer.c
-  drivers/soc/qcom/trace_secure_buffer.h
   drivers/soc/qcom/minidump_private.h
   drivers/soc/qcom/elf.h
   include/soc/qcom/subsystem_restart.h
@@ -80,9 +78,6 @@ config MSM_PIL_SSR_GENERIC
 	tristate "Qualcomm generic TrustZone PIL subsystem driver"
 	depends on MSM_SUBSYSTEM_RESTART
 
-config QCOM_SECURE_BUFFER
-	tristate "Qualcomm secure buffer helpers"
-	depends on QCOM_SCM
 """
 if "config MSM_SUBSYSTEM_RESTART" not in k:
     pos = k.rfind("endmenu")
@@ -94,7 +89,6 @@ make_entries = (
     "obj-$(CONFIG_MSM_SUBSYSTEM_RESTART) += subsystem_restart.o",
     "subsystem_restart-y := msm_subsystem_restart.o subsystem_notif.o ramdump.o sysmon-qmi.o",
     "obj-$(CONFIG_MSM_PIL_SSR_GENERIC) += subsys-pil-tz.o",
-    "obj-$(CONFIG_QCOM_SECURE_BUFFER) += secure_buffer.o",
 )
 for entry in make_entries:
     if entry not in m:
