@@ -6,6 +6,7 @@ substitute for firmware protocol review, IRQ/suspend testing, or hardware tests.
 """
 from __future__ import annotations
 
+import argparse
 import pathlib
 import sys
 
@@ -65,9 +66,11 @@ def initializer(source: str, name: str) -> str:
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: audit-touch-wake.py KERNEL_SOURCE")
-    root = pathlib.Path(sys.argv[1])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("kernel_source", type=pathlib.Path)
+    parser.add_argument("--output", type=pathlib.Path)
+    args = parser.parse_args()
+    root = args.kernel_source
     nvt_path = root / "drivers/input/touchscreen/nt36xxx.c"
     fts_path = root / "drivers/input/touchscreen/edt-ft5x06.c"
     nvt = nvt_path.read_text()
@@ -144,7 +147,39 @@ def main() -> int:
     ))
     forbid("FTS gesture event", fts_irq, ("KEY_POWER",))
 
-    print("NOTE: static structure only; no firmware, IRQ electrical, suspend-current, or device behavior is proven.")
+    generic_dts = (root / "arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts").read_text()
+    if "wakeup-source;" in generic_dts or "event-tap-double" in generic_dts:
+        raise SystemExit("generic Beryllium DTS must not enable an unverified touch wake controller")
+
+    report = [
+        "# Beryllium touchscreen and gesture integration audit",
+        "",
+        "Static source/build-contract audit only; no physical touch, wake, suspend-current, or firmware test is implied.",
+        "",
+        "## Driver implementation status",
+        "",
+        "- NVT NT36xxx: double-tap wake parser and suspend/resume command path are present; enabled only by a panel-specific wakeup-source property.",
+        "- FT8719: vendor D1/D2/D5-D8 gesture arming, D0 enable, D3 report and IRQ wake path are present for FT8719 match data only.",
+        "- FT5452: separate D1 gesture-mask protocol, D0 mode control, D3 report, separate gesture input device and event-tap-double firmware-node mapping are present.",
+        "- Generic Beryllium DTS: intentionally contains neither wakeup-source nor event-tap-double; no unverified controller is armed by default.",
+        "",
+        "## Not yet certified",
+        "",
+        "- ROM DTB uses legacy compatibles novatek,NVT-ts and focaltech,focal; current driver consumption of those vendor nodes/firmware contracts is not proven.",
+        "- Generic DTS still selects Tianma. EBBG FT8719 panel driver is compiled as a capability, not selected as the active panel.",
+        "- Gesture protocols require matching firmware and panel wiring; no wake gesture is enabled in the generic DTB.",
+        "- DT2S is an Android display-on policy/gesture, not implemented by these kernel DT2W paths.",
+        "- Firmware presence, regulator/IRQ behavior, suspend current, repeated resume, false wakes and battery drain require physical-device validation.",
+        "",
+        "## Decision",
+        "",
+        "PASS: source separation and fail-closed generic-DTS policy.",
+        "OPEN: legacy ROM compatible/firmware contract, panel-specific DTB selection, DT2W/DT2S runtime validation.",
+    ]
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text("\\n".join(report) + "\\n")
+    print("\\n".join(report))
     return 0
 
 
