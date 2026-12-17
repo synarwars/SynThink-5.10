@@ -1,0 +1,126 @@
+--- a/drivers/gpu/msm/adreno_a6xx_gmu.c
++++ b/drivers/gpu/msm/adreno_a6xx_gmu.c
+@@ -39,7 +39,6 @@
+ #include <linux/of_platform.h>
+ #include <linux/clk.h>
+ #include <linux/clk-provider.h>
+-#include <soc/qcom/boot_stats.h>
+ #include <soc/qcom/qcom-geni-se.h>
+ #include <soc/qcom/subsystem_restart.h>
+ #include <soc/qcom/secure_buffer.h>
+@@ -2120,6 +2119,13 @@
+ 	struct a6xx_gmu_device *gmu = to_a6xx_gmu(adreno_dev);
+ 	int ret;
+ 
++	/*
++	 * SDM845 5.10 GPUCC owns CX/GX as generic power domains. The KGSL
++	 * device holds those domains through runtime PM; the GMU node has no
++	 * separate regulator supplies in this DT profile.
++	 */
++	if (!gmu->cx_gdsc)
++		return 0;
++
+ 	ret = regulator_enable(gmu->cx_gdsc);
+ 	if (ret)
+ 		return ret;
+@@ -2148,19 +2154,20 @@
+ static int a6xx_gmu_regulators_probe(struct a6xx_gmu_device *gmu,
+ 		struct platform_device *pdev)
+ {
+-	gmu->cx_gdsc = devm_regulator_get(&pdev->dev, "vddcx");
++	int ret;
++
++	gmu->cx_gdsc = devm_regulator_get_optional(&pdev->dev, "vddcx");
+ 	if (IS_ERR(gmu->cx_gdsc)) {
+-		if (PTR_ERR(gmu->cx_gdsc) != -EPROBE_DEFER)
+-			dev_err(&pdev->dev, "Couldn't get the vddcx gdsc\n");
+-		return PTR_ERR(gmu->cx_gdsc);
++		ret = PTR_ERR(gmu->cx_gdsc);
++		if (ret == -ENODEV)
++			gmu->cx_gdsc = NULL;
++		else
++			return ret;
+ 	}
+ 
+-	gmu->gx_gdsc = devm_regulator_get(&pdev->dev, "vdd");
++	gmu->gx_gdsc = devm_regulator_get_optional(&pdev->dev, "vdd");
+ 	if (IS_ERR(gmu->gx_gdsc)) {
+-		if (PTR_ERR(gmu->gx_gdsc) != -EPROBE_DEFER)
+-			dev_err(&pdev->dev, "Couldn't get the vdd gdsc\n");
+-		return PTR_ERR(gmu->gx_gdsc);
++		ret = PTR_ERR(gmu->gx_gdsc);
++		if (ret == -ENODEV)
++			gmu->gx_gdsc = NULL;
++		else
++			return ret;
+ 	}
+ 
+ 	return 0;
+--- a/drivers/gpu/msm/kgsl_pwrctrl.c
++++ b/drivers/gpu/msm/kgsl_pwrctrl.c
+@@ -1578,22 +1578,31 @@
+-	for (i = 0; i < pwr->num_pwrlevels; i++) {
+-		freq = pwr->pwrlevels[i].gpu_freq;
+-
+-		if (freq > 0)
+-			freq = clk_round_rate(pwr->grp_clks[0], freq);
+-
+-		if (freq >= pwr->pwrlevels[i].gpu_freq)
+-			pwr->pwrlevels[i].gpu_freq = freq;
+-	}
+-
+-	clk_set_rate(pwr->grp_clks[0],
+-		pwr->pwrlevels[pwr->num_pwrlevels - 1].gpu_freq);
+-
+-	freq = clk_round_rate(pwr->grp_clks[6], KGSL_RBBMTIMER_CLK_FREQ);
+-	if (freq > 0)
+-		kgsl_pwrctrl_clk_set_rate(pwr->grp_clks[6],
+-			freq, clocks[6]);
++	/*
++	 * A6xx GMU platforms (including SDM845) own GPU core frequency and
++	 * RBBM timer clocking. The upstream SDM845 GPUCC does not expose the
++	 * legacy KGSL core_clk/rbbmtimer_clk outputs, so do not dereference
++	 * absent legacy clocks when the GMU is active.
++	 */
++	if (!gmu_core_gpmu_isenabled(device)) {
++		for (i = 0; i < pwr->num_pwrlevels; i++) {
++			freq = pwr->pwrlevels[i].gpu_freq;
++
++			if (freq > 0 && pwr->grp_clks[0])
++				freq = clk_round_rate(pwr->grp_clks[0], freq);
++
++			if (freq >= pwr->pwrlevels[i].gpu_freq)
++				pwr->pwrlevels[i].gpu_freq = freq;
++		}
++
++		if (pwr->grp_clks[0])
++			clk_set_rate(pwr->grp_clks[0],
++				pwr->pwrlevels[pwr->num_pwrlevels - 1].gpu_freq);
++
++		if (pwr->grp_clks[6]) {
++			freq = clk_round_rate(pwr->grp_clks[6],
++				KGSL_RBBMTIMER_CLK_FREQ);
++			if (freq > 0)
++				kgsl_pwrctrl_clk_set_rate(pwr->grp_clks[6],
++					freq, clocks[6]);
++		}
++	}
+--- a/drivers/gpu/msm/kgsl.c
++++ b/drivers/gpu/msm/kgsl.c
+@@ -43,7 +43,6 @@
+ #include <linux/pm_opp.h>
+ #include <linux/devfreq.h>
+ #include <linux/devfreq_cooling.h>
+-#include <soc/qcom/boot_stats.h>
+ #include <soc/qcom/secure_buffer.h>
+ #include <soc/qcom/minidump.h>
+ #include <soc/qcom/msm_performance.h>
+--- a/drivers/gpu/msm/adreno.c
++++ b/drivers/gpu/msm/adreno.c
+@@ -40,7 +40,6 @@
+ #include <linux/clk.h>
+ #include <linux/pm_opp.h>
+ #include <linux/devfreq.h>
+-#include <soc/qcom/boot_stats.h>
+ #include <soc/qcom/subsystem_restart.h>
+ #include <soc/qcom/secure_buffer.h>
