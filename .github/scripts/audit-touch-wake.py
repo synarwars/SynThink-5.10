@@ -12,12 +12,16 @@ import sys
 
 def function_body(source: str, name: str) -> str:
     marker = name + "("
-    pos = source.find(marker)
-    if pos < 0:
-        raise SystemExit(f"missing function: {name}")
-    brace = source.find("{", pos)
-    if brace < 0:
-        raise SystemExit(f"missing body for function: {name}")
+    start = 0
+    while True:
+        pos = source.find(marker, start)
+        if pos < 0:
+            raise SystemExit(f"missing function body: {name}")
+        brace = source.find("{", pos)
+        semicolon = source.find(";", pos)
+        if brace >= 0 and (semicolon < 0 or brace < semicolon):
+            break
+        start = pos + len(marker)
     depth = 0
     for i in range(brace, len(source)):
         if source[i] == "{":
