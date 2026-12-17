@@ -42,7 +42,7 @@ jobs:
           set -x
           bash -n .github/scripts/build-beryllium.sh
           bash packaging/anykernel3/audit-template.sh
-          python3 -m py_compile .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py
+          python3 -m py_compile .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0003-edt-ft5452-ft8719-compatible.patch"
@@ -98,12 +98,7 @@ jobs:
           git -C kernel apply "$GITHUB_WORKSPACE/patches/beryllium/0002-match-xbl-reservation-to-vendor-dtb.patch"
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0007-kvm-clidr-explicit-init.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0007-kvm-clidr-explicit-init.patch"
-          git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0009-smp-allow-unaligned-blk-mq-csd.patch"
-          git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0009-smp-allow-unaligned-blk-mq-csd.patch"
-          grep -Fq 'int smp_call_function_single_async(int cpu, struct __call_single_data *csd);' kernel/include/linux/smp.h
-          grep -Fq 'int smp_call_function_single_async(int cpu, struct __call_single_data *csd)' kernel/kernel/smp.c
-          grep -Fq 'int smp_call_function_single_async(int cpu, struct __call_single_data *csd)' kernel/kernel/up.c
-          ! grep -Fq 'int smp_call_function_single_async(int cpu, call_single_data_t *csd);' kernel/include/linux/smp.h
+          python3 .github/scripts/apply-smp-csd-alignment.py kernel
           python3 .github/scripts/apply-ft5452-gestures.py kernel
           python3 .github/scripts/audit-touch-wake.py kernel
           grep -Fq '{ .compatible = "novatek,nt36672a" }' kernel/drivers/input/touchscreen/nt36xxx.c
