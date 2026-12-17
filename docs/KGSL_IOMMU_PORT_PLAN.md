@@ -88,3 +88,12 @@ The 4.9-derived LineageOS SDM845 reference remains useful to check Beryllium-spe
 
 - Donor audit run #6 (`50185582234`) reached the new SMMU/SCM audit and confirmed that the target checkout has no usable `drivers/iommu/qcom-io-pgtable-arm.c` implementation (the donor has a 47 KB Qualcomm implementation). The initial audit script treated this expected absence as an infrastructure error; it has been corrected to report absent target files as a porting gap rather than abort.
 - Audit run #7 (`50185727665`) is queued for commit `acff4ff5a7c919c4ba4f82a465a44f545bbbe957` and will verify the corrected report. The audit remains separate from the main kernel build.
+
+
+### 2026-12-18 audit run #7 — important donor gap
+
+- Corrected donor audit run #7 (`50185727665`) completed successfully and uploaded artifact `17175728392`. This validates the source inventory workflow, not a kernel build.
+- The report confirms the pinned Linux 5.10 donor supplies only part of the exact RebaseExp KGSL contract. It has the four IOMMU fault reason flags, context-bank attribute, LLC-NWA/upstream-hint attributes, SCM aperture API, and Qualcomm io-pgtable quirks.
+- The donor does **not** provide `DOMAIN_ATTR_SPLIT_TABLES`, `DOMAIN_ATTR_PROCID`, `DOMAIN_ATTR_TTBR0`, or `DOMAIN_ATTR_CONTEXTIDR` in the audited files. The target also lacks those APIs. These four must be ported from the Beryllium Qualcomm reference (or another exact implementation) with provider semantics, not just enum names.
+- The target has no usable `drivers/iommu/qcom-io-pgtable-arm.c` file at all, while the donor contains a 47,076-byte implementation.
+- A follow-up audit-tool update now reports both donor-missing and target-missing compile-contract symbols. Run #8 (`50185939485`) is queued to validate this more complete report.
