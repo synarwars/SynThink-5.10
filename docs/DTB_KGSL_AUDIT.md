@@ -41,3 +41,12 @@
 - Next gate: rerun DT compilation, then inspect the first actual KGSL compiler/API failure (if any). Keep the KGSL DTB as a separate test profile; do not select it as the normal boot DTB until firmware, memory/ION ABI, GMU/SSR load order, rendering, suspend/resume and thermal behavior are validated.
 - The normal generated board wrappers still normalize to the same hardware payload after identity and known P0 deltas are removed. Do not claim the five board-revision DTS ports are complete from the current identity generator.
 
+
+
+## CI run #440 follow-up (2026-12-17)
+
+- Patch validation run `50092588871` passed.
+- Build run `50092588950` passed toolchain setup, source checkout, LZ4 v1.10.0 audit, SSR/PIL donor staging, KGSL donor staging (105-file byte parity), and the initial touchscreen/DTB structural checks.
+- Build stopped in the KGSL overlay-order preflight, not in kernel compilation: its line parser misclassified an inline `gmu_kernel { ... };` child node as a parent property.
+- Fixed the preflight classifier in commit `6ef4f2de1d9dc09bd8ffac700314d638bdc92992` to recognize inline child declarations before checking property ordering.
+- This is a checker correction only. KGSL DTB compilation, kernel compilation, KGSL dependency closure, runtime GPU behavior, and physical boot remain unverified. KGSL remains test-only and must not be selected for a release build yet.
