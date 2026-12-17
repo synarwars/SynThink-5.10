@@ -147,3 +147,22 @@ The five extracted ArrowOS boot-image Beryllium FDTs expose the legacy `focaltec
 This is not a direct property match for the current Linux 5.10 EDT integration, which expects `vcc-supply` and optional `iovcc-supply` and uses standard `reset-gpios`. Do not mechanically map `lab-supply`/`ibb-supply` onto EDT touch-controller rails: these are panel-bias rails in the display power domain. The FocalTech controller must be linked to the EBBG panel power lifecycle, and actual FT8719 IOVCC/VCC requirements must be traced from its hardware/driver source.
 
 The ROM's legacy node does not identify which panel is populated. The 5.10 implementation needs separate Tianma+NVT and EBBG+FT8719 profiles, with the inactive controller absent/disabled, and must preserve GPIO polarity, IRQ trigger, I2C bus timing, regulator ownership and suspend/resume ordering. No EBBG DTB is enabled by this audit.
+
+
+## Verified kernel payload / appended-DTB layout
+
+The audit artifact was used to reconstruct the original kernel payload byte-for-byte:
+- Stock `boot.img`: kernel payload is 15,670,417 bytes of gzip stream followed immediately by 7,108,841 bytes of raw concatenated DTBs (17 files). The total equals the Android header's 22,779,258-byte kernel size.
+- Alternate `boot-4.9-gua.img`: 14,517,841 bytes of gzip stream followed by 2,232,003 bytes of raw concatenated DTBs (5 Beryllium files). The total equals its 16,749,844-byte kernel size.
+- In both images, the first FDT magic occurs exactly at the end of the gzip stream, and the concatenated extracted DTBs byte-for-byte match the kernel payload suffix.
+
+Therefore the correct kernel payload composition for this ROM is `Image.gz` followed by the raw DTBs in bootloader-selectable order (`Image.gz-dtb`), not a DTB appended inside the gzip stream and not a standalone boot.img replacement. AnyKernel3 can replace this payload while preserving the existing header-v1 ramdisk/cmdline.
+
+## Board DTB delta
+
+A normalized comparison of the five stock Beryllium DTBs shows P2 v2.1, P1 v2.1, MP v2.1 and P0 v2.1 have identical device-tree content after root model/board-id/msm-id normalization. P0 v2 has three additional legacy hardware properties:
+- `qcom,enable-ahb-bus-workaround` on the SPMI arbiter;
+- GCC compatible `qcom,gcc-sdm845-v2` instead of `qcom,gcc-sdm845-v2.1`;
+- `qcom,no-asid-retention` on the apps SMMU.
+
+The 5.10 target's mainline SPMI/SMMU/GCC drivers do not currently parse these vendor-specific quirks. Plan: generate and validate the four v2.1 DTBs from the common 5.10 board source first; keep P0 v2 deferred until its SPMI/SMMU quirks are explicitly ported and audited.
