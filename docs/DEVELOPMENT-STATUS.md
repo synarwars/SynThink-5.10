@@ -114,3 +114,14 @@ Do not publish or label an artifact flash-ready while the KGSL-enabled build or 
 - NVT, FT5452 and FT8719 source/gesture paths exist, but actual ROM controller compatibles, panel pairing, IRQ/reset GPIO, regulators and firmware are not proven. DT2W is a kernel/controller wake gesture; DT2S is Android display policy and cannot be certified as a kernel feature alone.
 - Local workspace available is an audit snapshot, not a complete source checkout. Full clone remains blocked by local GitHub DNS resolution. GitHub is the authoritative updated source/documentation location.
 - Release gate unchanged: no recovery ZIP is verified. Next engineering step is the coordinated Qualcomm SMMU/SCM/io-pgtable implementation, then full build, ZIP audit and physical Beryllium testing on the intended Linux 4.9.337 ROM.
+
+
+## 2026-12-18 — Qualcomm Linux 5.10 SMMU donor identified
+
+- Identified a closer Linux 5.10 downstream reference at `facebookincubator/oculus-linux-kernel@dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f`. This is a better porting base than transplanting the 4.9 LineageOS SDM845 SMMU wholesale.
+- Compared six exact files against the pinned SynThink target. Donor/target byte sizes: ARM-SMMU core 119,607/65,491; Qualcomm SMMU glue 70,366/7,312; Qualcomm ARM-LPAE io-pgtable 47,076/194; QCOM SCM implementation 76,543/33,014; IOMMU header 35,080/33,691; SCM header 20,826/6,408.
+- The 5.10 donor has the actual missing fault-reason reporting, context-bank/TTBR0/CONTEXTIDR/PROCID handling, LLC-NWA/upstream-hint page-table behavior, Qualcomm-specific SMMU implementation, and SCM aperture service. The SCM service uses the MP service command `QCOM_SCM_MP_CP_SMMU_APERTURE_ID`, SIP owner, context-bank aperture register encoding and the four-argument call contract.
+- Added `tools/kgsl-510-donor/audit-qualcomm-smmu.py` and expanded the donor-audit workflow sparse checkout to include `drivers/iommu` and `drivers/firmware`. The workflow now compares the full Qualcomm provider/SCM surface and uploads a machine-readable missing-symbol list plus report. This is an audit step, not an automatic code transplant.
+- Audit workflow run #5 (`50185488625`) was triggered by the new script and was in progress at the last status check. Its result must be checked before treating the audit as complete.
+- No kernel build has passed since #522. The main build still fails at the KGSL IOMMU boundary; no Image.gz or recovery ZIP exists. The 5.10 donor code must be ported as a coordinated SMMU + Qualcomm io-pgtable + SCM unit with Kconfig, locking, memory ownership and runtime-PM review.
+- Other previously recorded open items remain: DTB root-compatible and board identity, NVT/FTS panel binding and gesture validation, display/camera/USB/charging/thermal/CPU/memory integration, root-manager runtime checks, packaging, and physical boot on ArrowOS Linux 4.9.337.
