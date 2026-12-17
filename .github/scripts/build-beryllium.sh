@@ -242,6 +242,9 @@ fi
 grep -Fq 'struct sys_reg_desc clidr = {};' arch/arm64/kvm/sys_regs.c
 echo "KVM CLIDR descriptor initialization patch verified."
 
+# Enforce the NVT, FT8719 and FT5452 wake protocol separation before Kconfig/build.
+python3 "$SCRIPT_DIR/audit-touch-wake.py" "$KERNEL_DIR"
+
 test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
 test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
 test -s arch/arm64/configs/beryllium_defconfig
