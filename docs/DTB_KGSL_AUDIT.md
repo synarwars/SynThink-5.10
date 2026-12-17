@@ -60,3 +60,11 @@
 - Commits `454d25c`, `63f1725`, and `bdfe8ea` put KGSL behind a fail-closed configuration gate: the donor source and separate KGSL test DTB remain staged/audited, but `CONFIG_QCOM_KGSL` is forced off in the standard kernel build and no `msm_kgsl.ko` is shipped. This prevents an unbuildable or unverified GPU module from contaminating the bootable kernel path.
 - Next KGSL work: port mmap locking to the target's `mmap_lock` API; identify safe equivalents for DMA-ops reset, FDT DDR type and marker; compile, resolve subsequent link/config/dependency errors, then verify A630 firmware, GMU, IOMMU, power domains, suspend/resume and rendering on hardware.
 - The separate KGSL DTB is still experimental. Its successful compilation and hardware safety are not established by this CI run.
+
+
+## CI run #442 and verification-gate correction (2026-12-17)
+
+- Build run `50095788516` successfully reached the post-build verification stage: toolchain setup, pinned source checkout, LZ4 v1.10.0 audit, SSR/PIL staging, KGSL donor staging, DTB checks, and the standard kernel build script completed far enough to produce the diagnostic artifact.
+- The run failed because `.github/workflows/build-5.10.yml` still required `CONFIG_QCOM_KGSL=m`, `msm_kgsl.ko`, and its module-load entry. Those stale assertions contradicted the fail-closed KGSL policy introduced after the #441 API compile failure.
+- Commit `e351b3cbd5e1ff600059d4d83a51134331fc0777` updates the CI contract: require `# CONFIG_QCOM_KGSL is not set`, require SSR/PIL, reject any accidental KGSL module/load entry, and accurately describe the Image.gz verification.
+- New build run `50098352656` is queued against that correction. Until it passes, the standard build is not declared green. KGSL remains intentionally disabled; the KGSL donor port and test DTB are not release-certified.
