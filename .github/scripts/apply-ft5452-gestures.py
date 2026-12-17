@@ -54,8 +54,8 @@ def main() -> int:
     if "#include <linux/property.h>" not in driver:
         driver = replace_once(
             driver,
-            "#include <linux/module.h>\\n",
-            "#include <linux/module.h>\\n#include <linux/property.h>\\n",
+            "#include <linux/module.h>\n",
+            "#include <linux/module.h>\n#include <linux/property.h>\n",
             "property header",
         )
     driver = replace_once(
