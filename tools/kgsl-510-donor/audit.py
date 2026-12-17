@@ -20,7 +20,7 @@ out.mkdir(parents=True, exist_ok=True)
 source_files = sorted(p for p in src.rglob("*") if p.suffix in {".c", ".h", ".S"})
 mk = src / "Makefile"
 make_text = mk.read_text() if mk.exists() else ""
-objects = sorted(set(re.findall(r"\\b([A-Za-z0-9_]+)\\.o\\b", make_text)))
+objects = sorted(set(re.findall(r"\b([A-Za-z0-9_]+)\.o\b", make_text)))
 
 def candidates(root: pathlib.Path, include: str, local: pathlib.Path):
     result = [local / include]
@@ -38,7 +38,7 @@ def candidates(root: pathlib.Path, include: str, local: pathlib.Path):
     ]
     return result
 
-inc_re = re.compile(r'^\\s*#\\s*include\\s*[<"]([^>"]+)[>"]', re.M)
+inc_re = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.M)
 queue = collections.deque(source_files)
 scanned = set()
 missing_external = collections.defaultdict(set)
@@ -140,6 +140,6 @@ report += [
     "This is a source/include inventory only. It does not establish API compatibility, Kbuild success, DT/firmware completeness, or Adreno 630 runtime support. The 5.10.246 donor also carries A3xx/A5xx/Gen7 and optional Oculus features; a Beryllium port must explicitly select the required A6xx objects and reconcile ION/DMA-BUF, SMMU, GMU, clocks, regulators, interconnect, LLCC, firmware and DT.",
     "Do not enable CONFIG_QCOM_KGSL from this report alone.",
 ]
-(out / "kgsl-510-donor-audit.md").write_text("\\n".join(report) + "\\n")
-(out / "kgsl-510-donor-manifest.txt").write_text("\\n".join(p.relative_to(donor).as_posix() for p in source_files) + "\\n")
-print("\\n".join(report))
+(out / "kgsl-510-donor-audit.md").write_text("\n".join(report) + "\n")
+(out / "kgsl-510-donor-manifest.txt").write_text("\n".join(p.relative_to(donor).as_posix() for p in source_files) + "\n")
+print("\n".join(report))
