@@ -26,7 +26,7 @@ on:
         default: "06092026"
 
 concurrency:
-  group: synthink-510-build-${{ github.ref }}
+  group: synthink-510-build-${{ github.ref }}-${{ github.workflow }}
   cancel-in-progress: true
 
 permissions:
