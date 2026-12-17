@@ -58,3 +58,27 @@ Therefore, replacing the existing `lib/lz4/*.c` and headers with upstream files 
 Do not mark the backport complete until all kernel callers compile, pre-boot decompression remains functional, zram/F2FS and compression/decompression regression tests pass, the normal ARM64 kernel build succeeds, and physical boot validation is completed separately.
 
 The priority is preserving the Linux 5.10 kernel API and boot compatibility, not changing a version label.
+
+
+## Direct source identity/API inventory — 2026-12-17 Build #367 follow-up
+
+The exact files were fetched from the selected kernel branch and the official LZ4 `v1.10.0` tag. These are source identities for a reproducible comparison, not a compatibility certification.
+
+| Target Linux 5.10.3 file | Git blob SHA |
+|---|---|
+| `lib/lz4/lz4_compress.c` | `90bb67994688d929905e062728ff0cb610b8b60c` |
+| `lib/lz4/lz4hc_compress.c` | `e7ac8694b797d89b618edf72e089fd844380836a` |
+| `lib/lz4/lz4_decompress.c` | `00cb0d0b73e165a92ab1fe55e9ba1c6855f1520e` |
+| `lib/lz4/lz4defs.h` | `c91dd96ef6291764601037de837e6e5014dbf42c` |
+| `include/linux/lz4.h` | `b16e15b9587a110fdce82b2271ef4b9097644357` |
+
+| Official LZ4 v1.10.0 file | Git blob SHA |
+|---|---|
+| `lib/lz4.c` | `a2f7abee19fb9a5c768f2a6c266acf5b571f0855` |
+| `lib/lz4hc.c` | `4d8c36a6978fcae09e4c4a936572b4b271513466` |
+| `lib/lz4.h` | `80e3e5ca04d22db9ec4980dfc43672a13984aa15` |
+| `lib/lz4hc.h` | `992bc8cdd7703e7ff49b01137a00bf6f004683a6` |
+
+The direct inventory confirms that v1.10.0's public headers expose initialization APIs such as `LZ4_initStream()` / `LZ4_initStreamHC()` and generic opaque-state `void *` interfaces, while the Linux kernel wrapper exposes concrete stream state and `LZ4_MEM_COMPRESS` / `LZ4HC_MEM_COMPRESS` sizing contracts. The Linux implementation also contains the legacy `LZ4_decompress_fast()` family and kernel-specific split/boot decompressor paths. This reinforces the decision not to replace the kernel sources wholesale.
+
+Build #367 still compiles the existing Linux kernel LZ4 implementation. The CI LZ4 contract audit does **not** demonstrate that v1.10.0 code is linked into the kernel. No performance claim is made.
