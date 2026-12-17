@@ -343,6 +343,7 @@ SSR_PIL_DONOR_DIR="${SSR_PIL_DONOR_DIR:-$KERNEL_DIR/../ssr-pil-donor}"
 test -d "$SSR_PIL_DONOR_DIR/.git" || { echo "ERROR: pinned SSR/PIL donor checkout is missing." >&2; exit 1; }
 bash "$SCRIPT_DIR/stage-ssr-pil-framework.sh" "$KERNEL_DIR" "$SSR_PIL_DONOR_DIR"
 bash "$SCRIPT_DIR/stage-kgsl-compat-headers.sh" "$KERNEL_DIR" "$SSR_PIL_DONOR_DIR" "$SCRIPT_DIR/../.."
+python3 "$SCRIPT_DIR/port-rebaseexp-kgsl-linux510.py" "$KERNEL_DIR"
 # Build the framework as modules first; do not expose an untested SSR/PIL runtime in the base boot image.
 bash scripts/config --file "$OUT_DIR/.config" --module MSM_SUBSYSTEM_RESTART
 bash scripts/config --file "$OUT_DIR/.config" --module MSM_PIL_SSR_GENERIC
