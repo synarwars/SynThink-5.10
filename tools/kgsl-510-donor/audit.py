@@ -30,7 +30,7 @@ def candidates(root: pathlib.Path, include: str, local: pathlib.Path):
         return result
     if include.startswith(("linux/", "asm/", "uapi/", "soc/", "dt-bindings/")):
         result += [root / "include" / include, root / "include/uapi" / include]
-    result += [local / include, root / include / include, root / include/uapi / include]
+    result += [local / include, root / "include" / include, root / "include/uapi" / include]
     result += [root / "drivers/gpu/msm" / include, root / "drivers/gpu/drm/msm" / include]
     return result
 
