@@ -20,6 +20,17 @@ FILES = [
     "include/linux/iommu.h",
     "include/linux/qcom_scm.h",
 ]
+KGSL_REQUIRED = [
+    "IOMMU_FAULT_TRANSLATION", "IOMMU_FAULT_PERMISSION",
+    "IOMMU_FAULT_EXTERNAL", "IOMMU_FAULT_TRANSACTION_STALLED",
+    "DOMAIN_ATTR_CONTEXT_BANK", "DOMAIN_ATTR_USE_LLC_NWA",
+    "DOMAIN_ATTR_USE_UPSTREAM_HINT", "DOMAIN_ATTR_SPLIT_TABLES",
+    "DOMAIN_ATTR_PROCID", "DOMAIN_ATTR_TTBR0", "DOMAIN_ATTR_CONTEXTIDR",
+    "qcom_scm_kgsl_set_smmu_aperture_available",
+    "qcom_scm_kgsl_set_smmu_aperture", "QCOM_SCM_MP_CP_SMMU_APERTURE_ID",
+    "IO_PGTABLE_QUIRK_QCOM_USE_UPSTREAM_HINT",
+    "IO_PGTABLE_QUIRK_QCOM_USE_LLC_NWA",
+]
 REQUIRED = {
     "Qualcomm fault reasons": [
         "IOMMU_FAULT_TRANSLATION", "IOMMU_FAULT_PERMISSION",
@@ -90,14 +101,33 @@ def main() -> int:
             if donor_has and not target_has:
                 missing.append(token)
         lines.append("")
+    missing_from_donor = [x for x in KGSL_REQUIRED if x not in donor_all]
+    missing_from_target = [x for x in KGSL_REQUIRED if x not in target_all]
     lines += [
+        "## RebaseExp KGSL compile-contract coverage",
+        "",
+        "| Required symbol | 5.10 donor | SynThink target |",
+        "|---|---:|---:|",
+    ]
+    for token in KGSL_REQUIRED:
+        lines.append(f"| \`{token}\` | {'yes' if token in donor_all else 'no'} | {'yes' if token in target_all else 'no'} |")
+    lines += [
+        "",
         "## Findings",
         "",
+        f"- Required KGSL contract symbols absent from donor: **{len(missing_from_donor)}**.",
+        f"- Required KGSL contract symbols absent from target: **{len(missing_from_target)}**.",
         f"- Required downstream symbols found in donor but absent from the selected target files: **{len(missing)}**.",
         "- The donor's SMMU implementation is substantially larger than the target's generic driver; replacing only enum values or adding a KGSL-side shim cannot implement the missing provider behavior.",
         "- The donor's Qualcomm io-pgtable implementation carries page-table quirks for upstream-hint and LLC-NWA attributes. These affect actual translation-table cache attributes and must be ported together with the SMMU provider.",
         "- The SCM aperture API must preserve the availability query, MP service command, SIP owner, context-bank register encoding, all four arguments, and secure-monitor return status.",
         "- Review donor Kconfig/Makefile closure, target struct/API differences, SDM845 DT binding, secure-context behavior, firmware availability, and all call-site lifecycle before any source transplant.",
+        "",
+        "## Required KGSL symbols also missing from donor",
+        "",
+    ]
+    lines.extend(f"- \`{x}\`" for x in missing_from_donor) if missing_from_donor else lines.append("- None.")
+    lines += [
         "",
         "## Target files absent or empty",
         "",
