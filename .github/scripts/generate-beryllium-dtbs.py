@@ -12,6 +12,7 @@ root = pathlib.Path(sys.argv[1])
 dts_dir = root / "arch/arm64/boot/dts/qcom"
 base_path = dts_dir / "sdm845-xiaomi-beryllium.dts"
 makefile = dts_dir / "Makefile"
+kgsl_overlay_path = pathlib.Path(__file__).resolve().parents[2] / ".github/overlays/beryllium-kgsl-overlay.dtsi"
 for path in (base_path, makefile):
     if not path.is_file():
         raise SystemExit(f"required DTS input missing: {path}")
@@ -29,13 +30,14 @@ if "qcom,enable-ahb-bus-workaround;" in base or "qcom,no-asid-retention;" in bas
 # Keep both exact identities until the target bootloader/FDT selection is
 # proven on the handset. Do not silently collapse one reference into the other.
 variants = (
-    ("sdm845-xiaomi-beryllium-p0-v2", 60, "0x20000", True),
-    ("sdm845-xiaomi-beryllium-p0-v2.1", 60, "0x20001", False),
-    ("sdm845-xiaomi-beryllium-p1-v2.1", 61, "0x20001", False),
-    ("sdm845-xiaomi-beryllium-p2-v2.1", 68, "0x20001", False),
-    ("sdm845-xiaomi-beryllium-p2-v2.1-gua", 62, "0x20001", False),
+    ("sdm845-xiaomi-beryllium-p0-v2", 60, "0x20000", True, False),
+    ("sdm845-xiaomi-beryllium-p0-v2.1", 60, "0x20001", False, False),
+    ("sdm845-xiaomi-beryllium-p1-v2.1", 61, "0x20001", False, False),
+    ("sdm845-xiaomi-beryllium-p2-v2.1", 68, "0x20001", False, False),
+    ("sdm845-xiaomi-beryllium-p2-v2.1-gua", 62, "0x20001", False, False),
+    ("sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl", 62, "0x20001", False, True),
 )
-for name, board_id, msm_rev, p0_v2 in variants:
+for name, board_id, msm_rev, p0_v2, kgsl in variants:
     text = base.replace("qcom,board-id = <69 0>;",
                         f"qcom,board-id = <{board_id} 0>;")
     text = text.replace("qcom,msm-id = <321 0x20001>;",
@@ -55,6 +57,10 @@ for name, board_id, msm_rev, p0_v2 in variants:
 	compatible = "qcom,gcc-sdm845-v2", "syscon";
 };
 """
+    if kgsl:
+        if not kgsl_overlay_path.is_file():
+            raise SystemExit(f"Missing KGSL DTB overlay: {kgsl_overlay_path}")
+        text += "\n\n" + kgsl_overlay_path.read_text()
     target = dts_dir / f"{name}.dts"
     target.write_text(text)
 
@@ -77,8 +83,10 @@ for name, board_id, msm_rev, p0_v2 in variants:
         'compatible = "qcom,gcc-sdm845-v2", "syscon";',
     )):
         raise SystemExit("P0 v2 special SoC deltas are incomplete")
+    if kgsl and ('compatible = "qcom,kgsl-3d0";' not in text or 'compatible = "qcom,gpu-gmu";' not in text):
+        raise SystemExit("KGSL GPU/GMU binding overlay is incomplete")
 
-print(f"PASS: generated {len(variants)} board DTS profiles from MP v2.1 base.")
+print(f"PASS: generated {len(variants) - 1} board identity profiles plus one separate KGSL P2 GUA test profile.")
 print("PASS: P2 v2.1 ArrowOS (0x44) and GUA (0x3e) identities are both retained.")
 print("PASS: P0 v2 includes the three exact 4.9 SPMI/SMMU/GCC deltas.")
 print("NOTE: panel/controller selection remains a separate profile-level task.")

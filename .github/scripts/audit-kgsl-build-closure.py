@@ -56,6 +56,10 @@ def main() -> int:
     pil_impl = root / "drivers/soc/qcom/peripheral-loader.c"
     ssr_config = "MSM_SUBSYSTEM_RESTART" in declared
     pil_config = "MSM_PIL" in declared
+    config_file = root / "out/.config"
+    config_text = config_file.read_text(errors="replace") if config_file.is_file() else ""
+    kgsl_config_match = re.search(r"^CONFIG_QCOM_KGSL=(\\w+)$", config_text, re.M)
+    kgsl_config = kgsl_config_match.group(1) if kgsl_config_match else "unset"
 
     makefiles = sorted(donor.rglob("Makefile")) + sorted(donor.rglob("Kbuild"))
     object_refs: dict[str, set[str]] = {}
@@ -103,6 +107,7 @@ def main() -> int:
         f"- SSR/PIL API call sites found in donor C files: {len(ssr_calls)}",
         f"- Target declares MSM_SUBSYSTEM_RESTART: {'yes' if ssr_config else 'no'}",
         f"- Target declares MSM_PIL: {'yes' if pil_config else 'no'}",
+        f"- CONFIG_QCOM_KGSL in out/.config: {kgsl_config}",
         f"- Target SSR public header present: {'yes' if ssr_header.is_file() else 'no'}",
         f"- Target SSR implementation present: {'yes' if ssr_impl.is_file() else 'no'}",
         f"- Target PIL implementation present: {'yes' if pil_impl.is_file() else 'no'}",
@@ -131,9 +136,11 @@ def main() -> int:
         "",
         "## Integration rule",
         "",
-        "Do not enable CONFIG_QCOM_KGSL until missing declarations and object references are reconciled, "
-        "UAPI/ION/DMA-BUF, SMMU, GMU, clocks, regulators, interconnect, LLCC, firmware and trace dependencies "
-        "are ported, and the complete driver builds against this exact 5.10 tree.",
+        "CONFIG_QCOM_KGSL=m is used as a compile gate after staging the downstream UAPI/header closure "
+        "and SDM845 GPUCC/GMU compatibility patch. A successful compile and static DTB audit do not certify "
+        "runtime: verify a630_gmu.bin, a630_sqe.fw and a630_zap firmware availability, PIL/SSR load order, "
+        "physical boot, rendering, suspend/resume and GPU thermal behavior before selecting the KGSL profile. "
+        "Secure GPU contexts remain disabled pending the qcom_scm secure-buffer API backport.",
     ]
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text("\n".join(lines) + "\n")

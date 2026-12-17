@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 if [[ $# -ne 2 ]]; then
-  echo "Usage: $0 <p0-v2|p0-v2.1|p1-v2.1|p2-v2.1|p2-v2.1-gua|mp-v2.1> <dtb>" >&2
+  echo "Usage: $0 <p0-v2|p0-v2.1|p1-v2.1|p2-v2.1|p2-v2.1-gua|p2-v2.1-gua-kgsl|mp-v2.1> <dtb>" >&2
   exit 2
 fi
 
@@ -31,7 +31,7 @@ case "$variant" in
     expected_board="68 0"
     expected_msm="321 131073"
     ;;
-  p2-v2.1-gua)
+  p2-v2.1-gua|p2-v2.1-gua-kgsl)
     expected_board="62 0"
     expected_msm="321 131073"
     ;;
