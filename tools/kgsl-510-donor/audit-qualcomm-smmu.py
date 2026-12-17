@@ -68,12 +68,13 @@ def main() -> int:
         "|---|---:|---:|---:|",
     ]
     donor_all, target_all = "", ""
+    target_missing_files = []
     for rel in FILES:
         d, t = read_tree(a.donor, rel), read_tree(a.target, rel)
         if not d:
             raise SystemExit(f"pinned donor file missing or empty: {rel}")
         if not t:
-            raise SystemExit(f"target file missing or empty; sparse checkout/API audit incomplete: {rel}")
+            target_missing_files.append(rel)
         donor_all += "\n" + d
         target_all += "\n" + t
         diff = list(difflib.unified_diff(d.splitlines(), t.splitlines(), fromfile="donor/"+rel, tofile="target/"+rel, lineterm=""))
@@ -98,9 +99,11 @@ def main() -> int:
         "- The SCM aperture API must preserve the availability query, MP service command, SIP owner, context-bank register encoding, all four arguments, and secure-monitor return status.",
         "- Review donor Kconfig/Makefile closure, target struct/API differences, SDM845 DT binding, secure-context behavior, firmware availability, and all call-site lifecycle before any source transplant.",
         "",
-        "## Missing target symbols",
+        "## Target files absent or empty",
         "",
     ]
+    lines.extend(f"- `{x}`" for x in target_missing_files) if target_missing_files else lines.append("- None.")
+    lines += ["", "## Missing target symbols", "",]
     lines.extend(f"- `{x}`" for x in missing) if missing else lines.append("- None in the audited files.")
     lines += [
         "",
