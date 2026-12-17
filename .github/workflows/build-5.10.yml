@@ -403,7 +403,8 @@ jobs:
           gzip -n -9 -c "$OUT_DIR/arch/arm64/boot/Image" > "$OUT_DIR/arch/arm64/boot/Image.gz"
           gzip -t "$OUT_DIR/arch/arm64/boot/Image.gz"
           gzip -cd "$OUT_DIR/arch/arm64/boot/Image.gz" | cmp - "$OUT_DIR/arch/arm64/boot/Image"
-          test -s "$OUT_DIR/drivers/gpu/msm/msm_kgsl.ko"
+          grep -qx "CONFIG_QCOM_KGSL=y" "$OUT_DIR/.config"
+          test -s "$OUT_DIR/vmlinux"
           EXP_DIR="$RUNNER_TEMP/SynThinkV1-KGSL-Experimental"
           AK3_DIR="$RUNNER_TEMP/AnyKernel3-KGSL"
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$AK3_DIR"
@@ -417,7 +418,7 @@ jobs:
           printf '%s\n' "EXPERIMENTAL KGSL: compile-tested only; do not flash unless manually validated." > "$EXP_DIR/EXPERIMENTAL-KGSL-README.txt"
           (cd "$EXP_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip" .)
           unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip"
-          echo "BUILD_PASSED: experimental msm_kgsl.ko compiled; runtime/boot still unvalidated." | tee kgsl-experimental-status.txt
+          echo "BUILD_PASSED: experimental KGSL built into vmlinux; runtime/boot still unvalidated." | tee kgsl-experimental-status.txt
 
       - name: Collect diagnostic build outputs
         if: always()
