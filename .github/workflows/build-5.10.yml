@@ -373,7 +373,7 @@ jobs:
           (cd "$PKG_DIR" && sha256sum Image.gz-dtb > Image.gz-dtb.sha256)
           bash -n "$PKG_DIR/anykernel.sh"
           bash packaging/anykernel3/audit-template.sh packaging/anykernel3
-          (cd "$PKG_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip" . -x '.git/*' 'README.md' '*placeholder*')
+          (cd "$PKG_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" . -x '.git/*' 'README.md' '*placeholder*')
           unzip -t "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip"
           unzip -l "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/anykernel-zip-contents.txt"
           unzip -p "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip" anykernel.sh | grep -Fq 'block=/dev/block/bootdevice/by-name/boot;'
@@ -383,6 +383,41 @@ jobs:
           echo "- AnyKernel3 recovery ZIP assembled with official installer, tools, LICENSE and Beryllium P2 v2.1 ArrowOS-profile Image.gz-dtb." >> "$GITHUB_STEP_SUMMARY"
           echo "- ZIP integrity and embedded kernel payload checks passed." >> "$GITHUB_STEP_SUMMARY"
           echo "- Flashing remains device-test gated: confirm target ROM/boot partition and boot on physical POCO F1 before declaring safe." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build isolated rebaseexp KGSL experimental variant
+        if: success()
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          export KERNEL_DIR="$GITHUB_WORKSPACE/kernel"
+          export OUT_DIR="$GITHUB_WORKSPACE/kernel/out-kgsl"
+          export TOOLCHAIN_DIR="$GITHUB_WORKSPACE/.toolchains/neutron-clang"
+          export TOOLCHAIN_BIN="$(find -L "$TOOLCHAIN_DIR" -maxdepth 5 -type f -name clang -perm /111 -print -quit | xargs dirname)"
+          export JOBS=2
+          export KGSL_EXPERIMENTAL=1
+          mkdir -p "$OUT_DIR/dist"
+          if ! bash .github/scripts/build-beryllium.sh 2>&1 | tee kgsl-experimental-build.log; then
+            echo "BUILD_FAILED: rebaseexp KGSL did not compile against Linux 5.10.3; no experimental ZIP emitted." | tee kgsl-experimental-status.txt
+            exit 0
+          fi
+          gzip -n -9 -c "$OUT_DIR/arch/arm64/boot/Image" > "$OUT_DIR/arch/arm64/boot/Image.gz"
+          gzip -t "$OUT_DIR/arch/arm64/boot/Image.gz"
+          gzip -cd "$OUT_DIR/arch/arm64/boot/Image.gz" | cmp - "$OUT_DIR/arch/arm64/boot/Image"
+          test -s "$OUT_DIR/drivers/gpu/msm/msm_kgsl.ko"
+          EXP_DIR="$RUNNER_TEMP/SynThinkV1-KGSL-Experimental"
+          AK3_DIR="$RUNNER_TEMP/AnyKernel3-KGSL"
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$AK3_DIR"
+          mkdir -p "$EXP_DIR"
+          cp -a "$AK3_DIR/META-INF" "$AK3_DIR/tools" "$EXP_DIR/"
+          cp "$AK3_DIR/LICENSE" "$EXP_DIR/LICENSE"
+          cp packaging/anykernel3/anykernel.sh "$EXP_DIR/anykernel.sh"
+          cp packaging/anykernel3/banner "$EXP_DIR/banner"
+          cp packaging/anykernel3/kernel_name "$EXP_DIR/kernel_name"
+          cat "$OUT_DIR/arch/arm64/boot/Image.gz" kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1.dtb > "$EXP_DIR/Image.gz-dtb"
+          printf '%s\n' "EXPERIMENTAL KGSL: compile-tested only; do not flash unless manually validated." > "$EXP_DIR/EXPERIMENTAL-KGSL-README.txt"
+          (cd "$EXP_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip" .)
+          unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip"
+          echo "BUILD_PASSED: experimental msm_kgsl.ko compiled; runtime/boot still unvalidated." | tee kgsl-experimental-status.txt
 
       - name: Collect diagnostic build outputs
         if: always()
