@@ -97,15 +97,32 @@ rb_c = root / "drivers/gpu/msm/adreno_ringbuffer.c"
 if not rb_h.is_file() or not rb_c.is_file():
     raise SystemExit("required Adreno ringbuffer profiling sources missing")
 rhs = rb_h.read_text()
+# The donor header is consumed by several KGSL translation units. Keep the
+# compatibility conversion explicit and fail closed if any other donor
+# header still embeds the removed 32-bit timespec type.
+legacy_fields = list((root / "drivers/gpu/msm").rglob("*.h"))
+legacy_fields = [p for p in legacy_fields if re.search(r"\\bstruct\\s+timespec\\s+[A-Za-z_]\\w*\\s*;", p.read_text(errors="replace"))]
+for header in legacy_fields:
+    text = header.read_text()
+    text, count = re.subn(r"\\bstruct\\s+timespec\\s+(utime)\\s*;", r"struct timespec64 \\1;", text)
+    if count == 0:
+        raise SystemExit(f"unreviewed legacy timespec field in {header}")
+    header.write_text(text)
+    if header == rb_h:
+        rhs = text
+if re.search(r"\\bstruct\\s+timespec\\s+[A-Za-z_]\\w*\\s*;", "\\n".join(p.read_text(errors="replace") for p in (root / "drivers/gpu/msm").rglob("*.h"))):
+    raise SystemExit("legacy struct timespec field remains in KGSL headers")
 if "struct timespec utime;" in rhs:
-    if rhs.count("struct timespec utime;") != 1:
-        raise SystemExit("unexpected number of legacy KGSL timespec fields")
-    rhs = rhs.replace("struct timespec utime;", "struct timespec64 utime;")
-if "struct timespec utime;" in rhs or "struct timespec64 utime;" not in rhs:
     raise SystemExit("Adreno profiling timestamp field was not ported")
+if "struct timespec64 utime;" not in rhs:
+    raise SystemExit("expected Adreno timespec64 field is missing")
 if "#include <linux/time64.h>" not in rhs:
-    rhs = rhs.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\n\n#include <linux/time64.h>", 1)
+    rhs = rhs.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\\n\\n#include <linux/time64.h>", 1)
 rb_h.write_text(rhs)
+rhs = rb_h.read_text()
+if "struct timespec utime;" in rhs or "struct timespec64 utime;" not in rhs:
+    raise SystemExit("Adreno profiling timestamp field failed post-write verification")
+rb_c = root / "drivers/gpu/msm/adreno_ringbuffer.c"
 rcs = rb_c.read_text()
 legacy_wallclock = "getnstimeofday(&time->utime);"
 native_wallclock = "ktime_get_real_ts64(&time->utime);"
@@ -116,9 +133,8 @@ if legacy_wallclock in rcs:
 if legacy_wallclock in rcs or native_wallclock not in rcs:
     raise SystemExit("Adreno profiling wall-clock accessor was not ported")
 if "#include <linux/timekeeping.h>" not in rcs:
-    rcs = rcs.replace("#include <linux/", "#include <linux/timekeeping.h>\n#include <linux/", 1)
+    rcs = rcs.replace("#include <linux/", "#include <linux/timekeeping.h>\\n#include <linux/", 1)
 rb_c.write_text(rcs)
-
 # Backport the Qualcomm accessor contract: /memory/ddr_device_type, one BE u32,\n# returning -ENOENT when the boot FDT does not provide it.
 fh = fdt_h.read_text()
 decl = "extern int of_fdt_get_ddrtype(void);"
