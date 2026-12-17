@@ -179,3 +179,12 @@ A first Linux 5.10-adapted driver source and idempotent staging helper have been
 The target 5.10 DSI header provides `mipi_dsi_dcs_write_buffer()` but not the newer `mipi_dsi_dcs_write_seq()` helper, so the staged source wraps the older API. This source is **not yet wired into the build script, compiled, or attached to an EBBG DTS**. It must not be treated as working panel support until CI compile and hardware timing/power validation pass. Local staging note: `/mnt/data/build384-audit/next-stage/EBBG_FT8719_PANEL_PORT_STAGING.md`.
 
 References: https://lists.openwall.net/linux-kernel/2022/06/01/315 and https://github.com/torvalds/linux/blob/v6.0/drivers/gpu/drm/panel/panel-ebbg-ft8719.c .
+
+
+## Tianma panel regulator-name mismatch corrected — 2026-12-17 03:24 UTC
+
+A source-to-driver comparison found that the Linux 5.10 Tianma panel driver requests regulator consumer name `vddio`, but the Beryllium DTS spelled the property `vddi0-supply` (zero instead of the letter 'o'). That mismatch could leave the panel driver's I/O rail unresolved even though the DTS compiled. The build preparation now rewrites it to `vddio-supply` and asserts that the panel's `vddio`, `vddpos`, and `vddneg` rails match the driver's consumer names. It also asserts the NVT hardware I2C address `0x62` and the driver's separate firmware dummy address `0x01`.
+
+- Fix commit: `3dd4588e0129da805902203a6c6f3b8d1e6cfc58`.
+- Build with EBBG FT8719 panel integration and corrected Tianma regulator name: https://github.com/synarwars/SynThink-5.10/actions/runs/49965974758 (queued at checkpoint).
+- This is a static source-contract fix; regulator voltage/load and actual panel operation still require hardware testing.
