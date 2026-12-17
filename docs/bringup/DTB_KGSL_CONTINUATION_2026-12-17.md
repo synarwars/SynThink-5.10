@@ -88,3 +88,21 @@ Commits:
 - `7a80dda` integrates the new audit into CI and its downloadable artifact.
 
 The audit is intentionally strict. If the fixed ranges, pool compatibles or dynamic sizes do not match the golden manifest, the build stops before compiling a DTB. Root compatible/model and the panel/touch alternatives remain separate unresolved contracts. The next build must prove the DTS parses, all five generated DTBs retain the expected memory map, and the report is packaged; no device boot is claimed.
+
+
+## Additional GUA Linux 4.9 reference — P2 identity conflict
+
+The separate supplied `boot-4.9-gua.img` was unpacked and its five appended FDTs were inspected directly. Its P2 v2.1 FDT reports board-id `0x3e` (MSM `0x141/0x20001`), while the independently audited ArrowOS 13 boot image reports P2 v2.1 as board-id `0x44`. The GUA reference's P0 v2, P0 v2.1, P1 v2.1 and MP v2.1 identities are `0x3c/0x20000`, `0x3c/0x20001`, `0x3d/0x20001` and `0x45/0x20001`.
+
+Both P2 identities are now represented as separate generated DTBs: `p2-v2.1` (ArrowOS `0x44`) and `p2-v2.1-gua` (GUA `0x3e`). The build must not guess which P2 identity the target bootloader selects. The physical device's selected FDT/board tuple remains the final discriminator.
+
+The five GUA golden FDTs also show the same normalized hardware payload across P0 v2.1, P1 v2.1, P2 v2.1 and MP v2.1 after root identity fields are excluded; P0 v2 is the only distinct profile and retains the expected revision-specific differences. This independently supports shared DTS payloads for the four v2.1 variants, but does not prove 5.10 driver compatibility or physical boot.
+
+Reference FDT SHA-256:
+- GUA P2 v2.1 (board-id 0x3e): `46f091ab0a75423c1f0d776afc1b0f27d06e051dad5ec2c360a6fb3acca44801`
+- GUA P1 v2.1 (board-id 0x3d): `ed8f893d31c337fd2259cf5964fdca9e67e36d83bdd2a5c30c6f8d37eb06597a`
+- GUA P0 v2 (board-id 0x3c, MSM rev 0x20000): `3a1a04250ebbefc4e8fd3d596f2d63c960dab18c6f4c3223c46ae11919e32010`
+- GUA MP v2.1 (board-id 0x45): `154b99ff64e0b3ab508f4857cafb03c3abeac5f6b8a8551221ff9d19b67dd41f`
+- GUA P0 v2.1 (board-id 0x3c): `092a780ee3903b55bc9ae47b8e53e9dbb80b12a198fe36ab9aa3aed8a463958c`
+
+The source archive is an extracted CI artifact from run `50075288383`, artifact `17127220725`; this is a provenance record, not a permanent substitute for archiving the original boot image and FDT bytes.

@@ -50,3 +50,5 @@ Compilation is not physical boot validation. No boot success may be claimed unti
 - [KGSL ZAP / PIL / SSR dependency port plan](KGSL_ZAP_PIL_SSR_PORT_PLAN_2026-12-17.md)
 
 - [Beryllium panel/touch ROM contract audit](BERYLLIUM_PANEL_TOUCH_ROM_CONTRACT_2026-12-17.md)
+
+- [DTB/KGSL continuation and dual P2 reference identities](DTB_KGSL_CONTINUATION_2026-12-17.md)

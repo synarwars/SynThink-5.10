@@ -492,6 +492,7 @@ bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p0-v2 "$DTB_DIR/sdm845-xiaomi-berylli
 bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p0-v2.1 "$DTB_DIR/sdm845-xiaomi-beryllium-p0-v2.1.dtb"
 bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p1-v2.1 "$DTB_DIR/sdm845-xiaomi-beryllium-p1-v2.1.dtb"
 bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p2-v2.1 "$DTB_DIR/sdm845-xiaomi-beryllium-p2-v2.1.dtb"
+bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p2-v2.1-gua "$DTB_DIR/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb"
 
 VMLINUX="$OUT_DIR/vmlinux"
 IMAGE="$OUT_DIR/arch/arm64/boot/Image"
@@ -511,7 +512,7 @@ cp "$IMAGE" "$OUT_DIR/dist/Image"
 cp "$DTB" "$OUT_DIR/dist/"
 mkdir -p "$OUT_DIR/dist/arch/arm64/boot/dts/qcom"
 cp "$DTB" "$OUT_DIR/dist/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-for variant in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1; do
+for variant in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1 p2-v2.1-gua; do
   variant_dtb="$DTB_DIR/sdm845-xiaomi-beryllium-$variant.dtb"
   test -s "$variant_dtb"
   cp "$variant_dtb" "$OUT_DIR/dist/"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the five POCO F1 board DT sources from the reviewed MP v2.1 base."""
+"""Generate Beryllium board DT sources from the reviewed MP v2.1 base."""
 from __future__ import annotations
 
 import pathlib
@@ -24,13 +24,16 @@ if base.count("qcom,msm-id = <321 0x20001>;") != 1:
 if "qcom,enable-ahb-bus-workaround;" in base or "qcom,no-asid-retention;" in base:
     raise SystemExit("MP v2.1 base unexpectedly contains P0 v2-only SPMI/SMMU flags")
 
-# Values are taken from the ROM golden FDT matrix. P2 is 0x44 (decimal 68),
-# not the older erroneous 0x3e (decimal 62).
+# Two independently supplied Beryllium Linux 4.9 references disagree on
+# P2 v2.1 board-id: ArrowOS reports 0x44; boot-4.9-gua reports 0x3e.
+# Keep both exact identities until the target bootloader/FDT selection is
+# proven on the handset. Do not silently collapse one reference into the other.
 variants = (
     ("sdm845-xiaomi-beryllium-p0-v2", 60, "0x20000", True),
     ("sdm845-xiaomi-beryllium-p0-v2.1", 60, "0x20001", False),
     ("sdm845-xiaomi-beryllium-p1-v2.1", 61, "0x20001", False),
     ("sdm845-xiaomi-beryllium-p2-v2.1", 68, "0x20001", False),
+    ("sdm845-xiaomi-beryllium-p2-v2.1-gua", 62, "0x20001", False),
 )
 for name, board_id, msm_rev, p0_v2 in variants:
     text = base.replace("qcom,board-id = <69 0>;",
@@ -75,7 +78,7 @@ for name, board_id, msm_rev, p0_v2 in variants:
     )):
         raise SystemExit("P0 v2 special SoC deltas are incomplete")
 
-print("PASS: generated four board DTS profiles from MP v2.1 base.")
-print("PASS: P2 v2.1 uses the ROM-confirmed board-id 0x44.")
+print(f"PASS: generated {len(variants)} board DTS profiles from MP v2.1 base.")
+print("PASS: P2 v2.1 ArrowOS (0x44) and GUA (0x3e) identities are both retained.")
 print("PASS: P0 v2 includes the three exact 4.9 SPMI/SMMU/GCC deltas.")
 print("NOTE: panel/controller selection remains a separate profile-level task.")
