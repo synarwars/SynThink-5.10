@@ -28,7 +28,7 @@ if legacy_time in rh:
 if modern_time not in rh:
     raise SystemExit("KGSL submit-time field is neither expected timespec nor timespec64")
 if "#include <linux/time64.h>" not in rh:
-    rh = rh.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\\n\\n#include <linux/time64.h>", 1)
+    rh = rh.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\n\n#include <linux/time64.h>", 1)
 if "#include <linux/time64.h>" not in rh:
     raise SystemExit("KGSL timespec64 definition header was not included")
 ringbuffer_h.write_text(rh)
