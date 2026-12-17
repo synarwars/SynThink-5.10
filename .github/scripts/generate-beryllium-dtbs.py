@@ -32,13 +32,14 @@ if "qcom,enable-ahb-bus-workaround;" in base or "qcom,no-asid-retention;" in bas
 if not kgsl_overlay_path.is_file():
     raise SystemExit(f"Missing KGSL DTB overlay: {kgsl_overlay_path}")
 kgsl_overlay = kgsl_overlay_path.read_text()
+base_with_kgsl = base
 if 'compatible = "qcom,kgsl-3d0";' in base:
     if 'compatible = "qcom,gpu-gmu";' not in base:
         raise SystemExit("MP v2.1 base has a partial KGSL overlay")
 else:
-    base_path.write_text(base.rstrip() + "\\n\\n" + kgsl_overlay)
-    base = base_path.read_text()
-if 'compatible = "qcom,kgsl-3d0";' not in base or 'compatible = "qcom,gpu-gmu";' not in base:
+    base_with_kgsl = base.rstrip() + "\n\n" + kgsl_overlay
+    base_path.write_text(base_with_kgsl)
+if 'compatible = "qcom,kgsl-3d0";' not in base_with_kgsl or 'compatible = "qcom,gpu-gmu";' not in base_with_kgsl:
     raise SystemExit("MP v2.1 default DTB is missing the KGSL GPU/GMU binding")
 
 # Two independently supplied Beryllium Linux 4.9 references disagree on
