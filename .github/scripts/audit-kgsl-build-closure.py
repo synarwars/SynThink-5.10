@@ -136,11 +136,12 @@ def main() -> int:
         "",
         "## Integration rule",
         "",
-        "CONFIG_QCOM_KGSL=m is used as a compile gate after staging the downstream UAPI/header closure "
-        "and SDM845 GPUCC/GMU compatibility patch. A successful compile and static DTB audit do not certify "
-        "runtime: verify a630_gmu.bin, a630_sqe.fw and a630_zap firmware availability, PIL/SSR load order, "
-        "physical boot, rendering, suspend/resume and GPU thermal behavior before selecting the KGSL profile. "
-        "Secure GPU contexts remain disabled pending the qcom_scm secure-buffer API backport.",
+        "KGSL is intentionally held at CONFIG_QCOM_KGSL=n in the standard kernel while the donor API port "
+        "is incomplete. The staged source and isolated KGSL DTB are audit/test inputs only; no msm_kgsl.ko "
+        "may be shipped or loaded. After a real 5.10 API port and compile, verify a630_gmu.bin, a630_sqe.fw "
+        "and a630_zap firmware availability, PIL/SSR load order, physical boot, rendering, suspend/resume "
+        "and GPU thermal behavior before selecting the KGSL profile. Secure GPU contexts remain disabled "
+        "pending the qcom_scm secure-buffer API backport.",
     ]
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text("\n".join(lines) + "\n")
