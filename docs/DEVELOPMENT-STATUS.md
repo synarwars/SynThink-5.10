@@ -2,7 +2,7 @@
 
 Target: POCO F1 (beryllium, SDM845 / Adreno 630), ArrowOS 13 userspace/vendor baseline with Linux 4.9.337.
 
-Kernel target: Linux 5.10.3 source pinned at `8675b51ec28a3feafed4e230dd9f62f11b3d8903`; product/local version `SynThinkV1`. The goal is cross-version device compatibility, not replacing the ROM/vendor 4.9 kernel ABI wholesale. Vendor modules and firmware interfaces must be validated against the actual ArrowOS build.
+Kernel target: Linux 5.10.246 source pinned at `8675b51ec28a3feafed4e230dd9f62f11b3d8903`; product/local version `SynThinkV1`. The goal is cross-version device compatibility, not replacing the ROM/vendor 4.9 kernel ABI wholesale. Vendor modules and firmware interfaces must be validated against the actual ArrowOS build.
 
 ## Current CI facts
 
