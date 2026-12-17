@@ -188,3 +188,20 @@ A source-to-driver comparison found that the Linux 5.10 Tianma panel driver requ
 - Fix commit: `3dd4588e0129da805902203a6c6f3b8d1e6cfc58`.
 - Build with EBBG FT8719 panel integration and corrected Tianma regulator name: https://github.com/synarwars/SynThink-5.10/actions/runs/49965974758 (queued at checkpoint).
 - This is a static source-contract fix; regulator voltage/load and actual panel operation still require hardware testing.
+
+
+## Five-board DTS generation port staged — 2026-12-17 03:31 UTC
+
+The exact board matrix was compared against the five extracted ArrowOS 4.9 FDTs. The MP v2.1 profile is the common source; P2 v2.1, P1 v2.1 and P0 v2.1 differ only in root board-id/model, while P0 v2 additionally changes the root MSM revision plus three SoC properties: SPMI `qcom,enable-ahb-bus-workaround`, Apps SMMU `qcom,no-asid-retention`, and GCC compatible `qcom,gcc-sdm845-v2` (instead of v2.1).
+
+A reproducible generator has been committed:
+- `.github/scripts/generate-beryllium-dtbs.py` — generates the four missing DTS source files from the reviewed MP v2.1 base and appends the P0 v2-only SPMI/SMMU/GCC deltas.
+- `.github/scripts/build-beryllium.sh` — now invokes the generator, builds all five DTBs, validates each board/MSM identity, and exports all five to the diagnostics artifact with SHA256 entries.
+- `.github/scripts/verify-beryllium-dtb-matrix.sh` — changed from a permissive deferred-variant report to a strict five-DTB requirement and asserts P0 v2-only properties do not leak into the other profiles.
+- `.github/workflows/build-5.10.yml` — requires all five DTB files in the artifact and compiles the generator script.
+
+The latest validation/build pair is queued/running:
+- Build: https://github.com/synarwars/SynThink-5.10/actions/runs/49969166421
+- Patch Validation: https://github.com/synarwars/SynThink-5.10/actions/runs/49969166372
+
+**Status:** source generation and CI assertions are staged; do not mark the four additional DTBs complete until this build compiles them and their FDT identities/properties pass. This is board identity/revision porting only; it does not yet make separate Tianma/NVT and EBBG/FT8719 panel wiring profiles. The EBBG FT8719 DRM panel driver compiled in Build #388 but remains unattached to an EBBG-specific DTS profile.
