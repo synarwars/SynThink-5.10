@@ -51,12 +51,13 @@ def main() -> int:
     if "edt_ft5x06_disable_wakeup" not in driver:
         raise SystemExit("FT8719 wakeup cleanup helper must be applied before FT5452 gesture port")
 
-    driver = replace_once(
-        driver,
-        "#include <linux/module.h>\n",
-        "#include <linux/module.h>\n#include <linux/property.h>\n",
-        "property header",
-    )
+    if "#include <linux/property.h>" not in driver:
+        driver = replace_once(
+            driver,
+            "#include <linux/module.h>\\n",
+            "#include <linux/module.h>\\n#include <linux/property.h>\\n",
+            "property header",
+        )
     driver = replace_once(
         driver,
         "#define PMOD_REGISTER_OPMODE\t\t0xa5\n",
@@ -105,12 +106,13 @@ def main() -> int:
     )
     driver = replace_once(
         driver,
-        "struct edt_i2c_chip_data {\n\tint  max_support_points;\n};\n",
-        "struct edt_i2c_chip_data {\n"
-        "\tint  max_support_points;\n"
-        "\tbool has_wake_gestures;\n"
-        "};\n\n"
-        "static void edt_ft5x06_ts_report_gesture(struct edt_ft5x06_ts_data *tsdata);\n",
+        "struct edt_i2c_chip_data {\\n\\tint  max_support_points;\\n\\tbool has_gesture;\\n};\\n",
+        "struct edt_i2c_chip_data {\\n"
+        "\\tint  max_support_points;\\n"
+        "\\tbool has_gesture;\\n"
+        "\\tbool has_wake_gestures;\\n"
+        "};\\n\\n"
+        "static void edt_ft5x06_ts_report_gesture(struct edt_ft5x06_ts_data *tsdata);\\n",
         "chip gesture capability field",
     )
     driver = replace_once(
