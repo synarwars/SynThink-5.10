@@ -72,3 +72,9 @@ GitHub is the authoritative project source for this session. No writable local c
 ### Immediate next action
 
 Run the Beryllium build workflow against the current `main` head after the SSR/PIL compile-gate change. Review the new build log and artifact, then proceed with the KGSL dependency closure only if all three SSR/PIL modules and the six DTB identity checks pass. Do not enable KGSL or package a recovery ZIP on the strength of the earlier #396 run.
+
+
+## DTB artifact-integrity correction — commit 7553e1f
+
+- Fixed `.github/scripts/build-beryllium.sh` SHA256 manifest: the GUA P2 v2.1 DTB was copied into `dist/` but omitted from the checksum command. It is now included, and the success message correctly states that six DTBs are verified.
+- This is a build-script correctness fix only. The updated script has not yet been executed by CI; the next Beryllium build must verify the new checksum manifest and six DTB artifacts.
