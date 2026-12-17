@@ -135,3 +135,15 @@ The following remain open and are not upgraded by this run:
 - Physical boot, suspend/resume, thermals, storage encryption, USB transfer/OTG, audio, modem and long-duration stability are not tested.
 
 Next gate: board revision + semantic reserved-memory + bootloader DTB handoff. Do not start broad optional tuning or claim no-stutter until the boot-critical and vendor ABI gates are closed.
+
+
+## Latest continuation — Build #343 and LZ4 guard verified (2026-12-17 00:34 UTC)
+
+- Build #343 ([run 49938424465](https://github.com/synarwars/SynThink-5.10/actions/runs/49938424465)) and patch validation #110 ([run 49938409165](https://github.com/synarwars/SynThink-5.10/actions/runs/49938409165)) both completed successfully.
+- Build job completed the kernel compile, config/output/checksum checks, available Beryllium DTB identity validation and diagnostic artifact upload.
+- Artifact ID `17064927557`, SHA-256 `98b853c3ff7f5f08bc8bf4067d06480e94ca4d5a8883ddb34bbf58e6a64416e0`.
+- The LZ4 kernel API audit now passes in the build. This is a compatibility guard, not an upstream LZ4 v1.10.0 source backport.
+- FT5452 DT2W, Android DT2S policy, full board/panel DTB matrix, KGSL/ION-DMA-BUF, camera/ISP, VIDC, SMB2/fuel-gauge/QNOVO/USB-PD, Magisk ramdisk validation, BakaSU runtime tests and physical boot remain open.
+- The build artifact is diagnostics, not a boot.img or recovery ZIP. Linux 5.10 does not inherit arbitrary Linux 4.9 vendor-module ABI compatibility. No flashable package is approved until exact ROM boot inputs, board selection, installer rollback and device validation are complete.
+
+See [the detailed continuation checkpoint](CONTINUATION_STATUS_2026-12-17_0034.md).
