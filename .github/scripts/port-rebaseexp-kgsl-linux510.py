@@ -135,6 +135,40 @@ if legacy_wallclock in rcs or native_wallclock not in rcs:
 if "#include <linux/timekeeping.h>" not in rcs:
     rcs = rcs.replace("#include <linux/", "#include <linux/timekeeping.h>\\n#include <linux/", 1)
 rb_c.write_text(rcs)
+
+# Port the second A6xx wall-clock timestamp site used by the HWSCHED HFI trace.
+hfi_c = root / "drivers/gpu/msm/adreno_a6xx_hwsched_hfi.c"
+if not hfi_c.is_file():
+    raise SystemExit("required A6xx HWSCHED HFI source missing")
+hfi = hfi_c.read_text()
+if legacy_wallclock in hfi:
+    if hfi.count(legacy_wallclock) != 1:
+        raise SystemExit("unexpected number of HWSCHED getnstimeofday call sites")
+    hfi = hfi.replace(legacy_wallclock, native_wallclock)
+if legacy_wallclock in hfi or native_wallclock not in hfi:
+    raise SystemExit("A6xx HWSCHED wall-clock accessor was not ported")
+if "#include <linux/timekeeping.h>" not in hfi:
+    hfi = hfi.replace("#include <linux/", "#include <linux/timekeeping.h>\n#include <linux/", 1)
+hfi_c.write_text(hfi)
+
+# Snapshot timestamp is elapsed seconds since boot; use the native accessor.
+snap_c = root / "drivers/gpu/msm/kgsl_snapshot.c"
+if not snap_c.is_file():
+    raise SystemExit("required KGSL snapshot source missing")
+snap = snap_c.read_text()
+snap = snap.replace("\tstruct timespec boot;\n", "")
+legacy_boot = "\tgetboottime(&boot);\n\tsnapshot->timestamp = get_seconds() - boot.tv_sec;"
+native_boot = "\tsnapshot->timestamp = ktime_get_boottime_seconds();"
+if legacy_boot in snap:
+    snap = snap.replace(legacy_boot, native_boot)
+if "struct timespec boot;" in snap or "getboottime(&boot)" in snap or "get_seconds() - boot.tv_sec" in snap:
+    raise SystemExit("KGSL snapshot still uses legacy boot-time APIs")
+if native_boot.strip() not in snap:
+    raise SystemExit("KGSL snapshot boottime conversion missing")
+if "#include <linux/timekeeping.h>" not in snap:
+    snap = snap.replace("#include <linux/", "#include <linux/timekeeping.h>\n#include <linux/", 1)
+snap_c.write_text(snap)
+
 # Backport the Qualcomm accessor contract: /memory/ddr_device_type, one BE u32,\n# returning -ENOENT when the boot FDT does not provide it.
 fh = fdt_h.read_text()
 decl = "extern int of_fdt_get_ddrtype(void);"
@@ -268,6 +302,11 @@ assert "struct timespec utime;" not in rb_h.read_text()
 assert "struct timespec64 utime;" in rb_h.read_text()
 assert "getnstimeofday(" not in rb_c.read_text()
 assert "ktime_get_real_ts64(&time->utime);" in rb_c.read_text()
+assert "ktime_get_real_ts64(&time->utime);" in hfi_c.read_text()
+assert "getnstimeofday(" not in hfi_c.read_text()
+assert "struct timespec boot;" not in snap_c.read_text()
+assert "getboottime(&boot)" not in snap_c.read_text()
+assert "ktime_get_boottime_seconds()" in snap_c.read_text()
 assert "mmap_sem" not in kgsl.read_text()
 assert "set_dma_ops(device->dev, NULL);" in kgsl.read_text()
 assert "place_marker(" not in kgsl.read_text()
