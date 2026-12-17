@@ -95,3 +95,19 @@ References:
 - Manager workflow: https://github.com/Baka-SU/BakaSU/actions/runs/47363854843
 - Manual hook checker: https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/tools/manual_hook_check.mk
 - Nightly manager debug artifact: https://nightly.link/Baka-SU/BakaSU/workflows/build-manager/main/Manager-debug.zip
+
+
+## Current verification supersedes earlier snapshot — 2026-12-17
+
+The historical "Current source findings" section above records the pre-transformation audit state. It is no longer the current build state: the deterministic transformer and patch are now applied in both validation and full-build jobs.
+
+- [x] Build #367 passed with `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, and the configured manual-hook options present in the final kernel config.
+- [x] Patch Validation #134 passed, including patch application in an isolated Linux 5.10.3 checkout.
+- [x] The full build's tagged BakaSU Kbuild checker and configured hook validation passed.
+- [ ] Physical-device manager detection, root grant/revoke, SELinux enforcing, module loading, reboot and suspend/resume remain untested.
+- [ ] Magisk ramdisk preservation and recovery rollback remain unverified; no boot.img or flashable ZIP exists yet.
+
+Build #367: https://github.com/synarwars/SynThink-5.10/actions/runs/49951276837  
+Patch Validation #134: https://github.com/synarwars/SynThink-5.10/actions/runs/49951276898
+
+Do not interpret the successful compile/checker as proof that BakaSU/ReSukiSU root works at runtime.
