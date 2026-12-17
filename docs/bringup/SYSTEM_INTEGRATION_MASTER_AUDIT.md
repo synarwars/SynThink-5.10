@@ -1,16 +1,22 @@
 # SynThink 5.10 system integration master audit
 
-## Latest verified checkpoint — Build #380 (2026-12-17 02:25 UTC)
+## Latest verified checkpoint — Build #388 (2026-12-17 03:25 UTC)
 
-- Build #380 PASS: https://github.com/synarwars/SynThink-5.10/actions/runs/49957767078
-- Patch Validation #148 PASS: https://github.com/synarwars/SynThink-5.10/actions/runs/49957767103
-- Framework source commit: `0fb850939ef9706a2b1b1eb34f376ee1114b3490`.
-- Artifact ID `17072423500`; archive SHA-256 `676de33329c5c427dab4b4fec8c83b177083326fa5421f5bdcd00099843012ee`.
-- ARM64 `Image`, `Image.gz`, `vmlinux`, MP v2.1 DTB and config/inventory outputs exist. `Image.gz` gzip integrity and decompression round-trip passed; SHA-256 `1f582a88f646801ce3ee6501b27272403c6481a425d107f8cc656b9834e6b9d4`.
-- 74 warnings, 0 errors, high-attention bucket 0; 707 built-in inventory entries, 0 loadable modules. The Clang typecheck warnings and blk-mq alignment warning from Build #367 are gone.
-- A subsequent exact-site Clang cleanup is being tested by Build #383 (https://github.com/synarwars/SynThink-5.10/actions/runs/49959688014); Patch Validation #151 passed (https://github.com/synarwars/SynThink-5.10/actions/runs/49959716130). Do not count the cleanup as build-verified until #383 finishes.
-- The ROM workflow artifact was independently extracted. The working 4.9 boot image has header v1/page 4096, gzip kernel payload with five appended Beryllium DTBs. The five board profiles differ from MP v2.1 only by root board-id/model except P0 v2, which additionally changes SPMI workaround, SMMU ASID-retention and GCC compatible properties. Details and hashes: [ArrowOS 13 boot/touch audit](ARROWOS13_BOOT_AND_TOUCH_AUDIT_2026-12-17.md).
-- The 5.10 `Image.gz` remains only the gzip kernel; it is not yet the final appended five-DTB `Image.gz-dtb` or Android `boot.img`. No recovery ZIP or physical boot test exists.
+- Build #388 PASS: https://github.com/synarwars/SynThink-5.10/actions/runs/49965974758
+- Patch Validation #152 PASS: https://github.com/synarwars/SynThink-5.10/actions/runs/49965974732
+- Framework commit: `3dd4588e0129da805902203a6c6f3b8d1e6cfc58`.
+- Artifact ID `17076417980`, archive SHA-256 `ab6921eb95ca513cea001bc9b84308b5812880b6f82d9b68362fc3c8da135aab`.
+- Locally downloaded and inspected at `/mnt/data/SynThink-5.10-build-388.zip`, extracted to `/mnt/data/build384-audit/build-388/`.
+- `Image` 60,293,632 bytes; `Image.gz` 15,085,621 bytes; `vmlinux` 357,764,752 bytes. Gzip round-trip matches `Image` byte-for-byte. All nine portable checksums and `Image.gz.sha256` pass.
+- One MP v2.1 DTB passes identity: board-id `[69, 0]`, msm-id `[321, 131073]`, matching the ArrowOS 4.9 MP v2.1 identity.
+- Compiler inventory: 63 warnings, 0 errors, high-attention bucket 0. Built-in inventory 708 entries, loadable modules 0.
+- EBBG FT8719 DRM panel driver is now compiled and built-in. NVT and EDT drivers are built-in; BakaSU KSU integration is built-in. These are compile-time results, not runtime hardware validation.
+- `CONFIG_DRM_MSM=y`; `CONFIG_QCOM_KGSL` remains disabled. The KGSL donor remains staged for porting only.
+- LZ4 v1.10.0 is audited only; the production kernel codec has not been replaced.
+
+See [Build #388 result and release gates](BUILD_388_RESULT_2026-12-17.md) and [ArrowOS 13 boot/touch audit](ARROWOS13_BOOT_AND_TOUCH_AUDIT_2026-12-17.md).
+
+**Still not a boot/recovery release:** only MP v2.1 is built; four board variants and separate Tianma/NVT versus EBBG/FT8719 DTS profiles remain incomplete. KGSL/ION vendor ABI, camera/ISP, VIDC, charging/fuel-gauge/USB-PD, Magisk ramdisk and BakaSU runtime validation remain open. No boot.img, recovery ZIP, physical flash or device boot test exists.
 
 
 Updated: 2026-12-17 01:55 UTC  
