@@ -165,6 +165,9 @@ jobs:
           grep -Fq 'set_dma_ops(device->dev, NULL);' "$KERNEL_DIR/drivers/gpu/msm/kgsl.c"
           grep -Fq 'mmap_read_lock(current->mm);' "$KERNEL_DIR/drivers/gpu/msm/kgsl.c"
           grep -Fq 'of_fdt_get_ddrtype' "$KERNEL_DIR/include/linux/of_fdt.h"
+          grep -Fq '#include <linux/of_fdt.h>' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
+          grep -Fq 'dev_pm_qos_update_request(&dev->user_min_freq_req' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
+          ! grep -Eq 'event_mutex_(lock|unlock)|dev->(min_freq|max_freq)' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
           export TOOLCHAIN_DIR="$GITHUB_WORKSPACE/.toolchains/neutron-clang"
           export TOOLCHAIN_BIN="$(find -L "$TOOLCHAIN_DIR" -maxdepth 5 -type f -name clang -perm /111 -print -quit | xargs dirname)"
           export JOBS=2
