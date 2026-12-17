@@ -43,6 +43,23 @@ def forbid(label: str, body: str, tokens: tuple[str, ...]) -> None:
     print(f"PASS {label}: forbidden key injection absent")
 
 
+def initializer(source: str, name: str) -> str:
+    marker = name + " = {"
+    pos = source.find(marker)
+    if pos < 0:
+        raise SystemExit(f"missing initializer: {name}")
+    brace = source.find("{", pos)
+    depth = 0
+    for i in range(brace, len(source)):
+        if source[i] == "{":
+            depth += 1
+        elif source[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[brace + 1:i]
+    raise SystemExit(f"unterminated initializer: {name}")
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         raise SystemExit("usage: audit-touch-wake.py KERNEL_SOURCE")
@@ -68,6 +85,20 @@ def main() -> int:
         "KEY_WAKEUP", "goto xfer_error",
     ))
     forbid("NVT gesture event", nvt_report, ("KEY_POWER",))
+
+    ft5452_data = initializer(fts, "edt_ft5452_data")
+    ft8719_data = initializer(fts, "edt_ft8719_data")
+    require("FT5452 remains non-gesture until its protocol is proven", ft5452_data, (
+        ".max_support_points = 5",
+    ))
+    forbid("FT5452 match data", ft5452_data, (".has_gesture = true",))
+    require("FT8719 alone enables the audited gesture protocol", ft8719_data, (
+        ".max_support_points = 10", ".has_gesture = true",
+    ))
+    require("FT5452/FT8719 OF matches remain distinct", fts, (
+        '"focaltech,ft5452", .data = &edt_ft5452_data',
+        '"focaltech,ft8719", .data = &edt_ft8719_data',
+    ))
 
     fts_suspend = function_body(fts, "edt_ft5x06_ts_suspend")
     fts_resume = function_body(fts, "edt_ft5x06_ts_resume")
