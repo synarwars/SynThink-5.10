@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           git clone --filter=blob:none --no-checkout --depth=1 https://github.com/facebookincubator/oculus-linux-kernel.git donor
           git -C donor sparse-checkout init --cone
-          git -C donor sparse-checkout set drivers/gpu/msm include drivers/devfreq drivers/staging/oculus/include arch/arm64/include
+          git -C donor sparse-checkout set drivers/gpu/msm drivers/iommu drivers/firmware include drivers/devfreq drivers/staging/oculus/include arch/arm64/include
           git -C donor fetch --depth=1 origin dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f
           git -C donor checkout --detach FETCH_HEAD
           test "$(git -C donor rev-parse HEAD)" = "dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f"
@@ -34,7 +34,7 @@ jobs:
           set -euo pipefail
           git clone --filter=blob:none --no-checkout --depth=1 https://github.com/pundiramit/linux.git target
           git -C target sparse-checkout init --cone
-          git -C target sparse-checkout set drivers/gpu include drivers/devfreq arch/arm64/include
+          git -C target sparse-checkout set drivers/gpu drivers/iommu drivers/firmware include drivers/devfreq arch/arm64/include
           git -C target fetch --depth=1 origin 8675b51ec28a3feafed4e230dd9f62f11b3d8903
           git -C target checkout --detach FETCH_HEAD
           test "$(git -C target rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
@@ -44,8 +44,10 @@ jobs:
           set -euo pipefail
           python3 -m py_compile tools/kgsl-510-donor/audit.py
           python3 tools/kgsl-510-donor/audit.py donor target --out out/kgsl-510-donor-audit
+          python3 tools/kgsl-510-donor/audit-qualcomm-smmu.py donor target --out out/kgsl-510-donor-audit
           test -s out/kgsl-510-donor-audit/kgsl-510-donor-audit.md
           test -s out/kgsl-510-donor-audit/kgsl-510-donor-manifest.txt
+          test -s out/kgsl-510-donor-audit/qualcomm-smmu-scm-donor-audit.md
 
       - name: Upload donor comparison
         uses: actions/upload-artifact@v4
