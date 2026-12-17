@@ -2,7 +2,7 @@ name: Validate Beryllium compatibility patches
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "bringup/beryllium-p0v2-spmi-smmu"]
     paths:
       - ".github/patches/beryllium/**"
       - "patches/beryllium/**"
@@ -42,7 +42,7 @@ jobs:
           set -x
           bash -n .github/scripts/build-beryllium.sh
           bash packaging/anykernel3/audit-template.sh
-          python3 -m py_compile .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
+          python3 -m py_compile .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py .github/scripts/apply-p0v2-hardware-fixups.py
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0003-edt-ft5452-ft8719-compatible.patch"
@@ -103,6 +103,13 @@ jobs:
           grep -Fq 'typeof(x) __dummy2 = (typeof(x))0;' kernel/include/linux/typecheck.h
           ! grep -Fq 'typeof(x) __dummy2;' kernel/include/linux/typecheck.h
           python3 .github/scripts/apply-clang-warning-cleanups.py kernel
+          python3 .github/scripts/apply-p0v2-hardware-fixups.py kernel
+          grep -Fq 'qcom,no-asid-retention' kernel/drivers/iommu/arm/arm-smmu/arm-smmu.c
+          grep -Fq 'ARM_SMMU_CB_S1_TLBIALL, 0' kernel/drivers/iommu/arm/arm-smmu/arm-smmu.c
+          grep -Fq 'qcom,enable-ahb-bus-workaround' kernel/drivers/spmi/spmi-pmic-arb.c
+          grep -Fq 'readl_relaxed(pmic_arb->cnfg + SPMI_PROTOCOL_IRQ_STATUS)' kernel/drivers/spmi/spmi-pmic-arb.c
+          grep -Fq 'qcom,no-asid-retention:' kernel/Documentation/devicetree/bindings/iommu/arm,smmu.yaml
+          grep -Fq 'qcom,enable-ahb-bus-workaround' kernel/Documentation/devicetree/bindings/spmi/qcom,spmi-pmic-arb.txt
           python3 .github/scripts/apply-ft5452-gestures.py kernel
           python3 .github/scripts/audit-touch-wake.py kernel
           grep -Fq '{ .compatible = "novatek,nt36672a" }' kernel/drivers/input/touchscreen/nt36xxx.c
