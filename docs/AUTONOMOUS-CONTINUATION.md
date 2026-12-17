@@ -25,3 +25,10 @@ The runner is an autonomous CI/build-and-audit action, not an autonomous kernel 
 8. Build exactly one SynThinkV1 Beryllium AnyKernel3 ZIP, validate its contents and SHA-256, then test recovery install and physical boot on the intended Linux 4.9.337 ROM.
 
 A green CI build and ZIP audit still do not prove physical boot. Never flash an unverified candidate without a known-good boot image and recovery backup.
+
+
+## Latest checkpoint
+
+The latest Actions recheck still shows kernel build #522 failed; patch-validation #243 passed but does not compile or boot the kernel. No autonomous scheduled run or new recovery ZIP is verified yet. Confirm actual execution in Actions run history rather than assuming the cron has fired.
+
+The build workflow intentionally requires KGSL and fails closed rather than producing a reduced GPU-disabled image. The first unresolved compile boundary is the Qualcomm IOMMU/SMMU/SCM provider contract. The next source change must implement provider-side domain attributes and fault-reason propagation, the real KGSL aperture SCM service, and required io-pgtable quirks against the pinned Linux 5.10 tree. Do not add enum-only aliases or no-op SCM stubs.
