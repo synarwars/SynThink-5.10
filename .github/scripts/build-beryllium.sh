@@ -277,6 +277,8 @@ echo "KVM CLIDR descriptor initialization patch verified."
 # Enforce the NVT, FT8719 and FT5452 wake protocol separation before Kconfig/build.
 python3 "$SCRIPT_DIR/audit-touch-wake.py" "$KERNEL_DIR" --output "$OUT_DIR/dist/touch-wake-audit.md"
 
+# Add the PMI8998 WLED backlight node using the 5.10 qcom,pmi8998-wled binding.
+python3 "$SCRIPT_DIR/apply-beryllium-wled.py" "$KERNEL_DIR"
 # Stage the EBBG FT8719 DSI panel driver as a separate build capability.
 # Its EBBG DTS profile remains a separate bring-up gate; generic Tianma stays selected.
 python3 "$SCRIPT_DIR/apply-ebbg-ft8719-panel.py" "$KERNEL_DIR"
@@ -404,6 +406,8 @@ bash scripts/config --file "$OUT_DIR/.config" --enable BFQ_GROUP_IOSCHED
 # Android 13 bpfloader requires the eBPF JIT and its sysctl interfaces.
 bash scripts/config --file "$OUT_DIR/.config" --enable BPF_JIT
 bash scripts/config --file "$OUT_DIR/.config" --enable I2C
+bash scripts/config --file "$OUT_DIR/.config" --enable BACKLIGHT_CLASS_DEVICE
+bash scripts/config --file "$OUT_DIR/.config" --enable BACKLIGHT_QCOM_WLED
 bash scripts/config --file "$OUT_DIR/.config" --enable TOUCHSCREEN_EDT_FT5X06
 # Enable the Qualcomm TSENS driver used by the SDM845 thermal-sensor nodes.
 # QCOM_TSENS depends on QCOM_QFPROM, enabled by the Beryllium defconfig.
@@ -484,7 +488,7 @@ done
 
 # Core Android + Qualcomm + ROM filesystem/encryption requirements.
 for symbol in \
-  MODULES KSU KSU_MANUAL_HOOK KSU_MANUAL_HOOK_AUTO_SETUID_HOOK KSU_MANUAL_HOOK_AUTO_INITRC_HOOK KSU_MANUAL_HOOK_AUTO_INPUT_HOOK SWAP ZSMALLOC ZRAM BLK_DEV_INITRD RD_GZIP DEVTMPFS DEVTMPFS_MOUNT TMPFS TMPFS_XATTR TMPFS_POSIX_ACL OVERLAY_FS SECCOMP SECCOMP_FILTER KPROBES KPROBE_EVENTS TRACING KALLSYMS KALLSYMS_ALL HAVE_KPROBES ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 \
+  MODULES KSU KSU_MANUAL_HOOK KSU_MANUAL_HOOK_AUTO_SETUID_HOOK KSU_MANUAL_HOOK_AUTO_INITRC_HOOK KSU_MANUAL_HOOK_AUTO_INPUT_HOOK SWAP ZSMALLOC ZRAM BLK_DEV_INITRD RD_GZIP DEVTMPFS DEVTMPFS_MOUNT TMPFS TMPFS_XATTR TMPFS_POSIX_ACL OVERLAY_FS SECCOMP SECCOMP_FILTER KPROBES KPROBE_EVENTS TRACING KALLSYMS KALLSYMS_ALL HAVE_KPROBES ARCH_QCOM ANDROID DRM_MSM SDM_GPUCC_845 BACKLIGHT_CLASS_DEVICE BACKLIGHT_QCOM_WLED \
   EXT4_FS EXT4_FS_SECURITY F2FS_FS VFAT_FS \
   BLOCK BLK_CGROUP BLK_DEV_LOOP IOSCHED_BFQ BFQ_GROUP_IOSCHED MMC MMC_BLOCK MMC_SDHCI MMC_SDHCI_PLTFM MMC_SDHCI_MSM SYSFS CRYPTO CRYPTO_LZO CRYPTO_LZ4 \
   BLK_DEV_DM DM_VERITY DM_VERITY_AVB DM_CRYPT DM_DEFAULT_KEY \
