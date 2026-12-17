@@ -1,0 +1,35 @@
+# SynThinkV1 Linux 5.10 — Development and Validation Status
+
+Target: POCO F1 (beryllium, SDM845 / Adreno 630), ArrowOS 13 userspace/vendor baseline with Linux 4.9.337.
+
+Kernel target: Linux 5.10.3 source pinned at `8675b51ec28a3feafed4e230dd9f62f11b3d8903`; product/local version `SynThinkV1`. The goal is cross-version device compatibility, not replacing the ROM/vendor 4.9 kernel ABI wholesale. Vendor modules and firmware interfaces must be validated against the actual ArrowOS build.
+
+## Current CI facts
+
+- Build run #494 / commit `9f7da1d2c8a1096e1013898542b2c749fd647384`: failed while compiling the RebaseExp KGSL donor.
+- Confirmed compiler failures in `drivers/gpu/msm/kgsl.c`: missing declaration for `arch_setup_dma_ops`, and malformed multiline `trace_printk` generated from the marker rewrite.
+- These failures exposed two incorrect transformations. The DMA reset must preserve the donor's `set_dma_ops(device->dev, NULL)` semantics using Linux 5.10's `linux/dma-map-ops.h` inline helper; calling `arch_setup_dma_ops()` is not equivalent. Marker conversion must not inject a literal newline into a C string.
+- Follow-up commits on `main` repair the KGSL porting script. A new CI run is required to prove the fixes compile; no successful KGSL build or recovery ZIP is claimed yet.
+- Earlier steps in run #494 passed: toolchain install, pinned Linux 5.10 source checkout, LZ4 v1.10.0 source audit/fetch, pinned Qualcomm SSR/PIL donor fetch, and RebaseExp archive integrity/staging.
+
+## Work completed / staged (not equivalent to device validation)
+
+- Beryllium-specific DTB profile generation and identity-based recovery selection are present in the build framework. Six candidate DTBs are packaged by the workflow design; the installer is expected to select exactly one from detected board identity.
+- Reserved-memory/XBL adjustments, PMI8998 WLED node integration, and Beryllium display/touch panel descriptions are staged in scripts and DT overlays. Exact hardware identity and panel wiring still need handset confirmation.
+- NT36672A/NVT, EDT FT5452 and FT8719 driver matching, optional IOVCC power sequencing, and separate vendor gesture paths have compile-time/script audits. DT2W/DT2S must remain opt-in for the matching panel and be verified on-device; generic DTS must not enable an unverified controller.
+- BakaSU v4.2.0-rc3 manual-hook integration is staged in the build script. Magisk compatibility is not guaranteed by merely compiling the kernel; init/boot image, SELinux, module and root-manager tests remain.
+- LZ4 v1.10.0 is fetched at a pinned upstream commit and audited against Linux 5.10 call sites in CI. This is not yet evidence of a fully validated runtime compression/decompression path on device.
+
+## Blocking work
+
+1. Get the RebaseExp KGSL port compiling without dummy stubs; review mmap lock pairing, DMA-ops lifecycle, DDR FDT accessor semantics, and marker conversion. Then run KGSL build-closure, header-dependency, and DTB overlay audits.
+2. Validate KGSL/Adreno 630 runtime integration with the Beryllium GPU power, GMU, RPMh/OPP, interconnect, SMMU/IOMMU, clocks, regulators, firmware and devfreq dependencies. Never claim functional GPU acceleration from `CONFIG_QCOM_KGSL=y` alone.
+3. Validate all DTB profiles against authoritative Beryllium board/revision IDs and vendor DTBs, including memory reservations, display/WLED, touch, camera and peripheral nodes.
+4. Close remaining platform integration for display/DSI, NVT/FTS touch and gestures, camera/ISP/VIDC, USB gadget/MTP/host, charging/battery/PMIC, thermal sensors/cooling, CPU cpufreq/idle, memory reclaim/zram/LZ4, suspend/resume and storage.
+5. Audit module closure and ensure required vendor-facing modules are built-in or included in the one boot ZIP with correct dependencies and load ordering. Verify root hooks for BakaSU and Magisk-compatible boot behavior.
+6. Produce exactly one `SynThinkV1-beryllium-AnyKernel3.zip`; verify archive integrity, installer syntax, target block resolution, backup/restore safety, board-ID selection, Image.gz and DTB payloads. Include SHA-256.
+7. Only after CI and static checks pass, perform recovery flash and handset tests: first boot, display/backlight, touch, GPU rendering, camera, USB data/charging, thermal/load, memory pressure, suspend/resume, reboot and root. A CI ZIP is a test candidate, not a guarantee of boot.
+
+## Safety / release rule
+
+Do not publish or label an artifact flash-ready while the KGSL-enabled build or ZIP validation is failing. Do not overwrite vendor firmware or vendor partitions as part of the kernel installer. Preserve a known-good boot image and recovery backup before device testing. Physical boot and runtime validation must be recorded separately from compile/ZIP validation.
