@@ -125,7 +125,7 @@ def main() -> int:
         "FT5452 gesture IRQ dispatch",
     )
 
-    helper_anchor = "\\treturn rdbuf[0];\\n}\\n\\nstruct edt_ft5x06_attribute {"
+    helper_anchor = "\treturn rdbuf[0];\n}\n\nstruct edt_ft5x06_attribute {"
     helper_code = """\treturn rdbuf[0];
 }
 
