@@ -8,6 +8,13 @@ import sys
 
 def classify(message):
     m = message.lower()
+    # Clang 24 diagnoses the intentionally uninitialized temporary created by
+    # the kernel's typecheck() macro when typeof(x) preserves const qualifiers.
+    # This is distinct from an uninitialized value read by kernel code.
+    if "default initialization of an object" in m and "typeof (" in m:
+        return "const-qualified typeof temporary (typecheck diagnostic)"
+    if "default initialization of an object" in m and "const member" in m:
+        return "const-member aggregate initialization diagnostic"
     if any(x in m for x in ("uninitialized", "uninitialised", "maybe-uninitialized", "uninit")):
         return "initialization / uninitialized-state"
     if any(x in m for x in ("array-bounds", "buffer-overflow", "stringop-overflow", "out of bounds")):
