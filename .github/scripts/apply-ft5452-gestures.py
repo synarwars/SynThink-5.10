@@ -106,13 +106,13 @@ def main() -> int:
     )
     driver = replace_once(
         driver,
-        "struct edt_i2c_chip_data {\\n\\tint  max_support_points;\\n\\tbool has_gesture;\\n};\\n",
-        "struct edt_i2c_chip_data {\\n"
-        "\\tint  max_support_points;\\n"
-        "\\tbool has_gesture;\\n"
-        "\\tbool has_wake_gestures;\\n"
-        "};\\n\\n"
-        "static void edt_ft5x06_ts_report_gesture(struct edt_ft5x06_ts_data *tsdata);\\n",
+        "struct edt_i2c_chip_data {\n\tint  max_support_points;\n\tbool has_gesture;\n};\n",
+        "struct edt_i2c_chip_data {\n"
+        "\tint  max_support_points;\n"
+        "\tbool has_gesture;\n"
+        "\tbool has_wake_gestures;\n"
+        "};\n\n"
+        "static void edt_ft5x06_ts_report_gesture(struct edt_ft5x06_ts_data *tsdata);\n",
         "chip gesture capability field",
     )
     driver = replace_once(
