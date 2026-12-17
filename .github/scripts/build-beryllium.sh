@@ -334,6 +334,15 @@ MAKE_ARGS=(
 )
 
 make "${MAKE_ARGS[@]}" beryllium_defconfig
+
+# Stage the complete Qualcomm SSR/PIL dependency group from the pinned 5.10.246 reference.
+SSR_PIL_DONOR_DIR="${SSR_PIL_DONOR_DIR:-$KERNEL_DIR/../ssr-pil-donor}"
+test -d "$SSR_PIL_DONOR_DIR/.git" || { echo "ERROR: pinned SSR/PIL donor checkout is missing." >&2; exit 1; }
+bash "$SCRIPT_DIR/stage-ssr-pil-framework.sh" "$KERNEL_DIR" "$SSR_PIL_DONOR_DIR"
+# Build the framework as modules first; do not expose an untested SSR/PIL runtime in the base boot image.
+bash scripts/config --file "$OUT_DIR/.config" --module MSM_SUBSYSTEM_RESTART
+bash scripts/config --file "$OUT_DIR/.config" --module MSM_PIL_SSR_GENERIC
+bash scripts/config --file "$OUT_DIR/.config" --module QCOM_SECURE_BUFFER
 grep -qx "CONFIG_DRM_PANEL_EBBG_FT8719=y" "$OUT_DIR/.config" || {
   echo "ERROR: EBBG FT8719 panel driver was not selected by beryllium_defconfig" >&2
   exit 1
@@ -428,6 +437,12 @@ bash scripts/config --file "$OUT_DIR/.config" --enable SCHED_DEBUG
 # POCO F1 uses UFS 2.1; the storage inline-crypto path is SCSI UFS, not MMC crypto.
 make "${MAKE_ARGS[@]}" olddefconfig
 
+for symbol in MSM_PIL MSM_SUBSYSTEM_RESTART MSM_PIL_SSR_GENERIC QCOM_SECURE_BUFFER; do
+  state="$(bash scripts/config --file "$OUT_DIR/.config" --state "$symbol")"
+  [[ "$state" == "m" ]] || { echo "ERROR: SSR/PIL compile gate $symbol expected=m, got=$state" >&2; exit 1; }
+  echo "SSR/PIL compile gate: CONFIG_$symbol=m"
+done
+
 if grep -qx 'CONFIG_QCOM_KGSL=y' "$OUT_DIR/.config"; then
   echo "ERROR: incomplete KGSL donor must remain disabled until its full 5.10 dependency port is validated." >&2
   grep -E '^#? CONFIG_(QCOM_KGSL|ARCH_QCOM|QCOM_QFPROM|GENERIC_ALLOCATOR|FW_LOADER|PM_DEVFREQ)=' "$OUT_DIR/.config" || true
@@ -472,6 +487,13 @@ grep -E '^CONFIG_(MODULES|SWAP|ZSMALLOC|ZRAM|ZRAM_WRITEBACK|BLK_CGROUP|IOSCHED_B
 # Build the kernel core, uncompressed ARM64 Image, loadable modules and DTBs.
 # Image.gz remains deferred; the raw Image is exported for boot-image integration.
 make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux Image modules dtbs
+
+# The SSR/PIL framework must compile as loadable modules before KGSL can be enabled.
+for object in drivers/soc/qcom/peripheral-loader.ko drivers/soc/qcom/subsystem_restart.ko drivers/soc/qcom/subsys-pil-tz.ko drivers/soc/qcom/secure_buffer.ko; do
+  test -s "$OUT_DIR/$object" || { echo "ERROR: missing SSR/PIL compile output: $object" >&2; exit 1; }
+  echo "PASS: compiled $object"
+done
+printf '%s\\n' "SSR/PIL source staged from pinned Linux 5.10.246 and compiled as modules; KGSL remains disabled pending remaining ION/UAPI/SMMU/GMU dependencies." >> "$KGSL_STATUS_FILE"
 
 if [[ "$KGSL_SOURCE_PRESENT" = 1 ]]; then
   for object in drivers/gpu/msm/kgsl.o drivers/gpu/msm/adreno.o drivers/gpu/msm/adreno_a6xx.o drivers/gpu/msm/adreno_a6xx_gmu.o; do
