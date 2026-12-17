@@ -166,3 +166,16 @@ A normalized comparison of the five stock Beryllium DTBs shows P2 v2.1, P1 v2.1,
 - `qcom,no-asid-retention` on the apps SMMU.
 
 The 5.10 target's mainline SPMI/SMMU/GCC drivers do not currently parse these vendor-specific quirks. Plan: generate and validate the four v2.1 DTBs from the common 5.10 board source first; keep P0 v2 deferred until its SPMI/SMMU quirks are explicitly ported and audited.
+
+
+## EBBG FT8719 DRM panel driver gap — 2026-12-17 03:17 UTC
+
+The pinned Linux 5.10.3 target contains the Tianma NT36672A panel driver but no EBBG FT8719 DRM panel driver/Kconfig symbol. Upstream EBBG FT8719 panel support was introduced after Linux 5.10 (Linux 6.0). The upstream implementation sequences three panel rails (`vddio`, `vddpos`, `vddneg`), reset GPIO and 4-lane RGB888 DSI video mode at 1080x2246. The upstream EBBG touchscreen DTS also links the FT8719 controller to the panel through `panel = <&display_panel>`, so touch power lifecycle follows the EBBG panel.
+
+A first Linux 5.10-adapted driver source and idempotent staging helper have been committed for compile evaluation:
+- `source-input/panel-ebbg-ft8719.c`
+- `.github/scripts/apply-ebbg-ft8719-panel.py`
+
+The target 5.10 DSI header provides `mipi_dsi_dcs_write_buffer()` but not the newer `mipi_dsi_dcs_write_seq()` helper, so the staged source wraps the older API. This source is **not yet wired into the build script, compiled, or attached to an EBBG DTS**. It must not be treated as working panel support until CI compile and hardware timing/power validation pass. Local staging note: `/mnt/data/build384-audit/next-stage/EBBG_FT8719_PANEL_PORT_STAGING.md`.
+
+References: https://lists.openwall.net/linux-kernel/2022/06/01/315 and https://github.com/torvalds/linux/blob/v6.0/drivers/gpu/drm/panel/panel-ebbg-ft8719.c .
