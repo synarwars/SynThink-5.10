@@ -1,0 +1,27 @@
+name: Autonomous SynThinkV1 Completion
+
+# Reuses the exact release build pipeline on a recurring schedule or manual request.
+on:
+  schedule:
+    - cron: "17 4,16 * * *"
+  workflow_dispatch:
+    inputs:
+      kernel_ref:
+        description: "Pinned Linux 5.10 source ref"
+        required: false
+        default: "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
+      neutron_clang_tag:
+        description: "Pinned Neutron Clang release"
+        required: false
+        default: "06092026"
+
+permissions:
+  contents: read
+
+jobs:
+  continue-build-audit:
+    name: Continue full kernel build and ZIP validation
+    uses: ./.github/workflows/build-5.10.yml
+    with:
+      kernel_ref: ${{ inputs.kernel_ref || '8675b51ec28a3feafed4e230dd9f62f11b3d8903' }}
+      neutron_clang_tag: ${{ inputs.neutron_clang_tag || '06092026' }}
