@@ -101,23 +101,23 @@ rhs = rb_h.read_text()
 # compatibility conversion explicit and fail closed if any other donor
 # header still embeds the removed 32-bit timespec type.
 legacy_fields = list((root / "drivers/gpu/msm").rglob("*.h"))
-legacy_fields = [p for p in legacy_fields if re.search(r"\\bstruct\\s+timespec\\s+[A-Za-z_]\\w*\\s*;", p.read_text(errors="replace"))]
+legacy_fields = [p for p in legacy_fields if re.search(r"\bstruct\s+timespec\s+[A-Za-z_]\w*\s*;", p.read_text(errors="replace"))]
 for header in legacy_fields:
     text = header.read_text()
-    text, count = re.subn(r"\\bstruct\\s+timespec\\s+(utime)\\s*;", r"struct timespec64 \\1;", text)
+    text, count = re.subn(r"\bstruct\s+timespec\s+(utime)\s*;", r"struct timespec64 \1;", text)
     if count == 0:
         raise SystemExit(f"unreviewed legacy timespec field in {header}")
     header.write_text(text)
     if header == rb_h:
         rhs = text
-if re.search(r"\\bstruct\\s+timespec\\s+[A-Za-z_]\\w*\\s*;", "\\n".join(p.read_text(errors="replace") for p in (root / "drivers/gpu/msm").rglob("*.h"))):
+if re.search(r"\bstruct\s+timespec\s+[A-Za-z_]\w*\s*;", "\n".join(p.read_text(errors="replace") for p in (root / "drivers/gpu/msm").rglob("*.h"))):
     raise SystemExit("legacy struct timespec field remains in KGSL headers")
 if "struct timespec utime;" in rhs:
     raise SystemExit("Adreno profiling timestamp field was not ported")
 if "struct timespec64 utime;" not in rhs:
     raise SystemExit("expected Adreno timespec64 field is missing")
 if "#include <linux/time64.h>" not in rhs:
-    rhs = rhs.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\\n\\n#include <linux/time64.h>", 1)
+    rhs = rhs.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\n\n#include <linux/time64.h>", 1)
 rb_h.write_text(rhs)
 rhs = rb_h.read_text()
 if "struct timespec utime;" in rhs or "struct timespec64 utime;" not in rhs:
