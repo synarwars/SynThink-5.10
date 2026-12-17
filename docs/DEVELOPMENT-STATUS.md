@@ -56,3 +56,11 @@ Do not publish or label an artifact flash-ready while the KGSL-enabled build or 
 - Commit `e64d6524b058a60291cd2e8ae285a4caadc0984e` updates `.github/scripts/generate-beryllium-dtbs.py` to add the same overlay to the MP default DTS, preserve an unmodified template for derived profiles, and reject a partial/modified pre-existing overlay. Generation is repeatable without duplicating the overlay.
 - Build run #505 (`50162290271`) was queued against this correction. The build and patch-validation jobs have not yet established DTB compilation, KGSL compilation, ZIP validity, or physical boot.
 - This closes the MP default-DTB overlay omission only. Board-specific electrical/pinctrl/panel deltas, KGSL firmware and runtime, and ROM 4.9 cross-version boot compatibility remain unverified.
+
+## 2026-12-17 — KGSL compile blocker: legacy timespec
+
+- Build #505 (`50162290271`) passed host dependency installation, Neutron Clang installation, pinned Linux 5.10.3 checkout, LZ4 v1.10.0 audit, SSR/PIL donor fetch, KGSL donor staging, and static source preparation. It failed while compiling `drivers/gpu/msm/kgsl_gmu_core.c` because `adreno_ringbuffer.h` embeds `struct timespec utime`, which is incomplete in Linux 5.10.
+- The field is the wall-clock timestamp populated by `ktime_get_real_ts64()`. The compatibility port now changes the member to `struct timespec64` and includes `<linux/time64.h>` in the imported `adreno_ringbuffer.h`; this preserves the intended seconds/nanoseconds wall-clock representation rather than introducing a dummy legacy type.
+- Fix commits: `a3ac2ccada2185d570b74f60bdd6142bc2919c55` and `b277d695abab7b257f9eba4f48cdc4d37ca3e84e` (the latter corrects the generated include insertion to contain real newlines).
+- Build #511 (`50163892547`) was automatically triggered by the script change and is pending at the time of this checkpoint. It must compile the KGSL object and proceed through the rest of the driver, DTB generation, packaging, and ZIP validation before the build can be called successful.
+- No recovery ZIP was produced by #505. Even after a green build, physical Beryllium boot and Linux 4.9 ROM compatibility remain separate hardware-validation gates.
