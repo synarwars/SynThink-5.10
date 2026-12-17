@@ -20,8 +20,12 @@ for p in (kgsl, fdt, fdt_h):
 
 s = kgsl.read_text()
 # Keep lock/unlock pairing and the original current->mm ownership.
-s = s.replace("down_read(&current->mm->mmap_sem);", "mmap_read_lock(current->mm);")
-s = s.replace("up_read(&current->mm->mmap_sem);", "mmap_read_unlock(current->mm);")
+down = re.compile(r"down_read\\s*\\(\\s*&current->mm->mmap_sem\\s*\\)\\s*;")
+up = re.compile(r"up_read\\s*\\(\\s*&current->mm->mmap_sem\\s*\\)\\s*;")
+s, down_count = down.subn("mmap_read_lock(current->mm);", s)
+s, up_count = up.subn("mmap_read_unlock(current->mm);", s)
+if down_count != up_count or down_count == 0:
+    raise SystemExit(f"mmap lock pairing mismatch: down={down_count}, up={up_count}")
 if "mmap_sem" in s:
     raise SystemExit("unported mmap_sem call remains in KGSL")
 if "mmap_read_lock(current->mm);" not in s or "mmap_read_unlock(current->mm);" not in s:
@@ -30,16 +34,16 @@ if "#include <linux/mm.h>" not in s:
     s = s.replace("#include <linux/", "#include <linux/mm.h>\n#include <linux/", 1)
 
 # On arm64 Linux 5.10, this is the supported DMA-ops setup interface.
-old_dma = "set_dma_ops(device->dev, NULL);"
-new_dma = "arch_setup_dma_ops(device->dev, 0, 0, NULL, false);"
-if old_dma in s:
-    s = s.replace(old_dma, new_dma)
-if old_dma in s:
-    raise SystemExit("legacy set_dma_ops call remains")
-if new_dma not in s:
+dma = re.compile(r"set_dma_ops\\s*\\(\\s*device->dev\\s*,\\s*NULL\\s*\\)\\s*;")
+s, dma_count = dma.subn("arch_setup_dma_ops(device->dev, 0, 0, NULL, false);", s)
+if dma_count == 0 and "arch_setup_dma_ops(device->dev, 0, 0, NULL, false);" not in s:
     raise SystemExit("expected KGSL DMA ops reset call not found")
+if "set_dma_ops(" in s:
+    raise SystemExit("legacy set_dma_ops call remains")
 if "#include <asm/dma-mapping.h>" not in s:
-    s = s.replace("#include <linux/", "#include <asm/dma-mapping.h>\n#include <linux/", 1)
+    s = s.replace("#include <linux/", "#include <asm/dma-mapping.h>\\n#include <linux/", 1)
+if "#include <linux/of_fdt.h>" not in s:
+    s = s.replace("#include <linux/", "#include <linux/of_fdt.h>\\n#include <linux/", 1)
 
 # The vendor marker is boot instrumentation, not a GPU control interface.
 # Preserve its marker text in the kernel trace buffer rather than dropping it.
@@ -105,5 +109,5 @@ assert "arch_setup_dma_ops(device->dev, 0, 0, NULL, false);" in kgsl.read_text()
 assert "place_marker(" not in kgsl.read_text()
 assert "int of_fdt_get_ddrtype(void)" in fdt.read_text()
 assert decl in fdt_h.read_text()
-print(f"PASS: KGSL Linux 5.10 API port applied; trace markers preserved: {marker_count}")
+print(f"PASS: KGSL Linux 5.10 API port applied; mmap pairs={down_count}, DMA resets={dma_count}, trace markers={marker_count}")
 print("PASS: Qualcomm DDR FDT accessor backported with -ENOENT fallback; no dummy stubs.")
