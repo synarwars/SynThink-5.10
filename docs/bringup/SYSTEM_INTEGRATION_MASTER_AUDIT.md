@@ -229,3 +229,20 @@ Build #383's manifest hashes were correct, but each entry stored a CI absolute p
 - One DTB identity passes (board-id 45/0, MSM 141/20001); four 4.9 ROM DTB variants still lack native 5.10 DTS targets. KGSL remains staged but disabled; LZ4 v1.10.0 remains audit-only.
 - No appended five-profile `Image.gz-dtb`, Android `boot.img`, recovery ZIP, device boot, Magisk/BakaSU runtime test or hardware subsystem test is claimed.
 
+
+## Build #384 config feature audit — 2026-12-17 03:12 UTC
+
+The extracted Build #384 config and Kbuild inventory were inspected, not inferred from defconfig requests:
+
+- BakaSU integration: `CONFIG_KSU=y`, `CONFIG_KPROBES=y`, `CONFIG_KALLSYMS=y`, `CONFIG_KALLSYMS_ALL=y`; `kernel/drivers/kernelsu/kernelsu.ko` is present in `modules.builtin`. This is compile-time integration only; root grant/revoke, SELinux enforcing, Magisk coexistence, module loading and physical boot remain untested.
+- Graphics: `CONFIG_DRM_MSM=y`, but `CONFIG_QCOM_KGSL` is disabled. The ArrowOS vendor graphics HAL references KGSL sysfs, so this is a real vendor compatibility blocker, not a cosmetic missing feature.
+- Touch: NVT `CONFIG_TOUCHSCREEN_NT36XXX=y` and generic EDT `CONFIG_TOUCHSCREEN_EDT_FT5X06=y` are built. Neither establishes the handset's active panel. Legacy ROM `focaltech,focal` is not evidence of FT5452 or FT8719; keep Tianma/NVT and EBBG/FT8719 profiles distinct.
+- UFS crypto, zram writeback, USB DWC3 and thermal framework symbols are enabled in the compiled config; hardware/runtime tests for encryption, swap pressure, data transfer, charging and thermal throttling are still outstanding.
+- Local config snapshot and this review are recorded in `/mnt/data/build384-audit/BUILD_384_CHECKPOINT_2026-12-17.md`.
+
+## Upstream Poco F1 touchscreen DTS references reviewed
+
+The Linux upstream series provides concrete device-tree architecture rather than a generic FTS alias: common QUPv3/GPI-DMA/pinctrl nodes, a Tianma+NT36672A profile, and a separate EBBG+FT8719 profile. The series was later applied upstream as commits `424246ed3e5d1d7b4a33e2b13a30c8d1b284fad5`, `2be670d00b4002f56b11a57a510540001ef1cacb`, and `a18226be95c7ae7c9ec22fd31a6124bef5675c64`. The 2024 patch also links the touch controller to the panel and uses the panel-specific power lifecycle. These are the preferred references for the next Linux 5.10 DTS port; they do not prove FT5452 is a Poco F1 panel variant.
+
+Sources: https://patchew.org/linux/20241007-pocof1-touchscreen-support-v1-0-db31b21818c5%40joelselvaraj.com/ and https://lore-kernel.gnuweeb.org/lkml/20241007-pocof1-touchscreen-support-v1-3-db31b21818c5%40joelselvaraj.com/t/ .
+
