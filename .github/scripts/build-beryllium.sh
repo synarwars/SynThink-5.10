@@ -361,7 +361,7 @@ if [[ -s drivers/gpu/msm/Kconfig && -s drivers/gpu/msm/Makefile && \
       -s drivers/gpu/msm/kgsl.c && -s drivers/gpu/msm/adreno_a6xx.c && \
       -s drivers/gpu/msm/adreno_a6xx_gmu.c ]] && \
    grep -Eq '^config QCOM_KGSL([[:space:]]|$)' drivers/gpu/msm/Kconfig; then
-  printf '%s\n' "KGSL source and header closure staged. Compile intentionally disabled: donor API mismatch with Linux 5.10.3 (mm_struct mmap_sem, set_dma_ops, of_fdt_get_ddrtype, place_marker). KGSL test DTB remains separate; no is produced or loaded." > "$KGSL_STATUS_FILE"
+  printf '%s\n' "KGSL source and header closure staged. Compile intentionally disabled: donor API mismatch with Linux 5.10.3 (mm_struct mmap_sem, set_dma_ops, of_fdt_get_ddrtype, place_marker). KGSL test DTB remains separate; no msm_kgsl.ko is produced or loaded." > "$KGSL_STATUS_FILE"
   bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL
   bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL_A630_LEGACY_SQE
   bash scripts/config --file "$OUT_DIR/.config" --disable DEVFREQ_GOV_QCOM_ADRENO_TZ
@@ -454,7 +454,7 @@ grep -qx "CONFIG_MSM_PIL_SSR_GENERIC=m" "$OUT_DIR/.config" || {
   echo "ERROR: generic TrustZone PIL loader must be built as a module for KGSL ZAP." >&2
   exit 1
 }
-printf '%s\n' "CONFIG_QCOM_KGSL=m and generic TrustZone PIL module configuration verified." >> "$KGSL_STATUS_FILE"
+printf '%s\n' "CONFIG_QCOM_KGSL=n; generic TrustZone PIL module configuration verified." >> "$KGSL_STATUS_FILE"
 
 # Print resolved dependency states before enforcing the ZRAM contract. This
 # makes Kconfig dependency pruning visible in the Actions log.
@@ -567,4 +567,4 @@ grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
 echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
 (cd "$OUT_DIR/dist" && sha256sum kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md > SHA256SUMS && sha256sum -c SHA256SUMS)
-echo "Kernel core, six normal Beryllium DTBs, separate KGSL P2 GUA test DTB, KGSL/SSR/PIL modules and audits verified. Recovery ZIP remains pending physical boot validation."
+echo "Kernel core, six normal Beryllium DTBs, separate KGSL P2 GUA test DTB, SSR/PIL modules and audits verified. KGSL module remains disabled pending API port; recovery ZIP remains pending physical boot validation."
