@@ -126,7 +126,7 @@ def main() -> int:
         "devm_add_action_or_reset",
     ))
     require("FT5452 system suspend/resume lifecycle", fts_suspend + fts_resume, (
-        "has_wake_gestures", "gesture_input", "edt_ft5x06_ts_set_gesture_mode",
+        "gesture_input", "in_gesture_mode", "edt_ft5x06_ts_set_gesture_mode",
         "input->users",
     ))
     forbid("FT5452 gesture report", fts5452_report, ("KEY_POWER",))
