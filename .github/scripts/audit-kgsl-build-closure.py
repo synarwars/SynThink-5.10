@@ -5,9 +5,9 @@ import argparse
 import re
 from pathlib import Path
 
-CONFIG_DECL = re.compile(r"^\\s*(?:menu)?config\\s+([A-Z0-9_]+)\\b", re.M)
-CONFIG_REF = re.compile(r"\\bCONFIG_([A-Z0-9_]+)\\b")
-OBJECT_REF = re.compile(r"([A-Za-z0-9_./+-]+)\\.o\\b")
+CONFIG_DECL = re.compile(r"^\s*(?:menu)?config\s+([A-Z0-9_]+)\b", re.M)
+CONFIG_REF = re.compile(r"\bCONFIG_([A-Z0-9_]+)\b")
+OBJECT_REF = re.compile(r"([A-Za-z0-9_./+-]+)\.o\b")
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -69,8 +69,8 @@ def main() -> int:
         "are ported, and the complete driver builds against this exact 5.10 tree.",
     ]
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.output).write_text("\\n".join(lines) + "\\n")
-    print("\\n".join(lines))
+    Path(args.output).write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
     return 0
 
 if __name__ == "__main__":
