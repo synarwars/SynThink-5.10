@@ -49,7 +49,7 @@ def main() -> int:
     for source in sorted(donor.rglob("*.c")):
         source_text = source.read_text(errors="replace")
         for line_no, line in enumerate(source_text.splitlines(), 1):
-            if re.search(r"\\bsubsystem_(?:get|put|get_with_fwname)\\s*\\(", line):
+            if re.search(r"\bsubsystem_(?:get|put|get_with_fwname)\s*\(", line):
                 ssr_calls.append((str(source.relative_to(root)), line_no, line.strip()))
     ssr_header = root / "include/soc/qcom/subsystem_restart.h"
     ssr_impl = root / "drivers/soc/qcom/msm_subsystem_restart.c"
@@ -111,12 +111,11 @@ def main() -> int:
         "",
     ]
     if ssr_calls:
-        lines.extend(f"- {path}:{line_no}: \\`{source_line}\\`" for path, line_no, source_line in ssr_calls)
+        lines.extend(f"- {path}:{line_no}: {source_line}" for path, line_no, source_line in ssr_calls)
     else:
         lines.append("None detected.")
     lines += ["", "## Missing Kconfig declarations", ""]
-        "",
-    ]
+
     if missing_configs:
         lines.extend("- CONFIG_" + name for name in missing_configs)
     else:
