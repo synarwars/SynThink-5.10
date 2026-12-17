@@ -205,15 +205,16 @@ jobs:
             fi
             echo "OK config: ${option}=y"
           done
-          grep -qx "CONFIG_QCOM_KGSL=m" out/.config || { echo "::error::CONFIG_QCOM_KGSL=m missing"; exit 1; }
+          grep -qx "# CONFIG_QCOM_KGSL is not set" out/.config || { echo "::error::KGSL must remain disabled until its Linux 5.10 API port is complete"; exit 1; }
           grep -qx "CONFIG_MSM_PIL_SSR_GENERIC=m" out/.config || { echo "::error::CONFIG_MSM_PIL_SSR_GENERIC=m missing"; exit 1; }
-          grep -Fq 'drivers/gpu/msm/msm_kgsl.ko' out/dist/modules.list
-          test -s out/dist/msm_kgsl.ko
           test -s out/dist/modules.load
-          grep -Fxq 'msm_kgsl.ko' out/dist/modules.load
+          if grep -Fxq 'msm_kgsl.ko' out/dist/modules.load || grep -Fq 'drivers/gpu/msm/msm_kgsl.ko' out/dist/modules.list; then
+            echo "::error::Unvalidated KGSL module must not be shipped or loaded"
+            exit 1
+          fi
           {
             echo "- Required config gates passed: UFS 2.1/ICE, ZRAM backing interface, Android initrd/ramdisk, Binder, SELinux, PSI/memcg, cpusets/UCLAMP, KProbe and BakaSU Manual Hook prerequisites."
-            echo "- KGSL module compile gate passed: CONFIG_QCOM_KGSL=m; separate KGSL DTB contract audit required."
+            echo "- KGSL fail-closed gate passed: CONFIG_QCOM_KGSL=n; donor source and isolated DTB audit retained; no msm_kgsl.ko is shipped."
             echo "- This validates build/config outputs only; KernelSU/Magisk integration and physical boot are separate gates."
             echo "- Image.gz is generated after Image and verified by deterministic gzip round-trip."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -230,7 +231,7 @@ jobs:
             echo "::error::Module inventory file is missing"
             exit 1
           fi
-          echo "OK output: out/dist/modules.list (KGSL and SSR/PIL module entries required)"
+          echo "OK output: out/dist/modules.list (SSR/PIL entries required; KGSL intentionally excluded)"
           gzip -t out/dist/Image.gz
           gzip -cd out/dist/Image.gz | cmp - out/dist/Image
           (cd out/dist && sha256sum -c Image.gz.sha256)
@@ -334,7 +335,7 @@ jobs:
             echo "- Android cgroups/uclamp/scheduler sysctl config: verified; legacy schedtune port remains a separate gate"
             echo "- LZ4 call-site inventory: archived for v1.10.0 backport planning; upstream v1.10.0 contract audit is published separately"
             echo "- SHA256SUMS: passed"
-            echo "- Image.gz: intentionally deferred"
+            echo "- Image.gz: generated and gzip round-trip verified"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify every available Beryllium board DTB identity
