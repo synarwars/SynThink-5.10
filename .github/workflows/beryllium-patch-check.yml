@@ -42,7 +42,7 @@ jobs:
           set -x
           bash -n .github/scripts/build-beryllium.sh
           bash packaging/anykernel3/audit-template.sh
-          python3 -m py_compile .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py
+          python3 -m py_compile .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0003-edt-ft5452-ft8719-compatible.patch"
@@ -79,8 +79,7 @@ jobs:
           reset_property = 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;'
           if reset_property not in text:
               raise SystemExit("Beryllium NVT reset-gpios property missing")
-          if 'wakeup-source;' not in text:
-              text = text.replace(reset_property, reset_property + '\n                wakeup-source;', 1)
+          # Keep generic MP v2.1 DTS gesture wake disabled until the physical panel is identified.
 
           # Match build-beryllium.sh: panel@0 is a child of &dsi0 and uses
           # a one-cell virtual channel with no size cell.
@@ -103,6 +102,7 @@ jobs:
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0010-clang-typecheck-const-init.patch"
           grep -Fq 'typeof(x) __dummy2 = (typeof(x))0;' kernel/include/linux/typecheck.h
           ! grep -Fq 'typeof(x) __dummy2;' kernel/include/linux/typecheck.h
+          python3 .github/scripts/apply-clang-warning-cleanups.py kernel
           python3 .github/scripts/apply-ft5452-gestures.py kernel
           python3 .github/scripts/audit-touch-wake.py kernel
           grep -Fq '{ .compatible = "novatek,nt36672a" }' kernel/drivers/input/touchscreen/nt36xxx.c
@@ -129,7 +129,7 @@ jobs:
           grep -Fq 'wakeup-source: true' kernel/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
           grep -Fq 'compatible = "novatek,nt36672a";' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
-          grep -Fq 'wakeup-source;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          ! grep -Fq 'wakeup-source;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq '#address-cells = <1>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           grep -Fq '#size-cells = <0>;' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
           ! grep -Fq 'reset-gpio = ' kernel/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
