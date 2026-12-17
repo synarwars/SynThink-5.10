@@ -6,10 +6,11 @@
 - Patch validation #134: PASS — https://github.com/synarwars/SynThink-5.10/actions/runs/49951276898
 - Build artifact: `SynThink-5.10-beryllium-build-diagnostics`, artifact ID `17070625808`, 175,749,160 bytes, SHA-256 `0a86e3713ebbdd8f269e8a47b66cd6c172a6f808bf3cfad80fbb3a1eaaab2e76`.
 - Compiler/link stage produced ARM64 `vmlinux`, uncompressed `Image`, and `sdm845-xiaomi-beryllium.dtb`. SHA256 checks passed.
-- Built-in inventory: 707 entries; loadable module count: 0. Do not describe this as a populated .ko module build.
+- Built-in inventory: 707 entries; loadable module count: 0; `modules.list` is empty. Do not describe this as a populated .ko module build.
+- Compiler warning inventory from the downloaded artifact: 313 warning lines, 0 error lines; 241 initialization/uninitialized-state review items, 55 unused-code, 7 deprecated API, 5 boolean bitwise, 3 bitfield/truncation, 2 other. This is a review inventory, not a severity verdict; warnings are not suppressed.
 - DTB identity: MP v2.1 variant passed; four other board variants were deferred because matching source/build targets are absent.
 - Touch PM audit fix in this commit passed validation and build.
-- LZ4 v1.10.0 audit is an API/call-site compatibility audit only. Production kernel LZ4 backport has NOT been applied.
+- LZ4 v1.10.0 audit is an API/call-site compatibility audit only. Production kernel LZ4 backport has NOT been applied; kernel API work-memory macros and PREBOOT fast-decompress path need an adapted port, not wholesale upstream replacement.
 - Image.gz is intentionally deferred. No boot.img, AnyKernel/recovery installer ZIP, or physical device boot validation was produced.
 
 ## Remaining work / release blockers
