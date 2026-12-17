@@ -306,7 +306,11 @@ struct edt_ft5x06_attribute {"""
         return edt_ft5x06_ts_set_gesture_mode(tsdata, true);
     }
 """
-    driver = replace_once(driver, suspend_old, suspend_new, "FT5452 suspend wake path")
+    if driver.count(suspend_old) != 2:
+        raise SystemExit(
+            f"FT5452 suspend/resume anchors: expected 2, found {driver.count(suspend_old)}"
+        )
+    driver = driver.replace(suspend_old, suspend_new, 1)
     resume_new = """\tif (device_may_wakeup(dev)) {
         if (!tsdata->in_gesture_mode)
             return 0;
@@ -318,7 +322,7 @@ struct edt_ft5x06_attribute {"""
         return ret;
     }
 """
-    driver = replace_once(driver, suspend_old, resume_new, "FT5452 resume wake path")
+    driver = driver.replace(suspend_old, resume_new, 1)
 
     ft5452_old = """static const struct edt_i2c_chip_data edt_ft5452_data = {
 \t.max_support_points = 5,
