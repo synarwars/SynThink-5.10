@@ -1,5 +1,5 @@
 ### SynThink 5.10 - POCO F1 (beryllium)
-## AnyKernel3 installer template; not release-ready until partition validation.
+## AnyKernel3 installer. Writes only the A-only boot partition.
 
 properties() { '
 kernel.string=SynThink 5.10 for POCO F1
@@ -9,7 +9,7 @@ do.systemless=1
 do.cleanup=1
 do.cleanuponabort=0
 device.name1=beryllium
-device.name2=
+device.name2=Pocophone F1
 device.name3=
 device.name4=
 device.name5=
@@ -18,21 +18,13 @@ supported.patchlevels=
 supported.vendorpatchlevels=
 '; }
 
-boot_attributes() {
-  set_perm_recursive 0 0 755 644 "$RAMDISK"/*
-  set_perm_recursive 0 0 750 750 "$RAMDISK"/init* "$RAMDISK"/sbin
-}
-
-# POCO F1 is an A-only target. Verify this path on the actual recovery before
-# enabling a public flashable release.
-BLOCK=/dev/block/bootdevice/by-name/boot;
-IS_SLOT_DEVICE=0;
-RAMDISK_COMPRESSION=auto;
-PATCH_VBMETA_FLAG=auto;
+# POCO F1 (beryllium) uses A-only boot partition layout.
+block=/dev/block/bootdevice/by-name/boot;
+is_slot_device=0;
+ramdisk_compression=auto;
+patch_vbmeta_flag=auto;
 
 . tools/ak3-core.sh;
 
-# boot install
 dump_boot;
 write_boot;
-## end boot install
