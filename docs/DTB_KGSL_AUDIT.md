@@ -104,3 +104,9 @@
 - KGSL remains `CONFIG_QCOM_KGSL=n`; no KGSL module is shipped. Physical boot on the ArrowOS/Linux 4.9 vendor ROM is not verified.
 - Follow-up correction: include `kgsl-api-port-inventory.md` in the downloadable diagnostics archive as well as the Actions job summary, so the API evidence is retained with the build artifacts.
 - Remaining blockers are unchanged: semantic KGSL API port; real board-revision DTB deltas and ROM golden-FDT comparison; exact active panel/touch wiring and gesture validation; device boot/runtime tests; final recovery package.
+
+## Build #452 verified — 2026-12-17
+
+Run 50113884717 completed successfully. The diagnostics archive now includes the KGSL API port inventory. Standard build outputs and six normal Beryllium DTB identity profiles plus a separate KGSL-only GUA test DTB passed their identity checks. KGSL remains disabled in the normal kernel (CONFIG_QCOM_KGSL=n); the isolated test DTB is not a supported GPU boot profile.
+
+Build #452 also confirms the pinned BakaSU Manual Hook tree compiles and the required KSU configuration is resolved. It does not establish runtime root, nor does it establish physical boot on the ArrowOS 4.9 vendor ROM.
