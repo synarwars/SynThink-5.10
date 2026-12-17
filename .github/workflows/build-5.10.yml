@@ -406,11 +406,12 @@ jobs:
             sdm845-xiaomi-beryllium-p0-v2.1.dtb \
             sdm845-xiaomi-beryllium-p1-v2.1.dtb \
             sdm845-xiaomi-beryllium-p2-v2.1.dtb \
+            sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb \
             sdm845-xiaomi-beryllium.dtb; do
             test -s "$OUT_DIR/arch/arm64/boot/dts/qcom/$dtb"
             cp "$OUT_DIR/arch/arm64/boot/dts/qcom/$dtb" "$PKG_DIR/$dtb"
           done
-          printf '%s\n' "SynThinkV1 includes the RebaseExp KGSL build and recovery-time Beryllium DTB selection. Physical boot, GPU rendering, suspend/resume and thermal validation are still required on the target handset." > "$PKG_DIR/DEVICE-VALIDATION.txt"
+          printf '%s\n' "SynThinkV1 includes the RebaseExp KGSL build and recovery-time Beryllium DTB selection. Both P2 identities (ArrowOS 0x44 and TWRP/GUA 0x3e) are included. Physical boot, GPU rendering, suspend/resume and thermal validation are still required on the target handset." > "$PKG_DIR/DEVICE-VALIDATION.txt"
           bash -n "$PKG_DIR/anykernel.sh"
           (cd "$PKG_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" .)
           unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip"
@@ -424,7 +425,7 @@ jobs:
           test -s "$ZIP"
           unzip -t "$ZIP"
           unzip -l "$ZIP" | tee "$GITHUB_WORKSPACE/anykernel-zip-contents.txt"
-          for entry in anykernel.sh Image.gz sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium.dtb; do
+          for entry in anykernel.sh Image.gz sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb sdm845-xiaomi-beryllium.dtb; do
             unzip -l "$ZIP" "$entry" | grep -Fq "$entry"
           done
           unzip -p "$ZIP" anykernel.sh | grep -Fq 'qcom,board-id'
@@ -432,7 +433,7 @@ jobs:
           unzip -p "$ZIP" anykernel.sh | grep -Fq '/dev/block/platform/*/by-name/boot'
           sha256sum "$ZIP" | tee "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip.sha256"
           echo "## Single recovery ZIP" >> "$GITHUB_STEP_SUMMARY"
-          echo "- One SynThinkV1 ZIP contains the KGSL-enabled kernel and five board DTBs; the installer selects exactly one DTB from the active recovery board identity." >> "$GITHUB_STEP_SUMMARY"
+          echo "- One SynThinkV1 ZIP contains the KGSL-enabled kernel and six board DTBs (including both P2 identity references); the installer selects exactly one DTB from the active recovery board identity." >> "$GITHUB_STEP_SUMMARY"
           echo "- ZIP integrity passed. Physical boot and GPU runtime are not claimed without handset testing." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Collect diagnostic build outputs
