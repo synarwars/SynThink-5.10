@@ -1,0 +1,41 @@
+# DTB and KGSL focused continuation — 2026-12-17
+
+## Latest completed base build
+
+- Build #397: PASS — https://github.com/synarwars/SynThink-5.10/actions/runs/49972766709
+- Build #397 compiled the pinned Linux 5.10.3 source and produced ARM64 kernel outputs plus DTB identity checks. It remains a CI compile result, not physical boot validation.
+- New DTB profile-differentiation audit is being added to the build path. The next build will publish its report under `kernel/out/dist/beryllium-dtb-profile-audit.md`.
+
+## DTB focus — current finding
+
+The five board IDs/MSM IDs are known, and CI checks those identity tuples. However, the current generator derives P0 v2, P0 v2.1, P1 v2.1 and P2 v2.1 by copying the MP v2.1 DTS body and changing identity values; P0 v2 additionally gets three known SPMI/SMMU/GCC deltas. This is not a complete port of board-specific pinctrl, PMIC, reserved-memory, regulators, clocks, camera/peripheral wiring or panel/touch configuration.
+
+The new audit normalizes identity properties and the known P0-only overlay, hashes the remaining DTS payloads, and reports groups with identical payloads. It is deliberately informational so the known-good compile is not hidden, but duplicate profiles are explicitly not considered hardware-complete or flash-safe.
+
+Required next DTB work:
+1. Extract the five exact Beryllium FDTs from the ArrowOS 13 boot image and retain their SHA256 hashes.
+2. Decode and compare each golden FDT's reserved-memory ranges, PMIC/pinctrl, regulators, clocks, GPIOs, interrupts, active DSI panel and touch-controller nodes.
+3. Replace the clone-based DTS generator with real shared/common + board-revision wrappers and reviewed per-board deltas. Do not import vendor-only downstream include files verbatim into upstream-style 5.10.
+4. Compile all five resulting DTBs; run FDT structural checks and semantic allowlist comparisons against the five ROM goldens.
+5. Keep NVT/FTS and panel choices mutually exclusive per actual physical panel. Do not enable unknown touch nodes or gesture wake based only on board identity.
+6. Confirm bootloader selection and boot each board/panel combination on matching hardware before release.
+
+## KGSL focus — current finding
+
+- rebaseexp KGSL donor is staged byte-for-byte in CI (105 files).
+- Existing header inventory is a source-tree presence check only; it does not prove Linux 5.10 API compatibility.
+- KGSL is intentionally disabled in the 5.10 build because the donor references downstream ION UAPI and other missing interfaces. DRM_MSM is not a replacement for the Qualcomm KGSL userspace ABI required by the ROM vendor graphics stack.
+- A separate Linux 5.10.246 donor inventory found 22 missing external headers and a broad dependency set. It is a reference for API evolution, not a drop-in driver.
+- The Aozora 4.9.337 source is the closest legacy Beryllium behavior/ABI reference; Akedore 5.4 and the 5.10.246 donor are intermediate API references.
+
+Required next KGSL work:
+1. Build a complete dependency map for the selected 105-file donor: Kconfig symbols, Makefile objects, headers, UAPI, tracepoints and Qualcomm helper APIs.
+2. Reconcile the ION/DMA-BUF allocator and userspace UAPI first; do not stub or fake KGSL ioctl/device interfaces.
+3. Port and compile core KGSL independently, then A6xx/Adreno 630 and GMU/HFI, then Beryllium power/DT/firmware.
+4. Match GX/CX clocks, GDSC, regulators, GMU, SMMU/IOMMU, LLCC, interconnect/bus votes, RPMh and firmware names to ROM evidence.
+5. Ensure KGSL and DRM_MSM do not claim conflicting GPU resources. Preserve the DSI display pipeline separately.
+6. Enable CONFIG_QCOM_KGSL only after the complete dependency graph compiles and ABI checks pass; then test GPU probe, GMU firmware, reset/recovery, power collapse, thermal throttling, suspend/resume and vendor userspace on hardware.
+
+## Release gate
+
+No boot.img or recovery ZIP should be labelled ready until the exact boot header/ramdisk/DTB placement and matching board selection are validated. No "boot-safe" or "bug-free" claim is supported by CI compilation alone.
