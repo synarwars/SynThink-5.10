@@ -134,3 +134,12 @@ Build #452 also confirms the pinned BakaSU Manual Hook tree compiles and the req
 - The existing port had a timespec64 conversion, but the compile log proves the final donor header still contained struct timespec. This is now treated as a hard source-tree postcondition, not assumed from an earlier staging pass.
 - Commit 61898bf37b2c090bad3b0ef2e9e1fa2fc0607035 expands the port to scan every staged KGSL header for legacy struct timespec fields, convert only the reviewed utime profiling field to struct timespec64, and fail closed if any unsupported legacy field remains. Commit 0b6c0292ed4ab4832426a8644fb39652d8e9554c corrects the Python regex escaping in that guard.
 - Next gate: rerun experimental KGSL compilation. The timespec correction is not evidence that KGSL now builds; further API, link, Kconfig, SSR/PIL, firmware, DTB/runtime and device boot blockers may still appear. Keep KGSL out of any release ZIP until all required gates pass.
+
+
+## CI run #521 — Qualcomm IOMMU/SCM API boundary (2026-12-17)
+
+- Latest diagnostic artifact: run `50177096482`, artifact `SynThink-5.10-beryllium-build-diagnostics`. The prior `linux/ktime.h` include-order issue is past the compiler; the build now reaches `drivers/gpu/msm/kgsl_iommu.c`.
+- Compilation fails because the RebaseExp donor expects downstream Qualcomm IOMMU fault reasons and domain attributes not present in the pinned Linux 5.10.3 IOMMU API, plus `qcom_scm_kgsl_set_smmu_aperture()`. Missing contracts include translation/permission/external/stalled fault reasons and context-bank, LLC-NWA, upstream-hint, split-table, process-ID, TTBR0 and CONTEXTIDR domain attributes.
+- Do not satisfy these with dummy enum constants, empty callbacks, or no-op SCM functions. The port must preserve donor SMMU/context-bank/security semantics and use a matching Qualcomm implementation. Keep the KGSL-enabled build experimental until resolved.
+- Run #521: toolchain, source pin, LZ4 v1.10.0 audit, SSR/PIL donor fetch, KGSL donor staging, memory-map audit and touch-wake structural audit passed. Kernel compilation failed; ZIP validation was skipped; no flashable ZIP exists.
+- The same diagnostic artifact flags six normalized DTB profiles as identity-only and records a ROM root-compatible mismatch. These are unresolved device-tree bring-up issues, not completed board variants.
