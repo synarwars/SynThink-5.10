@@ -52,7 +52,7 @@ jobs:
           git apply --numstat .github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch
           bash -n .github/scripts/build-beryllium.sh
           bash -n .github/scripts/prepare-rebaseexp-kgsl-port.sh
-          python3 -m py_compile .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py
+          python3 -m py_compile .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py
 
       - name: Install host dependencies
         run: |
