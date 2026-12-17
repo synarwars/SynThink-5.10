@@ -143,3 +143,12 @@ Build #452 also confirms the pinned BakaSU Manual Hook tree compiles and the req
 - Do not satisfy these with dummy enum constants, empty callbacks, or no-op SCM functions. The port must preserve donor SMMU/context-bank/security semantics and use a matching Qualcomm implementation. Keep the KGSL-enabled build experimental until resolved.
 - Run #521: toolchain, source pin, LZ4 v1.10.0 audit, SSR/PIL donor fetch, KGSL donor staging, memory-map audit and touch-wake structural audit passed. Kernel compilation failed; ZIP validation was skipped; no flashable ZIP exists.
 - The same diagnostic artifact flags six normalized DTB profiles as identity-only and records a ROM root-compatible mismatch. These are unresolved device-tree bring-up issues, not completed board variants.
+
+
+## CI run #522 — exact KGSL IOMMU/SCM compile blockers
+
+- Run `50182169510` failed in `kgsl_iommu.c`; diagnostic artifact `17176276491` contains the compiler log and structural audits, but no kernel image or recovery ZIP.
+- The pinned Linux 5.10.3 target header has only generic `IOMMU_FAULT_READ/WRITE` flags and generic `enum iommu_attr` values. RebaseExp KGSL expects Qualcomm fault reason bits, Qualcomm SMMU domain attributes (context bank, LLC NWA, upstream hint, split tables, process ID, TTBR0 and CONTEXTIDR), and an SCM aperture service. The target's qcom_scm header lacks the required KGSL aperture API.
+- Correct port requires coordinated changes to the IOMMU API, Qualcomm ARM-SMMU domain get/set-attribute implementation, and SCM service implementation. Adding declarations or constants without the provider behavior is not an acceptable fix. Keep KGSL build gated until the implementation is complete.
+- Reference implementations: Android Qualcomm kernel `include/linux/iommu.h` (Qualcomm extension enum/fault bits) and `drivers/iommu/arm-smmu.c` (actual domain attribute handling); Qualcomm graphics KGSL caller demonstrates the SCM aperture call. See `docs/KGSL_IOMMU_PORT_PLAN.md` for reference URLs and the ordered port checklist.
+- The #522 DTB profile audit still reports identity-only profiles. Reserved-memory map has zero overlaps and matches all 22 fixed plus 6 dynamic pool contracts, but the root compatible chain and panel/touch contracts remain unresolved. Touch wake source audit remains structural only; no DT2W/DT2S runtime certification.
