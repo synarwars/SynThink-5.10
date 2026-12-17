@@ -10,6 +10,7 @@ on:
       - ".github/workflows/build-5.10.yml"
       - ".github/scripts/**"
       - ".github/patches/**"
+      - ".github/overlays/**"
       - "arch/arm64/configs/**"
       # Documentation-only changes do not need a 5.10 toolchain/kernel rebuild.
   workflow_dispatch:
