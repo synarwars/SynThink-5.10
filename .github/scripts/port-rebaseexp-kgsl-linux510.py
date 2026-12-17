@@ -83,7 +83,7 @@ if "struct timespec utime;" in rhs:
 if "struct timespec utime;" in rhs or "struct timespec64 utime;" not in rhs:
     raise SystemExit("Adreno profiling timestamp field was not ported")
 if "#include <linux/time64.h>" not in rhs:
-    rhs = rhs.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\\n\\n#include <linux/time64.h>", 1)
+    rhs = rhs.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\n\n#include <linux/time64.h>", 1)
 rb_h.write_text(rhs)
 rcs = rb_c.read_text()
 legacy_wallclock = "getnstimeofday(&time->utime);"
@@ -95,10 +95,10 @@ if legacy_wallclock in rcs:
 if legacy_wallclock in rcs or native_wallclock not in rcs:
     raise SystemExit("Adreno profiling wall-clock accessor was not ported")
 if "#include <linux/timekeeping.h>" not in rcs:
-    rcs = rcs.replace("#include <linux/", "#include <linux/timekeeping.h>\\n#include <linux/", 1)
+    rcs = rcs.replace("#include <linux/", "#include <linux/timekeeping.h>\n#include <linux/", 1)
 rb_c.write_text(rcs)
 
-# Backport the Qualcomm accessor contract: /memory/ddr_device_type, one BE u32,# returning -ENOENT when the boot FDT does not provide it.
+# Backport the Qualcomm accessor contract: /memory/ddr_device_type, one BE u32,\n# returning -ENOENT when the boot FDT does not provide it.
 fh = fdt_h.read_text()
 decl = "extern int of_fdt_get_ddrtype(void);"
 if decl not in fh:
