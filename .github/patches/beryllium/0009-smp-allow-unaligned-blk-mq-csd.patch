@@ -10,13 +10,13 @@ object instead of requiring the 32-byte-aligned call_single_data_t typedef.
 
 Upstream commit: 1139aeb1c521eb4a050920ce6c64c36c4f2a3ab7
 ---
- include/linux/smp.h |  2 +-
- kernel/smp.c        | 26 +++++++++++++-------------
- kernel/up.c         |  2 +-
+ include/linux/smp.h | 2 
+ kernel/smp.c | 26 
+ kernel/up.c | 2 
  3 files changed, 15 insertions(+), 15 deletions(-)
 
 diff --git a/include/linux/smp.h b/include/linux/smp.h
-index 84a0b48..f0d3ef6 100644
+index f0d3ef65420709cea29a5c547467b72d0ce5750e..f0d3ef65420709cea29a5c547467b72d0ce5750e 100644
 --- a/include/linux/smp.h
 +++ b/include/linux/smp.h
 @@ -53,7 +53,7 @@ int smp_call_function_single(int cpuid, smp_call_func_t func, void *info,
@@ -29,7 +29,7 @@ index 84a0b48..f0d3ef6 100644
  /*
   * Call a function on all processors
 diff --git a/kernel/smp.c b/kernel/smp.c
-index e210749..52bf159 100644
+index 52bf159ec400c5071a52e46986b2219bfeec9bfd..52bf159ec400c5071a52e46986b2219bfeec9bfd 100644
 --- a/kernel/smp.c
 +++ b/kernel/smp.c
 @@ -211,7 +211,7 @@ static u64 cfd_seq_inc(unsigned int src, unsigned int dst, unsigned int type)
@@ -41,7 +41,7 @@ index e210749..52bf159 100644
  {
  	if (!csd) {
  		smp_mb(); /* NULL cur_csd after unlock. */
-@@ -226,13 +226,13 @@ static u64 cfd_seq_inc(unsigned int src, unsigned int dst, unsigned int type)
+@@ -226,13 +226,13 @@ static void __csd_lock_record(call_single_data_t *csd)
  		  /* Or before unlock, as the case may be. */
  }
  
@@ -66,7 +66,7 @@ index e210749..52bf159 100644
  {
  	struct cfd_seq_local *seq = &per_cpu(cfd_seq_local, cpu);
  	unsigned int srccpu = csd->node.src;
-@@ -321,7 +321,7 @@ static const char *csd_lock_get_type(unsigned int type)
+@@ -321,7 +321,7 @@ static void csd_lock_print_extended(call_single_data_t *csd, int cpu)
   * the CSD_TYPE_SYNC/ASYNC types provide the destination CPU,
   * so waiting on other types gets much less information.
   */
@@ -75,7 +75,7 @@ index e210749..52bf159 100644
  {
  	int cpu = -1;
  	int cpux;
-@@ -387,7 +387,7 @@ static bool csd_lock_wait_toolong(call_single_data_t *csd)
+@@ -387,7 +387,7 @@ static bool csd_lock_wait_toolong(call_single_data_t *csd, u64 ts0, u64 *ts1, in
   * previous function call. For multi-cpu calls its even more interesting
   * as we'll have to ensure no other cpu is observing our csd.
   */
@@ -142,7 +142,7 @@ index e210749..52bf159 100644
  	int err = 0;
  
 diff --git a/kernel/up.c b/kernel/up.c
-index bf20b4a..c732130 100644
+index c7321307923ad8dc14bea3d261a08fb9d2a489b7..c7321307923ad8dc14bea3d261a08fb9d2a489b7 100644
 --- a/kernel/up.c
 +++ b/kernel/up.c
 @@ -25,7 +25,7 @@ int smp_call_function_single(int cpu, void (*func) (void *info), void *info,
@@ -153,5 +153,6 @@ index bf20b4a..c732130 100644
 +int smp_call_function_single_async(int cpu, struct __call_single_data *csd)
  {
  	unsigned long flags;
+ 
 -- 
 2.43.0
