@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Check identity tuples only for Beryllium DTBs that this Linux 5.10 source
-# actually builds. The current upstream branch exposes one Beryllium DTS;
-# the other vendor board revisions are tracked as pending port work, not
-# fabricated by renaming/copying a DTB or changing only its root IDs.
+# Verify all five Linux 5.10 Beryllium DTBs against the exact identity tuples
+# extracted from the ArrowOS 4.9 boot image. This is an identity gate, not a
+# complete hardware-node equivalence or physical boot certification.
 
 DTB_DIR="${1:-${DTB_DIR:-kernel/out/arch/arm64/boot/dts/qcom}}"
 command -v fdtget >/dev/null 2>&1 || {
@@ -13,15 +12,13 @@ command -v fdtget >/dev/null 2>&1 || {
 }
 
 checked=0
-deferred=0
 check_tuple() {
   local name="$1" board_expected="$2" msm_expected="$3"
   local file="$DTB_DIR/$name.dtb" board msm
-  if [[ ! -s "$file" ]]; then
-    echo "DEFERRED: $name (no corresponding source/build target in this kernel tree)"
-    deferred=$((deferred + 1))
-    return 0
-  fi
+  test -s "$file" || {
+    echo "ERROR: required Beryllium DTB is missing: $file" >&2
+    return 1
+  }
   board="$(fdtget -t x "$file" / qcom,board-id | xargs)"
   msm="$(fdtget -t x "$file" / qcom,msm-id | xargs)"
   if [[ "$board" != "$board_expected" || "$msm" != "$msm_expected" ]]; then
@@ -36,14 +33,9 @@ check_tuple() {
 check_tuple sdm845-xiaomi-beryllium-p0-v2 "3c 0" "141 20000"
 check_tuple sdm845-xiaomi-beryllium-p0-v2.1 "3c 0" "141 20001"
 check_tuple sdm845-xiaomi-beryllium-p1-v2.1 "3d 0" "141 20001"
-check_tuple sdm845-xiaomi-beryllium-p2-v2.1 "44 0" "141 20001"
-# The current source builds the MP v2.1 board as the generic target filename.
+check_tuple sdm845-xiaomi-beryllium-p2-v2.1 "3e 0" "141 20001"
 check_tuple sdm845-xiaomi-beryllium "45 0" "141 20001"
 
-if (( checked == 0 )); then
-  echo "ERROR: no known Beryllium board DTB was available for identity checking." >&2
-  exit 1
-fi
-
-echo "Available Beryllium DTB identity checks passed: $checked; deferred board variants: $deferred."
-echo "NOTE: four absent variants remain unimplemented; identity checks do not prove hardware-node correctness or physical boot."
+test "$checked" -eq 5
+echo "PASS: all five Beryllium board identity tuples match the ArrowOS 4.9 references."
+echo "NOTE: identity matching does not prove all hardware nodes, panel selection, or physical boot."
