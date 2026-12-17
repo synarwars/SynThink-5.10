@@ -57,7 +57,7 @@ jobs:
           bash -n packaging/anykernel3/anykernel.sh
           bash packaging/anykernel3/audit-template.sh packaging/anykernel3
           bash -n .github/scripts/prepare-rebaseexp-kgsl-port.sh
-          python3 -m py_compile .github/scripts/audit-beryllium-dtb-profiles.py .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
+          python3 -m py_compile .github/scripts/audit-beryllium-dtb-profiles.py .github/scripts/audit-kgsl-build-closure.py .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
           python3 -m py_compile .github/scripts/apply-ebbg-ft8719-panel.py .github/scripts/generate-beryllium-dtbs.py
 
       - name: Install host dependencies
@@ -143,6 +143,8 @@ jobs:
           echo "## Adreno KGSL source/build status" >> "$GITHUB_STEP_SUMMARY"
           cat kernel/out/dist/kgsl-source-status.txt >> "$GITHUB_STEP_SUMMARY"
           cat kernel/out/dist/beryllium-dtb-profile-audit.md >> "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/audit-kgsl-build-closure.py kernel --output kernel/out/dist/kgsl-build-closure-audit.md
+          cat kernel/out/dist/kgsl-build-closure-audit.md >> "$GITHUB_STEP_SUMMARY"
           if grep -E 'Warning \(reg_format\): /soc@0/mdss@ae00000/dsi@ae94000/panel@0:reg|Warning \(avoid_default_addr_size\): /soc@0/mdss@ae00000/dsi@ae94000/panel@0' build.log; then
             echo "::error::Beryllium DSI panel reg/address-cell warning remains unresolved."
             exit 1
