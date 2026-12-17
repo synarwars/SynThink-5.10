@@ -2,8 +2,18 @@ name: Build SynThink Kernel 5.10 - POCO F1
 
 # Build kernel, package the Beryllium AnyKernel3 ZIP, and retain manual source/toolchain overrides.
 on:
-  schedule:
-    - cron: "17 4,16 * * *"
+  workflow_call:
+    inputs:
+      kernel_ref:
+        description: "beryllium-android-5.10 source branch, tag, or commit"
+        required: false
+        type: string
+        default: "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
+      neutron_clang_tag:
+        description: "Pinned Neutron Clang release tag"
+        required: false
+        type: string
+        default: "06092026"
   push:
     branches: ["main"]
     paths:
