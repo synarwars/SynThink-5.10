@@ -95,6 +95,23 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 - [Build #306 verification and next hardware stage — 2026-12-16](docs/bringup/BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md)
 - [Linux 4.9.337 vendor reference and 5.10 port matrix — 2026-12-16](docs/bringup/VENDOR_4_9_337_PORT_REFERENCE_MATRIX_2026-12-16.md)
 
+## Latest verified build checkpoint — Build #396 (2026-12-17)
+
+**Build #396 passed** on framework commit `3e3c753e433c8c57e3ce6b3d7e4b728125af6f28`: [GitHub Actions run #396](https://github.com/synarwars/SynThink-5.10/actions/runs/49969166421).
+
+Verified from the completed job log:
+- Linux 5.10.3 source commit pinned to `8675b51ec28a3feafed4e230dd9f62f11b3d8903`; ARM64 `vmlinux`, `Image`, and deterministic `Image.gz` were generated.
+- Five Beryllium DTB identity tuples match the ArrowOS 4.9 references; the P0 v2-only SPMI/SMMU/GCC revision deltas are isolated. Identity matching does not prove all DT nodes or boot.
+- Required config gates passed, including ZRAM writeback, PSI/memcg, CPU frequency, thermal, NVT/EDT, DWC3, SPMI ADC/thermal alarm and BakaSU Manual Hook prerequisites.
+- 708 built-in entries, 0 loadable modules; 63 compiler warnings and 0 errors.
+- LZ4 v1.10.0 upstream source/API audit passed, but the kernel's in-tree LZ4 implementation has **not** yet been replaced/backported.
+- The complete 105-file rebaseexp KGSL donor subtree was staged for dependency analysis only; KGSL is not yet integrated/enabled.
+- Diagnostic artifact: [download](https://github.com/synarwars/SynThink-5.10/actions/runs/49969166421/artifacts/17077118946), SHA-256 `1c48aea944ec70822db98e624e62802a5b437cf089794820256b4884ab8a5f91`.
+
+Build #396 is a successful compile/packaging-of-diagnostics checkpoint, **not** a recovery-flashable ZIP or physical boot validation. The AnyKernel3 template is audited, but the release installer still needs a complete kernel+DTB+ramdisk/boot-image integration path. Physical POCO F1 testing on the target ArrowOS 13 / Linux 4.9.337 ROM remains mandatory.
+
+See [Build #396 verification and remaining gates](docs/bringup/BUILD_396_VERIFICATION_2026-12-17.md) for the subsystem ledger.
+
 ## Latest verified build checkpoint
 
 **Build #384 passed** on framework commit `61e09bc9611a0bd62e7384ec66f2991d0a66474a`: [GitHub Actions run #384](https://github.com/synarwars/SynThink-5.10/actions/runs/49962798727). Patch Validation #152 also passed: [run #152](https://github.com/synarwars/SynThink-5.10/actions/runs/49962791711).
