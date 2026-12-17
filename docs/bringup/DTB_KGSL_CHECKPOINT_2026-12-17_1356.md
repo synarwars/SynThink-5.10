@@ -54,3 +54,7 @@ Still incomplete:
 - No recovery ZIP is claimed or published by this checkpoint.
 - Keep KGSL disabled until its complete dependency graph compiles and ABI checks pass.
 - Do not call the kernel boot-safe/bug-free until physical POCO F1 boot and regression tests pass.
+
+## Cross-reference conflict recorded after the identity fix
+
+The read-only Linux 4.9.337 reference wrapper `beryllium-p2-v2.1.dts` at `khwonz/android_kernel_xiaomi@feec8c889fa0e950815dd8d73c91e167e80e1d2e` declares board-id 62 (0x3e). The user's ROM-golden FDT extraction record and explicit board-identity confirmation declare P2 v2.1 as board-id 68 (0x44). These are conflicting sources. The active SynThink generator/verifier intentionally follow the exact ROM-golden identity (0x44), not the generic 4.9 source wrapper. Before release, restore the original boot images and independently re-extract P2's FDT to reconfirm its root identity tuple. Do not silently change back to 0x3e merely to match the reference wrapper.
