@@ -7,6 +7,7 @@ test -s "$installer"
 bash -n "$installer"
 require() { grep -Fq -- "$1" "$installer" || { echo "FAIL: missing $1" >&2; exit 1; }; }
 require 'do.devicecheck=1'
+grep -Fq 'kernel.string=SynThinkV1 for POCO F1' "$installer"
 require 'device.name1=beryllium'
 require 'block=/dev/block/bootdevice/by-name/boot;'
 require 'is_slot_device=0;'
