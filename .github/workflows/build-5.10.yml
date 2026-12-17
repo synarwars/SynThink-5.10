@@ -130,8 +130,8 @@ jobs:
           gzip -t kernel/out/arch/arm64/boot/Image.gz
           gzip -cd kernel/out/arch/arm64/boot/Image.gz | cmp - kernel/out/arch/arm64/boot/Image
           install -m 0644 kernel/out/arch/arm64/boot/Image.gz kernel/out/dist/Image.gz
-          sha256sum kernel/out/dist/Image.gz > kernel/out/dist/Image.gz.sha256
-          sha256sum -c kernel/out/dist/Image.gz.sha256
+          (cd kernel/out/dist && sha256sum Image.gz > Image.gz.sha256)
+          (cd kernel/out/dist && sha256sum -c Image.gz.sha256)
           file kernel/out/dist/Image.gz
           echo "- Deterministic Image.gz: generated, gzip integrity and byte-for-byte round-trip passed" >> "$GITHUB_STEP_SUMMARY"
           echo "## Adreno KGSL source/build status" >> "$GITHUB_STEP_SUMMARY"
@@ -202,7 +202,7 @@ jobs:
           echo "OK output: out/dist/modules.list (may be empty when all selected drivers are built-in)"
           gzip -t out/dist/Image.gz
           gzip -cd out/dist/Image.gz | cmp - out/dist/Image
-          sha256sum -c out/dist/Image.gz.sha256
+          (cd out/dist && sha256sum -c Image.gz.sha256)
           module_count="$(cat out/dist/modules.count)"
           test -s out/dist/modules.builtin
           test -s out/dist/modules.builtin.count
