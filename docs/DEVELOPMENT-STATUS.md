@@ -101,3 +101,16 @@ Do not publish or label an artifact flash-ready while the KGSL-enabled build or 
 - Important automation boundary: GitHub Actions can repeat the build and audits, preserve diagnostics, and fail closed. It does not safely invent or implement the missing Qualcomm SMMU/SCM behavior on its own. Source-port changes still require a reviewed implementation against the pinned 5.10 provider and Qualcomm secure-monitor ABI.
 - Local checkout synchronization was attempted again in this session but GitHub DNS resolution failed in the local container. The GitHub repository is updated; the local audit snapshot is the only local directory available and is not a full source checkout.
 - Release remains blocked: no flashable ZIP exists. Keep the installer disabled for release until KGSL compiles/links, DTB and module closure audits pass, archive checks pass, and physical boot/runtime tests on the intended Linux 4.9.337 ROM are recorded.
+
+
+## 2026-12-18 — continuation checkpoint (latest Actions recheck)
+
+- Re-queried the repository Actions run list. Latest kernel build remains #522 (`50182169510`, failed); #521 and #520 also failed. Latest Beryllium patch-validation run visible is #243 (success), which validates patch/static checks only and is not a kernel build.
+- No run from the six-hour autonomous workflow is visible yet, and no newer successful Image.gz, DTB package, AnyKernel3 ZIP, or checksum is present. The action schedule is committed; scheduling is not evidence that a run has executed.
+- Reviewed the build workflow: it compiles one KGSL-enabled kernel with `KGSL_EXPERIMENTAL=1`, requires `CONFIG_QCOM_KGSL=y`, verifies SSR/PIL built-in closure, generates `Image.gz`, packages Beryllium DTBs, and performs ZIP integrity/installer assertions. It does not silently fall back to a GPU-disabled image.
+- First compiler blocker remains Qualcomm IOMMU/SMMU and SCM API integration in `drivers/gpu/msm/kgsl_iommu.c`. The provider-side fault-reason flags, domain attributes, KGSL aperture SCM service, io-pgtable behavior and build dependencies must be implemented against the pinned target.
+- LZ4 is pinned to upstream v1.10.0 commit `ebb370ca83af193212df4dcbadcc5d87bc0de2f0` and audited against kernel consumers; runtime compression/decompression remains untested on device.
+- BakaSU manual-hook source/config checks are staged. Magisk/BakaSU/ReSukiSU boot-image and runtime behavior, SELinux, module loading and manager operations remain unverified.
+- NVT, FT5452 and FT8719 source/gesture paths exist, but actual ROM controller compatibles, panel pairing, IRQ/reset GPIO, regulators and firmware are not proven. DT2W is a kernel/controller wake gesture; DT2S is Android display policy and cannot be certified as a kernel feature alone.
+- Local workspace available is an audit snapshot, not a complete source checkout. Full clone remains blocked by local GitHub DNS resolution. GitHub is the authoritative updated source/documentation location.
+- Release gate unchanged: no recovery ZIP is verified. Next engineering step is the coordinated Qualcomm SMMU/SCM/io-pgtable implementation, then full build, ZIP audit and physical Beryllium testing on the intended Linux 4.9.337 ROM.
