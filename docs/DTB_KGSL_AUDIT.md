@@ -50,3 +50,13 @@
 - Build stopped in the KGSL overlay-order preflight, not in kernel compilation: its line parser misclassified an inline `gmu_kernel { ... };` child node as a parent property.
 - Fixed the preflight classifier in commit `6ef4f2de1d9dc09bd8ffac700314d638bdc92992` to recognize inline child declarations before checking property ordering.
 - This is a checker correction only. KGSL DTB compilation, kernel compilation, KGSL dependency closure, runtime GPU behavior, and physical boot remain unverified. KGSL remains test-only and must not be selected for a release build yet.
+
+
+## CI run #441 KGSL compile findings (2026-12-17)
+
+- Patch validation passed; the build progressed through source checkout, LZ4 v1.10.0 audit, SSR/PIL staging, KGSL source staging, and DTB preflight.
+- The first actual KGSL C compile exposed Linux 5.10.3 API incompatibilities in `drivers/gpu/msm/kgsl.c`: `mm_struct.mmap_sem` (multiple call sites), `set_dma_ops()`, `of_fdt_get_ddrtype()`, and `place_marker()`. The build therefore failed at `kgsl.o`; this is not a DTB syntax failure.
+- These are semantic API ports, not safe candidates for dummy declarations. In particular, DMA ops reset, DDR-type discovery and marker behavior must be mapped to the exact 5.10.3 target APIs before enabling KGSL.
+- Commits `454d25c`, `63f1725`, and `bdfe8ea` put KGSL behind a fail-closed configuration gate: the donor source and separate KGSL test DTB remain staged/audited, but `CONFIG_QCOM_KGSL` is forced off in the standard kernel build and no `msm_kgsl.ko` is shipped. This prevents an unbuildable or unverified GPU module from contaminating the bootable kernel path.
+- Next KGSL work: port mmap locking to the target's `mmap_lock` API; identify safe equivalents for DMA-ops reset, FDT DDR type and marker; compile, resolve subsequent link/config/dependency errors, then verify A630 firmware, GMU, IOMMU, power domains, suspend/resume and rendering on hardware.
+- The separate KGSL DTB is still experimental. Its successful compilation and hardware safety are not established by this CI run.
