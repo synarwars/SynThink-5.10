@@ -112,8 +112,8 @@ if legacy_wallclock in rcs:
     rcs = rcs.replace(legacy_wallclock, native_wallclock)
 if legacy_wallclock in rcs or native_wallclock not in rcs:
     raise SystemExit("Adreno profiling wall-clock accessor was not ported")
-if "#include <linux/timekeeping.h>" not in rcs:
-    rcs = rcs.replace("#include <linux/", "#include <linux/timekeeping.h>\n#include <linux/", 1)
+if "#include <linux/ktime.h>" not in rcs:
+    rcs = rcs.replace("#include <linux/", "#include <linux/ktime.h>\n#include <linux/", 1)
 rb_c.write_text(rcs)
 
 # Port the second A6xx wall-clock timestamp site used by the HWSCHED HFI trace.
@@ -127,8 +127,8 @@ if legacy_wallclock in hfi:
     hfi = hfi.replace(legacy_wallclock, native_wallclock)
 if legacy_wallclock in hfi or native_wallclock not in hfi:
     raise SystemExit("A6xx HWSCHED wall-clock accessor was not ported")
-if "#include <linux/timekeeping.h>" not in hfi:
-    hfi = hfi.replace("#include <linux/", "#include <linux/timekeeping.h>\n#include <linux/", 1)
+if "#include <linux/ktime.h>" not in hfi:
+    hfi = hfi.replace("#include <linux/", "#include <linux/ktime.h>\n#include <linux/", 1)
 hfi_c.write_text(hfi)
 
 # Snapshot timestamp is elapsed seconds since boot; use the native accessor.
@@ -145,8 +145,8 @@ if "struct timespec boot;" in snap or "getboottime(&boot)" in snap or "get_secon
     raise SystemExit("KGSL snapshot still uses legacy boot-time APIs")
 if native_boot.strip() not in snap:
     raise SystemExit("KGSL snapshot boottime conversion missing")
-if "#include <linux/timekeeping.h>" not in snap:
-    snap = snap.replace("#include <linux/", "#include <linux/timekeeping.h>\n#include <linux/", 1)
+if "#include <linux/ktime.h>" not in snap:
+    snap = snap.replace("#include <linux/", "#include <linux/ktime.h>\n#include <linux/", 1)
 snap_c.write_text(snap)
 
 # Backport the Qualcomm accessor contract: /memory/ddr_device_type, one BE u32,\n# returning -ENOENT when the boot FDT does not provide it.
