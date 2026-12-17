@@ -24,8 +24,10 @@ down = re.compile(r"down_read\s*\(\s*&current->mm->mmap_sem\s*\)\s*;")
 up = re.compile(r"up_read\s*\(\s*&current->mm->mmap_sem\s*\)\s*;")
 s, down_count = down.subn("mmap_read_lock(current->mm);", s)
 s, up_count = up.subn("mmap_read_unlock(current->mm);", s)
-if down_count != up_count or down_count == 0:
+if down_count != up_count:
     raise SystemExit(f"mmap lock pairing mismatch: down={down_count}, up={up_count}")
+if down_count == 0 and ("mmap_read_lock(current->mm);" not in s or "mmap_read_unlock(current->mm);" not in s):
+    raise SystemExit("no legacy mmap_sem sites or already-ported mmap lock calls found")
 if "mmap_sem" in s:
     raise SystemExit("unported mmap_sem call remains in KGSL")
 if "mmap_read_lock(current->mm);" not in s or "mmap_read_unlock(current->mm);" not in s:
