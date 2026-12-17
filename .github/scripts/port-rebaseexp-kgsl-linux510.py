@@ -11,6 +11,27 @@ from pathlib import Path
 import re, sys
 
 root = Path(sys.argv[1])
+
+# Linux 5.10 removed the legacy struct timespec definition. KGSL uses this
+# member only as the wall-clock sample filled by ktime_get_real_ts64();
+# timespec64 preserves the 64-bit seconds/nanoseconds representation.
+ringbuffer_h = root / "drivers/gpu/msm/adreno_ringbuffer.h"
+if not ringbuffer_h.is_file():
+    raise SystemExit(f"required KGSL ringbuffer header missing: {ringbuffer_h}")
+rh = ringbuffer_h.read_text()
+legacy_time = "struct timespec utime;"
+modern_time = "struct timespec64 utime;"
+if legacy_time in rh:
+    if rh.count(legacy_time) != 1:
+        raise SystemExit(f"unexpected legacy KGSL timespec field count: {rh.count(legacy_time)}")
+    rh = rh.replace(legacy_time, modern_time, 1)
+if modern_time not in rh:
+    raise SystemExit("KGSL submit-time field is neither expected timespec nor timespec64")
+if "#include <linux/time64.h>" not in rh:
+    rh = rh.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\\n\\n#include <linux/time64.h>", 1)
+if "#include <linux/time64.h>" not in rh:
+    raise SystemExit("KGSL timespec64 definition header was not included")
+ringbuffer_h.write_text(rh)
 kgsl = root / "drivers/gpu/msm/kgsl.c"
 fdt = root / "drivers/of/fdt.c"
 fdt_h = root / "include/linux/of_fdt.h"
