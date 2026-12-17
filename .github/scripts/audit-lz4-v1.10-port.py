@@ -60,22 +60,22 @@ def main() -> int:
     uhcc = read(upstream / "lib/lz4hc.c")
 
     checks = [
-        ("Kernel concrete LZ4_stream_t union", has(kh, r"typedef\\s+union\\s*\\{[^}]*\\}\\s*LZ4_stream_t\\s*;")),
-        ("Upstream LZ4_stream_t public typedef", has(uh, r"typedef\\s+union\\s+LZ4_stream_u\\s+LZ4_stream_t")),
-        ("Kernel concrete LZ4_streamHC_t union", has(kh, r"typedef\\s+union\\s*\\{[^}]*\\}\\s*LZ4_streamHC_t\\s*;")),
-        ("Upstream LZ4_streamHC_t public typedef", has(uhc, r"typedef\\s+union\\s+LZ4_streamHC_u\\s+LZ4_streamHC_t")),
-        ("Kernel LZ4_MEM_COMPRESS sizing macro", has(kh, r"#define\\s+LZ4_MEM_COMPRESS\\s+LZ4_STREAMSIZE")),
-        ("Upstream LZ4_MEM_COMPRESS kernel macro", has(uh + uhc, r"#define\\s+LZ4_MEM_COMPRESS")),
-        ("Kernel LZ4HC_MEM_COMPRESS sizing macro", has(kh, r"#define\\s+LZ4HC_MEM_COMPRESS\\s+LZ4_STREAMHCSIZE")),
-        ("Upstream LZ4HC_MEM_COMPRESS kernel macro", has(uh + uhc, r"#define\\s+LZ4HC_MEM_COMPRESS")),
-        ("Kernel PREBOOT fast decompressor caller", has(preboot, r"LZ4_decompress_fast\\s*\\(")),
-        ("Upstream LZ4_decompress_fast implementation", has(uc, r"int\\s+LZ4_decompress_fast\\s*\\(")),
-        ("Upstream marks fast decompression deprecated/unsafe", has(uh, r"LZ4_decompress_fast\\(\\).*deprecated|deprecated.*LZ4_decompress_fast")),
-        ("Kernel compression implementation includes linux/lz4.h", has(kcomp + khc, r'#include\\s+[<"]linux/lz4\\.h[>"]')),
-        ("Upstream compression implementation includes portable lz4.h", has(uc + uhcc, r'#include\\s+"lz4\\.h"')),
-        ("Kernel crypto uses LZ4_MEM_COMPRESS", has(kcrypto, r"vmalloc\\s*\\(\\s*LZ4_MEM_COMPRESS\\s*\\)")),
-        ("Kernel crypto uses LZ4HC_MEM_COMPRESS", has(khcrypto, r"vmalloc\\s*\\(\\s*LZ4HC_MEM_COMPRESS\\s*\\)")),
-        ("Kernel safe decompressor implementation", has(kdecomp, r"LZ4_decompress_safe\\s*\\(")),
+        ("Kernel concrete LZ4_stream_t union", has(kh, r"typedef\s+union\s*\{[^}]*\}\s*LZ4_stream_t\s*;")),
+        ("Upstream LZ4_stream_t public typedef", has(uh, r"typedef\s+union\s+LZ4_stream_u\s+LZ4_stream_t")),
+        ("Kernel concrete LZ4_streamHC_t union", has(kh, r"typedef\s+union\s*\{[^}]*\}\s*LZ4_streamHC_t\s*;")),
+        ("Upstream LZ4_streamHC_t public typedef", has(uhc, r"typedef\s+union\s+LZ4_streamHC_u\s+LZ4_streamHC_t")),
+        ("Kernel LZ4_MEM_COMPRESS sizing macro", has(kh, r"#define\s+LZ4_MEM_COMPRESS\s+LZ4_STREAMSIZE")),
+        ("Upstream LZ4_MEM_COMPRESS kernel macro", has(uh + uhc, r"#define\s+LZ4_MEM_COMPRESS")),
+        ("Kernel LZ4HC_MEM_COMPRESS sizing macro", has(kh, r"#define\s+LZ4HC_MEM_COMPRESS\s+LZ4_STREAMHCSIZE")),
+        ("Upstream LZ4HC_MEM_COMPRESS kernel macro", has(uh + uhc, r"#define\s+LZ4HC_MEM_COMPRESS")),
+        ("Kernel PREBOOT fast decompressor caller", has(preboot, r"LZ4_decompress_fast\s*\(")),
+        ("Upstream LZ4_decompress_fast implementation", has(uc, r"int\s+LZ4_decompress_fast\s*\(")),
+        ("Upstream marks fast decompression deprecated/unsafe", has(uh, r"LZ4_decompress_fast\(\).*deprecated|deprecated.*LZ4_decompress_fast")),
+        ("Kernel compression implementation includes linux/lz4.h", has(kcomp + khc, r'#include\s+[<"]linux/lz4\.h[>"]')),
+        ("Upstream compression implementation includes portable lz4.h", has(uc + uhcc, r'#include\s+"lz4\.h"')),
+        ("Kernel crypto uses LZ4_MEM_COMPRESS", has(kcrypto, r"vmalloc\s*\(\s*LZ4_MEM_COMPRESS\s*\)")),
+        ("Kernel crypto uses LZ4HC_MEM_COMPRESS", has(khcrypto, r"vmalloc\s*\(\s*LZ4HC_MEM_COMPRESS\s*\)")),
+        ("Kernel safe decompressor implementation", has(kdecomp, r"LZ4_decompress_safe\s*\(")),
     ]
 
     lines = [
