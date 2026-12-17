@@ -68,3 +68,11 @@
 - The run failed because `.github/workflows/build-5.10.yml` still required `CONFIG_QCOM_KGSL=m`, `msm_kgsl.ko`, and its module-load entry. Those stale assertions contradicted the fail-closed KGSL policy introduced after the #441 API compile failure.
 - Commit `e351b3cbd5e1ff600059d4d83a51134331fc0777` updates the CI contract: require `# CONFIG_QCOM_KGSL is not set`, require SSR/PIL, reject any accidental KGSL module/load entry, and accurately describe the Image.gz verification.
 - New build run `50098352656` is queued against that correction. Until it passes, the standard build is not declared green. KGSL remains intentionally disabled; the KGSL donor port and test DTB are not release-certified.
+
+
+## Additional Linux 4.9 board-tree reference (2026-12-17)
+
+- Reviewed the independent PixelExperience Beryllium Linux 4.9 DTS set: P0 v2/P0 v2.1/P1 v2.1/P2 v2.1/MP v2.1 plus their board and pinctrl include chains. The source confirms cumulative inheritance P0 -> P1 -> P2 -> MP; P0 v2 uses `sdm845-v2.dtsi`, while P0 v2.1 uses `sdm845-v2.1.dtsi` despite sharing board ID 0x3c.
+- The P0 pinctrl reference assigns touchscreen IRQ GPIO31 and reset GPIO32 with explicit active/suspend states. This is a cross-check only; do not enable FTS/NVT wake gestures until the target ROM FDT, polarity, pinctrl, regulator and controller pairing are verified.
+- P2 in this source is board ID 0x3e, consistent with the separate GUA identity but not the ArrowOS 0x44 golden profile. They remain separate.
+- Full provenance and node-level porting guardrails are recorded in [DTB_4.9_REFERENCE_MAP.md](DTB_4.9_REFERENCE_MAP.md). The 5.10 generator still uses identity-derived wrappers; these reference files do not yet justify claiming all board revisions are fully ported.
