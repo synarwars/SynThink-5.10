@@ -1,4 +1,5 @@
 - [FocalTech FT5452/FT8719 donor audit (2026-12-17)](docs/bringup/FTS_FT5452_FT8719_DONOR_AUDIT_2026-12-17.md)
+- [BakaSU/ReSukiSU Manual Hook map and reference audit](docs/bringup/BAKASU_5_10_HOOK_MAP.md)
 - [Latest continuation — LZ4 v1.10.0 and FTS wake guard (2026-12-17 00:58 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0058.md)
 - [Latest continuation — Build #343 and LZ4 API guard verified (2026-12-17 00:34 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0034.md)
 - [FocalTech FT5452/FT8719 donor audit (2026-12-17)](docs/bringup/FTS_FT5452_FT8719_DONOR_AUDIT_2026-12-17.md)
