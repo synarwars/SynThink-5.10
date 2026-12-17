@@ -50,8 +50,10 @@ while queue:
     except OSError:
         continue
     for header in inc_re.findall(text):
-        donor_matches = [p for p in candidates(donor, header, file.parent) if p.is_file()]
-        target_matches = [p for p in candidates(target, header, file.parent) if p.is_file()]
+        donor_local = file.parent
+        target_local = target / file.parent.relative_to(donor)
+        donor_matches = [p for p in candidates(donor, header, donor_local) if p.is_file()]
+        target_matches = [p for p in candidates(target, header, target_local) if p.is_file()]
         if donor_matches:
             resolved = donor_matches[0]
             found_headers.add(resolved.relative_to(donor).as_posix())
