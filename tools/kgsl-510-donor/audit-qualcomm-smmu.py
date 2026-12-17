@@ -70,6 +70,10 @@ def main() -> int:
     donor_all, target_all = "", ""
     for rel in FILES:
         d, t = read_tree(a.donor, rel), read_tree(a.target, rel)
+        if not d:
+            raise SystemExit(f"pinned donor file missing or empty: {rel}")
+        if not t:
+            raise SystemExit(f"target file missing or empty; sparse checkout/API audit incomplete: {rel}")
         donor_all += "\n" + d
         target_all += "\n" + t
         diff = list(difflib.unified_diff(d.splitlines(), t.splitlines(), fromfile="donor/"+rel, tofile="target/"+rel, lineterm=""))
