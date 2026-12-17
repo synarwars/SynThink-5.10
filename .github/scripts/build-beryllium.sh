@@ -278,6 +278,7 @@ python3 "$SCRIPT_DIR/audit-touch-wake.py" "$KERNEL_DIR"
 python3 "$SCRIPT_DIR/apply-ebbg-ft8719-panel.py" "$KERNEL_DIR"
 # Generate exact board identity variants from the reviewed MP v2.1 DTS.
 python3 "$SCRIPT_DIR/generate-beryllium-dtbs.py" "$KERNEL_DIR"
+python3 "$SCRIPT_DIR/audit-beryllium-dtb-profiles.py" "$KERNEL_DIR/arch/arm64/boot/dts/qcom" --output "$OUT_DIR/dist/beryllium-dtb-profile-audit.md"
 
 test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
 test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
