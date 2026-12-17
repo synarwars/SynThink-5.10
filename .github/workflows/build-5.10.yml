@@ -156,6 +156,10 @@ jobs:
           git -C "$KERNEL_DIR" apply "$GITHUB_WORKSPACE/.github/patches/arm64-kvm-hyp-panic-range.patch"
           bash "$GITHUB_WORKSPACE/.github/scripts/stage-ssr-pil-framework.sh" "$KERNEL_DIR" "$GITHUB_WORKSPACE/ssr-pil-donor"
           bash "$GITHUB_WORKSPACE/.github/scripts/prepare-rebaseexp-kgsl-port.sh" "$GITHUB_WORKSPACE/rebaseexp.zip" "$KERNEL_DIR"
+          echo "=== KGSL bus donor source for API review ==="
+          sed -n '1,260p' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
+          echo "=== KGSL bus donor header references ==="
+          grep -R -n -E 'event_mutex|struct devfreq|of_fdt_get_ddrtype|devfreq->(min_freq|max_freq)' "$KERNEL_DIR/drivers/gpu/msm" | head -n 160 || true
           python3 "$GITHUB_WORKSPACE/.github/scripts/port-rebaseexp-kgsl-linux510.py" "$KERNEL_DIR"
           ! grep -Eq 'mmap_sem|place_marker[[:space:]]*\(' "$KERNEL_DIR/drivers/gpu/msm/kgsl.c"
           grep -Fq 'set_dma_ops(device->dev, NULL);' "$KERNEL_DIR/drivers/gpu/msm/kgsl.c"
