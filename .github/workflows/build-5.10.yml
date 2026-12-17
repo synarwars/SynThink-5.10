@@ -218,7 +218,7 @@ jobs:
           [[ "$module_count" =~ ^[0-9]+$ ]]
           actual_count="$(wc -l < out/dist/modules.list | tr -d ' ')"
           test "$module_count" = "$actual_count"
-          sha256sum -c out/dist/SHA256SUMS
+          (cd out/dist && sha256sum -c SHA256SUMS)
           if ! grep -qx "CONFIG_ZRAM_WRITEBACK=y" out/.config; then
             echo "::error::CONFIG_ZRAM_WRITEBACK was pruned by olddefconfig"
             grep -E '^CONFIG_(MODULES|SWAP|BLOCK|SYSFS|MMU|CRYPTO|ZSMALLOC|ZRAM|ZRAM_WRITEBACK)=' out/.config || true
