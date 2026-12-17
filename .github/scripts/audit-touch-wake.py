@@ -96,10 +96,20 @@ def main() -> int:
         ".max_support_points = 5", ".has_wake_gestures = true",
     ))
     forbid("FT5452 match data", ft5452_data, (".has_gesture = true",))
-    require("FT8719 retains its separate vendor gesture protocol", ft8719_data, (
-        ".max_support_points = 10", ".has_gesture = true",
+    require("FT8719 match data", ft8719_data, (
+        ".max_support_points = 10",
     ))
     forbid("FT8719 match data", ft8719_data, (".has_wake_gestures = true",))
+    gesture_flag = ".has_gesture = true"
+    ft8719_start = fts.find("edt_ft8719_data = {")
+    ft8719_end = fts.find("};", ft8719_start)
+    if ft8719_start < 0 or ft8719_end < 0:
+        raise SystemExit("FT8719 chip-data initializer not found")
+    if fts.count(gesture_flag) != 1 or not (
+        ft8719_start < fts.find(gesture_flag) < ft8719_end
+    ):
+        raise SystemExit("FT8719 must be the sole match data enabling its vendor gesture path")
+    print("PASS FT8719 alone enables its vendor gesture capability")
     require("FT5452/FT8719 OF matches remain distinct", fts, (
         '"focaltech,ft5452", .data = &edt_ft5452_data',
         '"focaltech,ft8719", .data = &edt_ft8719_data',
