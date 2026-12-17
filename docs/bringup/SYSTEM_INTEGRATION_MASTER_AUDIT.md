@@ -147,3 +147,11 @@ Next gate: board revision + semantic reserved-memory + bootloader DTB handoff. D
 - The build artifact is diagnostics, not a boot.img or recovery ZIP. Linux 5.10 does not inherit arbitrary Linux 4.9 vendor-module ABI compatibility. No flashable package is approved until exact ROM boot inputs, board selection, installer rollback and device validation are complete.
 
 See [the detailed continuation checkpoint](CONTINUATION_STATUS_2026-12-17_0034.md).
+
+
+## FocalTech donor audit — 2026-12-17
+
+The pinned Beryllium Linux 4.9.337 donor source (`Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66`) was inspected. Its active build selects `FTS_CHIP_TYPE=_FT8719` and enables the generic FocalTech gesture implementation; the donor uses gesture enable register `0xD0`, report address `0xD3`, double-click ID `0x24`, and arms `0xD1/0xD2/0xD5-0xD8`. Its PM callbacks separately manage IRQ wake while LPWG is active. This corroborates the existing FT8719-only 5.10 patch.
+
+The same donor has a separate FT5452 firmware-upgrade descriptor (`ctype=0x81`, app offset `0x0000`, no pramboot) but does **not** prove FT5452 uses the FT8719 gesture protocol. FT5452 DT2W and firmware update remain unimplemented until a matching firmware/protocol source is verified. The 5.10 EDT driver match-data support is not a firmware flasher. See [FTS donor audit](FTS_FT5452_FT8719_DONOR_AUDIT_2026-12-17.md).
+
