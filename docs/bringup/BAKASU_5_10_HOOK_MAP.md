@@ -77,3 +77,21 @@ The automatic setuid, initrc/sys_read and input hooks remain enabled in the tagg
 ### Deterministic source transformation
 
 The previous hand-written diff is removed. .github/scripts/apply-bakasu-manual-hooks.py now inserts the manual hook declarations and calls using exact function/statement anchors, then verifies all seven required hook markers. The transformer is idempotent and is run by both the patch-validation and full-build workflows. It still needs to pass the next Actions run and the actual BakaSU Kbuild manual-hook checker.
+
+
+## User-supplied BakaSU/ReSukiSU reference audit — 2026-12-17
+
+The user supplied compare range `1bb23a222b05...8b98ae9133db`, Manager workflow run `47363854843`, and nightly Manager debug artifact.
+
+- The compare range is exactly one commit ahead and changes only `scripts/ksubot.py` (3 additions / 3 deletions), replacing Telegram rich-message hashtag formatting. It does not modify `kernel/`, manual hooks, Kbuild, LSM integration, or kernel APIs.
+- The supplied Manager workflow run `47363854843` completed successfully, but it is the **Build Manager** workflow. Its jobs build the Android manager APK and userspace `ksud`/init artifacts; it is not a Linux 5.10 kernel build or a POCO F1 runtime root test.
+- The workflow config sets the manager application package to `com.resukisu.resukisu`, explaining the ReSukiSU naming in the supplied BakaSU distribution. The tag used by this kernel integration remains pinned to BakaSU `v4.2.0-rc3` commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`.
+- The tagged `kernel/tools/manual_hook_check.mk` explicitly checks the execveat, faccessat, stat-return, reboot and configured automatic hook paths. The current 5.10 build runs this checker as part of KernelSU Kbuild; Build #280 previously passed the checker.
+
+Therefore the supplied compare and Manager run do not require a kernel-source change. The current kernel-side Manual Hook integration remains the appropriate baseline, while manager detection, root grant/revoke, SELinux enforcing, module loading, boot-image ramdisk preservation and recovery behavior still require device validation. Do not report the Manager APK build as proof of root working on the phone.
+
+References:
+- Compare: https://github.com/Baka-SU/BakaSU/compare/1bb23a222b05...8b98ae9133db
+- Manager workflow: https://github.com/Baka-SU/BakaSU/actions/runs/47363854843
+- Manual hook checker: https://github.com/Baka-SU/BakaSU/blob/v4.2.0-rc3/kernel/tools/manual_hook_check.mk
+- Nightly manager debug artifact: https://nightly.link/Baka-SU/BakaSU/workflows/build-manager/main/Manager-debug.zip
