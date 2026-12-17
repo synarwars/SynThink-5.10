@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 CONFIG_DECL = re.compile(r"^\s*(?:menu)?config\s+([A-Z0-9_]+)\b", re.M)
-CONFIG_REF = re.compile(r"\bCONFIG_([A-Z0-9_]+)\b")
+SYMBOL_REF = re.compile(r"\b([A-Z][A-Z0-9_]{2,})\b")
 OBJECT_REF = re.compile(r"([A-Za-z0-9_./+-]+)\.o\b")
 
 def main() -> int:
@@ -24,7 +24,11 @@ def main() -> int:
             continue
         declared.update(CONFIG_DECL.findall(path.read_text(errors="replace")))
     donor_kconfig = (donor / "Kconfig").read_text(errors="replace")
-    referenced = set(CONFIG_REF.findall(donor_kconfig))
+    referenced: set[str] = set()
+    for line in donor_kconfig.splitlines():
+        if re.match(r"^\s*(?:depends on|select|imply)\b", line):
+            referenced.update(SYMBOL_REF.findall(line))
+    referenced.difference_update({"AND", "OR", "NOT"})
     missing_configs = sorted(referenced - declared)
     makefiles = sorted(donor.rglob("Makefile")) + sorted(donor.rglob("Kbuild"))
     object_refs: dict[str, set[str]] = {}
@@ -36,7 +40,7 @@ def main() -> int:
             object_refs.setdefault(obj, set()).add(str(makefile.relative_to(root)))
     missing_objects = []
     for obj, sources in sorted(object_refs.items()):
-        if not (donor / (obj + ".c")).is_file() and not (donor / (obj + ".S")).is_file():
+        if not any((Path(sources[0]).parent / (obj + suffix)).is_file() for suffix in (".c", ".S")):
             missing_objects.append((obj, sorted(sources)))
     lines = [
         "# KGSL Kconfig/Kbuild dependency closure audit",
