@@ -44,21 +44,21 @@ if "#include <linux/mm.h>" not in s:
 # Preserve the donor's exact DMA-ops reset operation. Linux 5.10 exposes
 # set_dma_ops() as an inline helper in linux/dma-map-ops.h; arch_setup_dma_ops()
 # configures new DMA ops and is NOT equivalent to clearing the current ops.
-dma = re.compile(r"set_dma_ops\\s*\\(\\s*device->dev\\s*,\\s*NULL\\s*\\)\\s*;")
+dma = re.compile(r"set_dma_ops\s*\(\s*device->dev\s*,\s*NULL\s*\)\s*;")
 if not dma.search(s) and "set_dma_ops(device->dev, NULL);" not in s:
     raise SystemExit("expected KGSL DMA ops reset call not found")
 dma_count = len(dma.findall(s))
 if "#include <linux/dma-map-ops.h>" not in s:
-    s = s.replace("#include <linux/", "#include <linux/dma-map-ops.h>\\n#include <linux/", 1)
+    s = s.replace("#include <linux/", "#include <linux/dma-map-ops.h>\n#include <linux/", 1)
 if "#include <asm/dma-mapping.h>" in s:
-    s = s.replace("#include <asm/dma-mapping.h>\\n", "")
+    s = s.replace("#include <asm/dma-mapping.h>\n", "")
 if "#include <linux/of_fdt.h>" not in s:
     s = s.replace("#include <linux/", "#include <linux/of_fdt.h>\n#include <linux/", 1)
 
 # The vendor marker is boot instrumentation, not a GPU control interface.
 # Preserve its marker text in the kernel trace buffer rather than dropping it.
 marker = re.compile(r'\bplace_marker\(\s*("([^"\\]|\\.)*")\s*\)\s*;')
-s, marker_count = marker.subn(r'trace_printk("%s\n", \1);', s)
+s, marker_count = marker.subn(lambda m: 'trace_printk("%s", ' + m.group(1) + ");", s)
 if marker_count == 0 and "place_marker(" in s:
     raise SystemExit("non-literal place_marker call needs manual semantic port")
 if "place_marker(" in s:
