@@ -1,9 +1,11 @@
 name: Autonomous SynThinkV1 Build and Audit
 
-# Scheduled continuation of the pinned kernel build and packaging pipeline. It records pass/fail diagnostics; it does not modify kernel source or certify handset boot.
+# Independent continuation runner: scheduled six-hourly and manually dispatchable.
+# It invokes the single KGSL-enabled build, all source/DTB/touch/memory/LZ4 audits,
+# and AnyKernel3 ZIP validation. It never marks an unboot-tested image as release-ready.
 on:
   schedule:
-    - cron: "17 4,16 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
       kernel_ref:
@@ -14,6 +16,10 @@ on:
         description: "Pinned Neutron Clang release"
         required: false
         default: "06092026"
+
+concurrency:
+  group: synthink-autonomous-continuation-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
