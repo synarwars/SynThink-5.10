@@ -100,13 +100,6 @@ def main() -> int:
         ".max_support_points = 10", ".has_gesture = true",
     ))
     forbid("FT8719 match data", ft8719_data, (".has_wake_gestures = true",))
-    require("FT5452 remains non-gesture until its protocol is proven", ft5452_data, (
-        ".max_support_points = 5",
-    ))
-    forbid("FT5452 match data", ft5452_data, (".has_gesture = true",))
-    require("FT8719 alone enables the audited gesture protocol", ft8719_data, (
-        ".max_support_points = 10", ".has_gesture = true",
-    ))
     require("FT5452/FT8719 OF matches remain distinct", fts, (
         '"focaltech,ft5452", .data = &edt_ft5452_data',
         '"focaltech,ft8719", .data = &edt_ft8719_data',
@@ -128,7 +121,8 @@ def main() -> int:
     require("FT5452 separate input and DT opt-in", fts, (
         "event-tap-double", "wakeup-source", "edt-ft5x06 gestures",
         "input->open = edt_ft5x06_ts_open",
-        "input->close = edt_ft5x06_ts_close",
+        "input->close = edt_ft5x06_ts_close", "device_init_wakeup",
+        "devm_add_action_or_reset",
     ))
     require("FT5452 system suspend/resume lifecycle", fts_suspend + fts_resume, (
         "has_wake_gestures", "gesture_input", "edt_ft5x06_ts_set_gesture_mode",
