@@ -28,7 +28,7 @@ case "$variant" in
     expected_msm="321 131073"
     ;;
   p2-v2.1)
-    expected_board="62 0"
+    expected_board="68 0"
     expected_msm="321 131073"
     ;;
   mp-v2.1)
