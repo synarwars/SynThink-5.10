@@ -8,7 +8,7 @@
  #include <soc/qcom/qcom-geni-se.h>
  #include <soc/qcom/subsystem_restart.h>
  #include <soc/qcom/secure_buffer.h>
-@@ -2120,6 +2119,13 @@
+@@ -2120,6 +2119,14 @@
  	struct a6xx_gmu_device *gmu = to_a6xx_gmu(adreno_dev);
  	int ret;
  
@@ -23,7 +23,7 @@
  	ret = regulator_enable(gmu->cx_gdsc);
  	if (ret)
  		return ret;
-@@ -2148,19 +2154,20 @@
+@@ -2148,18 +2154,24 @@
  static int a6xx_gmu_regulators_probe(struct a6xx_gmu_device *gmu,
  		struct platform_device *pdev)
  {
@@ -58,7 +58,7 @@
  	return 0;
 --- a/drivers/gpu/msm/kgsl_pwrctrl.c
 +++ b/drivers/gpu/msm/kgsl_pwrctrl.c
-@@ -1578,22 +1578,31 @@
+@@ -1578,17 +1578,29 @@
 -	for (i = 0; i < pwr->num_pwrlevels; i++) {
 -		freq = pwr->pwrlevels[i].gpu_freq;
 -
@@ -117,7 +117,7 @@
  #include <soc/qcom/msm_performance.h>
 --- a/drivers/gpu/msm/adreno.c
 +++ b/drivers/gpu/msm/adreno.c
-@@ -40,7 +40,6 @@
+@@ -40,6 +40,5 @@
  #include <linux/clk.h>
  #include <linux/pm_opp.h>
  #include <linux/devfreq.h>
