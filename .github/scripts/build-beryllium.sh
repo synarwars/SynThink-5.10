@@ -29,21 +29,8 @@ echo "Host compiler sanity check passed: $(gcc -dumpfullversion)"
 
 cd "$KERNEL_DIR"
 
-# Backport the upstream SMP CSD pointer contract fix. blk-mq embeds an
-# intentionally unaligned struct __call_single_data in struct request; the
-# callback API must accept that type without imposing call_single_data_t's
-# stronger cacheline alignment requirement.
-SMP_CSD_PATCH="$SCRIPT_DIR/../patches/beryllium/0009-smp-allow-unaligned-blk-mq-csd.patch"
-if grep -Fq 'int smp_call_function_single_async(int cpu, call_single_data_t *csd);' include/linux/smp.h; then
-  test -s "$SMP_CSD_PATCH"
-  git apply --check "$SMP_CSD_PATCH"
-  git apply "$SMP_CSD_PATCH"
-fi
-grep -Fq 'int smp_call_function_single_async(int cpu, struct __call_single_data *csd);' include/linux/smp.h
-grep -Fq 'int smp_call_function_single_async(int cpu, struct __call_single_data *csd)' kernel/smp.c
-grep -Fq 'int smp_call_function_single_async(int cpu, struct __call_single_data *csd)' kernel/up.c
-! grep -Fq 'int smp_call_function_single_async(int cpu, call_single_data_t *csd)' include/linux/smp.h
-echo "Upstream SMP CSD alignment contract backport verified."
+# Adapt the upstream SMP CSD pointer contract fix to this exact 5.10.3 tree.
+python3 "$SCRIPT_DIR/apply-smp-csd-alignment.py" "$KERNEL_DIR"
 
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "Kernel source revision: $(git rev-parse HEAD)"
