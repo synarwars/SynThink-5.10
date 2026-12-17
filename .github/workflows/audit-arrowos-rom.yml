@@ -65,6 +65,25 @@ jobs:
           done
           find rom-audit/report -maxdepth 2 -type f ! -path '*/partitions/*' -print -exec file {} \;
 
+      - name: Download and verify MIUI firmware and Linux 4.9 boot reference
+        env:
+          FIRMWARE_URL: https://github.com/synarwars/SynThink-5.10/releases/download/Arrosos13/fw_beryllium_miui_POCOF1Global_V12_0_3_0_QEJMIXM_cf3fccffce_10_0.zip
+          FIRMWARE_SHA256: f54534b4c8f5672dbfea0d63d8a01a3ee344952d7fb2bed0adc1f4ff326302cf
+          BOOT49_URL: https://github.com/synarwars/SynThink-5.4/releases/download/source-5.4.302/boot-4.9-gua.img
+          BOOT49_SHA256: 7ee552be8c2351a096c908ea99bf55dcf75a2b75fbf5509343a980aff5b68f5e
+        run: |
+          set -euo pipefail
+          mkdir -p rom-audit/references rom-audit/report/reference-audit
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 "$FIRMWARE_URL" --output rom-audit/references/beryllium-miui-firmware.zip
+          echo "$FIRMWARE_SHA256  rom-audit/references/beryllium-miui-firmware.zip" | sha256sum --check
+          unzip -Z1 rom-audit/references/beryllium-miui-firmware.zip > rom-audit/report/reference-audit/miui-firmware-archive-inventory.txt
+          du -h rom-audit/references/beryllium-miui-firmware.zip > rom-audit/report/reference-audit/miui-firmware-size.txt
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 "$BOOT49_URL" --output rom-audit/report/images/boot-4.9-gua.img
+          echo "$BOOT49_SHA256  rom-audit/report/images/boot-4.9-gua.img" | sha256sum --check
+          python3 tools/rom-audit/audit_boot_images.py rom-audit/report/images rom-audit/report/boot-images-comparison-with-linux49.json
+          cp rom-audit/report/boot-images-comparison-with-linux49.json rom-audit/report/reference-audit/
+          sha256sum rom-audit/report/images/boot-4.9-gua.img rom-audit/references/beryllium-miui-firmware.zip > rom-audit/report/reference-audit/reference-sha256.txt
+
       - name: Reconstruct vendor EXT4 image and audit kernel modules
         run: |
           set -euo pipefail
@@ -326,6 +345,8 @@ jobs:
             rom-audit/report/archive-inventory.tsv
             rom-audit/report/images/**
             rom-audit/report/boot-images-comparison.json
+            rom-audit/report/boot-images-comparison-with-linux49.json
+            rom-audit/report/reference-audit/**
             rom-audit/report/touchscreen-dts/**
             rom-audit/report/metadata/**
             rom-audit/report/vendor-audit/**
