@@ -63,16 +63,16 @@ DYNAMIC = {
 }
 
 def node_body(text: str, name: str) -> str | None:
-    patterns = (
-        rf"(?m)^&{re.escape(name)}\s*\{{(.*?)^\s*\}};",
-        rf"(?m)^\s*{re.escape(name)}:\s*[^{{]+\{{(.*?)^\s*\}};",
-        rf"(?m)^\s*{re.escape(name)}\s*\{{(.*?)^\s*\}};",
-    )
-    for pattern in patterns:
-        match = re.search(pattern, text, re.S)
-        if match:
-            return match.group(1)
-    return None
+    overlay = re.search(rf"(?m)^&{re.escape(name)}\s*\{{(.*?)^\s*\}};", text, re.S)
+    labelled = re.search(rf"(?m)^\s*{re.escape(name)}:\s*[^{{]+\{{(.*?)^\s*\}};", text, re.S)
+    if overlay and labelled:
+        return labelled.group(1) + "\n" + overlay.group(1)
+    if overlay:
+        return overlay.group(1)
+    if labelled:
+        return labelled.group(1)
+    node = re.search(rf"(?m)^\s*{re.escape(name)}\s*\{{(.*?)^\s*\}};", text, re.S)
+    return node.group(1) if node else None
 
 def main() -> int:
     ap = argparse.ArgumentParser()
