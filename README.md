@@ -97,17 +97,15 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-**Build #380 passed** on framework commit `0fb850939ef9706a2b1b1eb34f376ee1114b3490`: [GitHub Actions run #380](https://github.com/synarwars/SynThink-5.10/actions/runs/49957767078). Patch Validation #148 also passed: [run #148](https://github.com/synarwars/SynThink-5.10/actions/runs/49957767103).
+**Build #384 passed** on framework commit `61e09bc9611a0bd62e7384ec66f2991d0a66474a`: [GitHub Actions run #384](https://github.com/synarwars/SynThink-5.10/actions/runs/49962798727). Patch Validation #152 also passed: [run #152](https://github.com/synarwars/SynThink-5.10/actions/runs/49962791711).
 
-The #380 diagnostic artifact (ID `17072423500`, SHA-256 `676de33329c5c427dab4b4fec8c83b177083326fa5421f5bdcd00099843012ee`) contains `vmlinux`, ARM64 `Image`, `Image.gz`, the available Beryllium DTB, config and inventories. CI verified gzip integrity and decompression round-trip. Compiler inventory: 74 warnings, 0 errors, 0 high-attention bucket; the previous Clang typecheck initialization and blk-mq alignment warning families are absent. Built-in inventory: 707 entries; loadable modules: 0.
+The #384 diagnostic artifact (ID `17074378094`, SHA-256 `ffbe4f407d28501ebb16e46ad98236e4abfeada848a835e56ec6165e3bd81123`) contains `vmlinux`, ARM64 `Image`, `Image.gz`, one Beryllium DTB, config and inventories. `Image.gz` decompresses to the exact 60,293,632-byte `Image`; all nine portable checksum entries pass after extraction. Compiler inventory: 63 warnings, 0 errors, 0 high-attention bucket. Built-in inventory: 707 entries, including `kernel/drivers/kernelsu/kernelsu.ko`; loadable modules: 0. The config enables KSU hooks, DRM_MSM, NVT and EDT, UFS crypto, zram writeback, DWC3 and thermal framework, but this is compile-time evidence only.
 
-The narrow follow-up warning-cleanup transform is now in Patch Validation #151 (PASS); Build #383 is compiling at the current checkpoint: [Build #383](https://github.com/synarwars/SynThink-5.10/actions/runs/49959688014). Do not count the warning cleanup as build-verified until #383 completes.
+The next build [#385](https://github.com/synarwars/SynThink-5.10/actions/runs/49965075612) includes a CI static audit of the AnyKernel3 recovery installer template. The installer audit is not a flashable ZIP or device validation.
 
-See [the current Build #380 checkpoint](docs/bringup/CI_BUILD_367_CHECKPOINT_2026-12-17.md), [warning triage](docs/bringup/BUILD_367_WARNING_TRIAGE_2026-12-17.md), [Clang typecheck fix](docs/bringup/CLANG_TYPECHECK_FIX_2026-12-17.md), and [ArrowOS 13 boot/touch audit](docs/bringup/ARROWOS13_BOOT_AND_TOUCH_AUDIT_2026-12-17.md).
+See [whole-kernel integration master audit](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md), [warning triage](docs/bringup/BUILD_367_WARNING_TRIAGE_2026-12-17.md), [Clang typecheck fix](docs/bringup/CLANG_TYPECHECK_FIX_2026-12-17.md), and [ArrowOS 13 boot/touch audit](docs/bringup/ARROWOS13_BOOT_AND_TOUCH_AUDIT_2026-12-17.md).
 
-A separate Linux 5.10.246 KGSL donor audit against the pinned target is complete: [KGSL donor audit workflow #2](https://github.com/synarwars/SynThink-5.10/actions/runs/49960410930). It found 135 KGSL source files, 75 Makefile object references, 19 Adreno 6xx files, 82 donor headers absent from the target, and 3 includes unresolved in the sparse donor checkout. This is dependency inventory only; KGSL remains disabled.
-
-Only the MP v2.1 Beryllium DTB identity is currently built and verified; four board variants remain deferred. The diagnostics artifact is not a boot.img or recovery ZIP. No physical POCO F1 boot test is recorded, and Linux 5.10 does not automatically support arbitrary Linux 4.9 vendor modules.
+The Linux 5.10.246 KGSL donor audit is complete but KGSL remains disabled pending the legacy ION/DMA-BUF/UAPI/SMMU/GMU port. Only the MP v2.1 Beryllium DTB identity is currently built; four 4.9 ROM board variants remain deferred. The diagnostic artifact is not an appended `Image.gz-dtb`, Android `boot.img` or recovery ZIP. No physical POCO F1 boot test is recorded, and Linux 5.10 does not automatically support arbitrary Linux 4.9 vendor modules.
 
 ## Hardware and release policy
 
