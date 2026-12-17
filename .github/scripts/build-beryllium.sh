@@ -609,5 +609,9 @@ grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
 echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
-(cd "$OUT_DIR/dist" && sha256sum kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md > SHA256SUMS && sha256sum -c SHA256SUMS)
+HASH_INPUTS=(kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb subsystem_restart.ko subsys-pil-tz.ko modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md)
+if [[ -f "$OUT_DIR/dist/peripheral-loader.ko" ]]; then
+  HASH_INPUTS+=(peripheral-loader.ko)
+fi
+(cd "$OUT_DIR/dist" && sha256sum "${HASH_INPUTS[@]}" > SHA256SUMS && sha256sum -c SHA256SUMS)
 echo "Kernel core, six normal Beryllium DTBs, separate KGSL P2 GUA test DTB, SSR/PIL modules and audits verified. KGSL module remains disabled pending API port; recovery ZIP remains pending physical boot validation."
