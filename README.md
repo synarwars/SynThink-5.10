@@ -82,11 +82,13 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-**Build #338 passed** on framework commit `9d3be35e655f3174d57ebf154d57a9ef093fa163`: [GitHub Actions run #338](https://github.com/synarwars/SynThink-5.10/actions/runs/49920880017). Patch validation #105 also passed: [run #105](https://github.com/synarwars/SynThink-5.10/actions/runs/49920886795).
+**Build #343 passed** on framework commit `b9fa7ddc837e8a5f0ce19983d10c55555b901c45`: [GitHub Actions run #343](https://github.com/synarwars/SynThink-5.10/actions/runs/49938424465). Patch validation #110 also passed: [run #110](https://github.com/synarwars/SynThink-5.10/actions/runs/49938409165).
 
-The diagnostics artifact includes uncompressed ARM64 `Image`, `vmlinux`, config, module inventories, compiler warning inventory and the available Beryllium MP v2.1 DTB. The automated rebaseexp audit stages all 105 donor files and finds 12 external headers absent from the pinned 5.10 source; KGSL remains intentionally disabled pending a complete API/dependency port. The artifact is diagnostics only, not a boot image or recovery ZIP. `Image.gz` remains deferred.
+The diagnostic artifact (ID `17064927557`, SHA-256 `98b853c3ff7f5f08bc8bf4067d06480e94ca4d5a8883ddb34bbf58e6a64416e0`) contains ARM64 `Image`, `vmlinux`, config, module inventories, compiler warning inventory, KGSL dependency audit, LZ4 call-site/API audits and the available Beryllium MP v2.1 DTB. The LZ4 kernel API structural guard passed; upstream LZ4 v1.10.0 has **not** been ported. Build #343 reports 313 compiler warnings (0 errors), 0 loadable modules and 707 built-in inventory entries.
 
-This does not prove bootability on the POCO F1 or compatibility with the ArrowOS 13 Linux 4.9 vendor module ABI. Physical boot, full board DTB/DTBO, firmware and subsystem validation remain mandatory. See [the 22:35 continuation checkpoint](docs/bringup/CONTINUATION_STATUS_2026-12-16_2235.md) for the exact missing-header inventory and release gates.
+Only MP v2.1 DTB identity is currently available; four Beryllium board variants remain deferred. KGSL remains intentionally disabled pending the 12 missing external-header/API dependencies. This artifact is diagnostics, not a boot.img or recovery ZIP. No physical POCO F1 boot test is recorded, and Linux 5.10 does not automatically support arbitrary Linux 4.9 vendor modules.
+
+See [the Build #343 continuation checkpoint](docs/bringup/CONTINUATION_STATUS_2026-12-17_0034.md) and [the whole-kernel integration master audit](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md) for the remaining gates.
 
 ## Hardware and release policy
 
