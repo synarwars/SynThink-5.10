@@ -96,3 +96,15 @@ A targeted source search found Qualcomm KGSL implementations in later Linux kern
 **Porting implication:** this is evidence that a proper KGSL-to-5.10 port may use the target kernel's DMA-BUF framework for imported buffers, but it is not permission to stub out `msm_ion.h` or replace ION flags with guessed values. The rebaseexp donor's complete call graph must be inspected for (a) allocation vs import paths, (b) cache maintenance and sync semantics, (c) secure/CP buffers, (d) IOVA/SMMU mappings and page ownership, (e) legacy userspace ioctl ABI and vendor gralloc expectations. Where the ROM vendor stack expects ION allocation or cache operations, the corresponding allocator/provider and ABI still need to exist or be deliberately bridged with verified semantics.
 
 The 12-header inventory therefore remains a blocker list, not a list of headers to copy blindly. The KGSL gate remains disabled until the full memory model and all remaining Qualcomm support APIs are reconciled against the pinned 5.10.3 target and built/tested. No driver code was changed based solely on these search results.
+
+
+## Expanded Linux 5.10.246 donor dependency audit — 2026-12-17 02:36 UTC
+
+A second, recursive dependency scan of the same pinned Oculus donor was retained locally as `KGSL-5.10.246-donor-audit.zip` (archive SHA-256 `df19e5e6d8820f5aad86c6f5fd43b50241e239aebce9103fa671e56501a80bbf`). The report and exact 135-file manifest are in `/mnt/data/SynThink-5.10-workspace/reference-audits/KGSL-5.10.246/`.
+
+- 135 KGSL C/header/assembly files, 75 Makefile object references, 19 Adreno 6xx-named source files.
+- Recursive include scan covered 157 files; 62 internal KGSL headers are included with the donor source.
+- 22 external headers are present in the donor but absent from the pinned 5.10.3 target; zero includes were unresolved in the donor sparse checkout itself.
+- Critical absent target APIs include legacy KGSL UAPI, ION UAPI, QTEE shared-memory bridge, secure-buffer, minidump, subsystem-restart, MSM performance, Qualcomm clock, QMP mailbox, and RPMh regulator-level bindings. Additional absent dependencies include IPCC, Gunyah/mem-buf, GPU error logging, qcom IOMMU utilities, DMA heap, hardware fences, DCVS and Qualcomm OF helpers.
+
+This audit improves the dependency inventory beyond the earlier 12-header scan, but does not make the donor buildable. The donor is Linux 5.10.246 while the target is pinned to 5.10.3; it also includes A3xx/A5xx/Gen7 and optional Oculus paths. The next port step must select only the Adreno 630/A6xx + GMU/HFI dependency closure, compare each required API against the exact 5.10.3 target, and map all vendor-facing memory/ION/DMA-BUF semantics. Do not copy the 22 headers wholesale, add placeholder declarations, or enable `CONFIG_QCOM_KGSL` until those contracts are implemented and compile-tested.
