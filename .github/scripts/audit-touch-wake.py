@@ -88,6 +88,14 @@ def main() -> int:
 
     ft5452_data = initializer(fts, "edt_ft5452_data")
     ft8719_data = initializer(fts, "edt_ft8719_data")
+    require("FT5452 alone enables its firmware-mask gesture protocol", ft5452_data, (
+        ".max_support_points = 5", ".has_wake_gestures = true",
+    ))
+    forbid("FT5452 match data", ft5452_data, (".has_gesture = true",))
+    require("FT8719 retains its separate vendor gesture protocol", ft8719_data, (
+        ".max_support_points = 10", ".has_gesture = true",
+    ))
+    forbid("FT8719 match data", ft8719_data, (".has_wake_gestures = true",))
     require("FT5452 remains non-gesture until its protocol is proven", ft5452_data, (
         ".max_support_points = 5",
     ))
@@ -103,6 +111,26 @@ def main() -> int:
     fts_suspend = function_body(fts, "edt_ft5x06_ts_suspend")
     fts_resume = function_body(fts, "edt_ft5x06_ts_resume")
     fts_irq = function_body(fts, "edt_ft5x06_ts_isr")
+    fts5452_mode = function_body(fts, "edt_ft5x06_ts_set_gesture_mode")
+    fts5452_report = function_body(fts, "edt_ft5x06_ts_report_gesture")
+    require("FT5452 mask/enable state lifecycle", fts5452_mode, (
+        "GESTURE_REGISTER_MASK", "gesture_mask", "GESTURE_REGISTER_EN",
+        "synchronize_irq", "in_gesture_mode = enable",
+    ))
+    require("FT5452 gesture input report", fts5452_report, (
+        "GESTURE_REGISTER_OUTPUT", "gesture_code", "input_report_key",
+        "input_sync",
+    ))
+    require("FT5452 separate input and DT opt-in", fts, (
+        "event-tap-double", "wakeup-source", "edt-ft5x06 gestures",
+        "input->open = edt_ft5x06_ts_open",
+        "input->close = edt_ft5x06_ts_close",
+    ))
+    require("FT5452 system suspend/resume lifecycle", fts_suspend + fts_resume, (
+        "has_wake_gestures", "gesture_input", "edt_ft5x06_ts_set_gesture_mode",
+        "input->users",
+    ))
+    forbid("FT5452 gesture report", fts5452_report, ("KEY_POWER",))
     require("FTS suspend wake lifecycle", fts_suspend, (
         "device_may_wakeup", "has_gesture", "disable_irq",
         "FTS_REG_GESTURE_EN", "enable_irq_wake",
