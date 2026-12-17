@@ -336,6 +336,7 @@ MAKE_ARGS=(
 )
 
 make "${MAKE_ARGS[@]}" beryllium_defconfig
+bash scripts/config --file "$OUT_DIR/.config" --set-str LOCALVERSION "-SynThinkV1"
 
 # Stage the complete Qualcomm SSR/PIL dependency group from the pinned 5.10.246 reference.
 SSR_PIL_DONOR_DIR="${SSR_PIL_DONOR_DIR:-$KERNEL_DIR/../ssr-pil-donor}"
@@ -443,6 +444,7 @@ bash scripts/config --file "$OUT_DIR/.config" --enable DEBUG_KERNEL
 bash scripts/config --file "$OUT_DIR/.config" --enable SCHED_DEBUG
 # POCO F1 uses UFS 2.1; the storage inline-crypto path is SCSI UFS, not MMC crypto.
 make "${MAKE_ARGS[@]}" olddefconfig
+grep -qx 'CONFIG_LOCALVERSION="-SynThinkV1"' "$OUT_DIR/.config"
 
 for symbol in MSM_PIL MSM_SUBSYSTEM_RESTART MSM_PIL_SSR_GENERIC; do
   state="$(bash scripts/config --file "$OUT_DIR/.config" --state "$symbol")"
