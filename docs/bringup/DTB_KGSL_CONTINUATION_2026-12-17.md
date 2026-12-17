@@ -49,3 +49,14 @@ No boot.img or recovery ZIP should be labelled ready until the exact boot header
 - Build #407 DTB profile audit found all five generated DTS payloads identical after identity properties and the P0 overlay are removed. The generator currently clones the MP v2.1 payload; board-specific DTB work remains incomplete and must be based on the ROM golden FDTs.
 - Build #407 KGSL closure scan reported one missing Kconfig symbol (`MSM_SUBSYSTEM_RESTART`) and a false-positive composite object (`msm_kgsl.o`). The audit parser was corrected in commit `568ac24e98d337195d5346e189ea133a31ac843b` to recognize composite Kbuild targets and continued Kconfig expressions; its next CI run must verify the corrected counts.
 - Latest repository commit: `568ac24e98d337195d5346e189ea133a31ac843b`. The follow-up CI run is expected from this push.
+
+
+## KGSL follow-up: subsystem restart dependency
+
+The pinned Linux 5.4.302 Akedore reference defines `MSM_SUBSYSTEM_RESTART` as a real Qualcomm subsystem-restart framework option. It selects `MSM_PIL` and `QCOM_QMI_HELPERS`; the KGSL donor's Kconfig selects it. The pinned Linux 5.10.3 target does not declare this symbol in `drivers/soc/qcom/Kconfig`, and the target tree does not contain the legacy `include/soc/qcom/subsystem_restart.h` or the corresponding downstream SSR implementation at the expected paths.
+
+This is not a harmless Kconfig spelling mismatch. The framework covers remote-subsystem lifecycle, notification and recovery contracts used by Qualcomm downstream clients. Do not add a dummy Kconfig declaration or empty header to silence the audit. The next KGSL port stage must either:
+- port the coherent SSR/PIL/QMI helper framework with its required headers, sources, trace events and device-tree bindings, adapting Linux 4.9/5.4 APIs to the exact 5.10 tree; or
+- prove from the complete KGSL donor call graph that the selected KGSL configuration can be built without SSR, and remove the dependency only through a reviewed patch series.
+
+The next audit commit recognizes composite Kbuild targets so `msm_kgsl.o` is not incorrectly reported as a missing `msm_kgsl.c`; the corrected scan is being re-run in build #410.
