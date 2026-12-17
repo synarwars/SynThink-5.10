@@ -60,3 +60,19 @@ Only after the missing source work is complete and the final audit passes may `I
 - The current repository checkpoint and subsystem ledger are in [CONTINUATION_STATUS_2026-12-16_2340.md](../bringup/CONTINUATION_STATUS_2026-12-16_2340.md).
 
 The earlier Build #311 measurements above are retained as historical measurements, not overwritten with unverified file hashes. Build #339 is the newest successful build artifact.
+
+
+## Latest raw Image checkpoint — Build #367 (2026-12-17 01:45 UTC)
+
+- Build #367: https://github.com/synarwars/SynThink-5.10/actions/runs/49951276837 (PASS).
+- Patch Validation #134: https://github.com/synarwars/SynThink-5.10/actions/runs/49951276898 (PASS).
+- Framework commit: `8b58e621c43e59c833cbb3d8374172b25276fcc0`.
+- Diagnostic artifact ID `17070625808`; ZIP SHA-256 `0a86e3713ebbdd8f269e8a47b66cd6c172a6f808bf3cfad80fbb3a1eaaab2e76`.
+- ARM64 `Image`, `vmlinux`, resolved config and the available Beryllium DTB were produced and checksum-verified.
+- 313 compiler warnings, 0 errors; 707 built-in inventory entries and 0 loadable modules.
+- The artifact is a diagnostic build bundle. It is not a boot.img, does not contain a recovery-flashable ZIP, and has not been boot-tested on a POCO F1.
+- The selected ROM is Linux 4.9.337; exact boot header/ramdisk/AVB, board-specific DTB/DTBO, firmware and vendor interface reconciliation remains mandatory.
+- Four Beryllium DTB variants remain deferred. Only one board target is compiled.
+- Do not package or flash this raw Image until the target board/panel, boot-image contract and critical vendor dependencies have been reconciled.
+
+See [Build #367 continuation](../bringup/CONTINUATION_STATUS_2026-12-17_0145.md) for the complete subsystem gate list.
