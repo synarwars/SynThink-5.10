@@ -9,18 +9,18 @@ import argparse
 import re
 from pathlib import Path
 
-CONFIG_DECL = re.compile(r"^\\s*(?:menu)?config\\s+([A-Z0-9_]+)\\b", re.M)
-SYMBOL_REF = re.compile(r"\\b([A-Z][A-Z0-9_]{2,})\\b")
-OBJECT_REF = re.compile(r"([A-Za-z0-9_./+-]+)\\.o\\b")
-COMPOSITE_DECL = re.compile(r"^\\s*([A-Za-z0-9_./+-]+)-(?:y|objs|m)\\s*[:+]?=", re.M)
-KCONFIG_BLOCK = re.compile(r"^config\\s+[A-Z0-9_]+\\b(.*?)(?=^config\\s+|^menuconfig\\s+|^endmenu\\b|\\Z)", re.M | re.S)
+CONFIG_DECL = re.compile(r"^\s*(?:menu)?config\s+([A-Z0-9_]+)\b", re.M)
+SYMBOL_REF = re.compile(r"\b([A-Z][A-Z0-9_]{2,})\b")
+OBJECT_REF = re.compile(r"([A-Za-z0-9_./+-]+)\.o\b")
+COMPOSITE_DECL = re.compile(r"^\s*([A-Za-z0-9_./+-]+)-(?:y|objs|m)\s*[:+]?=", re.M)
+KCONFIG_BLOCK = re.compile(r"^config\s+[A-Z0-9_]+\b(.*?)(?=^config\s+|^menuconfig\s+|^endmenu\b|\Z)", re.M | re.S)
 
 def kconfig_references(text: str) -> set[str]:
     refs: set[str] = set()
     for block in KCONFIG_BLOCK.findall(text):
-        logical = re.sub(r"\\\\\\s*\\n\\s*", " ", block)
+        logical = re.sub(r"\\\s*\n\s*", " ", block)
         for line in logical.splitlines():
-            if re.match(r"^\\s*(?:depends on|select|imply)\\b", line):
+            if re.match(r"^\s*(?:depends on|select|imply)\b", line):
                 refs.update(SYMBOL_REF.findall(line))
     refs.difference_update({"AND", "OR", "NOT", "IF"})
     return refs
@@ -64,12 +64,9 @@ def main() -> int:
         found = False
         for source in sources:
             makefile_dir = root / Path(source).parent
-            candidate = makefile_dir / (obj + ".c")
-            asm_candidate = makefile_dir / (obj + ".S")
-            if candidate.is_file() or asm_candidate.is_file():
+            if (makefile_dir / (obj + ".c")).is_file() or (makefile_dir / (obj + ".S")).is_file():
                 found = True
                 break
-            # Kbuild permits object paths relative to the kernel root.
             if (root / (obj + ".c")).is_file() or (root / (obj + ".S")).is_file():
                 found = True
                 break
@@ -114,8 +111,8 @@ def main() -> int:
         "are ported, and the complete driver builds against this exact 5.10 tree.",
     ]
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.output).write_text("\\n".join(lines) + "\\n")
-    print("\\n".join(lines))
+    Path(args.output).write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
     return 0
 
 if __name__ == "__main__":
