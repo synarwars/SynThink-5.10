@@ -106,6 +106,11 @@ def main() -> int:
     if fts.count(".has_gesture = true") != 1:
         raise SystemExit("FT8719 vendor gesture capability must be enabled exactly once")
     print("PASS FT8719 vendor gesture capability is unique")
+    fts5452_mode = function_body(fts, "edt_ft5x06_ts_set_gesture_mode")
+    fts5452_report = function_body(fts, "edt_ft5x06_ts_report_gesture")
+    fts_suspend = function_body(fts, "edt_ft5x06_ts_suspend")
+    fts_resume = function_body(fts, "edt_ft5x06_ts_resume")
+    fts_irq = function_body(fts, "edt_ft5x06_ts_isr")
     require("FT5452 mask/enable state lifecycle", fts5452_mode, (
         "GESTURE_REGISTER_MASK", "gesture_mask", "GESTURE_REGISTER_EN",
         "synchronize_irq", "in_gesture_mode = enable",
