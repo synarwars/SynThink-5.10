@@ -1,3 +1,4 @@
+- [Linux 5.10.246 KGSL donor comparison and dependency gaps (2026-12-17)](docs/bringup/KGSL_510_246_DONOR_COMPARISON_2026-12-17.md)
 - [Build #380 verified outputs and remaining release gates (2026-12-17)](docs/bringup/BUILD_380_RESULT_2026-12-17.md)
 - [ArrowOS 13 boot, DTB matrix and touchscreen compatibility audit (2026-12-17)](docs/bringup/ARROWOS13_BOOT_AND_TOUCH_AUDIT_2026-12-17.md)
 - [Build #380 source-patch checkpoint and validation #148 (2026-12-17)](docs/bringup/BUILD_380_SOURCE_PATCH_CHECKPOINT_2026-12-17.md)
