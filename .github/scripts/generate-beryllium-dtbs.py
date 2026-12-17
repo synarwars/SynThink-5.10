@@ -32,12 +32,13 @@ if "qcom,enable-ahb-bus-workaround;" in base or "qcom,no-asid-retention;" in bas
 if not kgsl_overlay_path.is_file():
     raise SystemExit(f"Missing KGSL DTB overlay: {kgsl_overlay_path}")
 kgsl_overlay = kgsl_overlay_path.read_text()
-base_with_kgsl = base
+base_template = base
 if 'compatible = "qcom,kgsl-3d0";' in base:
-    if 'compatible = "qcom,gpu-gmu";' not in base:
-        raise SystemExit("MP v2.1 base has a partial KGSL overlay")
-else:
-    base_with_kgsl = base.rstrip() + "\n\n" + kgsl_overlay
+    if 'compatible = "qcom,gpu-gmu";' not in base or not base.endswith(kgsl_overlay):
+        raise SystemExit("MP v2.1 base has a partial or modified KGSL overlay")
+    base_template = base[:-len(kgsl_overlay)].rstrip()
+base_with_kgsl = base_template.rstrip() + "\n\n" + kgsl_overlay
+if base != base_with_kgsl:
     base_path.write_text(base_with_kgsl)
 if 'compatible = "qcom,kgsl-3d0";' not in base_with_kgsl or 'compatible = "qcom,gpu-gmu";' not in base_with_kgsl:
     raise SystemExit("MP v2.1 default DTB is missing the KGSL GPU/GMU binding")
@@ -55,7 +56,7 @@ variants = (
     ("sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl", 62, "0x20001", False, True),
 )
 for name, board_id, msm_rev, p0_v2, kgsl in variants:
-    text = base.replace("qcom,board-id = <69 0>;",
+    text = base_template.replace("qcom,board-id = <69 0>;",
                         f"qcom,board-id = <{board_id} 0>;")
     text = text.replace("qcom,msm-id = <321 0x20001>;",
                         f"qcom,msm-id = <321 {msm_rev}>;")
