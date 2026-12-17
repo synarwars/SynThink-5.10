@@ -4,6 +4,8 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 
 ## Current engineering notes
 
+- [Continuation checkpoint — Build #396, scheduled builds and release blockers (2026-12-17 04:05 UTC)](CONTINUATION_STATUS_2026-12-17_0405.md)
+
 - [Main bring-up status](STATUS.md)
 - [Whole-kernel integration master audit](SYSTEM_INTEGRATION_MASTER_AUDIT.md)
 - [Complete device/subsystem bring-up matrix](SYSTEM_BRINGUP_MATRIX.md)
