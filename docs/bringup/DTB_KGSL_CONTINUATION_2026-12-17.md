@@ -60,3 +60,17 @@ This is not a harmless Kconfig spelling mismatch. The framework covers remote-su
 - prove from the complete KGSL donor call graph that the selected KGSL configuration can be built without SSR, and remove the dependency only through a reviewed patch series.
 
 The next audit commit recognizes composite Kbuild targets so `msm_kgsl.o` is not incorrectly reported as a missing `msm_kgsl.c`; the corrected scan is being re-run in build #410.
+
+
+## Build #410 evidence review
+
+- Build #410 completed successfully at commit `568ac24e98d337195d5346e189ea133a31ac843b`: https://github.com/synarwars/SynThink-5.10/actions/runs/50049632755
+- The build compiled the pinned Linux 5.10.3 ARM64 kernel and generated all five named Beryllium DTBs. The DTB matrix audit passed all five board/MSM identity tuples and isolated the P0 v2 SPMI/SMMU/GCC deltas. It explicitly does not prove panel/hardware-node correctness or physical boot.
+- Compiler inventory: 63 warning lines, 0 errors (55 unused-code, 7 deprecated-API, 1 other). These remain visible and unsuppressed.
+- KGSL external-header inventory: 12 of 94 referenced kernel-style headers are absent in the pinned target. Missing contracts include RPMh regulator levels, QMP mailbox, KGSL userspace headers/UAPI, ION UAPI, secure-buffer helpers, minidump, boot stats, performance helpers and subsystem restart. KGSL remains intentionally unbuilt/disabled.
+- LZ4 v1.10.0 is pinned and structurally audited only. No upstream userspace LZ4 files were copied into the kernel; kernel stream/work-memory APIs and PREBOOT decompression remain unchanged.
+- The diagnostic artifact contains Image, Image.gz, vmlinux, config, five DTBs and audit reports. It does not contain a boot.img or recovery ZIP.
+
+## CI artifact audit visibility fix
+
+Commit `d6a242818bc3fbf07857123de92b8df0f5545cec` adds both `beryllium-dtb-profile-audit.md` and `kgsl-build-closure-audit.md` to the diagnostic artifact copy list. They were already printed to the Actions summary, but were omitted from the downloadable diagnostic ZIP. The next build verifies both reports are packaged.
