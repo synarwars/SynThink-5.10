@@ -82,6 +82,10 @@ replacements = (
         'reset-gpio = <&tlmm 32 0x00 /* GPIO_ACTIVE_HIGH */ >;',
         'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;',
     ),
+    (
+        'vddi0-supply = <&vreg_l14a_1p88>;',
+        'vddio-supply = <&vreg_l14a_1p88>;',
+    ),
 )
 for old, new in replacements:
     if old in text:
@@ -118,6 +122,12 @@ PY
 grep -Fq '{ .compatible = "novatek,nt36672a" }' "$NVT_DRIVER"
 grep -Fq 'compatible = "novatek,nt36672a";' "$BERYLLIUM_DTS"
 grep -Fq 'reset-gpios = <&tlmm 32 GPIO_ACTIVE_HIGH>;' "$BERYLLIUM_DTS"
+grep -Fq 'vddio-supply = <&vreg_l14a_1p88>;' "$BERYLLIUM_DTS"
+grep -Fq 'vddpos-supply = <&lab>;' "$BERYLLIUM_DTS"
+grep -Fq 'vddneg-supply = <&ibb>;' "$BERYLLIUM_DTS"
+grep -Fq 'reg = <0x62>;' "$BERYLLIUM_DTS"
+grep -Fq '#define NT36XXX_FW_ADDR 0x01' "$NVT_DRIVER"
+grep -Fq '"vddio"' drivers/gpu/drm/panel/panel-tianma-nt36672a.c
 if grep -Fq 'wakeup-source;' "$BERYLLIUM_DTS"; then
   echo "ERROR: generic Beryllium DTS must not enable touchscreen gesture wake before panel identification." >&2
   exit 1
