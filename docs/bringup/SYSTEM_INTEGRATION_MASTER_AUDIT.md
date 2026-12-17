@@ -155,3 +155,10 @@ The pinned Beryllium Linux 4.9.337 donor source (`Kaiyaa77Ar/aozora_kernel_beryl
 
 The same donor has a separate FT5452 firmware-upgrade descriptor (`ctype=0x81`, app offset `0x0000`, no pramboot) but does **not** prove FT5452 uses the FT8719 gesture protocol. FT5452 DT2W and firmware update remain unimplemented until a matching firmware/protocol source is verified. The 5.10 EDT driver match-data support is not a firmware flasher. See [FTS donor audit](FTS_FT5452_FT8719_DONOR_AUDIT_2026-12-17.md).
 
+
+
+## LZ4 v1.10.0 and FTS wake guard — 2026-12-17 00:58 UTC
+
+- Upstream LZ4 v1.10.0 is pinned at `ebb370ca83af193212df4dcbadcc5d87bc0de2f0`; Build #346 passed the fetch and source-contract audit step. The full kernel compile was still running at the last poll. No production LZ4 code has been replaced.
+- Touch-wake static audit now asserts FT8719 match data alone carries `.has_gesture = true`; FT5452 remains explicitly non-gesture until its own firmware protocol is proven. Build #347 / Patch Validation #114 were queued at the last poll.
+- See [continuation checkpoint](CONTINUATION_STATUS_2026-12-17_0058.md) and [FTS donor audit](FTS_FT5452_FT8719_DONOR_AUDIT_2026-12-17.md).
