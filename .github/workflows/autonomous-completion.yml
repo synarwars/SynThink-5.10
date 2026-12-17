@@ -1,6 +1,6 @@
-name: Autonomous SynThinkV1 Completion
+name: Autonomous SynThinkV1 Build and Audit
 
-# Reuses the exact release build pipeline on a recurring schedule or manual request.
+# Scheduled continuation of the pinned kernel build and packaging pipeline. It records pass/fail diagnostics; it does not modify kernel source or certify handset boot.
 on:
   schedule:
     - cron: "17 4,16 * * *"
