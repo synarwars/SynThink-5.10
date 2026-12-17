@@ -94,3 +94,13 @@
 - This is the first fully green standard build after KGSL was moved behind the fail-closed gate. It does not include `msm_kgsl.ko`; CONFIG_QCOM_KGSL remains disabled by design. It does not prove physical boot on an Android 4.9 ROM.
 - Follow-up commit `375124e` adds an evidence-only KGSL API inventory for donor call sites and candidate target interfaces. It explicitly avoids automated substitutions or dummy stubs for DMA-ops reset, DDR-type discovery, and marker behavior.
 - The inventory is run and archived by the build workflow. Its results will guide the next semantic KGSL port. DTB board profiles remain identity-derived except for the verified P0 v2 deltas; full panel/touch/peripheral node parity and handset boot validation remain open.
+
+
+## CI run #451 — API inventory and standard build (2026-12-17)
+
+- Build run [50111667211](https://github.com/synarwars/SynThink-5.10/actions/runs/50111667211) completed successfully on source-framework commit `adb7a4393df6492af8256c77c25a13959b9b4483`; isolated patch validation run `50111667113` also passed.
+- The build generated the KGSL API port inventory from 103 donor source files and found 11 legacy `mmap_sem` locking call sites. The inventory is evidence only; it does not rewrite donor code or authorize KGSL enablement.
+- Standard kernel core/modules, Image/Image.gz round-trip, LZ4 v1.10.0 source audit, SSR/PIL staging, Beryllium DTB identity matrix and final output checks all passed. Diagnostic artifact ID `17144134000` (191,518,527 bytes) was uploaded.
+- KGSL remains `CONFIG_QCOM_KGSL=n`; no KGSL module is shipped. Physical boot on the ArrowOS/Linux 4.9 vendor ROM is not verified.
+- Follow-up correction: include `kgsl-api-port-inventory.md` in the downloadable diagnostics archive as well as the Actions job summary, so the API evidence is retained with the build artifacts.
+- Remaining blockers are unchanged: semantic KGSL API port; real board-revision DTB deltas and ROM golden-FDT comparison; exact active panel/touch wiring and gesture validation; device boot/runtime tests; final recovery package.
