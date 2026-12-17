@@ -95,6 +95,8 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 - [Build #306 verification and next hardware stage — 2026-12-16](docs/bringup/BUILD_306_VERIFICATION_AND_NEXT_STAGE_2026-12-16.md)
 - [Linux 4.9.337 vendor reference and 5.10 port matrix — 2026-12-16](docs/bringup/VENDOR_4_9_337_PORT_REFERENCE_MATRIX_2026-12-16.md)
 
+- [Continuation checkpoint — Build #396, scheduled builds and release blockers (2026-12-17 04:05 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0405.md)
+
 ## Latest verified build checkpoint — Build #396 (2026-12-17)
 
 **Build #396 passed** on framework commit `3e3c753e433c8c57e3ce6b3d7e4b728125af6f28`: [GitHub Actions run #396](https://github.com/synarwars/SynThink-5.10/actions/runs/49969166421).
