@@ -291,3 +291,13 @@ The FT8719 DT2W patch hunk ranges have been corrected and merged to avoid overla
 GitHub Actions #64 / Build #272 confirmed that the hand-authored unified diff for the manual hooks was brittle against the pinned source's fs/exec.c context. That patch has been removed. The build and validation workflows now use the idempotent .github/scripts/apply-bakasu-manual-hooks.py transformer, which inserts the same hook declarations/calls at named function anchors and fails immediately if any anchor or required marker is missing. This avoids line-offset/fuzz ambiguity and keeps patch application deterministic.
 
 The transformer itself has not yet passed the new validation/full-build gates. The earlier #64/#272 failures are historical and do not indicate a successful BakaSU compile.
+
+
+## Revalidation after integrated build #451 — 2026-12-17
+
+- The current build framework now clones BakaSU/ReSukiSU v4.2.0-rc3 at exact commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`, links its kernel tree, applies the reviewed Manual Hook transformer, and selects `CONFIG_KSU=y` plus Manual Hook and the automatic setuid/initrc/input hook options. Tracepoint and SUSFS remain off.
+- Build #451 passed the full kernel build and the CI config assertions for the BakaSU options. This is compile/config evidence only: no physical root manager handshake, su grant/revoke, SELinux, suspend/resume or reboot test has been performed.
+- Reviewed the user-supplied compare `1bb23a222b05...8b98ae9133db`: it contains one change to `scripts/ksubot.py` for Telegram CI-version formatting, not kernel hooks, Kbuild, Kconfig or Manual Hook implementation. It is therefore not a kernel integration update and is not cherry-picked into this kernel. The supplied Manager-debug ZIP is a userspace manager artifact, not a kernel source dependency.
+- Keep the exact tested kernel source pin unchanged unless a later BakaSU commit changes kernel/Kbuild/Manual Hook files and passes the same checker/build gates. Do not transplant unrelated bot/UI changes.
+
+**Current status:** BakaSU/ReSukiSU Manual Hook is linked and compile/config validated in CI; runtime root is not yet certified. Magisk remains a separate boot-image/ramdisk path and must be validated by the final installer and device boot tests.
