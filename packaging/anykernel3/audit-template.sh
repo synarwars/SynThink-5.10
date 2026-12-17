@@ -9,14 +9,18 @@ require() { grep -Fq -- "$1" "$installer" || { echo "FAIL: missing $1" >&2; exit
 require 'do.devicecheck=1'
 grep -Fq 'kernel.string=SynThinkV1 for POCO F1' "$installer"
 require 'device.name1=beryllium'
-require 'block=/dev/block/bootdevice/by-name/boot;'
+require '/dev/block/bootdevice/by-name/boot'
+require '/dev/block/platform/*/by-name/boot'
+require '/dev/block/by-name/boot'
+require 'if [ -z "$block" ]; then'
 require 'is_slot_device=0;'
 require 'ramdisk_compression=auto;'
 require 'dump_boot;'
 require 'write_boot;'
-mapfile -t blocks < <(grep -E '^[[:space:]]*block=' "$installer" | sed 's/[[:space:]]//g')
-test "${#blocks[@]}" -eq 1
-test "${blocks[0]}" = 'block=/dev/block/bootdevice/by-name/boot;'
+grep -Fq 'block=""' "$installer"
+if grep -En '^[[:space:]]*block=/dev/block/bootdevice/by-name/boot;' "$installer"; then
+ echo "FAIL: fixed partition path is still hard-coded" >&2; exit 1
+fi
 if grep -En '(^|[;&|[:space:]])(dd|flash_image|write_raw_image|erase_partition|flash_partition)([;&|[:space:]]|$)' "$installer"; then
  echo "FAIL: raw partition writer found" >&2; exit 1
 fi

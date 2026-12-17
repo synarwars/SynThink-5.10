@@ -1,5 +1,5 @@
 ### SynThink 5.10 - POCO F1 (beryllium)
-## AnyKernel3 installer. Writes only the A-only boot partition.
+## AnyKernel3 installer. Resolves and writes only the verified A-only boot partition.
 
 properties() { '
 kernel.string=SynThinkV1 for POCO F1
@@ -18,8 +18,24 @@ supported.patchlevels=
 supported.vendorpatchlevels=
 '; }
 
-# POCO F1 (beryllium) uses A-only boot partition layout.
-block=/dev/block/bootdevice/by-name/boot;
+# ArrowOS 13 / Beryllium is A-only. Recovery fstab does not list boot,
+# so resolve the live by-name node exposed by this recovery instead of assuming
+# one fixed device path. Never fall back to system/system_ext/vendor.
+block="";
+for candidate in \
+  /dev/block/bootdevice/by-name/boot \
+  /dev/block/platform/*/by-name/boot \
+  /dev/block/by-name/boot; do
+  if [ -e "$candidate" ]; then
+    block="$candidate"
+    break
+  fi
+done
+if [ -z "$block" ]; then
+  echo "ERROR: cannot resolve the POCO F1 A-only boot partition in this recovery."
+  echo "Checked bootdevice/by-name, platform/*/by-name and block/by-name."
+  exit 1
+fi
 is_slot_device=0;
 ramdisk_compression=auto;
 patch_vbmeta_flag=auto;

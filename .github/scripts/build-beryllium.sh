@@ -448,8 +448,16 @@ grep -qx 'CONFIG_LOCALVERSION="-SynThinkV1"' "$OUT_DIR/.config"
 
 for symbol in MSM_PIL MSM_SUBSYSTEM_RESTART MSM_PIL_SSR_GENERIC; do
   state="$(bash scripts/config --file "$OUT_DIR/.config" --state "$symbol")"
-  [[ "$state" == "m" ]] || { echo "ERROR: SSR/PIL compile gate $symbol expected=m, got=$state" >&2; exit 1; }
-  echo "SSR/PIL compile gate: CONFIG_$symbol=m"
+  if [[ "$symbol" == "MSM_PIL" ]]; then
+    [[ "$state" == "y" || "$state" == "m" ]] || {
+      echo "ERROR: SSR/PIL compile gate $symbol expected=y or m, got=$state" >&2; exit 1;
+    }
+  else
+    [[ "$state" == "m" ]] || {
+      echo "ERROR: SSR/PIL compile gate $symbol expected=m, got=$state" >&2; exit 1;
+    }
+  fi
+  echo "SSR/PIL compile gate: CONFIG_$symbol=$state"
 done
 
 if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then

@@ -384,9 +384,8 @@ jobs:
           echo "- ZIP integrity and embedded kernel payload checks passed." >> "$GITHUB_STEP_SUMMARY"
           echo "- Flashing remains device-test gated: confirm target ROM/boot partition and boot on physical POCO F1 before declaring safe." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build isolated rebaseexp KGSL experimental variant
+      - name: Build isolated rebaseexp KGSL variant (required for the two-ZIP action)
         if: success()
-        continue-on-error: true
         run: |
           set -uo pipefail
           # Build from a pristine source checkout: the stable build applies
@@ -425,10 +424,13 @@ jobs:
           cp packaging/anykernel3/anykernel.sh "$EXP_DIR/anykernel.sh"
           cp packaging/anykernel3/banner "$EXP_DIR/banner"
           cp packaging/anykernel3/kernel_name "$EXP_DIR/kernel_name"
-          cat "$OUT_DIR/arch/arm64/boot/Image.gz" kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1.dtb > "$EXP_DIR/Image.gz-dtb"
+          KGSL_DTB="$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb"
+          test -s "$KGSL_DTB"
+          bash "$GITHUB_WORKSPACE/.github/scripts/verify-beryllium-dtb.sh" p2-v2.1-gua-kgsl "$KGSL_DTB"
+          cat "$OUT_DIR/arch/arm64/boot/Image.gz" "$KGSL_DTB" > "$EXP_DIR/Image.gz-dtb"
           printf '%s\n' "EXPERIMENTAL KGSL: compile-tested only; do not flash unless manually validated." > "$EXP_DIR/EXPERIMENTAL-KGSL-README.txt"
-          (cd "$EXP_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip" .)
-          unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip"
+          (cd "$EXP_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-KGSL-RebaseExp-beryllium-AnyKernel3.zip" .)
+          unzip -t "$GITHUB_WORKSPACE/SynThinkV1-KGSL-RebaseExp-beryllium-AnyKernel3.zip"
           echo "BUILD_PASSED: experimental KGSL built into vmlinux; runtime/boot still unvalidated." | tee kgsl-experimental-status.txt
 
       - name: Collect diagnostic build outputs
