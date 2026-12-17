@@ -114,11 +114,97 @@ if "int of_fdt_get_ddrtype(void)" not in fs:
     fs = anchor.sub(lambda match: func + match.group(0), fs, count=1)
     fdt.write_text(fs)
 
+# Port the RebaseExp DDR bus governor vote to Linux 5.10's PM-QoS API.
+# This tree removed devfreq.min_freq/max_freq and the downstream event_mutex
+# helpers. The devfreq core initializes user_min_freq_req/user_max_freq_req;
+# updating those requests is the supported path and invokes its notifier,
+# which serializes update_devfreq() with devfreq->lock.
+bus = root / "drivers/gpu/msm/kgsl_bus.c"
+if not bus.is_file():
+    raise SystemExit(f"required KGSL bus source missing: {bus}")
+bs = bus.read_text()
+if "#include <linux/pm_qos.h>" not in bs:
+    bs = bs.replace("#include <linux/devfreq.h>",
+                    "#include <linux/devfreq.h>\n#include <linux/pm_qos.h>", 1)
+
+pattern = re.compile(
+    r"static void set_ddr_qos\s*\(struct kgsl_device \*device,\s*int buslevel\)\s*\{.*?\n\}",
+    re.S,
+)
+replacement = """static void set_ddr_qos(struct kgsl_device *device, int buslevel)
+{
+	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
+	struct devfreq *dev = pwr->ddr_qos_devfreq;
+	unsigned long target_min = DEVFREQ_MIN_FREQ;
+	unsigned long max_freq = 0;
+	unsigned long min_khz;
+	unsigned int i;
+	int ret;
+
+	if (!dev)
+		return;
+
+	/*
+	 * The legacy driver forced the DDR devfreq governor to its highest
+	 * available OPP by setting both bounds to ULONG_MAX. Linux 5.10
+	 * represents these bounds with PM QoS requests in kHz. Resolve the
+	 * actual highest supported OPP rather than overflowing ULONG_MAX.
+	 */
+	if (buslevel == pwr->pwrlevels[0].bus_max) {
+		if (!dev->profile || !dev->profile->freq_table ||
+		    !dev->profile->max_state) {
+			dev_warn(device->dev,
+				 "DDR devfreq has no frequency table for max vote\\\\n");
+			return;
+		}
+
+		for (i = 0; i < dev->profile->max_state; i++)
+			max_freq = max(max_freq, dev->profile->freq_table[i]);
+
+		target_min = max_freq;
+	}
+
+	if (target_min)
+		min_khz = DIV_ROUND_UP(target_min, 1000UL);
+	else
+		min_khz = 0;
+
+	ret = dev_pm_qos_update_request(&dev->user_min_freq_req,
+					(s32)min_khz);
+	if (ret < 0) {
+		dev_warn(device->dev, "DDR minimum QoS update failed: %d\\\\n",
+			 ret);
+		return;
+	}
+
+	/* No independent maximum cap: let the OPP table define the ceiling. */
+	ret = dev_pm_qos_update_request(&dev->user_max_freq_req,
+					PM_QOS_MAX_FREQUENCY_DEFAULT_VALUE);
+	if (ret < 0)
+		dev_warn(device->dev, "DDR maximum QoS reset failed: %d\\\\n",
+			 ret);
+}"""
+bs, n = pattern.subn(replacement, bs, count=1)
+if n != 1:
+    raise SystemExit(f"expected one set_ddr_qos function, found {n}")
+if "event_mutex_" in bs or "dev->min_freq" in bs or "dev->max_freq" in bs:
+    raise SystemExit("legacy devfreq event/limit API remains in KGSL bus source")
+if "dev_pm_qos_update_request(&dev->user_min_freq_req" not in bs:
+    raise SystemExit("Linux 5.10 DDR min QoS port missing")
+if "#include <linux/of_fdt.h>" not in bs:
+    bs = bs.replace("#include <linux/devfreq.h>",
+                    "#include <linux/devfreq.h>\n#include <linux/of_fdt.h>", 1)
+bus.write_text(bs)
+
 # Verify all intended changes and keep the helper idempotent.
 assert "mmap_sem" not in kgsl.read_text()
 assert "set_dma_ops(device->dev, NULL);" in kgsl.read_text()
 assert "place_marker(" not in kgsl.read_text()
 assert "int of_fdt_get_ddrtype(void)" in fdt.read_text()
 assert decl in fdt_h.read_text()
+assert "event_mutex_" not in bus.read_text()
+assert "dev->min_freq" not in bus.read_text()
+assert "dev->max_freq" not in bus.read_text()
+assert "dev_pm_qos_update_request(&dev->user_min_freq_req" in bus.read_text()
 print(f"PASS: KGSL Linux 5.10 API port applied; mmap pairs={down_count}, DMA resets={dma_count}, trace markers={marker_count}")
 print("PASS: Qualcomm DDR FDT accessor backported with -ENOENT fallback; no dummy stubs.")
