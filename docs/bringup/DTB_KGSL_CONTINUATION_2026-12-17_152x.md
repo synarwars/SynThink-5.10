@@ -78,3 +78,13 @@ Run the Beryllium build workflow against the current `main` head after the SSR/P
 
 - Fixed `.github/scripts/build-beryllium.sh` SHA256 manifest: the GUA P2 v2.1 DTB was copied into `dist/` but omitted from the checksum command. It is now included, and the success message correctly states that six DTBs are verified.
 - This is a build-script correctness fix only. The updated script has not yet been executed by CI; the next Beryllium build must verify the new checksum manifest and six DTB artifacts.
+
+## Latest CI failure and KGSL patch correction — 2026-12-17
+
+- Build run #430 (commit `c7fc3285f9d635c70813712f51a8e4e6dace5936`, Actions run `50088706863`) completed with failure in the kernel build step. The host/toolchain setup, LZ4 v1.10.0 audit, SSR/PIL donor checkout, and rebaseexp KGSL source staging all completed.
+- The immediate failure is in `.github/patches/0001-kgsl-sdm845-gpucc-genpd.patch`: `patch` rejected the GMU hunk and then reported a malformed hunk at the `return ret;` context. Kernel compilation had not started; this run provides no KGSL compile result and no DTB binary verification.
+- Commit `a931d58124cd80b283256ffc61e5471f01c1fb5a` recalculates unified-diff hunk line counts in that patch. This repairs patch syntax only; exact donor-context applicability and subsequent compilation remain unverified until a new CI run.
+- The run also generated a profile-differentiation report showing that the base MP v2.1 and all five generated board profiles normalize to the same hardware payload after removing board/MSM IDs and the known P0 delta. This confirms they are identity-only profiles, not semantically ported board revisions. Do not treat the five identity labels as hardware-specific DTB support.
+- Reserved-memory source audit passed (22 fixed regions, six dynamic pools, zero fixed carveout overlaps), but explicitly leaves root compatible, four DSI panel alternatives, and NVT/FTS controller alternatives unresolved.
+- Next DTB work must compare the compiled FDT nodes against the five ArrowOS 4.9 golden FDTs for regulators, GPIO/IRQ, pinctrl, UFS/ICE, USB PHY, PMIC/thermal, camera, display and GPU/GMU. Preserve the separate P2 GUA identity.
+- KGSL remains experimental: its separate GUA test DTB contract is not a runtime proof. Secure-buffer/SCM integration, firmware presence, GPU initialization, rendering, suspend/resume and thermal behavior remain unvalidated. Do not select the KGSL DTB as a normal boot profile yet.
