@@ -1,3 +1,4 @@
+- [Latest continuation — Build #340 and LZ4 kernel API CI guard (2026-12-17 00:10 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0010.md)
 - [LZ4 v1.10.0 kernel backport review](docs/bringup/LZ4_V1.10.0_KERNEL_BACKPORT_REVIEW_2026-12-17.md)
 - [LZ4 v1.11.1 kernel backport review](docs/bringup/LZ4_V1.11.1_KERNEL_BACKPORT_REVIEW_2026-12-16.md)
 - [FT5452 gesture RFC review and Linux 5.10 adaptation plan](docs/bringup/FT5452_GESTURE_RFC_REVIEW_2026-12-16.md)
