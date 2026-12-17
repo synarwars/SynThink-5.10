@@ -33,7 +33,8 @@ check_tuple() {
 check_tuple sdm845-xiaomi-beryllium-p0-v2 "3c 0" "141 20000"
 check_tuple sdm845-xiaomi-beryllium-p0-v2.1 "3c 0" "141 20001"
 check_tuple sdm845-xiaomi-beryllium-p1-v2.1 "3d 0" "141 20001"
-check_tuple sdm845-xiaomi-beryllium-p2-v2.1 "3e 0" "141 20001"
+# ROM golden FDT confirms P2 is 0x44; reject the historical 0x3e value.
+check_tuple sdm845-xiaomi-beryllium-p2-v2.1 "44 0" "141 20001"
 check_tuple sdm845-xiaomi-beryllium "45 0" "141 20001"
 
 p0="$DTB_DIR/sdm845-xiaomi-beryllium-p0-v2.dtb"
