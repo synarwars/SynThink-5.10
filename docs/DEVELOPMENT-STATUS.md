@@ -125,3 +125,7 @@ Do not publish or label an artifact flash-ready while the KGSL-enabled build or 
 - Audit workflow run #5 (`50185488625`) was triggered by the new script and was in progress at the last status check. Its result must be checked before treating the audit as complete.
 - No kernel build has passed since #522. The main build still fails at the KGSL IOMMU boundary; no Image.gz or recovery ZIP exists. The 5.10 donor code must be ported as a coordinated SMMU + Qualcomm io-pgtable + SCM unit with Kconfig, locking, memory ownership and runtime-PM review.
 - Other previously recorded open items remain: DTB root-compatible and board identity, NVT/FTS panel binding and gesture validation, display/camera/USB/charging/thermal/CPU/memory integration, root-manager runtime checks, packaging, and physical boot on ArrowOS Linux 4.9.337.
+
+
+- Follow-up donor audit run #6 (`50185582234`) successfully fetched the expanded IOMMU/firmware source sets and reached the new audit. It found the target's Qualcomm io-pgtable source is absent/empty while the 5.10 donor contains a 47,076-byte implementation. The first audit script incorrectly treated that expected target gap as a fatal sparse-checkout error; the script now records it as a missing porting dependency.
+- Corrected donor audit run #7 (`50185727665`) was queued for commit `acff4ff5a7c919c4ba4f82a465a44f545bbbe957`; check its artifact/result before treating the new audit report as green.
