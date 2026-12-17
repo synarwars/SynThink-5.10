@@ -52,3 +52,5 @@ Compilation is not physical boot validation. No boot success may be claimed unti
 - [Beryllium panel/touch ROM contract audit](BERYLLIUM_PANEL_TOUCH_ROM_CONTRACT_2026-12-17.md)
 
 - [DTB/KGSL continuation and dual P2 reference identities](DTB_KGSL_CONTINUATION_2026-12-17.md)
+
+- [KGSL vs DRM/MSM DTB split and Adreno 630 resource mapping](KGSL_DTB_DRM_BINDING_CONFLICT_2026-12-17.md)

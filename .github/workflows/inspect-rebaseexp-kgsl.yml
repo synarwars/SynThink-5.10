@@ -1,0 +1,58 @@
+name: Inspect rebaseexp KGSL donor source
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/inspect-rebaseexp-kgsl.yml"
+      - ".github/scripts/prepare-rebaseexp-kgsl-port.sh"
+      - "rebaseexp.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Export KGSL donor source for DTB/API review
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout SynThink framework
+        uses: actions/checkout@v4
+
+      - name: Extract the exact committed rebaseexp archive
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/rebaseexp.zip" \
+            -o rebaseexp.zip
+          sha256sum rebaseexp.zip | tee rebaseexp-sha256.txt
+          mkdir donor
+          unzip -q rebaseexp.zip -d donor
+          test -d donor/drivers/gpu/msm
+          find donor/drivers/gpu/msm -type f -print | sort > kgsl-source-inventory.txt
+          test -s kgsl-source-inventory.txt
+          grep -R -n -E 'subsystem_get|qcom,kgsl-3d0|qcom,kgsl-iommu|kgsl_3d0_reg_memory|adreno_smmu|qcom,gmu|a630_zap|qcom,kgsl-hyp' donor/drivers/gpu/msm \
+            > kgsl-dtb-api-crossrefs.txt || true
+          tar -czf rebaseexp-kgsl-source.tar.gz -C donor drivers/gpu/msm
+          test -s rebaseexp-kgsl-source.tar.gz
+          {
+            echo "## rebaseexp KGSL source export"
+            echo "- Archive SHA-256:"
+            cat rebaseexp-sha256.txt
+            echo "- KGSL source files: $(wc -l < kgsl-source-inventory.txt)"
+            echo "- Source exported for review only; not compiled or enabled by this workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload KGSL source review bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-5.10-rebaseexp-KGSL-source-review
+          path: |
+            rebaseexp-kgsl-source.tar.gz
+            kgsl-source-inventory.txt
+            kgsl-dtb-api-crossrefs.txt
+            rebaseexp-sha256.txt
+          if-no-files-found: error
+          retention-days: 14
