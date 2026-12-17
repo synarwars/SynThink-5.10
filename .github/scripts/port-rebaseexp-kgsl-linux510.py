@@ -67,8 +67,38 @@ if marker_count and "#include <linux/kernel.h>" not in s:
     s = s.replace("#include <linux/", "#include <linux/kernel.h>\n#include <linux/", 1)
 kgsl.write_text(s)
 
-# Backport the Qualcomm accessor contract: /memory/ddr_device_type, one BE u32,
-# returning -ENOENT when the boot FDT does not provide it.
+# Linux 5.10 removed the 32-bit struct timespec/getnstimeofday interface.
+# KGSL profiling stores wall-clock timestamps only for user profiling buffers;
+# use the kernel's native 64-bit representation and accessor without changing
+# the seconds/nanoseconds values consumed by the profiling ABI.
+rb_h = root / "drivers/gpu/msm/adreno_ringbuffer.h"
+rb_c = root / "drivers/gpu/msm/adreno_ringbuffer.c"
+if not rb_h.is_file() or not rb_c.is_file():
+    raise SystemExit("required Adreno ringbuffer profiling sources missing")
+rhs = rb_h.read_text()
+if "struct timespec utime;" in rhs:
+    if rhs.count("struct timespec utime;") != 1:
+        raise SystemExit("unexpected number of legacy KGSL timespec fields")
+    rhs = rhs.replace("struct timespec utime;", "struct timespec64 utime;")
+if "struct timespec utime;" in rhs or "struct timespec64 utime;" not in rhs:
+    raise SystemExit("Adreno profiling timestamp field was not ported")
+if "#include <linux/time64.h>" not in rhs:
+    rhs = rhs.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\\n\\n#include <linux/time64.h>", 1)
+rb_h.write_text(rhs)
+rcs = rb_c.read_text()
+legacy_wallclock = "getnstimeofday(&time->utime);"
+native_wallclock = "ktime_get_real_ts64(&time->utime);"
+if legacy_wallclock in rcs:
+    if rcs.count(legacy_wallclock) != 1:
+        raise SystemExit("unexpected number of KGSL getnstimeofday call sites")
+    rcs = rcs.replace(legacy_wallclock, native_wallclock)
+if legacy_wallclock in rcs or native_wallclock not in rcs:
+    raise SystemExit("Adreno profiling wall-clock accessor was not ported")
+if "#include <linux/timekeeping.h>" not in rcs:
+    rcs = rcs.replace("#include <linux/", "#include <linux/timekeeping.h>\\n#include <linux/", 1)
+rb_c.write_text(rcs)
+
+# Backport the Qualcomm accessor contract: /memory/ddr_device_type, one BE u32,# returning -ENOENT when the boot FDT does not provide it.
 fh = fdt_h.read_text()
 decl = "extern int of_fdt_get_ddrtype(void);"
 if decl not in fh:
@@ -197,6 +227,10 @@ if "#include <linux/of_fdt.h>" not in bs:
 bus.write_text(bs)
 
 # Verify all intended changes and keep the helper idempotent.
+assert "struct timespec utime;" not in rb_h.read_text()
+assert "struct timespec64 utime;" in rb_h.read_text()
+assert "getnstimeofday(" not in rb_c.read_text()
+assert "ktime_get_real_ts64(&time->utime);" in rb_c.read_text()
 assert "mmap_sem" not in kgsl.read_text()
 assert "set_dma_ops(device->dev, NULL);" in kgsl.read_text()
 assert "place_marker(" not in kgsl.read_text()
