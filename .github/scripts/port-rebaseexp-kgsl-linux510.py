@@ -12,26 +12,6 @@ import re, sys
 
 root = Path(sys.argv[1])
 
-# Linux 5.10 removed the legacy struct timespec definition. KGSL uses this
-# member only as the wall-clock sample filled by ktime_get_real_ts64();
-# timespec64 preserves the 64-bit seconds/nanoseconds representation.
-ringbuffer_h = root / "drivers/gpu/msm/adreno_ringbuffer.h"
-if not ringbuffer_h.is_file():
-    raise SystemExit(f"required KGSL ringbuffer header missing: {ringbuffer_h}")
-rh = ringbuffer_h.read_text()
-legacy_time = "struct timespec utime;"
-modern_time = "struct timespec64 utime;"
-if legacy_time in rh:
-    if rh.count(legacy_time) != 1:
-        raise SystemExit(f"unexpected legacy KGSL timespec field count: {rh.count(legacy_time)}")
-    rh = rh.replace(legacy_time, modern_time, 1)
-if modern_time not in rh:
-    raise SystemExit("KGSL submit-time field is neither expected timespec nor timespec64")
-if "#include <linux/time64.h>" not in rh:
-    rh = rh.replace("#define __ADRENO_RINGBUFFER_H", "#define __ADRENO_RINGBUFFER_H\n\n#include <linux/time64.h>", 1)
-if "#include <linux/time64.h>" not in rh:
-    raise SystemExit("KGSL timespec64 definition header was not included")
-ringbuffer_h.write_text(rh)
 kgsl = root / "drivers/gpu/msm/kgsl.c"
 fdt = root / "drivers/of/fdt.c"
 fdt_h = root / "include/linux/of_fdt.h"
@@ -133,7 +113,7 @@ if legacy_wallclock in rcs:
 if legacy_wallclock in rcs or native_wallclock not in rcs:
     raise SystemExit("Adreno profiling wall-clock accessor was not ported")
 if "#include <linux/timekeeping.h>" not in rcs:
-    rcs = rcs.replace("#include <linux/", "#include <linux/timekeeping.h>\\n#include <linux/", 1)
+    rcs = rcs.replace("#include <linux/", "#include <linux/timekeeping.h>\n#include <linux/", 1)
 rb_c.write_text(rcs)
 
 # Port the second A6xx wall-clock timestamp site used by the HWSCHED HFI trace.
@@ -255,7 +235,7 @@ replacement = """static void set_ddr_qos(struct kgsl_device *device, int busleve
 		if (!dev->profile || !dev->profile->freq_table ||
 		    !dev->profile->max_state) {
 			dev_warn(device->dev,
-				 "DDR devfreq has no frequency table for max vote\\\\n");
+				 "DDR devfreq has no frequency table for max vote\\n");
 			return;
 		}
 
@@ -273,7 +253,7 @@ replacement = """static void set_ddr_qos(struct kgsl_device *device, int busleve
 	ret = dev_pm_qos_update_request(&dev->user_min_freq_req,
 					(s32)min_khz);
 	if (ret < 0) {
-		dev_warn(device->dev, "DDR minimum QoS update failed: %d\\\\n",
+		dev_warn(device->dev, "DDR minimum QoS update failed: %d\\n",
 			 ret);
 		return;
 	}
