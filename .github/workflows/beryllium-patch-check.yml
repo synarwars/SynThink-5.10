@@ -41,6 +41,7 @@ jobs:
           set -euo pipefail
           set -x
           bash -n .github/scripts/build-beryllium.sh
+          bash packaging/anykernel3/audit-template.sh
           python3 -m py_compile .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py
           git -C kernel apply --check "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
           git -C kernel apply "$GITHUB_WORKSPACE/.github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch"
