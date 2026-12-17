@@ -212,7 +212,7 @@ pattern = re.compile(
     r"static void set_ddr_qos\s*\(struct kgsl_device \*device,\s*int buslevel\)\s*\{.*?\n\}",
     re.S,
 )
-replacement = """static void set_ddr_qos(struct kgsl_device *device, int buslevel)
+replacement = r"""static void set_ddr_qos(struct kgsl_device *device, int buslevel)
 {
 	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
 	struct devfreq *dev = pwr->ddr_qos_devfreq;
