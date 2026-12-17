@@ -205,3 +205,14 @@ The latest validation/build pair is queued/running:
 - Patch Validation: https://github.com/synarwars/SynThink-5.10/actions/runs/49969166372
 
 **Status:** source generation and CI assertions are staged; do not mark the four additional DTBs complete until this build compiles them and their FDT identities/properties pass. This is board identity/revision porting only; it does not yet make separate Tianma/NVT and EBBG/FT8719 panel wiring profiles. The EBBG FT8719 DRM panel driver compiled in Build #388 but remains unattached to an EBBG-specific DTS profile.
+
+
+## P0 v2 SoC-property consumer audit — 2026-12-17 03:39 UTC
+
+The five-DTB generator preserves the exact P0 v2 FDT deltas, but a follow-up source comparison found two target-driver semantic gaps that identity checks alone do not close:
+
+- The pinned Linux 5.10 `drivers/clk/qcom/gcc-sdm845.c` match table contains only `qcom,gcc-sdm845`, while the legacy P0 v2 FDT uses `qcom,gcc-sdm845-v2` plus `syscon`. The generated P0 v2 compatible must retain the v2 identifier and include `qcom,gcc-sdm845` as a fallback compatible, or the 5.10 GCC clock driver may fail to bind.
+- The pinned Linux 5.10 ARM SMMU driver does not currently parse `qcom,no-asid-retention`; the downstream Qualcomm implementation maps this property to context-wide TLB invalidation (`TLBIALL`) instead of ASID-specific invalidation. P0 v2's property is therefore not behaviorally implemented yet. Port this option with the corresponding invalidation behavior before claiming full P0 v2 runtime parity.
+- The generic 5.10 SPMI PMIC arbiter driver also does not consume `qcom,enable-ahb-bus-workaround`. The downstream implementation uses a dummy AHB register read plus memory barrier for affected SPMI write transactions; applicability to the Beryllium PMIC arbiter revision must be verified before porting it.
+
+These are now explicit bring-up gates: generated DTS identity PASS must not be reported as full P0 v2 SoC compatibility. References: https://android.googlesource.com/kernel/msm/%2B/975cca6a674717743cd614b8728cf27efb0b9215/Documentation/devicetree/bindings/iommu/arm%2Csmmu.txt and https://android.googlesource.com/kernel/msm/%2B/b985c43447a6ff7bfdfab5abd169042088b01b17/drivers/spmi/spmi-pmic-arb.c .
