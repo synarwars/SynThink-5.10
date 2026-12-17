@@ -1,3 +1,4 @@
+- [Build #380 source-patch checkpoint and validation #148 (2026-12-17)](docs/bringup/BUILD_380_SOURCE_PATCH_CHECKPOINT_2026-12-17.md)
 - [Clang typecheck warning fix and Build #379 validation (2026-12-17)](docs/bringup/CLANG_TYPECHECK_FIX_2026-12-17.md)
 - [Build #367 compiler warning triage (2026-12-17)](docs/bringup/BUILD_367_WARNING_TRIAGE_2026-12-17.md)
 - [Build #367 CI checkpoint and remaining release gates (2026-12-17)](docs/bringup/CI_BUILD_367_CHECKPOINT_2026-12-17.md)
