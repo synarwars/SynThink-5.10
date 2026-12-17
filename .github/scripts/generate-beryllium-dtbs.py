@@ -25,6 +25,22 @@ if base.count("qcom,msm-id = <321 0x20001>;") != 1:
 if "qcom,enable-ahb-bus-workaround;" in base or "qcom,no-asid-retention;" in base:
     raise SystemExit("MP v2.1 base unexpectedly contains P0 v2-only SPMI/SMMU flags")
 
+# The AnyKernel installer selects the MP v2.1 base DTB for board-id 69.
+# This is a KGSL-enabled kernel build, so the selected MP DTB must carry the
+# same GPU/GMU/IOMMU binding as the generated P0/P1/P2 profiles. Keep this
+# operation idempotent because local bring-up scripts may rerun the generator.
+if not kgsl_overlay_path.is_file():
+    raise SystemExit(f"Missing KGSL DTB overlay: {kgsl_overlay_path}")
+kgsl_overlay = kgsl_overlay_path.read_text()
+if 'compatible = "qcom,kgsl-3d0";' in base:
+    if 'compatible = "qcom,gpu-gmu";' not in base:
+        raise SystemExit("MP v2.1 base has a partial KGSL overlay")
+else:
+    base_path.write_text(base.rstrip() + "\\n\\n" + kgsl_overlay)
+    base = base_path.read_text()
+if 'compatible = "qcom,kgsl-3d0";' not in base or 'compatible = "qcom,gpu-gmu";' not in base:
+    raise SystemExit("MP v2.1 default DTB is missing the KGSL GPU/GMU binding")
+
 # Two independently supplied Beryllium Linux 4.9 references disagree on
 # P2 v2.1 board-id: ArrowOS reports 0x44; boot-4.9-gua reports 0x3e.
 # Keep both exact identities until the target bootloader/FDT selection is
@@ -86,7 +102,7 @@ for name, board_id, msm_rev, p0_v2, kgsl in variants:
     if kgsl and ('compatible = "qcom,kgsl-3d0";' not in text or 'compatible = "qcom,gpu-gmu";' not in text):
         raise SystemExit("KGSL GPU/GMU binding overlay is incomplete")
 
-print("PASS: KGSL GPU/GMU/IOMMU overlay applied to all six Beryllium board profiles.")
+print("PASS: KGSL GPU/GMU/IOMMU overlay applied to the MP default DTB and all six generated board profiles.")
 print("PASS: P2 v2.1 ArrowOS (0x44) and TWRP/GUA (0x3e) identities are both retained.")
 print("PASS: P0 v2 includes the three exact 4.9 SPMI/SMMU/GCC deltas.")
 print("NOTE: Tianma/EBBG panel activation and touchscreen probe selection still require semantic/runtime validation.")
