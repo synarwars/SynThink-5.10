@@ -259,6 +259,10 @@ grep -Fq '/delete-node/ &xbl_mem;' "$BERYLLIUM_DTS"
 grep -Fq 'xbl-mem@85d00000 {' "$BERYLLIUM_DTS"
 grep -Fq 'reg = <0 0x85d00000 0 0x200000>;' "$BERYLLIUM_DTS"
 echo "Beryllium device-specific XBL reservation contract verified."
+
+# Restore and audit the full ArrowOS 4.9.337 Beryllium reserved-memory contract.
+python3 "$SCRIPT_DIR/apply-beryllium-rom-memory-map.py" "$KERNEL_DIR"
+python3 "$SCRIPT_DIR/audit-beryllium-rom-memory-map.py" "$KERNEL_DIR" --output "$OUT_DIR/dist/beryllium-rom-memory-audit.md"
 # Explicitly initialize the KVM CLIDR descriptor to clear the compiler warning
 # without changing the value supplied by the invariant-register read helper.
 KVM_CLIDR_PATCH="$SCRIPT_DIR/../patches/beryllium/0007-kvm-clidr-explicit-init.patch"
