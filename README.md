@@ -1,3 +1,5 @@
+- [Build #367 compiler warning triage (2026-12-17)](docs/bringup/BUILD_367_WARNING_TRIAGE_2026-12-17.md)
+- [Build #367 CI checkpoint and remaining release gates (2026-12-17)](docs/bringup/CI_BUILD_367_CHECKPOINT_2026-12-17.md)
 - [Build #367 verification and next-stage release gates (2026-12-17)](docs/bringup/BUILD_367_VERIFICATION_2026-12-17.md)
 - [Latest continuation — Build #367 passed; remaining release gates (2026-12-17 01:45 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0145.md)
 - [Latest continuation — FT5452 DT2W port staged (2026-12-17 01:12 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0112.md)
