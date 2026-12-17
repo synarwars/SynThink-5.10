@@ -10,13 +10,13 @@ if len(sys.argv) != 2:
 
 path = Path(sys.argv[1])
 source = path.read_text()
+
 def block_for(label: str) -> str:
-    match = re.search(rf"&{re.escape(label)}\\s*\\{{", source)
+    match = re.search(rf"&{re.escape(label)}\s*\{{", source)
     if not match:
         raise SystemExit(f"missing &{label} overlay block")
     start = match.end()
     depth = 1
-    end = start
     for end, char in enumerate(source[start:], start):
         if char == "{":
             depth += 1
@@ -31,7 +31,7 @@ def check(label: str) -> None:
     depth = 1
     seen_child = False
     for number, raw in enumerate(body.splitlines(), 1):
-        line = re.sub(r"/\\*.*?\\*/", "", raw).strip()
+        line = re.sub(r"/\*.*?\*/", "", raw).strip()
         if not line or line.startswith("//"):
             continue
         if depth == 1:
