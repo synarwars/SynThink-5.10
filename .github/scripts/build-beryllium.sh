@@ -44,6 +44,9 @@ grep -Fq 'typeof(x) __dummy2 = (typeof(x))0;' include/linux/typecheck.h
 ! grep -Fq 'typeof(x) __dummy2;' include/linux/typecheck.h
 echo "Clang typecheck const-initialization fix verified."
 
+# Apply reviewed warning cleanups without changing eager DT property evaluation.
+python3 "$SCRIPT_DIR/apply-clang-warning-cleanups.py" "$KERNEL_DIR"
+
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "Kernel source revision: $(git rev-parse HEAD)"
   echo "Kernel source branch: $(git branch --show-current)"
