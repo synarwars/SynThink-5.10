@@ -190,3 +190,18 @@ The supplied compare `1bb23a222b05...8b98ae9133db` contains one commit changing 
 ## FT5452 DT2W port — 2026-12-17 01:12 UTC
 
 A separate FT5452 wake-gesture implementation is now staged from the 2026-11-04 upstream RFC and adapted to the Linux 5.10 I2C register helper/input API. It uses the D1 gesture mask, D0 enable, D3 output and double-tap ID 0x24, with a separate gesture input device, DT event child and PM/open/close lifecycle. FT8719's vendor D1/D2/D5-D8 sequence remains separate. The port is wired into build and patch-validation workflows; Build #360 is queued and Patch Validation #127 is running. It is not yet compile-verified. Generic Beryllium DTS remains unarmed until panel identification. See [FTS donor/RFC audit](FTS_FT5452_FT8719_DONOR_AUDIT_2026-12-17.md) and [continuation checkpoint](CONTINUATION_STATUS_2026-12-17_0112.md).
+
+## Build #383 verified checkpoint — 2026-12-17 02:50 UTC
+
+- Build #383: PASS — https://github.com/synarwars/SynThink-5.10/actions/runs/49959688014
+- Patch Validation #151: PASS — https://github.com/synarwars/SynThink-5.10/actions/runs/49959716130
+- Framework source commit: `4807bcf3a34ee3f816be13a347f817a5ac233adf`.
+- Artifact ID `17074203144`; archive SHA-256 `9b57ab4abb5fb4d451307b42112ef78c145b6c586a8fea35c95176070356b9ea`.
+- ARM64 Image (60,293,632 bytes), Image.gz (15,084,847 bytes), vmlinux, one Beryllium DTB, config and diagnostic inventories are present. Image.gz gzip integrity passed; SHA-256 `b8b60de52d634da709bb84c2abf0927e4a24e1d60a8a072a2f82647f7e83e285`.
+- Warning inventory: 63 warnings, 0 compiler errors, 0 high-attention warnings (55 unused-code, 7 deprecated host API, 1 KGSL-disabled notice). This improves on Build #380's 74 warnings. No blanket warning suppression was added.
+- 707 built-in inventory entries and 0 loadable modules. The artifact's checksum manifest records CI absolute paths, so local `sha256sum -c` cannot resolve nine paths; the Image.gz hash and gzip test were independently verified. This is a manifest portability issue, not evidence of corrupt kernel output.
+- One Beryllium board identity (board-id 45/0, MSM 141/20001) is built and passes the identity check; four ROM variants remain deferred. This is not proof of panel wiring or hardware boot.
+- KGSL donor remains staged but disabled because its 5.10 ION/UAPI, DMA-BUF, SMMU and GMU dependencies are unresolved. DRM_MSM is not being mislabeled as KGSL.
+- Full extracted outputs and audit logs are mirrored locally under `/mnt/data/SynThink-5.10-workspace/build-383/`; archive is `/mnt/data/SynThink-5.10-build-383-diagnostics.zip`.
+- Still not produced: five-profile appended Image.gz-dtb, Android boot.img, recovery-flashable ZIP, runtime Magisk/BakaSU tests, physical touch/display/GPU/camera/thermal/USB/charging tests. No device boot guarantee is claimed.
+
