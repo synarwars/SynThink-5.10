@@ -41,15 +41,17 @@ if "mmap_read_lock(current->mm);" not in s or "mmap_read_unlock(current->mm);" n
 if "#include <linux/mm.h>" not in s:
     s = s.replace("#include <linux/", "#include <linux/mm.h>\n#include <linux/", 1)
 
-# On arm64 Linux 5.10, this is the supported DMA-ops setup interface.
-dma = re.compile(r"set_dma_ops\s*\(\s*device->dev\s*,\s*NULL\s*\)\s*;")
-s, dma_count = dma.subn("arch_setup_dma_ops(device->dev, 0, 0, NULL, false);", s)
-if dma_count == 0 and "arch_setup_dma_ops(device->dev, 0, 0, NULL, false);" not in s:
+# Preserve the donor's exact DMA-ops reset operation. Linux 5.10 exposes
+# set_dma_ops() as an inline helper in linux/dma-map-ops.h; arch_setup_dma_ops()
+# configures new DMA ops and is NOT equivalent to clearing the current ops.
+dma = re.compile(r"set_dma_ops\\s*\\(\\s*device->dev\\s*,\\s*NULL\\s*\\)\\s*;")
+if not dma.search(s) and "set_dma_ops(device->dev, NULL);" not in s:
     raise SystemExit("expected KGSL DMA ops reset call not found")
-if "set_dma_ops(" in s:
-    raise SystemExit("legacy set_dma_ops call remains")
-if "#include <asm/dma-mapping.h>" not in s:
-    s = s.replace("#include <linux/", "#include <asm/dma-mapping.h>\n#include <linux/", 1)
+dma_count = len(dma.findall(s))
+if "#include <linux/dma-map-ops.h>" not in s:
+    s = s.replace("#include <linux/", "#include <linux/dma-map-ops.h>\\n#include <linux/", 1)
+if "#include <asm/dma-mapping.h>" in s:
+    s = s.replace("#include <asm/dma-mapping.h>\\n", "")
 if "#include <linux/of_fdt.h>" not in s:
     s = s.replace("#include <linux/", "#include <linux/of_fdt.h>\n#include <linux/", 1)
 
