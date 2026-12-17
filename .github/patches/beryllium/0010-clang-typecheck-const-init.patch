@@ -1,0 +1,31 @@
+From 9d4f9f0c1f1d6e4f6c0a4d1f9a2f0d3b1c5e7a90 Mon Sep 17 00:00:00 2001
+From: SynThink Maintainers <maintainers@synthink.local>
+Date: Thu, 17 Dec 2026 02:30:00 +0000
+Subject: [PATCH] typecheck: initialize const-qualified temporary
+
+Clang 24 diagnoses the intentionally unused typeof(x) temporary when x
+has a const-qualified type. Initialize the compile-time typecheck dummy
+to zero, following the upstream kernel fix. The value is never read and
+the pointer type comparison remains unchanged.
+
+Upstream reference: Nathan Chancellor, "[PATCH 2/2] include/linux/typecheck.h:
+Zero initialize dummy variables", 2025-05-01.
+---
+ include/linux/typecheck.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/include/linux/typecheck.h b/include/linux/typecheck.h
+index 46b15e2aaefb..09f280da5b52 100644
+--- a/include/linux/typecheck.h
++++ b/include/linux/typecheck.h
+@@ -8,7 +8,7 @@
+  */
+ #define typecheck(type,x) \
+ ({	type __dummy; \
+-	typeof(x) __dummy2; \
++	typeof(x) __dummy2 = (typeof(x))0; \
+ 	(void)(&__dummy == &__dummy2); \
+ 	1; \
+ })
+-- 
+2.43.0
