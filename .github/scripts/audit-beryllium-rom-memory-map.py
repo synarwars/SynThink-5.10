@@ -29,6 +29,30 @@ FIXED = {
     "ramdump-fb": (0xaf000000, 0x1000000, "removed-dma-pool"),
     "ramoops": (0xb0000000, 0x400000, "ramoops"),
 }
+FIXED_NODES = {
+    "hyp": ("hyp_mem", "memory@85700000"),
+    "xbl": ("xbl-mem@85d00000",),
+    "aop": ("aop_mem", "memory@85fc0000"),
+    "cmd-db": ("aop_cmd_db_mem", "memory@85fe0000"),
+    "smem": ("smem_mem", "memory@86000000"),
+    "tz": ("tz_mem", "memory@86200000"),
+    "qseecom": ("qseecom_mem", "memory@8ab00000"),
+    "camera": ("camera_mem", "memory@8bf00000"),
+    "ipa-fw": ("ipa_fw_mem", "memory@8c400000"),
+    "ipa-gsi": ("ipa_gsi_mem", "memory@8c410000"),
+    "gpu": ("gpu_mem", "memory@8c415000"),
+    "adsp": ("adsp_mem", "memory@8c500000"),
+    "wlan": ("wlan_msa_mem", "memory@8e300000"),
+    "modem": ("mpss_region", "memory@8e400000"),
+    "video": ("venus_mem", "memory@95c00000"),
+    "cdsp": ("cdsp_mem", "memory@96100000"),
+    "mba": ("mba_region", "memory@96900000"),
+    "slpi": ("slpi_mem", "memory@96b00000"),
+    "spss": ("spss_mem", "memory@97f00000"),
+    "splash": ("cont_splash_region@9d400000",),
+    "ramdump-fb": ("ramdump_fb_region@af000000",),
+    "ramoops": ("ramoops@b0000000",),
+}
 DYNAMIC = {
     "adsp_region": 0x1000000,
     "qseecom_ta_region": 0x1000000,
@@ -39,12 +63,10 @@ DYNAMIC = {
 }
 
 def node_body(text: str, name: str) -> str | None:
-    # Search a node by its DTS label or exact node name, including inherited
-    # label overlays appended after the root node.
     patterns = (
+        rf"(?m)^&{re.escape(name)}\s*\{{(.*?)^\s*\}};",
         rf"(?m)^\s*{re.escape(name)}:\s*[^{{]+\{{(.*?)^\s*\}};",
         rf"(?m)^\s*{re.escape(name)}\s*\{{(.*?)^\s*\}};",
-        rf"(?m)^&{re.escape(name)}\s*\{{(.*?)^\s*\}};",
     )
     for pattern in patterns:
         match = re.search(pattern, text, re.S)
@@ -54,10 +76,12 @@ def node_body(text: str, name: str) -> str | None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("dts")
+    ap.add_argument("kernel")
     ap.add_argument("--output", required=True)
     args = ap.parse_args()
-    text = Path(args.dts).read_text()
+    dts_dir = Path(args.kernel) / "arch/arm64/boot/dts/qcom"
+    text = (dts_dir / "sdm845-xiaomi-beryllium.dts").read_text()
+    text += "\n" + (dts_dir / "sdm845.dtsi").read_text()
     report = [
         "# ArrowOS Beryllium reserved-memory semantic audit",
         "",
@@ -67,34 +91,10 @@ def main() -> int:
         "",
     ]
     failures = []
-    fixed_nodes = {
-        "hyp": ("hyp_mem", "memory@85700000"),
-        "xbl": ("xbl-mem@85d00000",),
-        "aop": ("aop_mem", "memory@85fc0000"),
-        "cmd-db": ("aop_cmd_db_mem", "memory@85fe0000"),
-        "smem": ("smem_mem", "memory@86000000"),
-        "tz": ("tz_mem", "memory@86200000"),
-        "qseecom": ("qseecom_mem", "memory@8ab00000"),
-        "camera": ("camera_mem", "memory@8bf00000"),
-        "ipa-fw": ("ipa_fw_mem", "memory@8c400000"),
-        "ipa-gsi": ("ipa_gsi_mem", "memory@8c410000"),
-        "gpu": ("gpu_mem", "memory@8c415000"),
-        "adsp": ("adsp_mem", "memory@8c500000"),
-        "wlan": ("wlan_msa_mem", "memory@8e300000"),
-        "modem": ("mpss_region", "memory@8e400000"),
-        "video": ("venus_mem", "memory@95c00000"),
-        "cdsp": ("cdsp_mem", "memory@96100000"),
-        "mba": ("mba_region", "memory@96900000"),
-        "slpi": ("slpi_mem", "memory@96b00000"),
-        "spss": ("spss_mem", "memory@97f00000"),
-        "splash": ("cont_splash_region@9d400000",),
-        "ramdump-fb": ("ramdump_fb_region@af000000",),
-        "ramoops": ("ramoops@b0000000",),
-    }
     parsed_ranges = []
     for key, (address, size, compatible) in FIXED.items():
         body = None
-        for candidate in fixed_nodes[key]:
+        for candidate in FIXED_NODES[key]:
             body = node_body(text, candidate)
             if body is not None:
                 break
@@ -117,8 +117,10 @@ def main() -> int:
             failures.append(f"{key}: compatible {compatible!r} missing")
         parsed_ranges.append((address, address + size, key))
     parsed_ranges.sort()
+    overlaps = 0
     for left, right in zip(parsed_ranges, parsed_ranges[1:]):
         if left[1] > right[0]:
+            overlaps += 1
             failures.append(f"fixed carveout overlap: {left[2]} overlaps {right[2]}")
     for name, size in DYNAMIC.items():
         body = node_body(text, name)
@@ -140,13 +142,12 @@ def main() -> int:
     if 'linux,cma-default;' not in (node_body(text, "linux,cma") or ""):
         failures.append("linux,cma: linux,cma-default flag missing")
 
-    # These are known remaining non-memory differences; keep them visible.
-    root_compat = re.search(r'(?m)^\s*compatible\s*=\s*"([^"]+)"', text)
-    root_model = re.search(r'(?m)^\s*model\s*=\s*"([^"]+)"', text)
+    root_compat = re.search(r'(?m)^\s*compatible\s*=\s*"([^"]+)"', (dts_dir / "sdm845-xiaomi-beryllium.dts").read_text())
+    root_model = re.search(r'(?m)^\s*model\s*=\s*"([^"]+)"', (dts_dir / "sdm845-xiaomi-beryllium.dts").read_text())
     report += [
         f"- Fixed regions checked: {len(FIXED)}",
         f"- Dynamic shared pools checked: {len(DYNAMIC)}",
-        f"- Fixed carveout overlaps: {sum(1 for a,b in zip(parsed_ranges, parsed_ranges[1:]) if a[1] > b[0])}",
+        f"- Fixed carveout overlaps: {overlaps}",
         f"- Current root model: {root_model.group(1) if root_model else 'missing'}",
         f"- Current first compatible: {root_compat.group(1) if root_compat else 'missing'}",
         "- ROM golden root compatible chain: qcom,sdm845-mtp / qcom,sdm845 / qcom,mtp",
