@@ -59,3 +59,16 @@ No flashable recovery ZIP is authorized by this checkpoint. The boot-image heade
 ## Working-directory synchronization
 
 GitHub is the authoritative project source for this session. No writable local checkout or mounted project directory is exposed to the current tools, so this checkpoint is committed to the repository; no local-directory synchronization is claimed.
+
+
+## Follow-up evidence reconciliation — 2026-12-17
+
+- Verified GitHub Actions run `49969166421` (head `3e3c753e433c8c57e3ce6b3d7e4b728125af6f28`) completed successfully. Its job compiled kernel core, modules and the base Beryllium DTB, then passed the six-output DTB identity/P0-delta gate. Artifact `17077118946` is diagnostic output, not a flashable release. This run predates the latest SSR/PIL and KGSL edits.
+- Verified donor comparison workflow `49960665189` completed successfully and produced artifact `17073812013`; this is inventory/API evidence only, not a KGSL build.
+- Build #424's first SSR/PIL compile attempt failed at `secure_buffer.o` because the donor requires SCM APIs absent from target 5.10.3. Commit `4094bf5b8cef89a274a97ace2c7d7f2744ef2774` removed that object from the initial compile gate and retained three independently compiled SSR/PIL modules. **That adjustment has not yet been confirmed by a subsequent CI build in the evidence currently available.**
+- The six-tuple DTB verifier currently checks board-id/MSM-id and isolates P0-v2-only SPMI/SMMU/GCC flags. It does not compare all hardware nodes or certify the panel/PMIC/GPU configuration.
+- The latest two documentation commits do not have a push-triggered workflow run associated with their SHAs. Do not report them as kernel builds.
+
+### Immediate next action
+
+Run the Beryllium build workflow against the current `main` head after the SSR/PIL compile-gate change. Review the new build log and artifact, then proceed with the KGSL dependency closure only if all three SSR/PIL modules and the six DTB identity checks pass. Do not enable KGSL or package a recovery ZIP on the strength of the earlier #396 run.
