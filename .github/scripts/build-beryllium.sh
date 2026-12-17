@@ -445,6 +445,10 @@ for symbol in MSM_PIL MSM_SUBSYSTEM_RESTART MSM_PIL_SSR_GENERIC; do
   echo "SSR/PIL compile gate: CONFIG_$symbol=m"
 done
 
+if ! grep -qx "# CONFIG_QCOM_KGSL is not set" "$OUT_DIR/.config"; then
+  echo "ERROR: CONFIG_QCOM_KGSL must remain disabled until the 5.10.3 API port is complete." >&2
+  exit 1
+fi
 if [[ "$KGSL_SOURCE_PRESENT" = 1 ]] && ! grep -qx "CONFIG_QCOM_KGSL=m" "$OUT_DIR/.config"; then
   echo "ERROR: CONFIG_QCOM_KGSL=m was not retained by olddefconfig." >&2
   grep -E '^CONFIG_(QCOM_KGSL|MSM_PIL_SSR_GENERIC|MSM_SUBSYSTEM_RESTART)=' "$OUT_DIR/.config" || true
