@@ -132,3 +132,18 @@ The Build #380 Linux 5.10 config shows:
 - `CONFIG_ZRAM_WRITEBACK=y`.
 
 Therefore UFS inline crypto has a 5.10 implementation/config/resource path and should be runtime-tested rather than marked absent. The major GPU compatibility gap remains KGSL + Qualcomm ION ABI/heaps: generic ION/system heap is not automatically equivalent to the ROM's `ION_MSM` behavior. Preserve and validate the legacy KGSL/ION userspace ABI before enabling the vendor graphics stack.
+
+
+## Legacy FocalTech node property contract (ROM binary extraction)
+
+The five extracted ArrowOS boot-image Beryllium FDTs expose the legacy `focaltech@38` node with:
+- `compatible = "focaltech,focal"`, I2C address `0x38`;
+- `interrupt-parent = <&tlmm>`, IRQ GPIO 31 with legacy interrupt flags;
+- `focaltech,reset-gpio = <&tlmm 32 GPIO_ACTIVE_HIGH>`;
+- `vddio-supply`, `lab-supply`, and `ibb-supply`;
+- `focaltech,max-touch-number = <10>`, coordinates 1080x2246, project `e10`, lockdown offset `0x1fa0`, timeout `0x3e8`;
+- active/suspend pinctrl states and `focaltech,cutoff-power`.
+
+This is not a direct property match for the current Linux 5.10 EDT integration, which expects `vcc-supply` and optional `iovcc-supply` and uses standard `reset-gpios`. Do not mechanically map `lab-supply`/`ibb-supply` onto EDT touch-controller rails: these are panel-bias rails in the display power domain. The FocalTech controller must be linked to the EBBG panel power lifecycle, and actual FT8719 IOVCC/VCC requirements must be traced from its hardware/driver source.
+
+The ROM's legacy node does not identify which panel is populated. The 5.10 implementation needs separate Tianma+NVT and EBBG+FT8719 profiles, with the inactive controller absent/disabled, and must preserve GPIO polarity, IRQ trigger, I2C bus timing, regulator ownership and suspend/resume ordering. No EBBG DTB is enabled by this audit.
