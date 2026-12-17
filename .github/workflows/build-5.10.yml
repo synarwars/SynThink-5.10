@@ -367,7 +367,7 @@ jobs:
           cp packaging/anykernel3/anykernel.sh "$PKG_DIR/anykernel.sh"
           cp packaging/anykernel3/banner "$PKG_DIR/banner"
           cp packaging/anykernel3/kernel_name "$PKG_DIR/kernel_name"
-          cat kernel/out/dist/Image.gz kernel/out/dist/sdm845-xiaomi-beryllium.dtb > "$PKG_DIR/Image.gz-dtb"
+          cat kernel/out/dist/Image.gz kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb > "$PKG_DIR/Image.gz-dtb"
           test -s "$PKG_DIR/Image.gz-dtb"
           file "$PKG_DIR/Image.gz-dtb"
           (cd "$PKG_DIR" && sha256sum Image.gz-dtb > Image.gz-dtb.sha256)
@@ -380,7 +380,7 @@ jobs:
           unzip -p "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip" Image.gz-dtb | cmp - "$PKG_DIR/Image.gz-dtb"
           sha256sum "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip.sha256"
           echo "## Recovery ZIP" >> "$GITHUB_STEP_SUMMARY"
-          echo "- AnyKernel3 recovery ZIP assembled with official installer, tools, LICENSE and Beryllium Image.gz-dtb." >> "$GITHUB_STEP_SUMMARY"
+          echo "- AnyKernel3 recovery ZIP assembled with official installer, tools, LICENSE and Beryllium P2 v2.1 ArrowOS-profile Image.gz-dtb." >> "$GITHUB_STEP_SUMMARY"
           echo "- ZIP integrity and embedded kernel payload checks passed." >> "$GITHUB_STEP_SUMMARY"
           echo "- Flashing remains device-test gated: confirm target ROM/boot partition and boot on physical POCO F1 before declaring safe." >> "$GITHUB_STEP_SUMMARY"
 
