@@ -76,3 +76,11 @@
 - The P0 pinctrl reference assigns touchscreen IRQ GPIO31 and reset GPIO32 with explicit active/suspend states. This is a cross-check only; do not enable FTS/NVT wake gestures until the target ROM FDT, polarity, pinctrl, regulator and controller pairing are verified.
 - P2 in this source is board ID 0x3e, consistent with the separate GUA identity but not the ArrowOS 0x44 golden profile. They remain separate.
 - Full provenance and node-level porting guardrails are recorded in [DTB_4.9_REFERENCE_MAP.md](DTB_4.9_REFERENCE_MAP.md). The 5.10 generator still uses identity-derived wrappers; these reference files do not yet justify claiming all board revisions are fully ported.
+
+
+## CI run #443 follow-up (2026-12-17)
+
+- Run `50098352656` completed the full standard kernel build, generated `vmlinux`, ARM64 `Image`, `Image.gz`, the normal board DTBs and SSR/PIL modules, and passed the fail-closed KGSL config/module-load checks.
+- It then failed only in the artifact-presence list because `out/dist/msm_kgsl.ko` was still listed as mandatory despite the intentional KGSL disablement. The kernel build itself had already produced the normal artifacts; do not interpret the job as green because final verification did not finish.
+- Commit `294e7699c8c8575fbdc856a44b73da720a9fc30f` removes the deferred KGSL module from mandatory artifact and diagnostic-copy lists. New build run `50106837156` is queued.
+- The static KGSL closure audit text is also being corrected to say staging-only / CONFIG_QCOM_KGSL=n until the API port is complete. No fake stubs or forced module packaging are introduced.
