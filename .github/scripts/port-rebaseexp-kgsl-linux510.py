@@ -3,7 +3,7 @@
 
 No unresolved runtime API is replaced with an empty stub:
 - mmap_sem -> paired mmap_read_lock/unlock
-- set_dma_ops(dev, NULL) -> arm64 arch_setup_dma_ops lifecycle
+- set_dma_ops(dev, NULL) -> Linux 5.10 dma-map-ops inline API (same reset semantics)
 - Qualcomm DDR FDT accessor -> backport of the real /memory/ddr_device_type reader
 - place_marker -> trace_printk boot marker (observable through ftrace)
 """
@@ -114,7 +114,7 @@ if "int of_fdt_get_ddrtype(void)" not in fs:
 
 # Verify all intended changes and keep the helper idempotent.
 assert "mmap_sem" not in kgsl.read_text()
-assert "arch_setup_dma_ops(device->dev, 0, 0, NULL, false);" in kgsl.read_text()
+assert "set_dma_ops(device->dev, NULL);" in kgsl.read_text()
 assert "place_marker(" not in kgsl.read_text()
 assert "int of_fdt_get_ddrtype(void)" in fdt.read_text()
 assert decl in fdt_h.read_text()
