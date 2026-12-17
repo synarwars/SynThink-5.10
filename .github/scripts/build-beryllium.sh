@@ -275,7 +275,7 @@ grep -Fq 'struct sys_reg_desc clidr = {};' arch/arm64/kvm/sys_regs.c
 echo "KVM CLIDR descriptor initialization patch verified."
 
 # Enforce the NVT, FT8719 and FT5452 wake protocol separation before Kconfig/build.
-python3 "$SCRIPT_DIR/audit-touch-wake.py" "$KERNEL_DIR"
+python3 "$SCRIPT_DIR/audit-touch-wake.py" "$KERNEL_DIR" --output "$OUT_DIR/dist/touch-wake-audit.md"
 
 # Stage the EBBG FT8719 DSI panel driver as a separate build capability.
 # Its EBBG DTS profile remains a separate bring-up gate; generic Tianma stays selected.
