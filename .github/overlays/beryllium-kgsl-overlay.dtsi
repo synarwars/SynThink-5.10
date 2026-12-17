@@ -1,4 +1,4 @@
-/* Separate KGSL binding for SDM845/Adreno 630; generated only as a GUA P2 test profile. */
+/* SDM845/Adreno 630 KGSL binding; applied to every Beryllium board DTB in the KGSL-enabled kernel. */
 &gpu {
 	compatible = "qcom,kgsl-3d0";
 	/delete-property/ #stream-id-cells;
