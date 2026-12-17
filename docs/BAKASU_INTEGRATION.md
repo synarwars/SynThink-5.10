@@ -301,3 +301,9 @@ The transformer itself has not yet passed the new validation/full-build gates. T
 - Keep the exact tested kernel source pin unchanged unless a later BakaSU commit changes kernel/Kbuild/Manual Hook files and passes the same checker/build gates. Do not transplant unrelated bot/UI changes.
 
 **Current status:** BakaSU/ReSukiSU Manual Hook is linked and compile/config validated in CI; runtime root is not yet certified. Magisk remains a separate boot-image/ramdisk path and must be validated by the final installer and device boot tests.
+
+## Latest verified build — #452 (2026-12-17)
+
+Build #452 (run 50113884717, commit ebb170bfe586840f64ad8aa71ca5fc1aac78b8e0) completed successfully. The pinned BakaSU v4.2.0-rc3 kernel tree was compiled with CONFIG_KSU=y and Manual Hook enabled; the build also completed the normal kernel, SSR/PIL module, Image.gz, LZ4 v1.10.0 API audit and seven DTB identity checks. This remains compile/config evidence only. It does not prove manager handshake, su grant/revoke, SELinux runtime behavior, Magisk ramdisk preservation, physical boot or root stability.
+
+User-supplied BakaSU compare 1bb23a2...8b98ae9 changes Telegram bot formatting only; it does not contain kernel Manual Hook or Kbuild changes. The userspace Manager-debug ZIP is not a kernel source dependency.
