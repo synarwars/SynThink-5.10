@@ -14,6 +14,10 @@ Kernel target: Linux 5.10.3 source pinned at `8675b51ec28a3feafed4e230dd9f62f11b
 - Diagnostic commit `ce30b17d39a2be37605a83e3e5320f7bb552df4b` adds the staged `kgsl_bus.c` and related API references to CI logs before compilation, so the next iteration can port against the actual donor implementation instead of guessing. No successful KGSL build or recovery ZIP is claimed.
 - Earlier steps in run #494 passed: toolchain install, pinned Linux 5.10 source checkout, LZ4 v1.10.0 source audit/fetch, pinned Qualcomm SSR/PIL donor fetch, and RebaseExp archive integrity/staging.
 
+
+- Build run #499 / commit `ce30b17d39a2be37605a83e3e5320f7bb552df4b` confirmed the five compile errors in the staged donor `kgsl_bus.c`. The source shows the DDR vote depended on removed downstream event-mutex and devfreq min/max fields.
+- Port commit `2b30cc616da3c741b1a3a013647e7c44bb6a5312` replaces those removed fields with Linux 5.10's initialized PM-QoS min/max request API. The max vote is derived from the actual OPP table rather than converting `ULONG_MAX` to kHz, and PM-QoS notifiers own devfreq locking/update. The DDR FDT declaration is now included by `kgsl_bus.c`. This source-level port awaits the next compiler run; it is not yet a successful KGSL build.
+
 ## Work completed / staged (not equivalent to device validation)
 
 - Beryllium-specific DTB profile generation and identity-based recovery selection are present in the build framework. Six candidate DTBs are packaged by the workflow design; the installer is expected to select exactly one from detected board identity.
