@@ -513,12 +513,35 @@ grep -E '^CONFIG_(MODULES|SWAP|ZSMALLOC|ZRAM|ZRAM_WRITEBACK|BLK_CGROUP|IOSCHED_B
 # Image.gz remains deferred; the raw Image is exported for boot-image integration.
 make -j"$JOBS" "${MAKE_ARGS[@]}" vmlinux Image modules dtbs
 
-# The SSR/PIL framework must compile as loadable modules before KGSL can be enabled.
-for object in drivers/soc/qcom/peripheral-loader.ko drivers/soc/qcom/subsystem_restart.ko drivers/soc/qcom/subsys-pil-tz.ko; do
+# MSM_PIL may resolve to built-in (y) because another selected symbol selects it.
+# Handle its real Kbuild output correctly; never require a .ko for a built-in.
+PIL_STATE="$(bash scripts/config --file "$OUT_DIR/.config" --state MSM_PIL)"
+case "$PIL_STATE" in
+  m)
+    test -s "$OUT_DIR/drivers/soc/qcom/peripheral-loader.ko" || {
+      echo "ERROR: CONFIG_MSM_PIL=m but peripheral-loader.ko is missing." >&2; exit 1;
+    }
+    cp "$OUT_DIR/drivers/soc/qcom/peripheral-loader.ko" "$OUT_DIR/dist/"
+    printf '%s\n' peripheral-loader.ko > "$OUT_DIR/dist/modules.load"
+    ;;
+  y)
+    grep -Fq 'drivers/soc/qcom/peripheral-loader.ko' "$OUT_DIR/modules.builtin" || {
+      echo "ERROR: CONFIG_MSM_PIL=y but Kbuild modules.builtin has no peripheral-loader entry." >&2; exit 1;
+    }
+    : > "$OUT_DIR/dist/modules.load"
+    echo "PASS: peripheral-loader is built into vmlinux (CONFIG_MSM_PIL=y)."
+    ;;
+  *)
+    echo "ERROR: CONFIG_MSM_PIL has invalid state: $PIL_STATE" >&2; exit 1
+    ;;
+esac
+for object in drivers/soc/qcom/subsystem_restart.ko drivers/soc/qcom/subsys-pil-tz.ko; do
   test -s "$OUT_DIR/$object" || { echo "ERROR: missing SSR/PIL compile output: $object" >&2; exit 1; }
+  cp "$OUT_DIR/$object" "$OUT_DIR/dist/"
   echo "PASS: compiled $object"
 done
-printf '%s\n' "SSR/PIL peripheral-loader, subsystem-restart and generic TrustZone PIL compiled as modules. Secure-buffer remains deferred because the 5.10.246 implementation requires newer qcom_scm APIs absent from the 5.10.3 target; protected GPU contexts are not enabled." >> "$KGSL_STATUS_FILE"
+printf '%s\n' subsystem_restart.ko subsys-pil-tz.ko >> "$OUT_DIR/dist/modules.load"
+printf '%s\n' "SSR/PIL outputs verified: peripheral-loader=$PIL_STATE; subsystem-restart and generic TrustZone PIL are modules. Secure-buffer remains deferred because the 5.10.246 implementation requires newer qcom_scm APIs absent from the 5.10.3 target; protected GPU contexts are not enabled." >> "$KGSL_STATUS_FILE"
 if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
   grep -qx "CONFIG_QCOM_KGSL=y" "$OUT_DIR/.config"
   test -s "$OUT_DIR/vmlinux"
@@ -571,11 +594,6 @@ MODULE_COUNT="$(wc -l < "$OUT_DIR/dist/modules.list" | tr -d ' ')"
 [[ "$MODULE_COUNT" =~ ^[0-9]+$ ]]
 printf '%s\n' "$MODULE_COUNT" > "$OUT_DIR/dist/modules.count"
 test "$(cat "$OUT_DIR/dist/modules.count")" = "$MODULE_COUNT"
-cp "$OUT_DIR/drivers/soc/qcom/peripheral-loader.ko" "$OUT_DIR/dist/"
-cp "$OUT_DIR/drivers/soc/qcom/subsystem_restart.ko" "$OUT_DIR/dist/"
-cp "$OUT_DIR/drivers/soc/qcom/subsys-pil-tz.ko" "$OUT_DIR/dist/"
-printf '%s\n' peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko > "$OUT_DIR/dist/modules.load"
-
 # A zero .ko count is not a driver-coverage report. Preserve Kbuild's
 # modules.builtin inventory so each selected built-in driver can be audited.
 BUILTIN_INVENTORY="$OUT_DIR/modules.builtin"

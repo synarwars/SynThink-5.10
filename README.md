@@ -144,3 +144,19 @@ Do not infer that DRM is a substitute for the legacy KGSL vendor ABI, that gener
 - [LZ4 v1.11.1 release](https://github.com/lz4/lz4/releases/tag/v1.11.1)
 
 A successful compile does not prove that the kernel boots or that all phone hardware works. Runtime testing on beryllium is required before a flashable release.
+
+## Supplied ArrowOS 13 recovery image — verified partition map
+
+The user-supplied `twrp-beryllium-v3.7.0-A12-V2.img` was parsed as an Android boot image (45,506,560 bytes; SHA-256 `fef60886063aef84fcb8251eb1b023d232998db901108d52bc3bb60a787e9eaa`). Its ramdisk contains `system/etc/recovery.fstab`, which explicitly maps:
+
+| Recovery mount point | by-name partition | Filesystem |
+|---|---|---|
+| `/` (system) | `system` | ext4 |
+| `/system_ext` | `cust` | ext4 |
+| `/vendor` | `vendor` | ext4 |
+| `/data` | `userdata` | ext4 |
+| `/cache` | `cache` | ext4 |
+
+The recovery fstab comments that system, system_ext and vendor are early-mounted and duplicated from device-tree fstab. It does **not** include a boot entry. Therefore, `system_ext` is the `cust` partition on this supplied recovery, but neither `system_ext` nor `cust` is a kernel-flash target. The AnyKernel3 installer must resolve the live A-only `boot` block node from the recovery's actual `/dev/block` tree and abort if no boot node is present; it must never fall back to system/cust/vendor.
+
+This verifies the recovery fstab mapping, not the live symlink's existence on a running handset. The installer performs that runtime check before dumping or writing boot. Physical flash/boot validation remains separate.
