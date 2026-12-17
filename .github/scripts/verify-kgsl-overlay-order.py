@@ -36,12 +36,14 @@ def check(label: str) -> None:
             continue
         if depth == 1:
             opens_child = "{" in line
+            # Inline DTS child nodes may contain properties and end in `;`.
+            is_child_decl = opens_child and not line.startswith(("/delete-property/", "/omit-if-no-ref/"))
             is_property = line.endswith(";") or line.startswith("/delete-property/")
-            if is_property and seen_child:
+            if is_property and not is_child_decl and seen_child:
                 raise SystemExit(
                     f"{path}: &{label} has a property after a child node near block line {number}: {line}"
                 )
-            if opens_child:
+            if is_child_decl:
                 seen_child = True
         depth += raw.count("{") - raw.count("}")
     print(f"PASS: &{label} top-level properties precede child nodes")
