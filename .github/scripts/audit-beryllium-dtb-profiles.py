@@ -13,17 +13,17 @@ PROFILES = (
     "sdm845-xiaomi-beryllium-p1-v2.1.dts",
     "sdm845-xiaomi-beryllium-p2-v2.1.dts",
 )
-IDENTITY = re.compile(r"^\\s*qcom,(?:board-id|msm-id)\\s*=\\s*<[^>]+>;\\s*$", re.M)
+IDENTITY = re.compile(r"^\s*qcom,(?:board-id|msm-id)\s*=\s*<[^>]+>;\s*$", re.M)
 P0_OVERLAY = re.compile(
-    r"/\\* Exact P0 v2 hardware deltas recovered from the ArrowOS 4\\.9 DTB\\. \\*/"
-    r"\\s*&spmi_bus\\s*\\{.*?\\};\\s*&apps_smmu\\s*\\{.*?\\};"
-    r"\\s*&gcc\\s*\\{.*?\\};", re.S
+    r"/\* Exact P0 v2 hardware deltas recovered from the ArrowOS 4\.9 DTB\. \*/"
+    r"\s*&spmi_bus\s*\{.*?\};\s*&apps_smmu\s*\{.*?\};"
+    r"\s*&gcc\s*\{.*?\};", re.S
 )
 
 def normalize(text: str) -> str:
     text = IDENTITY.sub("", text)
     text = P0_OVERLAY.sub("", text)
-    return re.sub(r"\\s+", " ", text).strip()
+    return re.sub(r"\s+", " ", text).strip()
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -68,8 +68,8 @@ def main() -> int:
         lines += ["", "## Result: profile payloads differ", "",
                   "Differences still require semantic validation against the five ROM golden FDTs."]
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.output).write_text("\\n".join(lines) + "\\n")
-    print("\\n".join(lines))
+    Path(args.output).write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
     return 0
 
 if __name__ == "__main__":
