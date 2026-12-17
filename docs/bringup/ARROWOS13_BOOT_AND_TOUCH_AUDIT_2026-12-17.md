@@ -176,7 +176,7 @@ A first Linux 5.10-adapted driver source and idempotent staging helper have been
 - `source-input/panel-ebbg-ft8719.c`
 - `.github/scripts/apply-ebbg-ft8719-panel.py`
 
-The target 5.10 DSI header provides `mipi_dsi_dcs_write_buffer()` but not the newer `mipi_dsi_dcs_write_seq()` helper, so the staged source wraps the older API. This source is **not yet wired into the build script, compiled, or attached to an EBBG DTS**. It must not be treated as working panel support until CI compile and hardware timing/power validation pass. Local staging note: `/mnt/data/build384-audit/next-stage/EBBG_FT8719_PANEL_PORT_STAGING.md`.
+The target 5.10 DSI header provides `mipi_dsi_dcs_write_buffer()` but not the newer `mipi_dsi_dcs_write_seq()` helper, so the staged source wraps the older API. The source is now wired into `build-beryllium.sh`: the helper stages the file, adds Kconfig/Kbuild entries, selects `CONFIG_DRM_PANEL_EBBG_FT8719=y`, and the CI workflow requires that symbol and compiles the object. Build #388 is the first complete build attempt with this integration; it has not yet passed compile validation at this checkpoint. The driver is still **not attached to an EBBG DTS profile**, and no hardware timing/power validation has occurred. Local staging note: `/mnt/data/build384-audit/next-stage/EBBG_FT8719_PANEL_PORT_STAGING.md`.
 
 References: https://lists.openwall.net/linux-kernel/2022/06/01/315 and https://github.com/torvalds/linux/blob/v6.0/drivers/gpu/drm/panel/panel-ebbg-ft8719.c .
 
