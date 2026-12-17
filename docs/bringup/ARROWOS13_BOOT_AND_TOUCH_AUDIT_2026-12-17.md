@@ -95,3 +95,22 @@ Required follow-up before enabling touch wake in a release DTB:
 3. Port or translate the legacy `novatek,NVT-ts` and `focaltech,focal` properties only if retaining the stock ROM nodes; verify all regulator names, GPIO polarities, IRQ trigger, I2C controller and firmware paths.
 4. Keep FT5452 generic EDT match/gesture support as an optional driver capability only; do not attach it to a Beryllium DTB without hardware evidence.
 5. Run DT schema checks, compile all five board-ID variants, then verify NVT/FTS mutual exclusion and panel power sequencing. Physical touch and suspend/resume tests remain mandatory.
+
+
+## Binary extraction and five-DTB differential — 2026-12-17 02:33 UTC
+
+The workflow #49 artifact was downloaded and independently inspected locally. The extracted `boot-4.9-gua.img` SHA-256 is `7ee552be8c2351a096c908ea99bf55dcf75a2b75fbf5509343a980aff5b68f5e`. It is an Android boot header v1 image with 4096-byte pages. Its kernel payload is a gzip stream followed by the concatenated DTB blob (not a separate boot-header DTB field): the kernel payload is 16,749,844 bytes, gzip output is 39,421,976 bytes, and the trailing FDT sequence is 2,232,003 bytes. The five DTBs were extracted from that payload and saved in the local workspace at `/mnt/data/SynThink-5.10-workspace/arrowos-audit-49/images/boot-4.9-gua-dtbs/`.
+
+| Extracted DTB | Board ID | MSM ID | Bytes | SHA-256 |
+|---|---:|---:|---:|---|
+| `appended-dtb-00.dtb` | 62, 0 | 321, 131073 | 446385 | `46f091ab0a75423c1f0d776afc1b0f27d06e051dad5ec2c360a6fb3acca44801` |
+| `appended-dtb-01.dtb` | 61, 0 | 321, 131073 | 446385 | `ed8f893d31c337fd2259cf5964fdca9e67e36d83bdd2a5c30c6f8d37eb06597a` |
+| `appended-dtb-02.dtb` | 60, 0 | 321, 131072 | 446463 | `3a1a04250ebbefc4e8fd3d596f2d63c960dab18c6f4c3223c46ae11919e32010` |
+| `appended-dtb-03.dtb` | 69, 0 | 321, 131073 | 446385 | `154b99ff64e0b3ab508f4857cafb03c3abeac5f6b8a8551221ff9d19b67dd41f` |
+| `appended-dtb-04.dtb` | 60, 0 | 321, 131073 | 446385 | `092a780ee3903b55bc9ae47b8e53e9dbb80b12a198fe36ab9aa3aed8a463958c` |
+
+All five FDTs contain 2,881 nodes. Relative to MP v2.1 (DTB 03), P2 v2.1, P1 v2.1 and P0 v2.1 differ only in root `qcom,board-id` and `model`. P0 v2 differs in six properties: root `qcom,board-id`, `qcom,msm-id`, `model`, plus `qcom,enable-ahb-bus-workaround` under SPMI, `qcom,no-asid-retention` under apps SMMU, and the GCC compatible string. This gives a concrete, small hardware-delta matrix for porting the five 4.9 profiles to native 5.10 DTS; it does **not** justify relabeling one compiled 5.10 DTB as all five.
+
+The binary audit also confirms that every one of these five 4.9 DTBs contains both `novatek,NVT-ts` and `focaltech,focal` nodes. NVT explicitly reports `status = "ok"`; FocalTech has no status property (which DeviceTree treats as enabled by default). Both nodes reference the shared reset/IRQ GPIO lines with different polarity metadata. The source image therefore does not itself establish a safe single-controller selection. The 5.10 port must identify the physical panel/controller and implement a deliberate mutually-exclusive selection or a proven safe probe policy before enabling either controller; do not copy both enabled nodes blindly.
+
+**Packaging implication:** the working 4.9 image's DTBs are appended after the gzip stream inside the boot kernel payload. The 5.10 deliverable must therefore be a verified gzip kernel plus the complete, correctly ordered five-variant 5.10 FDT set (or a device-specific single FDT chosen from verified hardware identity). The existing `Image.gz` alone is not the final `Image.gz-dtb` payload. A repack/parse round-trip must preserve the original header, ramdisk, cmdline and AVB/vbmeta behavior before generating a recovery ZIP.
