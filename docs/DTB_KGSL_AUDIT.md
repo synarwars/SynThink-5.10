@@ -84,3 +84,13 @@
 - It then failed only in the artifact-presence list because `out/dist/msm_kgsl.ko` was still listed as mandatory despite the intentional KGSL disablement. The kernel build itself had already produced the normal artifacts; do not interpret the job as green because final verification did not finish.
 - Commit `294e7699c8c8575fbdc856a44b73da720a9fc30f` removes the deferred KGSL module from mandatory artifact and diagnostic-copy lists. New build run `50106837156` is queued.
 - The static KGSL closure audit text is also being corrected to say staging-only / CONFIG_QCOM_KGSL=n until the API port is complete. No fake stubs or forced module packaging are introduced.
+
+
+## CI run #448 — standard build green (2026-12-17)
+
+- Build run [50107606611](https://github.com/synarwars/SynThink-5.10/actions/runs/50107606611) completed successfully on commit `65dd6755bff70214eef7b23184b1f79de2bcdd78`.
+- Passed: pinned Linux 5.10 source checkout, LZ4 v1.10.0 upstream audit, SSR/PIL staging, 105-file rebaseexp KGSL donor staging, standard kernel core/modules build, Image/Image.gz generation and round-trip verification, required config/output/checksum checks, and all generated Beryllium DTB identity checks.
+- Artifact `SynThink-5.10-beryllium-build-diagnostics` was uploaded (191,533,218 bytes).
+- This is the first fully green standard build after KGSL was moved behind the fail-closed gate. It does not include `msm_kgsl.ko`; CONFIG_QCOM_KGSL remains disabled by design. It does not prove physical boot on an Android 4.9 ROM.
+- Follow-up commit `375124e` adds an evidence-only KGSL API inventory for donor call sites and candidate target interfaces. It explicitly avoids automated substitutions or dummy stubs for DMA-ops reset, DDR-type discovery, and marker behavior.
+- The inventory is run and archived by the build workflow. Its results will guide the next semantic KGSL port. DTB board profiles remain identity-derived except for the verified P0 v2 deltas; full panel/touch/peripheral node parity and handset boot validation remain open.
