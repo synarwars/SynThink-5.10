@@ -446,17 +446,14 @@ bash scripts/config --file "$OUT_DIR/.config" --enable SCHED_DEBUG
 make "${MAKE_ARGS[@]}" olddefconfig
 grep -qx 'CONFIG_LOCALVERSION="-SynThinkV1"' "$OUT_DIR/.config"
 
+# KGSL's Kconfig selects MSM_SUBSYSTEM_RESTART=y in the experimental
+# variant. Respect the resolved tristate and validate the corresponding real
+# Kbuild output (built-in inventory or .ko) instead of forcing an impossible m.
 for symbol in MSM_PIL MSM_SUBSYSTEM_RESTART MSM_PIL_SSR_GENERIC; do
   state="$(bash scripts/config --file "$OUT_DIR/.config" --state "$symbol")"
-  if [[ "$symbol" == "MSM_PIL" ]]; then
-    [[ "$state" == "y" || "$state" == "m" ]] || {
-      echo "ERROR: SSR/PIL compile gate $symbol expected=y or m, got=$state" >&2; exit 1;
-    }
-  else
-    [[ "$state" == "m" ]] || {
-      echo "ERROR: SSR/PIL compile gate $symbol expected=m, got=$state" >&2; exit 1;
-    }
-  fi
+  [[ "$state" == "y" || "$state" == "m" ]] || {
+    echo "ERROR: SSR/PIL compile gate $symbol expected=y or m, got=$state" >&2; exit 1;
+  }
   echo "SSR/PIL compile gate: CONFIG_$symbol=$state"
 done
 
@@ -465,10 +462,12 @@ if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
 else
   grep -qx "# CONFIG_QCOM_KGSL is not set" "$OUT_DIR/.config" || { echo "ERROR: production KGSL must remain disabled." >&2; exit 1; }
 fi
-grep -qx "CONFIG_MSM_PIL_SSR_GENERIC=m" "$OUT_DIR/.config" || {
-  echo "ERROR: generic TrustZone PIL loader must be built as a module for KGSL ZAP." >&2
-  exit 1
-}
+for symbol in MSM_SUBSYSTEM_RESTART MSM_PIL_SSR_GENERIC; do
+  state="$(bash scripts/config --file "$OUT_DIR/.config" --state "$symbol")"
+  [[ "$state" == "y" || "$state" == "m" ]] || {
+    echo "ERROR: required SSR/PIL symbol CONFIG_$symbol is disabled." >&2; exit 1;
+  }
+done
 if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
   printf '%s\n' "CONFIG_QCOM_KGSL=y; experimental built-in compile requested." >> "$KGSL_STATUS_FILE"
 else
@@ -535,13 +534,28 @@ case "$PIL_STATE" in
     echo "ERROR: CONFIG_MSM_PIL has invalid state: $PIL_STATE" >&2; exit 1
     ;;
 esac
-for object in drivers/soc/qcom/subsystem_restart.ko drivers/soc/qcom/subsys-pil-tz.ko; do
-  test -s "$OUT_DIR/$object" || { echo "ERROR: missing SSR/PIL compile output: $object" >&2; exit 1; }
-  cp "$OUT_DIR/$object" "$OUT_DIR/dist/"
-  echo "PASS: compiled $object"
+# Resolve each SSR/PIL target according to its final Kconfig state.
+# Built-ins are recorded in modules.builtin and must never be put in modules.load.
+for spec in "MSM_SUBSYSTEM_RESTART:subsystem_restart" "MSM_PIL_SSR_GENERIC:subsys-pil-tz"; do
+  symbol="${spec%%:*}"
+  module="${spec#*:}"
+  state="$(bash scripts/config --file "$OUT_DIR/.config" --state "$symbol")"
+  object="drivers/soc/qcom/$module.ko"
+  if [[ "$state" == "m" ]]; then
+    test -s "$OUT_DIR/$object" || { echo "ERROR: CONFIG_$symbol=m but $module.ko is missing." >&2; exit 1; }
+    cp "$OUT_DIR/$object" "$OUT_DIR/dist/"
+    printf '%s\n' "$module.ko" >> "$OUT_DIR/dist/modules.load"
+    echo "PASS: compiled loadable module $object"
+  elif [[ "$state" == "y" ]]; then
+    grep -Fq "$object" "$OUT_DIR/modules.builtin" || {
+      echo "ERROR: CONFIG_$symbol=y but $object is absent from modules.builtin." >&2; exit 1;
+    }
+    echo "PASS: $object is built into vmlinux."
+  else
+    echo "ERROR: CONFIG_$symbol has unsupported state $state." >&2; exit 1
+  fi
 done
-printf '%s\n' subsystem_restart.ko subsys-pil-tz.ko >> "$OUT_DIR/dist/modules.load"
-printf '%s\n' "SSR/PIL outputs verified: peripheral-loader=$PIL_STATE; subsystem-restart and generic TrustZone PIL are modules. Secure-buffer remains deferred because the 5.10.246 implementation requires newer qcom_scm APIs absent from the 5.10.3 target; protected GPU contexts are not enabled." >> "$KGSL_STATUS_FILE"
+printf '%s\n' "SSR/PIL outputs verified: peripheral-loader=$PIL_STATE; subsystem-restart and generic TrustZone PIL states validated against Kbuild outputs. Secure-buffer remains deferred because the 5.10.246 implementation requires newer qcom_scm APIs absent from the 5.10.3 target; protected GPU contexts are not enabled." >> "$KGSL_STATUS_FILE"
 if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
   grep -qx "CONFIG_QCOM_KGSL=y" "$OUT_DIR/.config"
   test -s "$OUT_DIR/vmlinux"
@@ -609,9 +623,9 @@ grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
 echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
-HASH_INPUTS=(kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb subsystem_restart.ko subsys-pil-tz.ko modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md)
-if [[ -f "$OUT_DIR/dist/peripheral-loader.ko" ]]; then
-  HASH_INPUTS+=(peripheral-loader.ko)
-fi
+HASH_INPUTS=(kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md)
+for module in peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko; do
+  [[ ! -f "$OUT_DIR/dist/$module" ]] || HASH_INPUTS+=("$module")
+done
 (cd "$OUT_DIR/dist" && sha256sum "${HASH_INPUTS[@]}" > SHA256SUMS && sha256sum -c SHA256SUMS)
 echo "Kernel core, six normal Beryllium DTBs, separate KGSL P2 GUA test DTB, SSR/PIL modules and audits verified. KGSL module remains disabled pending API port; recovery ZIP remains pending physical boot validation."
