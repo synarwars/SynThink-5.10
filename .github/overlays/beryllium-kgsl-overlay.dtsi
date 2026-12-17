@@ -14,7 +14,8 @@
 	interconnects = <&mem_noc MASTER_GFX3D 0 &mem_noc SLAVE_EBI1 0>, <&osm_l3 0>;
 	interconnect-names = "gpu_icc_path", "l3_path";
 	qcom,chipid = <0x06030001>;
-	qcom,initial-pwrlevel = <1>;
+	qcom,initial-pwrlevel = <4>;
+	qcom,no-nap;
 	qcom,idle-timeout = <80>;
 	qcom,highest-bank-bit = <15>;
 	qcom,min-access-length = <32>;
@@ -67,6 +68,7 @@
 	/delete-property/ power-domains;
 	/delete-property/ power-domain-names;
 	/delete-property/ iommus;
+	/delete-property/ operating-points-v2;
 	#address-cells = <1>;
 	#size-cells = <0>;
 	gmu_user { compatible = "qcom,smmu-gmu-user-cb"; iommus = <&adreno_smmu 4>; };

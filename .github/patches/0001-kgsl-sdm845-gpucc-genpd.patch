@@ -124,3 +124,30 @@
 -#include <soc/qcom/boot_stats.h>
  #include <soc/qcom/subsystem_restart.h>
  #include <soc/qcom/secure_buffer.h>
+
+--- a/drivers/gpu/msm/kgsl_iommu.c
++++ b/drivers/gpu/msm/kgsl_iommu.c
+@@ -9,6 +9,7 @@
+ #include <linux/iommu.h>
+ #include <linux/iopoll.h>
++#include <linux/of_address.h>
+ #include <linux/of_platform.h>
+ #include <linux/seq_file.h>
+ #include <linux/delay.h>
+@@ -2418,7 +2419,7 @@ int kgsl_iommu_probe(struct kgsl_device *device)
+ {
+-	u32 val[2];
++	struct resource res;
+ 	int ret, i;
+ 	struct kgsl_iommu *iommu = KGSL_IOMMU_PRIV(device);
+ 	struct platform_device *pdev;
+@@ -2438,7 +2439,7 @@ int kgsl_iommu_probe(struct kgsl_device *device)
+-	ret = of_property_read_u32_array(node, "reg", val, 2);
++	ret = of_address_to_resource(node, 0, &res);
+ 	if (ret) {
+ 		dev_err(device->dev,
+ 			"%pOF: Unable to read KGSL IOMMU register range\n",
+@@ -2446,7 +2447,7 @@ int kgsl_iommu_probe(struct kgsl_device *device)
+-	iommu->regbase = devm_ioremap(&device->pdev->dev, val[0], val[1]);
++	iommu->regbase = devm_ioremap(&device->pdev->dev, res.start,
++			resource_size(&res));

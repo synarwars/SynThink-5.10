@@ -20,12 +20,15 @@ def main():
     def expect(n,p,w,t="s"):
         v=get(dtb,n,p,t); checks.append((n,p,w,v if v is not None else "<absent>"))
         if v != w: errors.append(f"{n}:{p}: expected {w!r}, got {v!r}")
+    def has_prop(n,p):
+        r=subprocess.run(["fdtget","-p",str(dtb),n],text=True,capture_output=True,check=False)
+        return r.returncode == 0 and p in r.stdout.split()
     def present(n,p):
-        v=get(dtb,n,p,"x"); checks.append((n,p,"present",v if v is not None else "<absent>"))
-        if v is None: errors.append(f"{n}:{p}: required property absent")
+        exists=has_prop(n,p); checks.append((n,p,"present",str(exists)))
+        if not exists: errors.append(f"{n}:{p}: required property absent")
     def absent(n,p):
-        v=get(dtb,n,p,"x"); checks.append((n,p,"absent",v if v is not None else "<absent>"))
-        if v is not None: errors.append(f"{n}:{p}: must be absent, got {v!r}")
+        exists=has_prop(n,p); checks.append((n,p,"absent",str(not exists)))
+        if exists: errors.append(f"{n}:{p}: must be absent")
     expect(gpu,"compatible","qcom,kgsl-3d0"); expect(gpu,"status","okay")
     expect(gmu,"compatible","qcom,gpu-gmu"); expect(gmu,"status","okay")
     expect(iommu,"compatible","qcom,kgsl-smmu-v2"); expect(hyp,"compatible","qcom,pil-tz-generic")
@@ -36,11 +39,12 @@ def main():
     expect(gmu,"reg-names","kgsl_gmu_reg kgsl_gmu_pdc_reg")
     expect(gmu,"interrupt-names","kgsl_hfi_irq kgsl_gmu_irq")
     expect(gmu,"clock-names","gmu_clk cxo_clk axi_clk memnoc_clk")
+    expect(iommu,"reg","0 5040000 0 10000","x")
     expect(iommu,"clock-names","gcc_gpu_memnoc_gfx gcc_gpu_snoc_dvm_gfx gpu_cc_cx_gmu gcc_bimc_gpu_axi gcc_gpu_ahb")
     expect(gpu,"power-domain-names","cx gx"); expect(gpu,"interconnect-names","gpu_icc_path l3_path")
     present(gpu,"power-domains"); present(gpu,"interconnects")
-    absent(gmu,"power-domains"); absent(gmu,"iommus"); absent(gpu,"iommus"); absent(gpu,"operating-points-v2"); absent(gpu,"qcom,gmu")
-    expect(gpu,"qcom,chipid","6030001","x"); expect(gpu,"qcom,initial-pwrlevel","1","u")
+    absent(gmu,"power-domains"); absent(gmu,"iommus"); absent(gmu,"operating-points-v2"); absent(gpu,"iommus"); absent(gpu,"operating-points-v2"); absent(gpu,"qcom,gmu")
+    expect(gpu,"qcom,chipid","6030001","x"); expect(gpu,"qcom,initial-pwrlevel","4","u"); present(gpu,"qcom,no-nap")
     expect(gpu,"qcom,bus-table-ddr","0 1648000 2724000 4068000 6220000","u")
     freqs=(596000000,520000000,414000000,342000000,257000000); levels=(320,256,192,128,64); buses=(4,4,3,2,1)
     for i,(f,l,b) in enumerate(zip(freqs,levels,buses)):

@@ -14,14 +14,15 @@
 - Apply a narrow SDM845 adaptation: optional GMU regulator supplies and GMU-owned GPU clock handling, avoiding legacy core/rbbmtimer clock dereferences when GPUCC/GMU owns scaling.
 - Enable CONFIG_QCOM_KGSL=m as a compile gate and require drivers/gpu/msm/msm_kgsl.ko.
 - Add a separate p2-v2.1-gua-kgsl DTB test profile. It rebinds the existing GPU node in place to qcom,kgsl-3d0, rebinds GMU to qcom,gpu-gmu, retains the SDM845 SMMU provider, and adds KGSL IOMMU/PIL nodes.
-- GPU frequency/voltage/bus levels use the target 5.10 SDM845 OPP subset; L3 and GPU mempool topology follow the GUA 4.9 reference.
+- GPU frequency/voltage/bus levels use the target 5.10 SDM845 OPP subset; initial level is the lowest 257 MHz point, and GUA no-nap behavior is preserved. L3 and GPU mempool topology follow the GUA 4.9 reference.
+- KGSL IOMMU register parsing uses OF resource translation so the 64-bit address/size cells in the 5.10 SoC node are decoded correctly; the raw 32-bit legacy parser is not used.
 - The KGSL test profile is not selected as the default boot DTB.
 
 ## Explicitly not certified yet
 
 - A successful module compile and static DTB audit do not prove runtime GPU operation.
 - A630 firmware availability must be verified on the target vendor image: a630_gmu.bin, a630_sqe.fw, and the a630_zap TrustZone firmware.
-- Secure GPU contexts remain disabled: the 5.10.246 secure-buffer implementation requires newer qcom_scm APIs not present in the 5.10.3 target.
+- Secure GPU contexts remain disabled: the 5.10.246 secure-buffer implementation requires newer qcom_scm APIs not present in the 5.10.3 target. The GMU OPP reference is removed from the KGSL test node because KGSL uses its own pwrlevel table.
 - Physical boot, display/rendering, GPU frequency scaling, suspend/resume, thermal behavior, and battery behavior still require device testing.
 - Recovery-flashable ZIP is not ready until the KGSL module/firmware path and device boot tests pass.
 
