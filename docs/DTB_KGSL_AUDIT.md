@@ -126,3 +126,11 @@ Build #452 also confirms the pinned BakaSU Manual Hook tree compiles and the req
 - The field is a wall-clock sample filled through the `ktime_get_real_ts64()` API. The port now uses `struct timespec64` and explicitly includes `<linux/time64.h>` in the staged KGSL header. This is a semantic type conversion to the supported kernel time API, not a fake compatibility declaration.
 - The correction is in `.github/scripts/port-rebaseexp-kgsl-linux510.py`, commits `a3ac2cc` and `b277d69`. Build #511 (`50163892547`) is the first CI compile attempt containing this correction.
 - Pending gates: confirm the timestamp fix compiles; continue through all KGSL/SSR/PIL objects; verify all Beryllium DTBs including the installer-selected MP v2.1 DTB; create and integrity-check the recovery ZIP. Device boot/runtime is still unverified.
+
+## CI run #505 — first KGSL C compile blocker and corrective port — 2026-12-17
+
+- Build #505 (50162290271) passed patch validation, toolchain installation, pinned Linux 5.10.3 checkout, LZ4 v1.10.0 source/API audit, SSR/PIL donor staging, and RebaseExp KGSL source staging.
+- The generated DTB and KGSL C compilation began, but the experimental KGSL build stopped at drivers/gpu/msm/adreno_ringbuffer.h:39: Linux 5.10.3 only forward-declares the removed struct timespec, so adreno_submit_time.utime had an incomplete type. No recovery ZIP was produced; ZIP validation was skipped.
+- The existing port had a timespec64 conversion, but the compile log proves the final donor header still contained struct timespec. This is now treated as a hard source-tree postcondition, not assumed from an earlier staging pass.
+- Commit 61898bf37b2c090bad3b0ef2e9e1fa2fc0607035 expands the port to scan every staged KGSL header for legacy struct timespec fields, convert only the reviewed utime profiling field to struct timespec64, and fail closed if any unsupported legacy field remains. Commit 0b6c0292ed4ab4832426a8644fb39652d8e9554c corrects the Python regex escaping in that guard.
+- Next gate: rerun experimental KGSL compilation. The timespec correction is not evidence that KGSL now builds; further API, link, Kconfig, SSR/PIL, firmware, DTB/runtime and device boot blockers may still appear. Keep KGSL out of any release ZIP until all required gates pass.
