@@ -38,3 +38,27 @@
 8. Add boot image packaging only after correct boot header, cmdline, DTB/DTBO, ramdisk and vendor expectations are known; then create recovery ZIP and perform device testing.
 
 This checkpoint records CI evidence only. A green build is not equivalent to a boot-tested or flash-ready kernel.
+
+
+## Latest verified build — #380
+
+- Framework commit: `0fb850939ef9706a2b1b1eb34f376ee1114b3490`.
+- Build #380: **success** — https://github.com/synarwars/SynThink-5.10/actions/runs/49957767078
+- Patch Validation #148: **success** — https://github.com/synarwars/SynThink-5.10/actions/runs/49957767103
+- Artifact: `SynThink-5.10-beryllium-build-diagnostics`, ID `17072423500`, SHA-256 `676de33329c5c427dab4b4fec8c83b177083326fa5421f5bdcd00099843012ee`.
+- Outputs include `vmlinux`, ARM64 `Image`, `Image.gz`, and one Beryllium DTB; archive integrity test passed. This is still a diagnostics artifact, not a boot.img or recovery ZIP.
+- Compiler inventory: **74 warning lines, 0 error lines, 0 high-attention review-bucket items**. The typecheck temporary initialization patch removed the prior 241-warning bucket; three distinct const-member aggregate initialization diagnostics remain in `kernel/params.c` (2) and `drivers/media/v4l2-core/v4l2-ioctl.c` (1).
+- Remaining inventory: 55 unused-code, 7 OpenSSL-3 deprecated host-tool API, 5 boolean bitwise, 3 bitfield/truncation, 3 const-member aggregate initialization, and 1 KGSL intentionally-disabled notice.
+- The previous `blk-mq` alignment warning is no longer present in the #380 inventory; do not alter structure layout based on the old warning without a reproducer.
+- Built-in inventory: 707 entries; loadable modules: 0.
+- DTB identity: `sdm845-xiaomi-beryllium` PASS for board-id `[45 0]` and msm-id `[141 20001]`; four named Beryllium variants remain deferred because their source/build targets are absent.
+- KGSL remains intentionally disabled: 12 downstream headers missing; no runtime GPU/KGSL claim.
+- LZ4 v1.10.0 remains audit-only; production in-tree kernel LZ4 source is unchanged.
+- Local artifact extracted to `/mnt/data/SynThink-5.10-workspace/build-380/`; downloaded archive retained at `/mnt/data/SynThink-5.10-build-380-diagnostics-retry.zip`.
+
+## Next sequence
+
+1. Review the remaining touchscreen boolean diagnostics and accessory bitfield assignments in exact pinned source; only change if semantics and ABI are preserved.
+2. Classify unused-code warnings by config/preprocessor path before editing; avoid mechanical deletion.
+3. Continue KGSL API/ION port, LZ4 kernel-adapted port, board/panel identity, vendor ABI and root integration as separate validated workstreams.
+4. Establish exact boot image header/ramdisk/DTB/DTBO/vendor expectations before boot packaging; a green compile is not evidence that 5.10 boots on the 4.9 ROM.
