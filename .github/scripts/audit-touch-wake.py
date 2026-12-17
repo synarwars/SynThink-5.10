@@ -178,8 +178,8 @@ def main() -> int:
     ]
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text("\\n".join(report) + "\\n")
-    print("\\n".join(report))
+        args.output.write_text("\n".join(report) + "\n")
+    print("\n".join(report))
     return 0
 
 
