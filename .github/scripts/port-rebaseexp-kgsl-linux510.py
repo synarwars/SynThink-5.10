@@ -24,10 +24,16 @@ down = re.compile(r"down_read\s*\(\s*&current->mm->mmap_sem\s*\)\s*;")
 up = re.compile(r"up_read\s*\(\s*&current->mm->mmap_sem\s*\)\s*;")
 s, down_count = down.subn("mmap_read_lock(current->mm);", s)
 s, up_count = up.subn("mmap_read_unlock(current->mm);", s)
-if down_count != up_count:
-    raise SystemExit(f"mmap lock pairing mismatch: down={down_count}, up={up_count}")
-if down_count == 0 and ("mmap_read_lock(current->mm);" not in s or "mmap_read_unlock(current->mm);" not in s):
+# The donor uses multiple early-exit cleanup branches: textual unlock call-site
+# count is intentionally not equal to the lock-entry count. Require both sides
+# of the API to be present, and reject any remaining legacy member reference.
+if down_count == 0 and up_count == 0 and (
+    "mmap_read_lock(current->mm);" not in s or
+    "mmap_read_unlock(current->mm);" not in s
+):
     raise SystemExit("no legacy mmap_sem sites or already-ported mmap lock calls found")
+if (down_count == 0) != (up_count == 0):
+    raise SystemExit(f"incomplete mmap API conversion: down={down_count}, up={up_count}")
 if "mmap_sem" in s:
     raise SystemExit("unported mmap_sem call remains in KGSL")
 if "mmap_read_lock(current->mm);" not in s or "mmap_read_unlock(current->mm);" not in s:
