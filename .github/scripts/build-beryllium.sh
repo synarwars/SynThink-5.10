@@ -354,15 +354,20 @@ grep -qx "CONFIG_DRM_PANEL_EBBG_FT8719=y" "$OUT_DIR/.config" || {
 # API-compatible with the pinned 5.10.3 target (mmap_sem, set_dma_ops,
 # of_fdt_get_ddrtype and place_marker). Keep it out of the normal kernel until
 # those semantics are ported; never hide these failures with dummy stubs.
-KGSL_SOURCE_PRESENT=0
+KGSL_EXPERIMENTAL="${KGSL_EXPERIMENTAL:-0}"
 KGSL_STATUS_FILE="$OUT_DIR/dist/kgsl-source-status.txt"
 mkdir -p "$OUT_DIR/dist"
 if [[ -s drivers/gpu/msm/Kconfig && -s drivers/gpu/msm/Makefile && \
       -s drivers/gpu/msm/kgsl.c && -s drivers/gpu/msm/adreno_a6xx.c && \
       -s drivers/gpu/msm/adreno_a6xx_gmu.c ]] && \
    grep -Eq '^config QCOM_KGSL([[:space:]]|$)' drivers/gpu/msm/Kconfig; then
-  printf '%s\n' "KGSL source and header closure staged. Compile intentionally disabled: donor API mismatch with Linux 5.10.3 (mm_struct mmap_sem, set_dma_ops, of_fdt_get_ddrtype, place_marker). KGSL test DTB remains separate; no msm_kgsl.ko is produced or loaded." > "$KGSL_STATUS_FILE"
-  bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL
+  if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
+    printf '%s\n' "EXPERIMENTAL ONLY: compiling the unported rebaseexp KGSL donor for testing; runtime/flash safety is not asserted." > "$KGSL_STATUS_FILE"
+    bash scripts/config --file "$OUT_DIR/.config" --module QCOM_KGSL
+  else
+    printf '%s\n' "Production variant: rebaseexp KGSL staged but disabled pending Linux 5.10 API port." > "$KGSL_STATUS_FILE"
+    bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL
+  fi
   bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL_A630_LEGACY_SQE
   bash scripts/config --file "$OUT_DIR/.config" --disable DEVFREQ_GOV_QCOM_ADRENO_TZ
   bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL_CORESIGHT
@@ -445,20 +450,20 @@ for symbol in MSM_PIL MSM_SUBSYSTEM_RESTART MSM_PIL_SSR_GENERIC; do
   echo "SSR/PIL compile gate: CONFIG_$symbol=m"
 done
 
-if ! grep -qx "# CONFIG_QCOM_KGSL is not set" "$OUT_DIR/.config"; then
-  echo "ERROR: CONFIG_QCOM_KGSL must remain disabled until the 5.10.3 API port is complete." >&2
-  exit 1
-fi
-if [[ "$KGSL_SOURCE_PRESENT" = 1 ]] && ! grep -qx "CONFIG_QCOM_KGSL=m" "$OUT_DIR/.config"; then
-  echo "ERROR: CONFIG_QCOM_KGSL=m was not retained by olddefconfig." >&2
-  grep -E '^CONFIG_(QCOM_KGSL|MSM_PIL_SSR_GENERIC|MSM_SUBSYSTEM_RESTART)=' "$OUT_DIR/.config" || true
-  exit 1
+if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
+  grep -qx "CONFIG_QCOM_KGSL=m" "$OUT_DIR/.config" || { echo "ERROR: experimental KGSL=m was pruned by olddefconfig." >&2; exit 1; }
+else
+  grep -qx "# CONFIG_QCOM_KGSL is not set" "$OUT_DIR/.config" || { echo "ERROR: production KGSL must remain disabled." >&2; exit 1; }
 fi
 grep -qx "CONFIG_MSM_PIL_SSR_GENERIC=m" "$OUT_DIR/.config" || {
   echo "ERROR: generic TrustZone PIL loader must be built as a module for KGSL ZAP." >&2
   exit 1
 }
-printf '%s\n' "CONFIG_QCOM_KGSL=n; generic TrustZone PIL module configuration verified." >> "$KGSL_STATUS_FILE"
+if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
+  printf '%s\n' "CONFIG_QCOM_KGSL=m; experimental compile requested." >> "$KGSL_STATUS_FILE"
+else
+  printf '%s\n' "CONFIG_QCOM_KGSL=n; production build excludes unported KGSL." >> "$KGSL_STATUS_FILE"
+fi
 
 # Print resolved dependency states before enforcing the ZRAM contract. This
 # makes Kconfig dependency pruning visible in the Actions log.
@@ -504,7 +509,12 @@ for object in drivers/soc/qcom/peripheral-loader.ko drivers/soc/qcom/subsystem_r
   echo "PASS: compiled $object"
 done
 printf '%s\n' "SSR/PIL peripheral-loader, subsystem-restart and generic TrustZone PIL compiled as modules. Secure-buffer remains deferred because the 5.10.246 implementation requires newer qcom_scm APIs absent from the 5.10.3 target; protected GPU contexts are not enabled." >> "$KGSL_STATUS_FILE"
-echo "INFO: KGSL driver compile deferred; no incompatible module will be shipped."
+if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
+  test -s "$OUT_DIR/drivers/gpu/msm/msm_kgsl.ko" || { echo "ERROR: experimental msm_kgsl.ko did not compile." >&2; exit 1; }
+  echo "PASS: experimental rebaseexp msm_kgsl.ko compiled; runtime remains unvalidated."
+else
+  echo "INFO: production variant excludes KGSL; experimental build is separate."
+fi
 
 # Validate identity tuples for Beryllium DTBs actually present in this source.
 # Missing vendor board variants are reported as deferred, never synthesized.
