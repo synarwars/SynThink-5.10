@@ -153,6 +153,11 @@ grep -Fq 'device_may_wakeup(dev) && tsdata->has_gesture' "$FTS_DRIVER"
 grep -Fq '.has_gesture = true' "$FTS_DRIVER"
 grep -Fq 'wakeup-source: true' "$FTS_BINDING"
 
+# FT5452 uses a separate firmware gesture mask protocol (D1) and a separate
+# input device. This is intentionally independent from the FT8719 D1/D2/D5-D8
+# vendor protocol above. The DT event child plus wakeup-source opt in.
+python3 "$SCRIPT_DIR/apply-ft5452-gestures.py" "$KERNEL_DIR"
+
 # BakaSU v4.2.0-rc3 is pinned as a full Git checkout because its Kbuild
 # verifies the parent .git directory and derives its version from Git tags.
 KSU_COMMIT="239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb"
