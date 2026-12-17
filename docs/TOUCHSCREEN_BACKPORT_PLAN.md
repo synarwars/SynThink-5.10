@@ -242,3 +242,11 @@ Acceptance rules:
 
 The upstream FT5452/FT8719 support patch adds controller match data and documents FT5452 as up to five touch points and FT8719 as up to ten; it identifies FT8719 as used by the POCO F1 EBBG variant. This validates the match-data approach, not the custom gesture or power-state patches:
 - https://lkml.iu.edu/hypermail/linux/kernel/2405.2/04443.html
+
+## Integrated gesture-source audit — 2026-12-17
+
+Build #452 compiled the NVT and EDT touchscreen drivers and the separate EBBG FT8719 panel capability. The build script also applies the FT5452 gesture transformer and runs the static gesture audit before compilation. FT5452 is therefore no longer merely match-data support: the distinct firmware-mask implementation (D1 mask, D0 mode, D3 report, separate gesture input and event-tap-double child mapping) is present in the source build.
+
+None of these gesture paths is enabled in the generic Beryllium DTS. The generic profile rejects wakeup-source and event-tap-double until the actual panel/controller, firmware and low-power rail behavior are identified. The EBBG FT8719 panel driver is compiled as a capability, while the generic DTS still selects Tianma. ROM DTBs use legacy novatek,NVT-ts and focaltech,focal compatibles; direct consumption by the current 5.10 drivers remains unresolved. DT2S remains an Android-side display-on policy, not a kernel DT2W feature.
+
+The next build now archives a dedicated touch-wake-audit.md report alongside kernel diagnostics. This records static source separation and fail-closed policy without claiming hardware gesture behavior.
