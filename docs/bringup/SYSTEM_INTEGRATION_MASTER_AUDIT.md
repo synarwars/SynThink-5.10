@@ -216,3 +216,16 @@ Build #383's manifest hashes were correct, but each entry stored a CI absolute p
 - Patch Validation #152: https://github.com/synarwars/SynThink-5.10/actions/runs/49962791711 (running at checkpoint).
 - The #383 archive's nine manifest entries were independently checked by basename against all nine local extracted files; all nine hashes match.
 
+
+## Build #384 verified — 2026-12-17 03:01 UTC
+
+- Build #384: PASS — https://github.com/synarwars/SynThink-5.10/actions/runs/49962798727
+- Patch Validation #152: PASS — https://github.com/synarwars/SynThink-5.10/actions/runs/49962791711
+- Build framework commit: `61e09bc9611a0bd62e7384ec66f2991d0a66474a`; pinned kernel source remains `8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
+- Artifact ID `17074378094`, archive SHA-256 `ffbe4f407d28501ebb16e46ad98236e4abfeada848a835e56ec6165e3bd81123`.
+- Artifact mirrored and audited locally at `/mnt/data/build384-audit/`; checkpoint: `BUILD_384_CHECKPOINT_2026-12-17.md`.
+- `Image.gz`: 15,084,198 bytes, SHA-256 `1483f4d4292b52d42e0ef2b0fbc8dc00df59480f797a40caacce7bb24581c1bf`; gzip decompression yields 60,293,632-byte ARM64 Image. All 9 relative-path SHA256SUMS entries pass locally.
+- Warning inventory: 63 warnings, 0 errors, 0 high-attention bucket (55 unused-code, 7 OpenSSL host-tool deprecations, 1 KGSL intentionally-disabled notice). 707 built-in inventory entries; 0 loadable modules.
+- One DTB identity passes (board-id 45/0, MSM 141/20001); four 4.9 ROM DTB variants still lack native 5.10 DTS targets. KGSL remains staged but disabled; LZ4 v1.10.0 remains audit-only.
+- No appended five-profile `Image.gz-dtb`, Android `boot.img`, recovery ZIP, device boot, Magisk/BakaSU runtime test or hardware subsystem test is claimed.
+
