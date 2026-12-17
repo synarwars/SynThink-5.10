@@ -110,3 +110,12 @@
 Run 50113884717 completed successfully. The diagnostics archive now includes the KGSL API port inventory. Standard build outputs and six normal Beryllium DTB identity profiles plus a separate KGSL-only GUA test DTB passed their identity checks. KGSL remains disabled in the normal kernel (CONFIG_QCOM_KGSL=n); the isolated test DTB is not a supported GPU boot profile.
 
 Build #452 also confirms the pinned BakaSU Manual Hook tree compiles and the required KSU configuration is resolved. It does not establish runtime root, nor does it establish physical boot on the ArrowOS 4.9 vendor ROM.
+
+
+## MP v2.1 installer-selected KGSL DTB correction — 2026-12-17
+
+- AnyKernel's board-ID selector uses the base `sdm845-xiaomi-beryllium.dtb` for MP v2.1 (69 / 0x45), not the extra `-gua-kgsl` test profile. The generator previously added the KGSL overlay to generated revision profiles but left this MP default untouched.
+- The MP default could therefore be selected with a KGSL-enabled kernel while retaining the DRM/MSM GPU node. The build script also audits this base DTB as KGSL-enabled, so the omission was a concrete build/package consistency defect.
+- Fix: `.github/scripts/generate-beryllium-dtbs.py` now appends the same GPU/GMU/IOMMU overlay to the MP base DTS, keeps a clean template for derived profiles, and detects partial or modified overlays. The operation is idempotent and does not append the overlay twice on reruns.
+- Code commit: `e64d6524b058a60291cd2e8ae285a4caadc0984e`. Documentation checkpoint: `c7da0214f30573b85a7ad150a6feef00952aa647`.
+- Build #505 (`50162290271`) was started against the code correction; its result is pending. No DTB build, KGSL compile, recovery ZIP, or device boot is claimed by this source change alone.
