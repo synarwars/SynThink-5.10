@@ -96,13 +96,17 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-**Build #367 passed** on framework commit `8b58e621c43e59c833cbb3d8374172b25276fcc0`: [GitHub Actions run #367](https://github.com/synarwars/SynThink-5.10/actions/runs/49951276837). Patch Validation #134 also passed: [run #134](https://github.com/synarwars/SynThink-5.10/actions/runs/49951276898).
+**Build #380 passed** on framework commit `0fb850939ef9706a2b1b1eb34f376ee1114b3490`: [GitHub Actions run #380](https://github.com/synarwars/SynThink-5.10/actions/runs/49957767078). Patch Validation #148 also passed: [run #148](https://github.com/synarwars/SynThink-5.10/actions/runs/49957767103).
 
-The diagnostic artifact (ID `17070625808`, SHA-256 `0a86e3713ebbdd8f269e8a47b66cd6c172a6f808bf3cfad80fbb3a1eaaab2e76`) contains ARM64 `Image`, `vmlinux`, config, module inventories, compiler warning inventory and the available Beryllium DTB. Build #367 reports 313 compiler warnings (0 errors), 0 loadable modules and 707 built-in inventory entries. FT5452/NVT/FT8719 patch validation and touch-wake structural audits passed. LZ4 v1.10.0 is **not** yet ported; the current LZ4 check validates existing kernel API contracts only.
+The #380 diagnostic artifact (ID `17072423500`, SHA-256 `676de33329c5c427dab4b4fec8c83b177083326fa5421f5bdcd00099843012ee`) contains `vmlinux`, ARM64 `Image`, `Image.gz`, the available Beryllium DTB, config and inventories. CI verified gzip integrity and decompression round-trip. Compiler inventory: 74 warnings, 0 errors, 0 high-attention bucket; the previous Clang typecheck initialization and blk-mq alignment warning families are absent. Built-in inventory: 707 entries; loadable modules: 0.
 
-Only one Beryllium DTB target is available; four board variants remain deferred. The diagnostic artifact is not a boot.img or recovery ZIP. No physical POCO F1 boot test is recorded, and Linux 5.10 does not automatically support arbitrary Linux 4.9 vendor modules.
+The narrow follow-up warning-cleanup transform is now in Patch Validation #151 (PASS); Build #383 is compiling at the current checkpoint: [Build #383](https://github.com/synarwars/SynThink-5.10/actions/runs/49959688014). Do not count the warning cleanup as build-verified until #383 completes.
 
-See [the Build #367 continuation checkpoint](docs/bringup/CONTINUATION_STATUS_2026-12-17_0145.md) and [the whole-kernel integration master audit](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md) for remaining gates.
+See [the current Build #380 checkpoint](docs/bringup/CI_BUILD_367_CHECKPOINT_2026-12-17.md), [warning triage](docs/bringup/BUILD_367_WARNING_TRIAGE_2026-12-17.md), [Clang typecheck fix](docs/bringup/CLANG_TYPECHECK_FIX_2026-12-17.md), and [ArrowOS 13 boot/touch audit](docs/bringup/ARROWOS13_BOOT_AND_TOUCH_AUDIT_2026-12-17.md).
+
+A separate Linux 5.10.246 KGSL donor audit against the pinned target is complete: [KGSL donor audit workflow #2](https://github.com/synarwars/SynThink-5.10/actions/runs/49960410930). It found 135 KGSL source files, 75 Makefile object references, 19 Adreno 6xx files, 82 donor headers absent from the target, and 3 includes unresolved in the sparse donor checkout. This is dependency inventory only; KGSL remains disabled.
+
+Only the MP v2.1 Beryllium DTB identity is currently built and verified; four board variants remain deferred. The diagnostics artifact is not a boot.img or recovery ZIP. No physical POCO F1 boot test is recorded, and Linux 5.10 does not automatically support arbitrary Linux 4.9 vendor modules.
 
 ## Hardware and release policy
 
