@@ -44,6 +44,19 @@ def main() -> int:
     referenced = kconfig_references(donor_kconfig)
     missing_configs = sorted(referenced - declared)
 
+    # Adreno ZAP loading uses the SSR reference-counted subsystem_get() API.
+    ssr_calls = []
+    for source in sorted(donor.rglob("*.c")):
+        source_text = source.read_text(errors="replace")
+        for line_no, line in enumerate(source_text.splitlines(), 1):
+            if re.search(r"\\bsubsystem_(?:get|put|get_with_fwname)\\s*\\(", line):
+                ssr_calls.append((str(source.relative_to(root)), line_no, line.strip()))
+    ssr_header = root / "include/soc/qcom/subsystem_restart.h"
+    ssr_impl = root / "drivers/soc/qcom/msm_subsystem_restart.c"
+    pil_impl = root / "drivers/soc/qcom/peripheral-loader.c"
+    ssr_config = "MSM_SUBSYSTEM_RESTART" in declared
+    pil_config = "MSM_PIL" in declared
+
     makefiles = sorted(donor.rglob("Makefile")) + sorted(donor.rglob("Kbuild"))
     object_refs: dict[str, set[str]] = {}
     composite_targets: set[str] = set()
@@ -87,8 +100,21 @@ def main() -> int:
         f"- Distinct object references inspected: {len(object_refs)}",
         f"- Composite objects recognized: {len(composite_objects)}",
         f"- Object references without a matching donor .c/.S file: {len(missing_objects)}",
+        f"- SSR/PIL API call sites found in donor C files: {len(ssr_calls)}",
+        f"- Target declares MSM_SUBSYSTEM_RESTART: {'yes' if ssr_config else 'no'}",
+        f"- Target declares MSM_PIL: {'yes' if pil_config else 'no'}",
+        f"- Target SSR public header present: {'yes' if ssr_header.is_file() else 'no'}",
+        f"- Target SSR implementation present: {'yes' if ssr_impl.is_file() else 'no'}",
+        f"- Target PIL implementation present: {'yes' if pil_impl.is_file() else 'no'}",
         "",
-        "## Missing Kconfig declarations",
+        "## SSR/PIL call sites",
+        "",
+    ]
+    if ssr_calls:
+        lines.extend(f"- {path}:{line_no}: \\`{source_line}\\`" for path, line_no, source_line in ssr_calls)
+    else:
+        lines.append("None detected.")
+    lines += ["", "## Missing Kconfig declarations", ""]
         "",
     ]
     if missing_configs:
