@@ -167,3 +167,8 @@ The same donor has a separate FT5452 firmware-upgrade descriptor (`ctype=0x81`, 
 ## BakaSU / ReSukiSU supplied reference audit — 2026-12-17
 
 The supplied compare `1bb23a222b05...8b98ae9133db` contains one commit changing only `scripts/ksubot.py` (Telegram rich-message formatting); it contains no kernel changes. Supplied workflow run `47363854843` is the Build Manager pipeline for manager APK and userspace components, not a Linux kernel build or device root test. The workflow uses package ID `com.resukisu.resukisu`. The kernel remains pinned to BakaSU `v4.2.0-rc3` Manual Hook integration; Kbuild's exact hook checker previously passed. Root grant/revoke, SELinux, modules, Magisk ramdisk preservation and physical device validation remain open. See [BakaSU/ReSukiSU hook map](BAKASU_5_10_HOOK_MAP.md).
+
+
+## FT5452 DT2W port — 2026-12-17 01:12 UTC
+
+A separate FT5452 wake-gesture implementation is now staged from the 2026-11-04 upstream RFC and adapted to the Linux 5.10 I2C register helper/input API. It uses the D1 gesture mask, D0 enable, D3 output and double-tap ID 0x24, with a separate gesture input device, DT event child and PM/open/close lifecycle. FT8719's vendor D1/D2/D5-D8 sequence remains separate. The port is wired into build and patch-validation workflows; Build #360 is queued and Patch Validation #127 is running. It is not yet compile-verified. Generic Beryllium DTS remains unarmed until panel identification. See [FTS donor/RFC audit](FTS_FT5452_FT8719_DONOR_AUDIT_2026-12-17.md) and [continuation checkpoint](CONTINUATION_STATUS_2026-12-17_0112.md).
