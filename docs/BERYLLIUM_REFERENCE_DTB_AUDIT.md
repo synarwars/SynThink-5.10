@@ -6,7 +6,7 @@ The reference binaries below were extracted from the user-provided
 `twrp-beryllium-v3.7.0-A12-V2.img` recovery image.
 
 - Image SHA-256: `fef60886063aef84fcb8251eb1b023d232998db901108d52bc3bb60a787e9eaa`
-- The kernel payload contains 17 valid FDT blobs; five identify as Beryllium.
+- The kernel payload is a gzip-compressed kernel followed by 17 concatenated raw FDT blobs (no `QCDT` table header); five identify as Beryllium.
 - These are hardware references from the supplied recovery image, not a claim
   that the recovery image is the target ArrowOS boot image.
 
