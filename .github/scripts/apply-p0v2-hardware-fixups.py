@@ -34,7 +34,7 @@ def apply_spmi(root: Path) -> None:
         source = replace_once(
             source,
             "\tu16 last_apid;\n\tstruct apid_data\tapid_data[PMIC_ARB_MAX_PERIPHS];\n",
-            "\tu16 last_apid;\n"
+            "\tu16\t\t\tlast_apid;\n"
             "\tstruct apid_data\tapid_data[PMIC_ARB_MAX_PERIPHS];\n"
             "\t/* " + marker + ": v5 PMIC arbiter write corruption workaround */\n"
             "\tbool ahb_bus_wa;\n",
@@ -43,7 +43,7 @@ def apply_spmi(root: Path) -> None:
         source = replace_once(
             source,
             "static inline void pmic_arb_base_write(struct spmi_pmic_arb *pmic_arb,\n"
-            "\t\t\t\t\t       u32 offset, u32 val)\n"
+            "\t\t\t\t       u32 offset, u32 val)\n"
             "{\n"
             "\twritel_relaxed(val, pmic_arb->wr_base + offset);\n"
             "}\n",
