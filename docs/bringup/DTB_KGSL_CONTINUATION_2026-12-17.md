@@ -39,3 +39,10 @@ Required next KGSL work:
 ## Release gate
 
 No boot.img or recovery ZIP should be labelled ready until the exact boot header/ramdisk/DTB placement and matching board selection are validated. No "boot-safe" or "bug-free" claim is supported by CI compilation alone.
+
+## Automated audit additions — 2026-12-17
+
+- `.github/scripts/audit-beryllium-dtb-profiles.py` now hashes normalized board DTS payloads after removing identity-only properties and the known P0 v2 overlay. CI publishes the report in the build summary and diagnostic output.
+- `.github/scripts/audit-kgsl-build-closure.py` inventories KGSL Kconfig dependency references and recursive Makefile/Kbuild object references against the pinned 5.10.3 source. CI publishes the report alongside the existing external-header audit.
+- These audits are intentionally static and do not mark DTB profiles or KGSL complete. Their purpose is to expose missing source/contract work without hiding the green baseline compile or enabling an incomplete GPU driver.
+- Latest full baseline build remains #397 PASS. New audit-integrated build #407 is queued at https://github.com/synarwars/SynThink-5.10/actions/runs/49975195376.
