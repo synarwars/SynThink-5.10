@@ -38,8 +38,8 @@ if old_type in h:
 elif h.count(new_type) != 1:
     raise SystemExit("KGSL wall-clock field is neither pristine timespec nor ported timespec64")
 if "#include <linux/time64.h>" not in h:
-    h = h.replace("#define __ADRENO_RINGBUFFER_H\\n",
-                  "#define __ADRENO_RINGBUFFER_H\\n\\n#include <linux/time64.h>\\n", 1)
+    h = h.replace("#define __ADRENO_RINGBUFFER_H",
+                  "#define __ADRENO_RINGBUFFER_H\n\n#include <linux/time64.h>", 1)
 ringbuffer_h.write_text(h)
 c = ringbuffer_c.read_text()
 old_clock = "getnstimeofday(&time->utime);"
@@ -52,14 +52,14 @@ elif c.count(new_clock) != 1:
     raise SystemExit("KGSL wall-clock sampling is neither pristine nor ported")
 if "#include <linux/timekeeping.h>" not in c:
     c = c.replace('#include "adreno_ringbuffer.h"',
-                  '#include "adreno_ringbuffer.h"\\n#include <linux/timekeeping.h>', 1)
+                  '#include "adreno_ringbuffer.h"\n#include <linux/timekeeping.h>', 1)
 ringbuffer_c.write_text(c)
 if h.count(new_type) != 1 or c.count(new_clock) != 1:
     raise SystemExit("KGSL timespec64 wall-clock port postcondition failed")
 print("KGSL wall-clock profiling port: timespec64 + ktime_get_real_ts64")
 
 print(f"staged_kgsl_files={len(members)}")
-    print("donor_files_modified=0")
+print("donor_files_modified=0")
 PY
 # Wire the imported subsystem into the existing GPU build hierarchy.
 python3 - "$KERNEL_DIR" <<'PY'
