@@ -23,10 +23,12 @@ The Qualcomm downstream Beryllium DTS references at [Kernel-Sphinx-Pocophone-F1]
 | P0 v2 | `beryllium-p0-v2.dts` | `<60 0>` | `<321 0x20000>` | `sdm845-v2.dtsi` |
 | P0 v2.1 | `beryllium-p0-v2.1.dts` | `<60 0>` | `<321 0x20001>` | `sdm845-v2.1.dtsi` |
 | P1 v2.1 | `beryllium-p1-v2.1.dts` | `<61 0>` | `<321 0x20001>` | `sdm845-v2.1.dtsi` |
-| P2 v2.1 | `beryllium-p2-v2.1.dts` | `<62 0>` | `<321 0x20001>` | `sdm845-v2.1.dtsi` |
+| P2 v2.1 | `beryllium-p2-v2.1.dts` | `<68 0>` (`0x44`) | `<321 0x20001>` | `sdm845-v2.1.dtsi` |
 | MP v2.1 | `beryllium-mp-v2.1.dts` | `<69 0>` | `<321 0x20001>` | `sdm845-v2.1.dtsi` |
 
-**Important:** P0 v2 and P0 v2.1 share board-id 60; the MSM ID distinguishes the SDM845 revision. The bootloader selection key is the full Qualcomm identity tuple, not board-id alone. The existing 5.10 DTS currently carries MP v2.1 identity only (`board-id 69`, `msm-id 321/0x20001`), so it cannot be treated as a universal replacement.
+**Important:** P0 v2 and P0 v2.1 share board-id 60; the MSM ID distinguishes the SDM845 revision. The bootloader selection key is the full Qualcomm identity tuple, not board-id alone.
+
+**ROM-golden correction (2026-12-17):** the P2 v2.1 board ID used by this project is `0x44` (decimal 68), as read from the supplied ArrowOS 4.9 golden FDT. The older downstream source table/link above reports `0x3e` (decimal 62); that value is not used by the SynThink generator or CI verifier. The ROM-extracted FDT is the authority for this target. The generator and matrix verifier now both require `0x44`. The existing 5.10 DTS currently carries MP v2.1 identity only (`board-id 69`, `msm-id 321/0x20001`), so it cannot be treated as a universal replacement.
 
 These values are cross-checked against the downstream DTS source:
 - [P0 v2](https://github.com/Matheus-Garbelini/Kernel-Sphinx-Pocophone-F1/blob/master/arch/arm64/boot/dts/qcom/beryllium-p0-v2.dts)
