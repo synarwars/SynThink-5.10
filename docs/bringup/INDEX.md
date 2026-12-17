@@ -46,3 +46,5 @@ Project target: Linux 5.10 on POCO F1 (beryllium), booting with the ArrowOS 13 A
 7. Memory-pressure, ZRAM writeback, thermal and sustained-I/O tests.
 
 Compilation is not physical boot validation. No boot success may be claimed until the kernel has been tested on the target POCO F1. `Image.gz` and flashable packaging remain deferred.
+
+- [KGSL ZAP / PIL / SSR dependency port plan](KGSL_ZAP_PIL_SSR_PORT_PLAN_2026-12-17.md)
