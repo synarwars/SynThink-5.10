@@ -10,16 +10,16 @@ import re
 from pathlib import Path
 
 PATTERNS = {
-    "legacy mmap_sem locking": re.compile(r"\\b(?:mmap_sem|down_read|up_read)\\b"),
-    "DMA ops reset": re.compile(r"\\bset_dma_ops\\s*\\("),
-    "Qualcomm FDT DDR type": re.compile(r"\\bof_fdt_get_ddrtype\\s*\\("),
-    "vendor marker hook": re.compile(r"\\bplace_marker\\s*\\("),
+    "legacy mmap_sem locking": re.compile(r"\b(?:mmap_sem|down_read|up_read)\b"),
+    "DMA ops reset": re.compile(r"\bset_dma_ops\s*\("),
+    "Qualcomm FDT DDR type": re.compile(r"\bof_fdt_get_ddrtype\s*\("),
+    "vendor marker hook": re.compile(r"\bplace_marker\s*\("),
 }
 TARGET_SYMBOLS = {
-    "mmap_lock": re.compile(r"\\bmmap_(?:read_lock|read_unlock|write_lock|write_unlock)\\s*\\("),
-    "DMA ops interfaces": re.compile(r"\\b(?:set_dma_ops|dma_set_mask_and_coherent|dev->dma_ops)\\b"),
-    "DDR type properties/hooks": re.compile(r"\\b(?:ddr[-_]type|memory-type|of_property_read.*ddr)\\b", re.I),
-    "marker interfaces": re.compile(r"\\b(?:trace_printk|trace_.*marker|atrace|place_marker)\\b"),
+    "mmap_lock": re.compile(r"\bmmap_(?:read_lock|read_unlock|write_lock|write_unlock)\s*\("),
+    "DMA ops interfaces": re.compile(r"\b(?:set_dma_ops|dma_set_mask_and_coherent|dev->dma_ops)\b"),
+    "DDR type properties/hooks": re.compile(r"\b(?:ddr[-_]type|memory-type|of_property_read.*ddr)\b", re.I),
+    "marker interfaces": re.compile(r"\b(?:trace_printk|trace_.*marker|atrace|place_marker)\b"),
 }
 
 def scan(root: Path, files: list[Path], patterns: dict[str, re.Pattern[str]]) -> dict[str, list[str]]:
@@ -78,7 +78,7 @@ def main() -> int:
     ]
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\\n".join(lines))
+    out.write_text("\n".join(lines))
     print(f"KGSL API inventory written: {out}; donor source files scanned: {len(donor_files)}")
     for name, hits in donor_hits.items():
         print(f"{name}: {len(hits)}")
