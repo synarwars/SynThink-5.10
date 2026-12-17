@@ -52,7 +52,7 @@ jobs:
           git apply --numstat .github/patches/beryllium/0001-nt36xxx-add-nt36672a-compatible.patch
           bash -n .github/scripts/build-beryllium.sh
           bash -n .github/scripts/prepare-rebaseexp-kgsl-port.sh
-          python3 -m py_compile .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py
+          python3 -m py_compile .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py
 
       - name: Install host dependencies
         run: |
@@ -96,6 +96,17 @@ jobs:
           git apply ../.github/patches/arm64-kvm-hyp-panic-range.patch
           git diff --check
           git diff -- arch/arm64/kvm/hyp/entry.S
+
+      - name: Fetch and audit upstream LZ4 v1.10.0 against Linux kernel consumers
+        run: |
+          set -euo pipefail
+          git init lz4-upstream
+          git -C lz4-upstream remote add origin https://github.com/lz4/lz4.git
+          git -C lz4-upstream fetch --depth=1 origin ebb370ca83af193212df4dcbadcc5d87bc0de2f0
+          git -C lz4-upstream checkout --detach FETCH_HEAD
+          test "$(git -C lz4-upstream rev-parse HEAD)" = "ebb370ca83af193212df4dcbadcc5d87bc0de2f0"
+          python3 .github/scripts/audit-lz4-v1.10-port.py kernel lz4-upstream --expected-commit ebb370ca83af193212df4dcbadcc5d87bc0de2f0 --output lz4-v1.10-port-audit.md
+          cat lz4-v1.10-port-audit.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Stage complete rebaseexp KGSL source without modifying donor files
         run: |
@@ -276,7 +287,7 @@ jobs:
             echo "- Loadable modules: $module_count"
             echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK interface: enabled for fs_mgr backing_dev; BFQ blkio group support: enabled; no automatic ZRAM writeback policy"
             echo "- Android cgroups/uclamp/scheduler sysctl config: verified; legacy schedtune port remains a separate gate"
-            echo "- LZ4 call-site inventory: archived for v1.11.1 backport planning"
+            echo "- LZ4 call-site inventory: archived for v1.10.0 backport planning; upstream v1.10.0 contract audit is published separately"
             echo "- SHA256SUMS: passed"
             echo "- Image.gz: intentionally deferred"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -296,7 +307,7 @@ jobs:
           for file in source-commit.txt build.log; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
-          for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/lz4-callsite-inventory.txt kernel/out/dist/lz4-kernel-api-audit.md kernel/out/dist/compiler-warning-audit.md kernel/out/dist/beryllium-dtb-matrix-audit.txt kernel/out/dist/kgsl-source-status.txt kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/SHA256SUMS; do
+          for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/lz4-callsite-inventory.txt kernel/out/dist/lz4-kernel-api-audit.md lz4-v1.10-port-audit.md kernel/out/dist/compiler-warning-audit.md kernel/out/dist/beryllium-dtb-matrix-audit.txt kernel/out/dist/kgsl-source-status.txt kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/SHA256SUMS; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
 
