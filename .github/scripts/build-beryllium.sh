@@ -364,7 +364,7 @@ if [[ -s drivers/gpu/msm/Kconfig && -s drivers/gpu/msm/Makefile && \
    grep -Eq '^config QCOM_KGSL([[:space:]]|$)' drivers/gpu/msm/Kconfig; then
   if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
     printf '%s\n' "EXPERIMENTAL ONLY: compiling the unported rebaseexp KGSL donor for testing; runtime/flash safety is not asserted." > "$KGSL_STATUS_FILE"
-    bash scripts/config --file "$OUT_DIR/.config" --module QCOM_KGSL
+    bash scripts/config --file "$OUT_DIR/.config" --enable QCOM_KGSL
   else
     printf '%s\n' "Production variant: rebaseexp KGSL staged but disabled pending Linux 5.10 API port." > "$KGSL_STATUS_FILE"
     bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL
@@ -453,7 +453,7 @@ for symbol in MSM_PIL MSM_SUBSYSTEM_RESTART MSM_PIL_SSR_GENERIC; do
 done
 
 if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
-  grep -qx "CONFIG_QCOM_KGSL=m" "$OUT_DIR/.config" || { echo "ERROR: experimental KGSL=m was pruned by olddefconfig." >&2; exit 1; }
+  grep -qx "CONFIG_QCOM_KGSL=y" "$OUT_DIR/.config" || { echo "ERROR: experimental KGSL=m was pruned by olddefconfig." >&2; exit 1; }
 else
   grep -qx "# CONFIG_QCOM_KGSL is not set" "$OUT_DIR/.config" || { echo "ERROR: production KGSL must remain disabled." >&2; exit 1; }
 fi
@@ -462,7 +462,7 @@ grep -qx "CONFIG_MSM_PIL_SSR_GENERIC=m" "$OUT_DIR/.config" || {
   exit 1
 }
 if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
-  printf '%s\n' "CONFIG_QCOM_KGSL=m; experimental compile requested." >> "$KGSL_STATUS_FILE"
+  printf '%s\n' "CONFIG_QCOM_KGSL=y; experimental built-in compile requested." >> "$KGSL_STATUS_FILE"
 else
   printf '%s\n' "CONFIG_QCOM_KGSL=n; production build excludes unported KGSL." >> "$KGSL_STATUS_FILE"
 fi
@@ -512,8 +512,9 @@ for object in drivers/soc/qcom/peripheral-loader.ko drivers/soc/qcom/subsystem_r
 done
 printf '%s\n' "SSR/PIL peripheral-loader, subsystem-restart and generic TrustZone PIL compiled as modules. Secure-buffer remains deferred because the 5.10.246 implementation requires newer qcom_scm APIs absent from the 5.10.3 target; protected GPU contexts are not enabled." >> "$KGSL_STATUS_FILE"
 if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
-  test -s "$OUT_DIR/drivers/gpu/msm/msm_kgsl.ko" || { echo "ERROR: experimental msm_kgsl.ko did not compile." >&2; exit 1; }
-  echo "PASS: experimental rebaseexp msm_kgsl.ko compiled; runtime remains unvalidated."
+  grep -qx "CONFIG_QCOM_KGSL=y" "$OUT_DIR/.config"
+  test -s "$OUT_DIR/vmlinux"
+  echo "PASS: experimental rebaseexp KGSL built into vmlinux; runtime remains unvalidated."
 else
   echo "INFO: production variant excludes KGSL; experimental build is separate."
 fi
