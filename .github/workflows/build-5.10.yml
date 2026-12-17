@@ -349,6 +349,40 @@ jobs:
           KGSL_DTB=kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb
           bash .github/scripts/verify-beryllium-dtb.sh p2-v2.1-gua-kgsl "$KGSL_DTB"
 
+      - name: Assemble and validate Beryllium AnyKernel3 recovery ZIP
+        if: success()
+        run: |
+          set -euo pipefail
+          AK3_DIR="$RUNNER_TEMP/AnyKernel3"
+          PKG_DIR="$RUNNER_TEMP/SynThink-5.10-AnyKernel3"
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$AK3_DIR"
+          test -s "$AK3_DIR/LICENSE"
+          test -s "$AK3_DIR/META-INF/com/google/android/update-binary"
+          test -s "$AK3_DIR/tools/ak3-core.sh"
+          rm -rf "$PKG_DIR"
+          mkdir -p "$PKG_DIR"
+          cp -a "$AK3_DIR/META-INF" "$AK3_DIR/tools" "$PKG_DIR/"
+          cp "$AK3_DIR/LICENSE" "$PKG_DIR/LICENSE"
+          cp packaging/anykernel3/anykernel.sh "$PKG_DIR/anykernel.sh"
+          cp packaging/anykernel3/banner "$PKG_DIR/banner"
+          cp packaging/anykernel3/kernel_name "$PKG_DIR/kernel_name"
+          cat kernel/out/dist/Image.gz kernel/out/dist/sdm845-xiaomi-beryllium.dtb > "$PKG_DIR/Image.gz-dtb"
+          test -s "$PKG_DIR/Image.gz-dtb"
+          file "$PKG_DIR/Image.gz-dtb"
+          (cd "$PKG_DIR" && sha256sum Image.gz-dtb > Image.gz-dtb.sha256)
+          bash -n "$PKG_DIR/anykernel.sh"
+          bash packaging/anykernel3/audit-template.sh packaging/anykernel3
+          (cd "$PKG_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip" . -x '.git/*' 'README.md' '*placeholder*')
+          unzip -t "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip"
+          unzip -l "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/anykernel-zip-contents.txt"
+          unzip -p "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip" anykernel.sh | grep -Fq 'block=/dev/block/bootdevice/by-name/boot;'
+          unzip -p "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip" Image.gz-dtb | cmp - "$PKG_DIR/Image.gz-dtb"
+          sha256sum "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/SynThink-5.10-beryllium-AnyKernel3.zip.sha256"
+          echo "## Recovery ZIP" >> "$GITHUB_STEP_SUMMARY"
+          echo "- AnyKernel3 recovery ZIP assembled with official installer, tools, LICENSE and Beryllium Image.gz-dtb." >> "$GITHUB_STEP_SUMMARY"
+          echo "- ZIP integrity and embedded kernel payload checks passed." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Flashing remains device-test gated: confirm target ROM/boot partition and boot on physical POCO F1 before declaring safe." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Collect diagnostic build outputs
         if: always()
         run: |
