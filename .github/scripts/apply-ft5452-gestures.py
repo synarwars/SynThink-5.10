@@ -125,8 +125,8 @@ def main() -> int:
         "FT5452 gesture IRQ dispatch",
     )
 
-    helper_anchor = "return rdbuf[0];\n}\n\nstruct edt_ft5x06_attribute {"
-    helper_code = """return rdbuf[0];
+    helper_anchor = "\\treturn rdbuf[0];\\n}\\n\\nstruct edt_ft5x06_attribute {"
+    helper_code = """\treturn rdbuf[0];
 }
 
 static int edt_ft5x06_ts_set_gesture_mode(struct edt_ft5x06_ts_data *tsdata,
