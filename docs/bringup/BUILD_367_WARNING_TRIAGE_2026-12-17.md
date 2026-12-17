@@ -50,3 +50,24 @@ Both latest workflows are in progress. The blk-mq alignment warning remains unre
 ## Next action
 
 Inspect Build #380's warning inventory. Confirm the typecheck fix reduced the correct warning class; then trace the blk-mq alignment warning and the accessory bitfield sites. Keep each fix narrow and require a fresh full build plus patch validation.
+
+
+## Build #380 recheck — 2026-12-17
+
+Build #380 and Patch Validation #148 both completed successfully:
+- Build #380: https://github.com/synarwars/SynThink-5.10/actions/runs/49957767078
+- Patch Validation #148: https://github.com/synarwars/SynThink-5.10/actions/runs/49957767103
+- Framework commit: `0fb850939ef9706a2b1b1eb34f376ee1114b3490`.
+
+The typecheck patch is effective: the prior 241-line initialization/uninitialized-state bucket is absent from the #380 report. Total warning lines fell from 313 in #367 to 74 in #380; compiler error lines are 0 and the inventory's high-attention review bucket is 0. The remaining three `-Wdefault-const-init-field-unsafe` diagnostics are different aggregate types in `kernel/params.c` (two sites) and `drivers/media/v4l2-core/v4l2-ioctl.c` (one site), not the old `typecheck()` temporary issue.
+
+The old `block/blk-mq.c` alignment warning is absent from #380's warning inventory. No `struct request` layout change is warranted from the old report alone.
+
+Remaining review items from the exact #380 inventory:
+- Five boolean bitwise warnings in `drivers/input/touchscreen/of_touchscreen.c` (80, 93, 107). Preserve evaluation semantics; inspect both operands before changing.
+- Three one-bit field conversion warnings in `drivers/usb/gadget/function/f_accessory.c` (345, 857, 1273). Trace field declaration and assignment semantics before changing values or layout.
+- Seven OpenSSL 3 deprecation warnings are in host utility `scripts/extract-cert.c`, not kernel runtime code.
+- 55 unused-code diagnostics require per-site classification; don't remove code or globally suppress warnings.
+- KGSL is intentionally disabled pending downstream ION UAPI/API dependencies.
+
+The artifact has 707 built-in inventory entries and zero loadable modules. Only one Beryllium DTB identity is available and passed; four variants remain deferred. No physical device test, boot.img, or recovery ZIP is included.
