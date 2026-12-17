@@ -350,8 +350,10 @@ grep -qx "CONFIG_DRM_PANEL_EBBG_FT8719=y" "$OUT_DIR/.config" || {
   exit 1
 }
 
-# KGSL is a compile gate now that the donor header closure and SDM845
-# GPUCC/GMU adaptation are staged. Runtime certification remains separate.
+# KGSL donor source and DTB overlay are staged, but this donor is not
+# API-compatible with the pinned 5.10.3 target (mmap_sem, set_dma_ops,
+# of_fdt_get_ddrtype and place_marker). Keep it out of the normal kernel until
+# those semantics are ported; never hide these failures with dummy stubs.
 KGSL_SOURCE_PRESENT=0
 KGSL_STATUS_FILE="$OUT_DIR/dist/kgsl-source-status.txt"
 mkdir -p "$OUT_DIR/dist"
@@ -359,16 +361,15 @@ if [[ -s drivers/gpu/msm/Kconfig && -s drivers/gpu/msm/Makefile && \
       -s drivers/gpu/msm/kgsl.c && -s drivers/gpu/msm/adreno_a6xx.c && \
       -s drivers/gpu/msm/adreno_a6xx_gmu.c ]] && \
    grep -Eq '^config QCOM_KGSL([[:space:]]|$)' drivers/gpu/msm/Kconfig; then
-  KGSL_SOURCE_PRESENT=1
-  printf '%s\n' "KGSL source and compatibility headers staged; SDM845 GPUCC/GMU patch applied; CONFIG_QCOM_KGSL=m compile gate enabled. Secure GPU contexts and runtime firmware/physical boot remain unvalidated." > "$KGSL_STATUS_FILE"
-  bash scripts/config --file "$OUT_DIR/.config" --module QCOM_KGSL
+  printf '%s\n' "KGSL source and header closure staged. Compile intentionally disabled: donor API mismatch with Linux 5.10.3 (mm_struct mmap_sem, set_dma_ops, of_fdt_get_ddrtype, place_marker). KGSL test DTB remains separate; no is produced or loaded." > "$KGSL_STATUS_FILE"
+  bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL
   bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL_A630_LEGACY_SQE
   bash scripts/config --file "$OUT_DIR/.config" --disable DEVFREQ_GOV_QCOM_ADRENO_TZ
   bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL_CORESIGHT
   bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL_QDSS_STM
   bash scripts/config --file "$OUT_DIR/.config" --disable QCOM_KGSL_IOCOHERENCY_DEFAULT
 else
-  echo "ERROR: KGSL source or compatibility staging is incomplete; refusing to silently fall back to DRM-only." >&2
+  echo "ERROR: KGSL source or compatibility staging is incomplete." >&2
   exit 1
 fi
 
@@ -499,13 +500,7 @@ for object in drivers/soc/qcom/peripheral-loader.ko drivers/soc/qcom/subsystem_r
   echo "PASS: compiled $object"
 done
 printf '%s\n' "SSR/PIL peripheral-loader, subsystem-restart and generic TrustZone PIL compiled as modules. Secure-buffer remains deferred because the 5.10.246 implementation requires newer qcom_scm APIs absent from the 5.10.3 target; protected GPU contexts are not enabled." >> "$KGSL_STATUS_FILE"
-KGSL_MODULE="$OUT_DIR/drivers/gpu/msm/msm_kgsl.ko"
-test -s "$KGSL_MODULE" || {
-  echo "ERROR: CONFIG_QCOM_KGSL=m did not produce drivers/gpu/msm/msm_kgsl.ko" >&2
-  exit 1
-}
-printf '%s\n' "KGSL msm_kgsl.ko compiled successfully. Runtime still requires A630 firmware and physical boot/render/suspend validation." >> "$KGSL_STATUS_FILE"
-echo "PASS: compiled drivers/gpu/msm/msm_kgsl.ko"
+echo "INFO: KGSL driver compile deferred; no incompatible module will be shipped."
 
 # Validate identity tuples for Beryllium DTBs actually present in this source.
 # Missing vendor board variants are reported as deferred, never synthesized.
@@ -554,8 +549,7 @@ test "$(cat "$OUT_DIR/dist/modules.count")" = "$MODULE_COUNT"
 cp "$OUT_DIR/drivers/soc/qcom/peripheral-loader.ko" "$OUT_DIR/dist/"
 cp "$OUT_DIR/drivers/soc/qcom/subsystem_restart.ko" "$OUT_DIR/dist/"
 cp "$OUT_DIR/drivers/soc/qcom/subsys-pil-tz.ko" "$OUT_DIR/dist/"
-cp "$OUT_DIR/drivers/gpu/msm/msm_kgsl.ko" "$OUT_DIR/dist/"
-printf '%s\n' peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko msm_kgsl.ko > "$OUT_DIR/dist/modules.load"
+printf '%s\n' peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko > "$OUT_DIR/dist/modules.load"
 
 # A zero .ko count is not a driver-coverage report. Preserve Kbuild's
 # modules.builtin inventory so each selected built-in driver can be audited.
@@ -572,5 +566,5 @@ grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
 echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
-(cd "$OUT_DIR/dist" && sha256sum kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb msm_kgsl.ko peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md > SHA256SUMS && sha256sum -c SHA256SUMS)
+(cd "$OUT_DIR/dist" && sha256sum kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md > SHA256SUMS && sha256sum -c SHA256SUMS)
 echo "Kernel core, six normal Beryllium DTBs, separate KGSL P2 GUA test DTB, KGSL/SSR/PIL modules and audits verified. Recovery ZIP remains pending physical boot validation."
