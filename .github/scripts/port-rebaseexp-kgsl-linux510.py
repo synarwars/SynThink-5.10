@@ -105,7 +105,7 @@ EXPORT_SYMBOL_GPL(of_fdt_get_ddrtype);
 
 """
 if "int of_fdt_get_ddrtype(void)" not in fs:
-    anchor = re.compile(r"(?m)^void\\s+(?:__init\\s+)?of_fdt_limit_memory\\s*\\(int limit\\)")
+    anchor = re.compile(r"(?m)^void\s+(?:__init\s+)?of_fdt_limit_memory\s*\(int limit\)")
     matches = list(anchor.finditer(fs))
     if len(matches) != 1:
         raise SystemExit(f"cannot find unique of_fdt_limit_memory implementation anchor: {len(matches)}")
