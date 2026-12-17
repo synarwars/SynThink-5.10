@@ -97,3 +97,11 @@ The 4.9-derived LineageOS SDM845 reference remains useful to check Beryllium-spe
 - The donor does **not** provide `DOMAIN_ATTR_SPLIT_TABLES`, `DOMAIN_ATTR_PROCID`, `DOMAIN_ATTR_TTBR0`, or `DOMAIN_ATTR_CONTEXTIDR` in the audited files. The target also lacks those APIs. These four must be ported from the Beryllium Qualcomm reference (or another exact implementation) with provider semantics, not just enum names.
 - The target has no usable `drivers/iommu/qcom-io-pgtable-arm.c` file at all, while the donor contains a 47,076-byte implementation.
 - A follow-up audit-tool update now reports both donor-missing and target-missing compile-contract symbols. Run #8 (`50185939485`) is queued to validate this more complete report.
+
+
+### 2026-12-18 audit run #8 — verified compile-contract coverage
+
+- Revised donor audit run #8 (`50185939485`) completed successfully and uploaded artifact `17175513823`.
+- The expanded coverage table confirms **16** RebaseExp KGSL contract symbols are absent from the target. Of these, **12** are present in the pinned Linux 5.10 donor and **4** are absent even from that donor: `DOMAIN_ATTR_SPLIT_TABLES`, `DOMAIN_ATTR_PROCID`, `DOMAIN_ATTR_TTBR0`, and `DOMAIN_ATTR_CONTEXTIDR`.
+- The target also has no usable `drivers/iommu/qcom-io-pgtable-arm.c`; the donor's implementation is 47,076 bytes. The donor is therefore a useful 5.10 baseline for the provider, but it is not a complete drop-in source for the RebaseExp KGSL contract.
+- Next implementation work must combine the donor's 5.10 SMMU/io-pgtable/SCM code with a reviewed Beryllium Qualcomm implementation of the four missing domain attributes and any dependent SMMU state. Do not assume the 4.9 code is source-compatible with the 5.10 provider.
