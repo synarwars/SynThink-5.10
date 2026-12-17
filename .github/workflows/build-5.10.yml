@@ -1,6 +1,6 @@
 name: Build SynThink Kernel 5.10 - POCO F1
 
-# Build on relevant main-branch changes and retain manual source/toolchain overrides.
+# Build kernel, package the Beryllium AnyKernel3 ZIP, and retain manual source/toolchain overrides.
 on:
   schedule:
     - cron: "17 4,16 * * *"
