@@ -1,5 +1,18 @@
 # SynThink 5.10 system integration master audit
 
+## Latest verified checkpoint — Build #380 (2026-12-17 02:25 UTC)
+
+- Build #380 PASS: https://github.com/synarwars/SynThink-5.10/actions/runs/49957767078
+- Patch Validation #148 PASS: https://github.com/synarwars/SynThink-5.10/actions/runs/49957767103
+- Framework source commit: `0fb850939ef9706a2b1b1eb34f376ee1114b3490`.
+- Artifact ID `17072423500`; archive SHA-256 `676de33329c5c427dab4b4fec8c83b177083326fa5421f5bdcd00099843012ee`.
+- ARM64 `Image`, `Image.gz`, `vmlinux`, MP v2.1 DTB and config/inventory outputs exist. `Image.gz` gzip integrity and decompression round-trip passed; SHA-256 `1f582a88f646801ce3ee6501b27272403c6481a425d107f8cc656b9834e6b9d4`.
+- 74 warnings, 0 errors, high-attention bucket 0; 707 built-in inventory entries, 0 loadable modules. The Clang typecheck warnings and blk-mq alignment warning from Build #367 are gone.
+- A subsequent exact-site Clang cleanup is being tested by Build #383 (https://github.com/synarwars/SynThink-5.10/actions/runs/49959688014); Patch Validation #151 passed (https://github.com/synarwars/SynThink-5.10/actions/runs/49959716130). Do not count the cleanup as build-verified until #383 finishes.
+- The ROM workflow artifact was independently extracted. The working 4.9 boot image has header v1/page 4096, gzip kernel payload with five appended Beryllium DTBs. The five board profiles differ from MP v2.1 only by root board-id/model except P0 v2, which additionally changes SPMI workaround, SMMU ASID-retention and GCC compatible properties. Details and hashes: [ArrowOS 13 boot/touch audit](ARROWOS13_BOOT_AND_TOUCH_AUDIT_2026-12-17.md).
+- The 5.10 `Image.gz` remains only the gzip kernel; it is not yet the final appended five-DTB `Image.gz-dtb` or Android `boot.img`. No recovery ZIP or physical boot test exists.
+
+
 Updated: 2026-12-17 01:55 UTC  
 Target: POCO F1 / Beryllium, ArrowOS 13, vendor kernel ABI baseline Linux 4.9.337.  
 Kernel source: `pundiramit/linux`, branch `beryllium-android-5.10`, based on Linux 5.10.3.  
