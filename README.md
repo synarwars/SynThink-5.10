@@ -1,3 +1,4 @@
+- [Latest continuation — FT5452 DT2W port staged (2026-12-17 01:12 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0112.md)
 - [FocalTech FT5452/FT8719 donor audit (2026-12-17)](docs/bringup/FTS_FT5452_FT8719_DONOR_AUDIT_2026-12-17.md)
 - [BakaSU/ReSukiSU Manual Hook map and reference audit](docs/bringup/BAKASU_5_10_HOOK_MAP.md)
 - [Latest continuation — LZ4 v1.10.0 and FTS wake guard (2026-12-17 00:58 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0058.md)
