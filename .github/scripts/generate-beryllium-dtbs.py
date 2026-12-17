@@ -71,7 +71,7 @@ for entry in entries:
         mk = mk.rstrip() + "\n" + entry + "\n"
 makefile.write_text(mk)
 
-for name, board_id, msm_rev, p0_v2 in variants:
+for name, board_id, msm_rev, p0_v2, kgsl in variants:
     text = (dts_dir / f"{name}.dts").read_text()
     if f"qcom,board-id = <{board_id} 0>;" not in text:
         raise SystemExit(f"{name}: board-id generation failed")

@@ -343,7 +343,6 @@ jobs:
           test -s kernel/out/dist/beryllium-dtb-matrix-audit.txt
           KGSL_DTB=kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb
           bash .github/scripts/verify-beryllium-dtb.sh p2-v2.1-gua-kgsl "$KGSL_DTB"
-          python3 .github/scripts/audit-kgsl-dtb.py "$KGSL_DTB" --output kernel/out/dist/kgsl-dtb-audit.md
 
       - name: Collect diagnostic build outputs
         if: always()
