@@ -26,6 +26,7 @@ with zipfile.ZipFile(archive) as z:
 # Keep all 105 donor files byte-identical here. Linux 5.10 API adaptations,
 # including timespec64, are applied later by port-rebaseexp-kgsl-linux510.py
 # after this script's donor parity check.
+PY
 # Wire the imported subsystem into the existing GPU build hierarchy.
 python3 - "$KERNEL_DIR" <<'PY'
 from pathlib import Path
