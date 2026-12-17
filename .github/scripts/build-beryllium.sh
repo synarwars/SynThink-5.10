@@ -578,6 +578,11 @@ bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p2-v2.1-gua "$DTB_DIR/sdm845-xiaomi-b
 KGSL_DTB="$DTB_DIR/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb"
 bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p2-v2.1-gua-kgsl "$KGSL_DTB"
 python3 "$SCRIPT_DIR/audit-kgsl-dtb.py" "$KGSL_DTB" --output "$OUT_DIR/dist/kgsl-dtb-audit.md"
+# Every board profile in this single KGSL kernel must carry the GPU/GMU/IOMMU nodes.
+for profile in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1 p2-v2.1-gua; do
+  python3 "$SCRIPT_DIR/audit-kgsl-dtb.py" "$DTB_DIR/sdm845-xiaomi-beryllium-$profile.dtb" >/dev/null
+done
+python3 "$SCRIPT_DIR/audit-kgsl-dtb.py" "$DTB_DIR/sdm845-xiaomi-beryllium.dtb" >/dev/null
 
 VMLINUX="$OUT_DIR/vmlinux"
 IMAGE="$OUT_DIR/arch/arm64/boot/Image"
@@ -629,4 +634,4 @@ for module in peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko; do
   [[ ! -f "$OUT_DIR/dist/$module" ]] || HASH_INPUTS+=("$module")
 done
 (cd "$OUT_DIR/dist" && sha256sum "${HASH_INPUTS[@]}" > SHA256SUMS && sha256sum -c SHA256SUMS)
-echo "Kernel core, six normal Beryllium DTBs, separate KGSL P2 GUA test DTB, SSR/PIL modules and audits verified. KGSL module remains disabled pending API port; recovery ZIP remains pending physical boot validation."
+echo "Kernel core, six KGSL-enabled Beryllium DTBs, P2 identity alias, SSR/PIL modules and audits verified. Main audit config keeps KGSL disabled; the single final package is built from the KGSL-enabled configuration."
