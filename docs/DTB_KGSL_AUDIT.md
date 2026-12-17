@@ -31,3 +31,13 @@
 - The six normal board profiles still need meaningful board-specific hardware deltas; the current profile audit flags identity-only variants.
 - Root compatible-chain, panel, and touch-controller contracts still need semantic comparison against the 4.9 ROM.
 - FTS FT5452/FT8719 and NVT panel/touch selection, including DT2W/DT2S, remain separate follow-up work.
+
+## CI follow-up — 2026-12-17, build #436
+
+- Patch application now succeeds against the pinned Linux 5.10.3 tree. The earlier non-applying legacy include hunks were removed from the unified patch; the existing staged cleanup removes the obsolete boot-stats includes after source staging.
+- SSR/PIL donor staging, LZ4 v1.10.0 source audit, rebaseexp KGSL source staging and KGSL header dependency audit all passed.
+- Build #436 then stopped in DT compilation, before the kernel/module compile could complete: `sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dts:720` reported “Properties must precede subnodes”. The cause was `status = "okay"` appearing after child nodes in the KGSL GPU/GMU overlay.
+- Commit `b3dbf93790e05c13f3f0d7f8d1715fb165d530f6` moves those status properties before child nodes. This is a syntax correction only; the KGSL module compile and runtime remain unverified.
+- Next gate: rerun DT compilation, then inspect the first actual KGSL compiler/API failure (if any). Keep the KGSL DTB as a separate test profile; do not select it as the normal boot DTB until firmware, memory/ION ABI, GMU/SSR load order, rendering, suspend/resume and thermal behavior are validated.
+- The normal generated board wrappers still normalize to the same hardware payload after identity and known P0 deltas are removed. Do not claim the five board-revision DTS ports are complete from the current identity generator.
+
