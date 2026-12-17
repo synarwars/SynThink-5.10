@@ -1,0 +1,55 @@
+name: Audit Linux 5.10.246 KGSL donor
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "tools/kgsl-510-donor/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Compare KGSL donor against pinned 5.10.3 target
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout SynThink audit scripts
+        uses: actions/checkout@v4
+
+      - name: Fetch pinned Linux 5.10.246 donor (KGSL + headers only)
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout --depth=1 https://github.com/facebookincubator/oculus-linux-kernel.git donor
+          git -C donor sparse-checkout init --cone
+          git -C donor sparse-checkout set drivers/gpu/msm include
+          git -C donor fetch --depth=1 origin dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f
+          git -C donor checkout --detach FETCH_HEAD
+          test "$(git -C donor rev-parse HEAD)" = "dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f"
+
+      - name: Fetch pinned Linux 5.10.3 target (GPU + headers only)
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout --depth=1 https://github.com/pundiramit/linux.git target
+          git -C target sparse-checkout init --cone
+          git -C target sparse-checkout set drivers/gpu include
+          git -C target fetch --depth=1 origin 8675b51ec28a3feafed4e230dd9f62f11b3d8903
+          git -C target checkout --detach FETCH_HEAD
+          test "$(git -C target rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
+
+      - name: Audit donor source and recursive header dependencies
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/kgsl-510-donor/audit.py
+          python3 tools/kgsl-510-donor/audit.py donor target --out out/kgsl-510-donor-audit
+          test -s out/kgsl-510-donor-audit/kgsl-510-donor-audit.md
+          test -s out/kgsl-510-donor-audit/kgsl-510-donor-manifest.txt
+
+      - name: Upload donor comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThink-5.10-KGSL-5.10.246-donor-audit
+          path: out/kgsl-510-donor-audit/
+          if-no-files-found: error
