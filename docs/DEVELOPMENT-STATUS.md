@@ -129,3 +129,12 @@ Do not publish or label an artifact flash-ready while the KGSL-enabled build or 
 
 - Follow-up donor audit run #6 (`50185582234`) successfully fetched the expanded IOMMU/firmware source sets and reached the new audit. It found the target's Qualcomm io-pgtable source is absent/empty while the 5.10 donor contains a 47,076-byte implementation. The first audit script incorrectly treated that expected target gap as a fatal sparse-checkout error; the script now records it as a missing porting dependency.
 - Corrected donor audit run #7 (`50185727665`) was queued for commit `acff4ff5a7c919c4ba4f82a465a44f545bbbe957`; check its artifact/result before treating the new audit report as green.
+
+
+## 2026-12-18 — Qualcomm 5.10 donor audit run #7 completed
+
+- Donor audit run #7 (`50185727665`) completed successfully on commit `acff4ff5a7c919c4ba4f82a465a44f545bbbe957`. The corrected audit now treats the absent target `drivers/iommu/qcom-io-pgtable-arm.c` as a real porting gap instead of aborting the job. Artifact: `SynThink-5.10-KGSL-5.10.246-donor-audit`.
+- The report compares seven provider/SCM files. The donor has ARM-SMMU core (119,607 bytes), Qualcomm SMMU glue (70,366), Qualcomm io-pgtable (47,076), SCM implementation (76,543), IOMMU header (35,080), and SCM header (20,826); the target io-pgtable file is absent. This confirms the gap is implementation-level, not merely missing KGSL declarations.
+- Audit identifies 12 required downstream symbols missing from the selected target files: four Qualcomm IOMMU fault reasons; three KGSL domain attributes (`CONTEXT_BANK`, `USE_LLC_NWA`, `USE_UPSTREAM_HINT`); the SCM aperture availability/service/command; and two Qualcomm ARM-LPAE page-table quirks. The donor audit did not find the additional requested domain attribute identifiers `SPLIT_TABLES`, `PROCID`, `TTBR0`, `CONTEXTIDR` either; their source contract needs separate tracing in the donor KGSL call sites before implementation.
+- The donor report is inventory/diff evidence only. It does not port, compile, or validate the provider. Next engineering step remains a reviewed coordinated port of ARM-SMMU core + Qualcomm glue + io-pgtable + SCM, with Kconfig/header dependencies and SDM845 DT/secure-context behavior, followed by a fresh KGSL build.
+- Kernel build #522 remains the last verified kernel build and failed at KGSL IOMMU. Run #7 is a successful donor audit only; it is not a kernel build. No Image.gz or recovery ZIP is verified.
