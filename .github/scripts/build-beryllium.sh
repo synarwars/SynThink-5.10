@@ -276,6 +276,8 @@ python3 "$SCRIPT_DIR/audit-touch-wake.py" "$KERNEL_DIR"
 # Stage the EBBG FT8719 DSI panel driver as a separate build capability.
 # Its EBBG DTS profile remains a separate bring-up gate; generic Tianma stays selected.
 python3 "$SCRIPT_DIR/apply-ebbg-ft8719-panel.py" "$KERNEL_DIR"
+# Generate exact board identity variants from the reviewed MP v2.1 DTS.
+python3 "$SCRIPT_DIR/generate-beryllium-dtbs.py" "$KERNEL_DIR"
 
 test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
 test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
@@ -481,6 +483,10 @@ fi
 # This is an identity gate; hardware-node comparison and device boot remain separate.
 DTB_DIR="$OUT_DIR/arch/arm64/boot/dts/qcom"
 bash "$SCRIPT_DIR/verify-beryllium-dtb-matrix.sh" "$DTB_DIR"
+bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p0-v2 "$DTB_DIR/sdm845-xiaomi-beryllium-p0-v2.dtb"
+bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p0-v2.1 "$DTB_DIR/sdm845-xiaomi-beryllium-p0-v2.1.dtb"
+bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p1-v2.1 "$DTB_DIR/sdm845-xiaomi-beryllium-p1-v2.1.dtb"
+bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p2-v2.1 "$DTB_DIR/sdm845-xiaomi-beryllium-p2-v2.1.dtb"
 
 VMLINUX="$OUT_DIR/vmlinux"
 IMAGE="$OUT_DIR/arch/arm64/boot/Image"
@@ -500,6 +506,12 @@ cp "$IMAGE" "$OUT_DIR/dist/Image"
 cp "$DTB" "$OUT_DIR/dist/"
 mkdir -p "$OUT_DIR/dist/arch/arm64/boot/dts/qcom"
 cp "$DTB" "$OUT_DIR/dist/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
+for variant in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1; do
+  variant_dtb="$DTB_DIR/sdm845-xiaomi-beryllium-$variant.dtb"
+  test -s "$variant_dtb"
+  cp "$variant_dtb" "$OUT_DIR/dist/"
+  cp "$variant_dtb" "$OUT_DIR/dist/arch/arm64/boot/dts/qcom/"
+done
 find "$OUT_DIR" -type f -name '*.ko' -print | sort > "$OUT_DIR/dist/modules.list"
 test -f "$OUT_DIR/dist/modules.list"
 MODULE_COUNT="$(wc -l < "$OUT_DIR/dist/modules.list" | tr -d ' ')"
@@ -522,5 +534,5 @@ grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
 echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
-(cd "$OUT_DIR/dist" && sha256sum kernel.config Image sdm845-xiaomi-beryllium.dtb modules.list modules.count modules.builtin modules.builtin.count lz4-callsite-inventory.txt lz4-kernel-api-audit.md > SHA256SUMS && sha256sum -c SHA256SUMS)
-echo "Kernel core, uncompressed ARM64 Image, modules and beryllium DTB verified. Loadable modules found: $MODULE_COUNT. Built-in inventory entries: $BUILTIN_COUNT. Image.gz remains deferred."
+(cd "$OUT_DIR/dist" && sha256sum kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb modules.list modules.count modules.builtin modules.builtin.count lz4-callsite-inventory.txt lz4-kernel-api-audit.md > SHA256SUMS && sha256sum -c SHA256SUMS)
+echo "Kernel core, uncompressed ARM64 Image, all five Beryllium DTBs and modules verified. Loadable modules found: $MODULE_COUNT. Built-in inventory entries: $BUILTIN_COUNT. Image.gz remains deferred."
