@@ -111,3 +111,10 @@ Build #367: https://github.com/synarwars/SynThink-5.10/actions/runs/49951276837
 Patch Validation #134: https://github.com/synarwars/SynThink-5.10/actions/runs/49951276898
 
 Do not interpret the successful compile/checker as proof that BakaSU/ReSukiSU root works at runtime.
+
+
+## User-supplied BakaSU comparison and Manager workflow review — 2026-12-17
+
+The requested compare `1bb23a222b05...8b98ae9133db` was inspected through the GitHub compare API. It contains exactly one commit, `8b98ae9133db451b18069e162fd888742f7d2dd3`, changing only `scripts/ksubot.py` (3 additions, 3 deletions) to fix Telegram rich-message rendering. It does not change `KernelSU/kernel`, kernel hooks, Kbuild or syscall integration, so it is not a kernel-side patch to cherry-pick.
+
+The supplied Actions run `47363854843` and nightly `Manager-debug.zip` refer to the BakaSU Manager/userspace workflow, not a POCO F1 Linux 5.10 kernel build. The current kernel build independently pins BakaSU source commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`, compiles `CONFIG_KSU=y` with Manual Hook integration, and records built-in KSU objects. Manager APK build success must not be used as evidence of kernel root runtime. Magisk ramdisk coexistence, root grant/revoke, SELinux enforcing and physical device tests remain outstanding.
