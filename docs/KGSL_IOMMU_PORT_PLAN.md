@@ -44,3 +44,10 @@ These references establish semantics and call patterns, not drop-in compatibilit
 - [ ] Physical Adreno 630 runtime and suspend/resume validated.
 - [ ] Release kernel ZIP and checksum generated.
 - [ ] Physical boot on ArrowOS Linux 4.9.337 validated.
+
+
+## 2026-12-18 reference pin update
+
+The additional Beryllium-specific behavior reference is pinned to `LineageOS/android_kernel_xiaomi_sdm845@b6fde6a2f450b5bac9a3db05b3cae3aa835be608` (`lineage-22.2`). It confirms the Qualcomm fault-bit and domain-attribute behavior and the MP SCM aperture call pattern. This 4.9-derived source is semantic reference only; it is not a compatible drop-in replacement for the 5.10 provider.
+
+See [QUALCOMM-IOMMU-PORT-PLAN.md](QUALCOMM-IOMMU-PORT-PLAN.md) for the detailed target-vs-reference analysis and implementation sequence. Latest result remains Build #522 failure at `kgsl_iommu.o`; no kernel image or recovery ZIP was produced. The scheduled workflow is a build/diagnostic runner, not an autonomous source-code repair agent.
