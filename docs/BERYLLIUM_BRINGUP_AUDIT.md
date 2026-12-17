@@ -224,3 +224,11 @@ BakaSU v4.2.0-rc3 is pinned to commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`
 - Physical POCO F1 boot, recovery/rollback and sustained runtime testing.
 
 No claim of “bug-free” or safe boot is made until the physical device tests pass.
+
+## Build #452 verified — 2026-12-17
+
+Build #452 passed the full current compile pipeline on commit ebb170bfe586840f64ad8aa71ca5fc1aac78b8e0. The successful job generated vmlinux, Image, Image.gz, the built-in/module inventories, SSR/PIL modules, LZ4 v1.10.0 compatibility audit, KGSL API inventory and seven Beryllium DTB outputs (six normal profiles plus one isolated KGSL test profile). BakaSU v4.2.0-rc3 compiled with Manual Hook selected.
+
+The run's checks are limited to source/build/configuration and DTB identity. The seven DTBs are not yet proven semantically equivalent to all five ROM golden DTBs; the profile audit itself continues to flag identity-only payloads. No physical POCO F1 boot, touchscreen gesture, GPU rendering, camera, charging, USB data or root-manager runtime test is claimed.
+
+Next automated build adds a dedicated touch-wake audit report. It distinguishes compiled FT5452/FT8719/NVT code from actual panel selection and wakeup-source activation.
