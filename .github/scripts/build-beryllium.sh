@@ -32,6 +32,18 @@ cd "$KERNEL_DIR"
 # Adapt the upstream SMP CSD pointer contract fix to this exact 5.10.3 tree.
 python3 "$SCRIPT_DIR/apply-smp-csd-alignment.py" "$KERNEL_DIR"
 
+# Clang 24 diagnoses the intentionally unused const-qualified typeof(x)
+# temporary in typecheck(). Initialize it without changing the type check.
+TYPECHECK_PATCH="$SCRIPT_DIR/../patches/beryllium/0010-clang-typecheck-const-init.patch"
+if grep -Fq 'typeof(x) __dummy2;' include/linux/typecheck.h; then
+  test -s "$TYPECHECK_PATCH"
+  git apply --check "$TYPECHECK_PATCH"
+  git apply "$TYPECHECK_PATCH"
+fi
+grep -Fq 'typeof(x) __dummy2 = (typeof(x))0;' include/linux/typecheck.h
+! grep -Fq 'typeof(x) __dummy2;' include/linux/typecheck.h
+echo "Clang typecheck const-initialization fix verified."
+
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "Kernel source revision: $(git rev-parse HEAD)"
   echo "Kernel source branch: $(git branch --show-current)"
