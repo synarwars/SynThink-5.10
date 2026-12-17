@@ -66,3 +66,12 @@ Important compatibility issue:
 The boot images are header v1, page size 4096, with gzip kernel and ramdisk plus appended DTBs. AnyKernel3 must preserve the original ramdisk/cmdline/AVB state and install the correct kernel+DTB payload. Do not append only the MP v2.1 DTB and claim broad board support. First produce the five DTB variants and test image composition against the extracted Linux 4.9 reference. Physical recovery flash/boot remains a separate mandatory gate.
 
 This audit is based on the ROM artifact and source DTB metadata. It does not prove that Linux 5.10 boots on the device.
+
+
+## Shared GPIO / panel-selection safety
+
+The legacy ROM DTB metadata shows both controller nodes refer to the same physical reset/interrupt pins:
+- NVT reset GPIO 32 flags 0; IRQ GPIO 31 flags 8193.
+- FocalTech reset GPIO 32 flags 1; IRQ GPIO 31 flags 2.
+
+The reset polarity differs, and both nodes claim the same GPIO lines. Do not activate both NVT and FTS in one panel DTB. Build distinct Tianma/NVT and EBBG/FT8719 device-tree profiles (or prove a safe mutually-exclusive selection mechanism). A generic `focaltech,focal` node is not sufficient to identify FT5452 versus FT8719.
