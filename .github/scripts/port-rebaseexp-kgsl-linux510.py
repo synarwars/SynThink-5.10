@@ -105,10 +105,11 @@ EXPORT_SYMBOL_GPL(of_fdt_get_ddrtype);
 
 """
 if "int of_fdt_get_ddrtype(void)" not in fs:
-    anchor = "void of_fdt_limit_memory(int limit)"
-    if fs.count(anchor) != 1:
-        raise SystemExit("cannot find unique of_fdt_limit_memory implementation anchor")
-    fs = fs.replace(anchor, func + anchor, 1)
+    anchor = re.compile(r"(?m)^void\\s+(?:__init\\s+)?of_fdt_limit_memory\\s*\\(int limit\\)")
+    matches = list(anchor.finditer(fs))
+    if len(matches) != 1:
+        raise SystemExit(f"cannot find unique of_fdt_limit_memory implementation anchor: {len(matches)}")
+    fs = anchor.sub(lambda match: func + match.group(0), fs, count=1)
     fdt.write_text(fs)
 
 # Verify all intended changes and keep the helper idempotent.
