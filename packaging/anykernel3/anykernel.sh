@@ -36,6 +36,42 @@ if [ -z "$block" ]; then
   echo "Checked bootdevice/by-name, platform/*/by-name and block/by-name."
   exit 1
 fi
+
+# Select exactly one Beryllium DTB using the board identity exposed by recovery.
+# Do not concatenate multiple FDT blobs: the kernel must receive one matching FDT.
+read_be32_hex() {
+  od -An -N4 -j "$2" -tx1 "$1" 2>/dev/null | tr -d ' \n'
+}
+dt_root="/proc/device-tree"
+[ -r "$dt_root/qcom,board-id" ] || dt_root="/sys/firmware/devicetree/base"
+board_hex="$(read_be32_hex "$dt_root/qcom,board-id" 0)"
+msm_rev_hex="$(read_be32_hex "$dt_root/qcom,msm-id" 4)"
+if [ "${#board_hex}" -ne 8 ] || [ "${#msm_rev_hex}" -ne 8 ]; then
+  echo "ERROR: recovery does not expose valid Beryllium qcom,board-id/qcom,msm-id."
+  exit 1
+fi
+board_id=$((0x$board_hex))
+msm_rev=$((0x$msm_rev_hex))
+case "$board_id:$msm_rev" in
+  60:131072) selected_dtb="sdm845-xiaomi-beryllium-p0-v2.dtb" ;;
+  60:131073) selected_dtb="sdm845-xiaomi-beryllium-p0-v2.1.dtb" ;;
+  61:131073) selected_dtb="sdm845-xiaomi-beryllium-p1-v2.1.dtb" ;;
+  68:131073) selected_dtb="sdm845-xiaomi-beryllium-p2-v2.1.dtb" ;;
+  69:131073) selected_dtb="sdm845-xiaomi-beryllium.dtb" ;;
+  *)
+    echo "ERROR: unsupported Beryllium board identity: board=$board_id msm_rev=$msm_rev"
+    echo "Refusing to flash a guessed DTB."
+    exit 1
+    ;;
+esac
+if [ ! -s "Image.gz" ] || [ ! -s "$selected_dtb" ]; then
+  echo "ERROR: kernel image or selected DTB is missing: $selected_dtb"
+  exit 1
+fi
+cat Image.gz "$selected_dtb" > Image.gz-dtb || exit 1
+[ -s Image.gz-dtb ] || exit 1
+echo "Selected Beryllium DTB: $selected_dtb (board=$board_id msm_rev=$msm_rev)"
+
 is_slot_device=0;
 ramdisk_compression=auto;
 patch_vbmeta_flag=auto;
