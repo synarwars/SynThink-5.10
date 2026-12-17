@@ -142,3 +142,7 @@ Do not publish or label an artifact flash-ready while the KGSL-enabled build or 
 
 - Donor audit run #7 (`50185727665`) passed and uploaded artifact `17175728392`. It confirms the Qualcomm Linux 5.10 donor is only a partial match for the KGSL API: four required attributes (`DOMAIN_ATTR_SPLIT_TABLES`, `PROCID`, `TTBR0`, `CONTEXTIDR`) are absent even in the donor, and the target has no Qualcomm io-pgtable implementation. The donor provides fault flags, context-bank, LLC-NWA/upstream-hint, SCM aperture and qcom io-pgtable pieces, but further Beryllium-specific semantic porting is required.
 - Audit tool now also enumerates symbols missing from the donor itself; run #8 (`50185939485`) is queued for the revised coverage report.
+
+
+- Donor audit run #8 (`50185939485`) passed with artifact `17175513823`. Full compile-contract audit confirms 16 KGSL-required symbols absent from the target: 12 are available in the pinned Linux 5.10 donor, but four domain attributes (`SPLIT_TABLES`, `PROCID`, `TTBR0`, `CONTEXTIDR`) are absent from both donor and target. Target Qualcomm io-pgtable implementation is absent. The donor is a partial port base, not a complete drop-in.
+- This closes the donor inventory/audit workflow only. The actual provider/io-pgtable/SCM code port is still not implemented; the main kernel build has not passed and no recovery ZIP exists.
