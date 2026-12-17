@@ -119,3 +119,10 @@ Build #452 also confirms the pinned BakaSU Manual Hook tree compiles and the req
 - Fix: `.github/scripts/generate-beryllium-dtbs.py` now appends the same GPU/GMU/IOMMU overlay to the MP base DTS, keeps a clean template for derived profiles, and detects partial or modified overlays. The operation is idempotent and does not append the overlay twice on reruns.
 - Code commit: `e64d6524b058a60291cd2e8ae285a4caadc0984e`. Documentation checkpoint: `c7da0214f30573b85a7ad150a6feef00952aa647`.
 - Build #505 (`50162290271`) was started against the code correction; its result is pending. No DTB build, KGSL compile, recovery ZIP, or device boot is claimed by this source change alone.
+
+## KGSL compiler follow-up — legacy submit timestamp type (2026-12-17)
+
+- Build #505 reached KGSL compilation and failed in `kgsl_gmu_core.c` through `adreno_ringbuffer.h`: the donor's `struct adreno_submit_time` embeds `struct timespec utime`, incomplete in the pinned Linux 5.10 headers.
+- The field is a wall-clock sample filled through the `ktime_get_real_ts64()` API. The port now uses `struct timespec64` and explicitly includes `<linux/time64.h>` in the staged KGSL header. This is a semantic type conversion to the supported kernel time API, not a fake compatibility declaration.
+- The correction is in `.github/scripts/port-rebaseexp-kgsl-linux510.py`, commits `a3ac2cc` and `b277d69`. Build #511 (`50163892547`) is the first CI compile attempt containing this correction.
+- Pending gates: confirm the timestamp fix compiles; continue through all KGSL/SSR/PIL objects; verify all Beryllium DTBs including the installer-selected MP v2.1 DTB; create and integrity-check the recovery ZIP. Device boot/runtime is still unverified.
