@@ -48,3 +48,11 @@ Do not publish or label an artifact flash-ready while the KGSL-enabled build or 
 - Build run #499 / commit `ce30b17d39a2be37605a83e3e5320f7bb552df4b` completed with the same five KGSL bus API compile errors. The diagnostic log exposed the donor's full `set_ddr_qos()` sequence and confirmed the legacy event mutex plus direct devfreq bound writes.
 - KGSL port commit `2b30cc616da3c741b1a3a013647e7c44bb6a5312` adds a Linux 5.10 PM-QoS request-based DDR vote port, derives the maximum request from the devfreq OPP table, and adds the missing DDR FDT header include. This is a source-level compatibility attempt pending an actual compiler result; the current devfreq request-field and unit semantics still require CI confirmation.
 - Build run #500 / commit `2b30cc616da3c741b1a3a013647e7c44bb6a5312` was cancelled during host dependency setup while the separate backport-validation workflow was running. No compiler result or ZIP was produced. The build workflow concurrency key previously shared a group across workflows; commit `78732f1264fef070e7e21ee2d0774a042bbbb0ec` now includes the workflow name so patch validation cannot cancel a kernel build. A fresh build was triggered by that CI fix.
+
+
+## 2026-12-17 — MP v2.1 KGSL DTB selection correction
+
+- The recovery installer selects `sdm845-xiaomi-beryllium.dtb` for MP v2.1 (board ID 0x45 / decimal 69). The generated revision-specific DTS files already received the KGSL GPU/GMU/IOMMU overlay, but the MP default DTS did not. This left the installer's MP selection inconsistent with the KGSL-enabled kernel and with the build script's KGSL-DTB audit.
+- Commit `e64d6524b058a60291cd2e8ae285a4caadc0984e` updates `.github/scripts/generate-beryllium-dtbs.py` to add the same overlay to the MP default DTS, preserve an unmodified template for derived profiles, and reject a partial/modified pre-existing overlay. Generation is repeatable without duplicating the overlay.
+- Build run #505 (`50162290271`) was queued against this correction. The build and patch-validation jobs have not yet established DTB compilation, KGSL compilation, ZIP validity, or physical boot.
+- This closes the MP default-DTB overlay omission only. Board-specific electrical/pinctrl/panel deltas, KGSL firmware and runtime, and ROM 4.9 cross-version boot compatibility remain unverified.
