@@ -1,3 +1,4 @@
+- [Latest continuation — Build #367 passed; remaining release gates (2026-12-17 01:45 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0145.md)
 - [Latest continuation — FT5452 DT2W port staged (2026-12-17 01:12 UTC)](docs/bringup/CONTINUATION_STATUS_2026-12-17_0112.md)
 - [FocalTech FT5452/FT8719 donor audit (2026-12-17)](docs/bringup/FTS_FT5452_FT8719_DONOR_AUDIT_2026-12-17.md)
 - [BakaSU/ReSukiSU Manual Hook map and reference audit](docs/bringup/BAKASU_5_10_HOOK_MAP.md)
@@ -87,13 +88,13 @@ The ROM fstab requires EXT4/F2FS, VFAT firmware mounts, UFS 2.1, ICE-backed user
 
 ## Latest verified build checkpoint
 
-**Build #343 passed** on framework commit `b9fa7ddc837e8a5f0ce19983d10c55555b901c45`: [GitHub Actions run #343](https://github.com/synarwars/SynThink-5.10/actions/runs/49938424465). Patch validation #110 also passed: [run #110](https://github.com/synarwars/SynThink-5.10/actions/runs/49938409165).
+**Build #367 passed** on framework commit `8b58e621c43e59c833cbb3d8374172b25276fcc0`: [GitHub Actions run #367](https://github.com/synarwars/SynThink-5.10/actions/runs/49951276837). Patch Validation #134 also passed: [run #134](https://github.com/synarwars/SynThink-5.10/actions/runs/49951276898).
 
-The diagnostic artifact (ID `17064927557`, SHA-256 `98b853c3ff7f5f08bc8bf4067d06480e94ca4d5a8883ddb34bbf58e6a64416e0`) contains ARM64 `Image`, `vmlinux`, config, module inventories, compiler warning inventory, KGSL dependency audit, LZ4 call-site/API audits and the available Beryllium MP v2.1 DTB. The LZ4 kernel API structural guard passed; upstream LZ4 v1.10.0 has **not** been ported. Build #343 reports 313 compiler warnings (0 errors), 0 loadable modules and 707 built-in inventory entries.
+The diagnostic artifact (ID `17070625808`, SHA-256 `0a86e3713ebbdd8f269e8a47b66cd6c172a6f808bf3cfad80fbb3a1eaaab2e76`) contains ARM64 `Image`, `vmlinux`, config, module inventories, compiler warning inventory and the available Beryllium DTB. Build #367 reports 313 compiler warnings (0 errors), 0 loadable modules and 707 built-in inventory entries. FT5452/NVT/FT8719 patch validation and touch-wake structural audits passed. LZ4 v1.10.0 is **not** yet ported; the current LZ4 check validates existing kernel API contracts only.
 
-Only MP v2.1 DTB identity is currently available; four Beryllium board variants remain deferred. KGSL remains intentionally disabled pending the 12 missing external-header/API dependencies. This artifact is diagnostics, not a boot.img or recovery ZIP. No physical POCO F1 boot test is recorded, and Linux 5.10 does not automatically support arbitrary Linux 4.9 vendor modules.
+Only one Beryllium DTB target is available; four board variants remain deferred. The diagnostic artifact is not a boot.img or recovery ZIP. No physical POCO F1 boot test is recorded, and Linux 5.10 does not automatically support arbitrary Linux 4.9 vendor modules.
 
-See [the Build #343 continuation checkpoint](docs/bringup/CONTINUATION_STATUS_2026-12-17_0034.md) and [the whole-kernel integration master audit](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md) for the remaining gates.
+See [the Build #367 continuation checkpoint](docs/bringup/CONTINUATION_STATUS_2026-12-17_0145.md) and [the whole-kernel integration master audit](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md) for remaining gates.
 
 ## Hardware and release policy
 
