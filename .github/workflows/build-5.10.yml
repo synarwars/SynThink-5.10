@@ -62,7 +62,7 @@ jobs:
           bash -n .github/scripts/prepare-rebaseexp-kgsl-port.sh
           bash -n .github/scripts/stage-ssr-pil-framework.sh .github/scripts/stage-kgsl-compat-headers.sh
           python3 -m py_compile .github/scripts/apply-beryllium-wled.py .github/scripts/audit-kgsl-api-port.py .github/scripts/audit-beryllium-dtb-profiles.py .github/scripts/audit-beryllium-rom-memory-map.py .github/scripts/apply-beryllium-rom-memory-map.py .github/scripts/audit-kgsl-build-closure.py .github/scripts/audit-kgsl-dtb.py .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
-          python3 -m py_compile .github/scripts/apply-ebbg-ft8719-panel.py .github/scripts/generate-beryllium-dtbs.py
+          python3 -m py_compile .github/scripts/apply-ebbg-ft8719-panel.py .github/scripts/generate-beryllium-dtbs.py .github/scripts/port-rebaseexp-kgsl-linux510.py
 
       - name: Install host dependencies
         run: |
@@ -167,6 +167,11 @@ jobs:
           grep -Fq 'of_fdt_get_ddrtype' "$KERNEL_DIR/include/linux/of_fdt.h"
           grep -Fq '#include <linux/of_fdt.h>' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
           grep -Fq 'dev_pm_qos_update_request(&dev->user_min_freq_req' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
+          grep -Fq "struct timespec64 utime;" "$KERNEL_DIR/drivers/gpu/msm/adreno_ringbuffer.h"
+          ! grep -Fq "struct timespec utime;" "$KERNEL_DIR/drivers/gpu/msm/adreno_ringbuffer.h"
+          grep -Fq "ktime_get_real_ts64(&time->utime);" "$KERNEL_DIR/drivers/gpu/msm/adreno_ringbuffer.c"
+          ! grep -Fq "getnstimeofday(&time->utime);" "$KERNEL_DIR/drivers/gpu/msm/adreno_ringbuffer.c"
+          echo "PASS: KGSL profiling wall-clock timestamps use the Linux 5.10 timespec64 API."
           ! grep -Eq 'event_mutex_(lock|unlock)|dev->(min_freq|max_freq)' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
           export TOOLCHAIN_DIR="$GITHUB_WORKSPACE/.toolchains/neutron-clang"
           export TOOLCHAIN_BIN="$(find -L "$TOOLCHAIN_DIR" -maxdepth 5 -type f -name clang -perm /111 -print -quit | xargs dirname)"
