@@ -263,6 +263,10 @@ echo "KVM CLIDR descriptor initialization patch verified."
 # Enforce the NVT, FT8719 and FT5452 wake protocol separation before Kconfig/build.
 python3 "$SCRIPT_DIR/audit-touch-wake.py" "$KERNEL_DIR"
 
+# Stage the EBBG FT8719 DSI panel driver as a separate build capability.
+# Its EBBG DTS profile remains a separate bring-up gate; generic Tianma stays selected.
+python3 "$SCRIPT_DIR/apply-ebbg-ft8719-panel.py" "$KERNEL_DIR"
+
 test "$(sed -n 's/^VERSION = //p' Makefile)" = "5"
 test "$(sed -n 's/^PATCHLEVEL = //p' Makefile)" = "10"
 test -s arch/arm64/configs/beryllium_defconfig
@@ -313,6 +317,10 @@ MAKE_ARGS=(
 )
 
 make "${MAKE_ARGS[@]}" beryllium_defconfig
+grep -qx "CONFIG_DRM_PANEL_EBBG_FT8719=y" "$OUT_DIR/.config" || {
+  echo "ERROR: EBBG FT8719 panel driver was not selected by beryllium_defconfig" >&2
+  exit 1
+}
 
 # Prefer the downstream KGSL stack for Adreno 630 when the selected kernel
 # source actually contains the driver. The current upstream-derived base may
@@ -498,6 +506,7 @@ BUILTIN_COUNT="$(wc -l < "$OUT_DIR/dist/modules.builtin" | tr -d ' ')"
 printf '%s\n' "$BUILTIN_COUNT" > "$OUT_DIR/dist/modules.builtin.count"
 grep -Fq 'drivers/input/touchscreen/nt36xxx' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/input/touchscreen/edt-ft5x06' "$OUT_DIR/dist/modules.builtin"
+grep -Fq 'drivers/gpu/drm/panel/panel-ebbg-ft8719' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/thermal/qcom/qcom-spmi-temp-alarm' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
