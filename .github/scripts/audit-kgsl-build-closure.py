@@ -58,7 +58,7 @@ def main() -> int:
     pil_config = "MSM_PIL" in declared
     config_file = root / "out/.config"
     config_text = config_file.read_text(errors="replace") if config_file.is_file() else ""
-    kgsl_config_match = re.search(r"^CONFIG_QCOM_KGSL=(\\w+)$", config_text, re.M)
+    kgsl_config_match = re.search(r"^CONFIG_QCOM_KGSL=(\w+)$", config_text, re.M)
     kgsl_config = kgsl_config_match.group(1) if kgsl_config_match else "unset"
 
     makefiles = sorted(donor.rglob("Makefile")) + sorted(donor.rglob("Kbuild"))
