@@ -106,3 +106,12 @@ The pinned tag `Baka-SU/BakaSU v4.2.0-rc3` still identifies its source documenta
 For this POCO F1 custom/non-GKI 5.10 build, retain the pinned BakaSU/ReSukiSU Manual Hook path. Do not enable Tracepoint or SUSFS merely because the kernel version is 5.10. Manual-hook compilation and textual checker success are not root runtime proof; test installation, root grant/revoke, SELinux enforcing, reboot and suspend/resume on the device. Magisk remains a separate boot-image/ramdisk compatibility path.
 
 Reference: https://github.com/Baka-SU/BakaSU/tree/v4.2.0-rc3/docs
+
+
+## Root integration recheck — build #451 (2026-12-17)
+
+- Correction to the older historical status above: the current build script now links pinned BakaSU/ReSukiSU v4.2.0-rc3 and applies the Manual Hook call-site transformer before compiling.
+- Build #451 passed with `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, and the required automatic hook config options. Tracepoint and SUSFS remain disabled.
+- The user's supplied BakaSU compare from `1bb23a2` to `8b98ae9` changes only `scripts/ksubot.py` Telegram formatting; it does not change kernel integration code. The Manager-debug ZIP is userspace, not a kernel component.
+- Magisk is still not an integrated kernel root feature: it patches the boot ramdisk/image and must preserve the ArrowOS boot header, ramdisk and AVB contract. No Magisk installer or physical root test has passed.
+- Runtime acceptance remains open: boot, manager handshake, root grant/revoke, SELinux enforcing, module handling, reboot, suspend/resume and coexistence policy on the POCO F1.
