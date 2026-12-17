@@ -84,7 +84,9 @@ def main() -> int:
     )
     driver = replace_once(
         driver,
-        "\tstruct input_dev *input;\n",
+        "struct edt_ft5x06_ts_data {\n\tstruct i2c_client *client;\n\tstruct input_dev *input;\n",
+        "struct edt_ft5x06_ts_data {\n"
+        "\tstruct i2c_client *client;\n"
         "\tstruct input_dev *input;\n"
         "\tstruct input_dev *gesture_input;\n",
         "gesture input device field",
@@ -98,7 +100,8 @@ def main() -> int:
     )
     driver = replace_once(
         driver,
-        "\tint max_support_points;\n",
+        "\tint report_rate;\n\tint max_support_points;\n",
+        "\tint report_rate;\n"
         "\tint max_support_points;\n"
         "\tunsigned int gesture_code[ARRAY_SIZE(edt_ft5x06_gestures)];\n"
         "\tu8 gesture_mask;\n",
