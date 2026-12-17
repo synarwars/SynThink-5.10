@@ -1,20 +1,25 @@
 # SynThink 5.10 system integration master audit
 
-Updated: 2026-12-15  
+Updated: 2026-12-17 01:55 UTC  
 Target: POCO F1 / Beryllium, ArrowOS 13, vendor kernel ABI baseline Linux 4.9.337.  
-Kernel source: `pundiramit/linux`, branch `beryllium-android-5.10`, currently based on Linux 5.10.3.  
-Packaging: `Image.gz` intentionally deferred.
+Kernel source: `pundiramit/linux`, branch `beryllium-android-5.10`, based on Linux 5.10.3.  
+Packaging: `Image.gz`, boot.img and flashable ZIP remain deferred.
 
-## Latest verified build checkpoint — 2026-12-16 23:40 UTC
+## Latest verified build checkpoint — 2026-12-17 01:45 UTC
 
-- Build #339 succeeded: https://github.com/synarwars/SynThink-5.10/actions/runs/49930819156
-- Beryllium patch validation #107 succeeded: https://github.com/synarwars/SynThink-5.10/actions/runs/49930830835
-- Diagnostic artifact ID: `17061810710`; archive SHA-256: `2cbea6d8e40e94b50e004c3b3245a3c0451ba88070d0660f7d0111d6d277c2d9`.
-- Artifact contains AArch64 `Image`, `vmlinux`, config, MP v2.1 DTB, built-in/module inventories, LZ4 callsite inventory and audits. Kernel source commit: `8675b51ec28a3feafed4e230dd9f62f11b3d8903`.
-- Actual artifact DTB identity: board-id `[45 0]`, msm-id `[141 20001]`. Four other Beryllium board variants remain deferred.
-- Modules: 0 loadable; 707 built-in inventory entries. Compiler audit: 313 warning lines, 0 errors; 241 warnings are in the initialization/uninitialized-state review bucket.
-- KGSL remains disabled: 12 external headers/dependencies are unresolved; no KGSL runtime support is claimed. BakaSU Manual Hook config is enabled and compiled, but runtime root behavior is untested.
-- This remains a compile artifact, not an Android boot image or recovery ZIP. No physical POCO F1 boot or subsystem test has been performed.
+- Build #367 succeeded: https://github.com/synarwars/SynThink-5.10/actions/runs/49951276837
+- Patch Validation #134 succeeded: https://github.com/synarwars/SynThink-5.10/actions/runs/49951276898
+- Framework commit: `8b58e621c43e59c833cbb3d8374172b25276fcc0`.
+- Diagnostic artifact ID `17070625808`, archive SHA-256 `0a86e3713ebbdd8f269e8a47b66cd6c172a6f808bf3cfad80fbb3a1eaaab2e76`.
+- ARM64 `Image`, `vmlinux`, config and Beryllium DTB were produced; checksums passed.
+- 313 compiler warnings, 0 errors; 707 built-in inventory entries, 0 loadable modules.
+- FT5452/NVT/FT8719 patch application and structural touch-wake checks passed. Hardware gesture operation and exact panel-specific DT selection remain unverified.
+- LZ4 v1.10.0 is not integrated; only existing Linux kernel LZ4 API contract checks passed.
+- Only one Beryllium DTB target is present; four variants remain deferred. No physical boot test has been performed.
+- KGSL/Adreno 630, camera/ISP, VIDC, charging/USB-PD, Magisk ramdisk, BakaSU runtime, and vendor 4.9 ABI reconciliation remain release blockers.
+- This artifact is diagnostics, not boot.img or a recovery ZIP.
+
+See [Build #367 continuation](CONTINUATION_STATUS_2026-12-17_0145.md) and [boot-image ledger](../boot-image/DEVELOPMENT_LEDGER_2026-12-16.md).
 
 ## Project acceptance rule
 
