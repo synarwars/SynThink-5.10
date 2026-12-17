@@ -114,3 +114,21 @@ All five FDTs contain 2,881 nodes. Relative to MP v2.1 (DTB 03), P2 v2.1, P1 v2.
 The binary audit also confirms that every one of these five 4.9 DTBs contains both `novatek,NVT-ts` and `focaltech,focal` nodes. NVT explicitly reports `status = "ok"`; FocalTech has no status property (which DeviceTree treats as enabled by default). Both nodes reference the shared reset/IRQ GPIO lines with different polarity metadata. The source image therefore does not itself establish a safe single-controller selection. The 5.10 port must identify the physical panel/controller and implement a deliberate mutually-exclusive selection or a proven safe probe policy before enabling either controller; do not copy both enabled nodes blindly.
 
 **Packaging implication:** the working 4.9 image's DTBs are appended after the gzip stream inside the boot kernel payload. The 5.10 deliverable must therefore be a verified gzip kernel plus the complete, correctly ordered five-variant 5.10 FDT set (or a device-specific single FDT chosen from verified hardware identity). The existing `Image.gz` alone is not the final `Image.gz-dtb` payload. A repack/parse round-trip must preserve the original header, ramdisk, cmdline and AVB/vbmeta behavior before generating a recovery ZIP.
+
+
+## ROM 4.9 versus current 5.10 config gates
+
+The extracted `boot-4.9-gua` config shows:
+- `CONFIG_QCOM_KGSL=y`, `CONFIG_QCOM_KGSL_IOMMU=y`;
+- `CONFIG_ION=y`, `CONFIG_ION_MSM=y`;
+- `CONFIG_DRM_MSM=y`;
+- `CONFIG_SCSI_UFS_QCOM_ICE=y`, `CONFIG_CRYPTO_DEV_QCOM_ICE=y`;
+- `CONFIG_ZRAM=y` (writeback disabled in that 4.9 config).
+
+The Build #380 Linux 5.10 config shows:
+- `CONFIG_QCOM_KGSL` disabled, while `CONFIG_DRM_MSM=y`;
+- generic `CONFIG_ION=y` and `CONFIG_ION_SYSTEM_HEAP=y`, but no `CONFIG_ION_MSM`;
+- `CONFIG_SCSI_UFS_CRYPTO=y`, which builds the 5.10 `ufs-qcom-ice.o` path, and the SDM845 SoC DTS provides the UFS ICE register resource (`reg-names = "std", "ice"`);
+- `CONFIG_ZRAM_WRITEBACK=y`.
+
+Therefore UFS inline crypto has a 5.10 implementation/config/resource path and should be runtime-tested rather than marked absent. The major GPU compatibility gap remains KGSL + Qualcomm ION ABI/heaps: generic ION/system heap is not automatically equivalent to the ROM's `ION_MSM` behavior. Preserve and validate the legacy KGSL/ION userspace ABI before enabling the vendor graphics stack.
