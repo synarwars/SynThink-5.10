@@ -40,7 +40,7 @@ def main() -> int:
             object_refs.setdefault(obj, set()).add(str(makefile.relative_to(root)))
     missing_objects = []
     for obj, sources in sorted(object_refs.items()):
-        if not any((Path(sources[0]).parent / (obj + suffix)).is_file() for suffix in (".c", ".S")):
+        if not any((root / Path(sources[0]).parent / (obj + suffix)).is_file() for suffix in (".c", ".S")):
             missing_objects.append((obj, sorted(sources)))
     lines = [
         "# KGSL Kconfig/Kbuild dependency closure audit",
