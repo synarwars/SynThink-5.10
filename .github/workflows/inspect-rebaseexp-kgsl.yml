@@ -30,12 +30,12 @@ jobs:
           sha256sum rebaseexp.zip | tee rebaseexp-sha256.txt
           mkdir donor
           unzip -q rebaseexp.zip -d donor
-          test -d donor/drivers/gpu/msm
-          find donor/drivers/gpu/msm -type f -print | sort > kgsl-source-inventory.txt
+          test -d donor/gpu-msm
+          find donor/gpu-msm -type f -print | sort > kgsl-source-inventory.txt
           test -s kgsl-source-inventory.txt
-          grep -R -n -E 'subsystem_get|qcom,kgsl-3d0|qcom,kgsl-iommu|kgsl_3d0_reg_memory|adreno_smmu|qcom,gmu|a630_zap|qcom,kgsl-hyp' donor/drivers/gpu/msm \
+          grep -R -n -E 'subsystem_get|qcom,kgsl-3d0|qcom,kgsl-iommu|kgsl_3d0_reg_memory|adreno_smmu|qcom,gmu|a630_zap|qcom,kgsl-hyp' donor/gpu-msm \
             > kgsl-dtb-api-crossrefs.txt || true
-          tar -czf rebaseexp-kgsl-source.tar.gz -C donor drivers/gpu/msm
+          tar -czf rebaseexp-kgsl-source.tar.gz -C donor gpu-msm
           test -s rebaseexp-kgsl-source.tar.gz
           {
             echo "## rebaseexp KGSL source export"
