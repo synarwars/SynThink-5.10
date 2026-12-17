@@ -2,7 +2,7 @@
 ## AnyKernel3 installer. Writes only the A-only boot partition.
 
 properties() { '
-kernel.string=SynThink 5.10 for POCO F1
+kernel.string=SynThinkV1 for POCO F1
 do.devicecheck=1
 do.modules=0
 do.systemless=1
