@@ -75,3 +75,23 @@ The legacy ROM DTB metadata shows both controller nodes refer to the same physic
 - FocalTech reset GPIO 32 flags 1; IRQ GPIO 31 flags 2.
 
 The reset polarity differs, and both nodes claim the same GPIO lines. Do not activate both NVT and FTS in one panel DTB. Build distinct Tianma/NVT and EBBG/FT8719 device-tree profiles (or prove a safe mutually-exclusive selection mechanism). A generic `focaltech,focal` node is not sufficient to identify FT5452 versus FT8719.
+
+
+## Linux 5.10 driver contract recheck
+
+Build #380's resolved config differs from the stock ROM config and must be tracked explicitly:
+- SynThink #380 has `CONFIG_TOUCHSCREEN_NT36XXX=y` and `CONFIG_TOUCHSCREEN_EDT_FT5X06=y`.
+- The SynThink config does not enable the ROM's separate custom `CONFIG_TOUCHSCREEN_FTS` driver. The EDT driver is a different driver family; it must not be treated as a drop-in match for legacy `focaltech,focal` without a validated compatible/property translation.
+- The SynThink build script currently adds explicit EDT match data for `focaltech,ft5452` and `focaltech,ft8719`, optional IOVCC power sequencing, and an FT8719-only gesture implementation. These are source/build integrations, not proof that the ROM's generic FTS node probes or that the actual panel is FT8719.
+
+Upstream driver/device-tree evidence narrows the hardware mapping:
+- The upstream EDT patch adds FT5452 (5 contacts) and FT8719 (10 contacts). Its cover letter identifies FT8719 as the Poco F1 EBBG variant and FT5452 as the Shift6mq controller, not the default Poco F1 panel: https://lkml.iu.edu/hypermail/linux/kernel/2405.2/04443.html and https://lkml.iu.edu/hypermail/linux/kernel/2405.2/04444.html
+- The reviewed Poco F1 DT series identifies Novatek NT36672A with Tianma and FocalTech FT8719 with EBBG. It also states FT8719 is integrated with the EBBG panel and should be power-sequenced through the `panel` phandle. The two variants are represented as separate Tianma and EBBG DTS profiles, with shared QUP/GPI-DMA/pinctrl support: https://lore-kernel.gnuweeb.org/lkml/lrgjgfupvtceac54tag7rn2hgglgaogic2n33q6vshbvv5exgq%40eqefsbvvdkdz/T/
+- The upstream Tianma profile binds `novatek,nt36672a-ts` to `display_panel`; the EBBG profile binds `focaltech,ft8719` to `display_panel`. This is a safer reference than copying the ROM's generic vendor node verbatim.
+
+Required follow-up before enabling touch wake in a release DTB:
+1. Preserve generic MP v2.1 as wake-disabled until panel identity is resolved.
+2. Create panel-specific Tianma/NVT and EBBG/FT8719 DTS variants using the upstream panel-link/power sequencing design adapted to Linux 5.10.
+3. Port or translate the legacy `novatek,NVT-ts` and `focaltech,focal` properties only if retaining the stock ROM nodes; verify all regulator names, GPIO polarities, IRQ trigger, I2C controller and firmware paths.
+4. Keep FT5452 generic EDT match/gesture support as an optional driver capability only; do not attach it to a Beryllium DTB without hardware evidence.
+5. Run DT schema checks, compile all five board-ID variants, then verify NVT/FTS mutual exclusion and panel power sequencing. Physical touch and suspend/resume tests remain mandatory.
