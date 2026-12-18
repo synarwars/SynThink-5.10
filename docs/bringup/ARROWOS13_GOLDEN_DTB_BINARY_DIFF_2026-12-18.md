@@ -43,3 +43,16 @@ Do not flash/promote the current ZIP as a boot-safe release. The next DTB phase 
 5. Rebuild and validate all supported board profiles before packaging; hardware boot and runtime tests remain mandatory.
 
 The current comparison does not assert that the full Linux 4.9 downstream DTB should be reused unchanged by Linux 5.10. It demonstrates that the current candidate DTBs are not yet proven equivalent to the ROM hardware description.
+
+## Pinned Linux 4.9 DTS source donor for semantic porting
+
+A source-level Beryllium reference is available at:
+
+- Repository: https://github.com/Kaiyaa77Ar/aozora_kernel_beryllium
+- Commit: `49ad7e7fe816d44bc99f6cacd21c142e79e04e66` (Linux 4.9.337 device reference).
+- Board files: `beryllium-mp-v2.1.dts`, `beryllium-p0-v2.dts`, `beryllium-p0-v2.1.dts`, `beryllium-p1-v2.1.dts`, `beryllium-p2-v2.1.dts`.
+- Board include chain: `beryllium-p0.dtsi` → `beryllium-p1.dtsi` → `beryllium-p2.dtsi` → `beryllium-mp.dtsi`; matching board pinctrl include chain is also separate.
+- Shared source includes `sdm845-v2.dtsi` / `sdm845-v2.1.dtsi`, `sdm845-pmic-overlay.dtsi`, `sdm845-pinctrl-overlay.dtsi`, `sdm845-sde-display.dtsi`, `sdm845-xiaomi-common.dtsi`, `beryllium-audio-overlay.dtsi`, and camera-sensor DTS files.
+
+The donor is a source reference, not a drop-in Linux 5.10 DTS replacement. Its downstream nodes, macros, clock/pinctrl bindings and driver contracts must be mapped to the pinned 5.10 tree and its actual drivers. Preserve the exact ROM golden FDT as the acceptance reference; do not copy the entire 4.9 source unchanged and assume it is valid for 5.10.
+
