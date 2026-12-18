@@ -74,3 +74,20 @@ No release is marked flash-safe or boot-tested.
 The user-provided BakaSU comparison `1bb23a222b05...8b98ae9133db` contains one commit (`8b98ae9133db451b18069e162fd888742f7d2dd3`) changing only `scripts/ksubot.py` Telegram rich-message formatting. It does not change kernel hooks, Kbuild integration, or the manager APK, so it is not a kernel feature patch. The kernel build currently pins BakaSU tag `v4.2.0-rc3` at `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb`; manager APK delivery and runtime root verification remain separate and unverified.
 
 LZ4 v1.10.0 is currently fetched/audited for kernel call-site and ABI impact only. It has **not** been backported into the kernel source. A source replacement is not safe until the kernel's in-tree LZ4 interfaces, HC paths, PREBOOT consumers, allocation sizing, and boot-time decompressor compatibility are ported and tested together.
+
+
+## Continuation update — 2026-12-18 03:14 UTC
+
+Latest workflow: [Build #539](https://github.com/synarwars/SynThink-5.10/actions/runs/50213684499), commit `929c8365fa03419ad7271f23a5189cc2e2d60d23`.
+
+- Pinned Linux 5.10 source checkout, Neutron Clang setup, LZ4 v1.10.0 fetch/API audit, and Qualcomm SSR/PIL donor staging passed.
+- Original KGSL lane failed in `drivers/gpu/msm/kgsl_iommu.c` on missing Qualcomm IOMMU fault flags/domain attributes and `qcom_scm_kgsl_set_smmu_aperture()`. This is a semantic provider integration blocker; no empty stubs or guessed enum aliases are acceptable.
+- The isolated RebaseEXP KGSL lane was still compiling at checkpoint time. Its result is pending; no success or package is claimed.
+- Kernel verification and AnyKernel3 assembly were skipped in #539 because the original KGSL lane failed.
+- A previous #527 candidate ZIP passed ZIP integrity and embedded payload SHA-256 checks, but is not promoted: its P2 DTB selector/payload mapping predates the verified 0x3e correction.
+- NVT/FT5452/FT8719 source paths remain static-only. Legacy ROM compatible/firmware mapping, exact panel identification and physical DT2W suspend/resume remain open.
+- BakaSU hooks are staged, but Magisk/BakaSU runtime root compatibility is unverified. LZ4 v1.10.0 remains audit-only, not backported.
+- Camera/ISP/VIDC, display panel, USB/OTG, charging/PMIC, CPU/devfreq, thermal, memory management, and physical Linux 4.9 ROM boot remain unverified.
+- No recovery ZIP is currently certified safe, stable, bug-free, or boot-tested.
+
+See [the detailed continuation checkpoint](docs/bringup/CONTINUATION_CHECKPOINT_2026-12-18_0314.md) for evidence, artifact checksum, and remaining gates.
