@@ -72,9 +72,11 @@ cat Image.gz "$selected_dtb" > Image.gz-dtb || exit 1
 [ -s Image.gz-dtb ] || exit 1
 echo "Selected Beryllium DTB: $selected_dtb (board=$board_id msm_rev=$msm_rev)"
 
-is_slot_device=0;
-ramdisk_compression=auto;
-patch_vbmeta_flag=auto;
+# AnyKernel3 core uses uppercase global variables. Lowercase names are ignored.
+BLOCK="$block";
+IS_SLOT_DEVICE=0;
+RAMDISK_COMPRESSION=auto;
+PATCH_VBMETA_FLAG=auto;
 
 . tools/ak3-core.sh;
 
