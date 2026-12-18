@@ -1,3 +1,18 @@
+## Superseding checkpoint — Build #524 and #525 gate (2026-12-18)
+
+- Build #524 package validation PASS; recovery ZIP SHA256: `3b98ac2967be3d32980b3615d2d366ace2633e4890b62deee60fbc8c6f5e807a`. This is not a physical boot certification.
+- Build #525 adds a static AnyKernel selector gate for all six board/MSM tuples and verifies all six selected DTB filenames are present in the recovery payload. Kernel workflow #525 and patch validation #244 were queued at checkpoint; results must be checked separately.
+- New gate: `.github/scripts/audit-anykernel-dtb-selector.py`; integrated in recovery packaging step.
+- Current detailed checkpoint: [CONTINUATION_BUILD525_2026-12-18.md](CONTINUATION_BUILD525_2026-12-18.md).
+- Stable kernel remains KGSL-off; experimental RebaseExp KGSL is blocked on SMMU/IOMMU and SCM API porting. No Adreno 630 runtime certification.
+- The DTB selector proves identity-to-filename routing only. It does not resolve the known identity-only hardware-profile issue or substitute for comparison against all ROM golden FDTs.
+- NVT/FT8719/FT5452 source-level gesture checks remain conditional and generic DTS wake remains disabled. Legacy ROM compatible mapping, firmware and panel wiring remain unresolved.
+- BakaSU Manual Hook source/build checks passed historically; Magisk/BakaSU runtime root, exact boot/ramdisk integration and SELinux lifecycle are not device-tested.
+- ArrowOS 13 Linux 4.9.337 compatibility remains unproven until exact boot image/DTB/DTBO/vendor ABI reconciliation and physical boot/runtime tests.
+- Do not claim bug-free, safe-to-flash, universal board support or working KGSL/root from CI alone.
+
+---
+
 # SynThink 5.10 system integration master audit
 
 ## Latest verified checkpoint — Build #388 (2026-12-17 03:25 UTC)
