@@ -419,8 +419,16 @@ jobs:
           export JOBS=2
           export KGSL_EXPERIMENTAL=1
           mkdir -p "$OUT_DIR/dist"
-          if ! bash .github/scripts/build-beryllium.sh 2>&1 | tee kgsl-experimental-build.log; then
-            echo "BUILD_FAILED: experimental build pipeline stopped before producing a validated kernel; inspect kgsl-experimental-build.log. No experimental ZIP emitted." | tee kgsl-experimental-status.txt
+          bash .github/scripts/build-beryllium.sh 2>&1 | tee kgsl-experimental-build.log
+          build_status=${PIPESTATUS[0]}
+          python3 "$GITHUB_WORKSPACE/.github/scripts/compare-rebaseexp-kgsl.py" "$REBASEEXP_ARCHIVE" "$KERNEL_DIR" | tee rebaseexp-source-postbuild-parity.txt
+          parity_status=${PIPESTATUS[0]}
+          if [[ "$parity_status" -ne 0 ]]; then
+            echo "SOURCE_INTEGRITY_FAILED: RebaseEXP donor source changed during build; refusing to package." | tee kgsl-experimental-status.txt
+            exit 1
+          fi
+          if [[ "$build_status" -ne 0 ]]; then
+            echo "BUILD_FAILED: unchanged RebaseEXP KGSL source did not compile; no experimental ZIP emitted." | tee kgsl-experimental-status.txt
             exit 1
           fi
           gzip -n -9 -c "$OUT_DIR/arch/arm64/boot/Image" > "$OUT_DIR/arch/arm64/boot/Image.gz"
@@ -437,7 +445,6 @@ jobs:
           cp packaging/anykernel3/anykernel.sh "$EXP_DIR/anykernel.sh"
           cp packaging/anykernel3/banner "$EXP_DIR/banner"
           cp packaging/anykernel3/kernel_name "$EXP_DIR/kernel_name"
-          python3 "$GITHUB_WORKSPACE/.github/scripts/compare-rebaseexp-kgsl.py" "$REBASEEXP_ARCHIVE" "$KERNEL_DIR" | tee rebaseexp-source-postbuild-parity.txt
           cp "$OUT_DIR/arch/arm64/boot/Image.gz" "$EXP_DIR/Image.gz"
           for dtb in sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb; do
             test -s "$OUT_DIR/dist/$dtb"
@@ -446,7 +453,7 @@ jobs:
           (cd "$EXP_DIR" && sha256sum Image.gz sdm845-xiaomi-beryllium*.dtb > payload-SHA256SUMS)
           bash -n "$EXP_DIR/anykernel.sh"
           python3 .github/scripts/audit-anykernel-dtb-selector.py "$EXP_DIR/anykernel.sh" --payload-dir "$EXP_DIR"
-          printf '%s\\n' "RebaseEXP KGSL source preserved byte-for-byte; recovery ZIP compile-tested only; runtime/boot remain unvalidated." > "$EXP_DIR/REBASEEXP-KGSL-README.txt"
+          echo "RebaseEXP KGSL source preserved byte-for-byte; recovery ZIP compile-tested only; runtime/boot remain unvalidated." > "$EXP_DIR/REBASEEXP-KGSL-README.txt"
           (cd "$EXP_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-RebaseEXP-KGSL-AnyKernel3.zip" . -x '.git/*' 'README.md' '*placeholder*')
           unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-RebaseEXP-KGSL-AnyKernel3.zip"
           echo "BUILD_PASSED: unchanged RebaseEXP KGSL built into vmlinux; runtime/boot still unvalidated." | tee kgsl-experimental-status.txt
