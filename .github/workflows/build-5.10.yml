@@ -400,7 +400,7 @@ jobs:
           echo "- Flashing remains device-test gated; no physical boot is inferred from ZIP validation." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build isolated rebaseexp KGSL experimental variant
-        if: success()
+        if: always()
         run: |
           set -uo pipefail
           # Build from a pristine source checkout: the stable build applies
