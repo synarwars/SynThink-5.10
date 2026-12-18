@@ -1,3 +1,4 @@
+- [ArrowOS golden-DTB binary diff — boot compatibility blocker (2026-12-18)](docs/bringup/ARROWOS13_GOLDEN_DTB_BINARY_DIFF_2026-12-18.md)
 - [Build #525 continuation — selector audit and release gates (2026-12-18)](docs/bringup/CONTINUATION_BUILD525_2026-12-18.md)
 - [Whole-kernel integration master audit — superseding checkpoint](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md)
 - [DTB + KGSL continuation checkpoint — 2026-12-17 15:2x UTC](docs/bringup/DTB_KGSL_CONTINUATION_2026-12-17_152x.md)\n- [Build #383 warning cleanup result and remaining deliverables (2026-12-17)](docs/bringup/BUILD_383_WARNING_CLEANUP_RESULT_2026-12-17.md)
