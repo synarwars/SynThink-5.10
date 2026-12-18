@@ -50,3 +50,21 @@ The user-supplied `rebaseexp.zip` donor source must remain byte-for-byte unchang
 ## Release rule
 
 Do not label any ZIP stable, safe, or boot-tested until the exact ZIP passes archive/install-script checks and is successfully booted and exercised on the target POCO F1. Keep original KGSL and RebaseEXP packages separate, with separate checksums and source-parity evidence.
+
+## Latest verification — run #538 (commit 715ec5a)
+
+Run: https://github.com/synarwars/SynThink-5.10/actions/runs/50211706097
+
+- The original KGSL lane still fails in `kgsl_iommu.c` on missing Qualcomm IOMMU fault flags/domain attributes and the missing KGSL SCM aperture API. No ZIP is valid from this run.
+- The build log also contains a DSI panel `reg_format` / `avoid_default_addr_size` warning that the current gate rejects. This must be resolved at the exact child-node bus declaration and checked against every emitted DTB; do not suppress the warning.
+- The untouched RebaseEXP lane now runs independently, and its first blocker is a missing external UAPI header: `uapi/linux/msm_ion.h`. The donor files under `drivers/gpu/msm` were not modified.
+- Commit `929c8365fa03419ad7271f23a5189cc2e2d60d23` adds a header-only staging step from the pinned donor framework for RebaseEXP. It copies only external include files and does not call the KGSL port script or modify the RebaseEXP driver source. A new Actions run is expected from this push; its result has not yet been verified.
+
+## Current hard blockers
+1. Original KGSL Linux 5.10 IOMMU/SCM semantic port.
+2. DSI panel child address/size warning in the DT build log.
+3. RebaseEXP compile after external UAPI headers are staged; any further API mismatch must remain unpatched in donor source.
+4. Full AnyKernel3 ZIP creation, installer validation, checksum verification and device boot validation.
+5. Device-specific confirmation of NVT/FTS panel revision, gesture suspend/resume, camera, display, USB, charging, thermal, CPU/GPU and memory behavior.
+
+No release is marked flash-safe or boot-tested.
