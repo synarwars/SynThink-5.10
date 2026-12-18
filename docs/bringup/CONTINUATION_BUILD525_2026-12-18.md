@@ -28,3 +28,23 @@
 
 ## Release policy
 No bug-free, boot-safe, universal-board or working-root claim from static checks. Stable package can only be promoted after golden DTB/boot-image reconciliation and physical Beryllium recovery boot, then camera, graphics, charging, data, thermal and suspend stress tests. Keep experimental KGSL ZIP separate from stable.
+
+## Follow-up CI correction
+
+- Build #526 failed before kernel checkout because the selector-audit command was accidentally inserted into the early patch-validation step, where `PKG_DIR` is not defined. No kernel compile occurred.
+- The workflow was corrected in commit `5bb41f4d7b220c1f91fc61ae5a3500cb191ac7ba`: syntax-check the Python script early, execute it only after the AnyKernel payload directory exists.
+- Patch Validation #244 passed: https://github.com/synarwars/SynThink-5.10/actions/runs/50196154203
+- Build #527 is compiling from the corrected workflow: https://github.com/synarwars/SynThink-5.10/actions/runs/50196258405. Final result and package audit remain pending.
+
+## Direct golden-DTB binary comparison — new blocker
+
+The ROM audit artifact was downloaded and its Beryllium FDTs decoded. Build #524 candidate DTBs are ~93 KB / 838 nodes / ~3,088 properties; ArrowOS golden FDTs are ~478 KB / 3,273 nodes / ~15,466 properties. The unique compatible inventory is 158 versus 319, with 278 golden compatibles absent from the candidate. Examples include legacy NVT/FTS, camera/ISP/CSID/CSIPHY/CCI, ADSP/CDSP and peripheral contracts.
+
+Both ArrowOS 13 `boot.img` and alternate `boot-4.9-gua.img` P2 v2.1 golden FDTs decode to board-id 0x3e (62), MSM ID 321/0x20001. The existing source generator's claim that ArrowOS P2 uses 0x44 (68) is contradicted by both inspected binaries. The 0x44 profile has no matching P2 golden in either inspected image. Correct the generator, matrix, selector and package to use the exact target identity before promoting a new package.
+
+Pinned Linux 4.9 DTS donor source for the port is `Kaiyaa77Ar/aozora_kernel_beryllium@49ad7e7fe816d44bc99f6cacd21c142e79e04e66`; its Beryllium board files and include chain are recorded in [the golden-DTB diff report](ARROWOS13_GOLDEN_DTB_BINARY_DIFF_2026-12-18.md).
+
+## Resolved config cross-check
+
+Build #524 resolved config has DRM MSM enabled but KGSL off; QCOM VENUS/VIDC off; QPNP FG Gen3, SMB2, QNovo and Qualcomm PMIC Type-C charger drivers absent/off. UFS QCOM, inline encryption, fs encryption, ZRAM/writeback, PSI, memcg, BFQ, UCLAMP, schedutil, thermal core and QCOM TSENS are enabled at config level. BakaSU KSU/manual hooks are enabled, but runtime root is not tested. This means graphics HAL, camera/video and charging are still incomplete even though the stable kernel compiles.
+
