@@ -420,6 +420,14 @@ jobs:
             -o "$GITHUB_WORKSPACE/rebaseexp.zip"
           sha256sum "$GITHUB_WORKSPACE/rebaseexp.zip" | tee rebaseexp-source-SHA256.txt
           bash "$GITHUB_WORKSPACE/.github/scripts/prepare-rebaseexp-kgsl-port.sh" "$GITHUB_WORKSPACE/rebaseexp.zip" "$KERNEL_DIR"
+          # Stage only external UAPI headers required by the untouched donor.
+          # Do not invoke compatibility porting or edit anything under drivers/gpu/msm.
+          for rel in include/uapi/linux/msm_ion.h include/uapi/linux/msm_ion_ids.h include/uapi/linux/msm_kgsl.h include/linux/msm_kgsl.h include/linux/qtee_shmbridge.h include/linux/clk/qcom.h include/soc/qcom/minidump.h include/soc/qcom/msm_performance.h include/dt-bindings/regulator/qcom,rpmh-regulator-levels.h; do
+            test -s "$GITHUB_WORKSPACE/ssr-pil-donor/$rel"
+            mkdir -p "$KERNEL_DIR/$(dirname "$rel")"
+            cp "$GITHUB_WORKSPACE/ssr-pil-donor/$rel" "$KERNEL_DIR/$rel"
+          done
+          test -s "$KERNEL_DIR/include/uapi/linux/msm_ion.h"
           export REBASEEXP_ARCHIVE="$GITHUB_WORKSPACE/rebaseexp.zip"
           export KGSL_PRESERVE_DONOR=1
           export TOOLCHAIN_DIR="$GITHUB_WORKSPACE/.toolchains/neutron-clang"
