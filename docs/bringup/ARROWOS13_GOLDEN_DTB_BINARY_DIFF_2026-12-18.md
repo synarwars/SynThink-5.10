@@ -56,3 +56,8 @@ A source-level Beryllium reference is available at:
 
 The donor is a source reference, not a drop-in Linux 5.10 DTS replacement. Its downstream nodes, macros, clock/pinctrl bindings and driver contracts must be mapped to the pinned 5.10 tree and its actual drivers. Preserve the exact ROM golden FDT as the acceptance reference; do not copy the entire 4.9 source unchanged and assume it is valid for 5.10.
 
+
+## Correction to the prior P2 identity assumption
+
+The previous generator comment and matrix check stated that ArrowOS P2 v2.1 used board-id 0x44 while GUA used 0x3e. Direct decoding of the extracted ArrowOS `boot.img` and alternate `boot-4.9-gua.img` contradicts that statement: both contain a P2 v2.1 golden FDT with board-id 0x3e (decimal 62), MSM ID 321/0x20001. The 0x44/decimal-68 candidate has no matching Beryllium P2 FDT in either inspected image. The source generator/selector must be corrected to use 0x3e for the target ArrowOS P2 profile; do not retain 0x44 as a target-ROM-supported identity without another independently verified ROM artifact.
+
