@@ -48,3 +48,14 @@ Pinned Linux 4.9 DTS donor source for the port is `Kaiyaa77Ar/aozora_kernel_bery
 
 Build #524 resolved config has DRM MSM enabled but KGSL off; QCOM VENUS/VIDC off; QPNP FG Gen3, SMB2, QNovo and Qualcomm PMIC Type-C charger drivers absent/off. UFS QCOM, inline encryption, fs encryption, ZRAM/writeback, PSI, memcg, BFQ, UCLAMP, schedutil, thermal core and QCOM TSENS are enabled at config level. BakaSU KSU/manual hooks are enabled, but runtime root is not tested. This means graphics HAL, camera/video and charging are still incomplete even though the stable kernel compiles.
 
+
+## P2 correction merged and Build #528 queued
+
+- PR #1 merged: https://github.com/synarwars/SynThink-5.10/pull/1
+- Merge commit: `9ac933dce8cade04ba9f2128e0629d7ab44d5db1`
+- Production AnyKernel selector now uses five ArrowOS golden board identities; P2 v2.1 maps board-id 0x3e / decimal 62. Unsupported 0x44 mapping removed.
+- KGSL-only P2 test DTB is separate from the five-profile stable recovery ZIP.
+- Build #528: https://github.com/synarwars/SynThink-5.10/actions/runs/50199033837 (queued at checkpoint).
+- Patch Validation #245: https://github.com/synarwars/SynThink-5.10/actions/runs/50199033736 (queued at checkpoint).
+- Build #527's stable kernel compile and AnyKernel packaging/selector validation passed; its isolated KGSL experiment had not completed when the P2 fix was merged. The run may be superseded by #528; do not claim KGSL success.
+
