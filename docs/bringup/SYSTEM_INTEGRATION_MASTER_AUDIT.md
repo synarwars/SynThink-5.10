@@ -1,3 +1,16 @@
+## Build #524 resolved-config cross-check (2026-12-18)
+
+- `CONFIG_DRM_MSM=y`, but `CONFIG_QCOM_KGSL` is unset/off; the stock graphics HAL expects KGSL sysfs and Adreno 630 firmware, so DRM alone is not a replacement.
+- `CONFIG_VIDEO_QCOM_VENUS` is unset/off; VIDC/VENUS remains a missing media path.
+- `CONFIG_POWER_SUPPLY=y`, but target ROM QPNP FG Gen3, SMB2, QNovo and Qualcomm PMIC Type-C charger integration are not enabled/present in this resolved config.
+- UFS QCOM, inline block encryption, fs encryption, ZRAM/writeback, PSI, memcg, BFQ group I/O, UCLAMP, schedutil, thermal core and QCOM TSENS are enabled at config level; runtime and DT contract remain unverified.
+- `CONFIG_TOUCHSCREEN_NT36XXX=y`, `CONFIG_TOUCHSCREEN_EDT_FT5X06=y`; the ROM's custom `CONFIG_TOUCHSCREEN_FTS` is not active. Legacy `focaltech,focal` is not proven to bind to EDT.
+- `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`; this does not certify Magisk ramdisk or BakaSU/ReSukiSU manager/root lifecycle.
+
+These resolved-config facts are added to the release gates; do not mark GPU, camera/video, charging or root as complete based on broad subsystem Kconfig alone.
+
+---
+
 ## New high-priority finding — ROM golden FDT structural comparison (2026-12-18)
 
 - Compared Build #524 DTBs with extracted ArrowOS 13 / Linux 4.9.337 and alternate GUA golden DTBs.
