@@ -1,3 +1,5 @@
+- KGSL SMMU/IOMMU + SCM donor references and semantic port sequence are pinned in [KGSL SMMU/IOMMU API port references](KGSL_SMMU_IOMMU_API_PORT_REFERENCES_2026-12-18.md). No stub-based enablement is permitted.
+
 ## Build #524 resolved-config cross-check (2026-12-18)
 
 - `CONFIG_DRM_MSM=y`, but `CONFIG_QCOM_KGSL` is unset/off; the stock graphics HAL expects KGSL sysfs and Adreno 630 firmware, so DRM alone is not a replacement.
