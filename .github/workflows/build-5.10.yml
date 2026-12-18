@@ -367,22 +367,38 @@ jobs:
           cp packaging/anykernel3/anykernel.sh "$PKG_DIR/anykernel.sh"
           cp packaging/anykernel3/banner "$PKG_DIR/banner"
           cp packaging/anykernel3/kernel_name "$PKG_DIR/kernel_name"
-          cat kernel/out/dist/Image.gz kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb > "$PKG_DIR/Image.gz-dtb"
-          test -s "$PKG_DIR/Image.gz-dtb"
-          file "$PKG_DIR/Image.gz-dtb"
-          (cd "$PKG_DIR" && sha256sum Image.gz-dtb > Image.gz-dtb.sha256)
+          # Installer selects one DTB at recovery runtime from the live board identity.
+          # Ship the raw Image.gz plus every validated candidate DTB it can select.
+          cp kernel/out/dist/Image.gz "$PKG_DIR/Image.gz"
+          for dtb in \
+            sdm845-xiaomi-beryllium.dtb \
+            sdm845-xiaomi-beryllium-p0-v2.dtb \
+            sdm845-xiaomi-beryllium-p0-v2.1.dtb \
+            sdm845-xiaomi-beryllium-p1-v2.1.dtb \
+            sdm845-xiaomi-beryllium-p2-v2.1.dtb \
+            sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb; do
+            test -s "kernel/out/dist/$dtb"
+            cp "kernel/out/dist/$dtb" "$PKG_DIR/$dtb"
+          done
+          (cd "$PKG_DIR" && sha256sum Image.gz sdm845-xiaomi-beryllium*.dtb > payload-SHA256SUMS)
           bash -n "$PKG_DIR/anykernel.sh"
           bash packaging/anykernel3/audit-template.sh packaging/anykernel3
+          for required in Image.gz sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb; do
+            test -s "$PKG_DIR/$required"
+          done
           (cd "$PKG_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" . -x '.git/*' 'README.md' '*placeholder*')
           unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip"
           unzip -l "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/anykernel-zip-contents.txt"
-          unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" anykernel.sh | grep -Fq 'block=/dev/block/bootdevice/by-name/boot;'
-          unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" Image.gz-dtb | cmp - "$PKG_DIR/Image.gz-dtb"
+          for required in Image.gz sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb; do
+            unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" "$required" | cmp - "$PKG_DIR/$required"
+          done
+          unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" anykernel.sh | grep -Fq 'dump_boot;'
+          unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" anykernel.sh | grep -Fq 'write_boot;'
           sha256sum "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip.sha256"
           echo "## Recovery ZIP" >> "$GITHUB_STEP_SUMMARY"
-          echo "- AnyKernel3 recovery ZIP assembled with official installer, tools, LICENSE and Beryllium P2 v2.1 ArrowOS-profile Image.gz-dtb." >> "$GITHUB_STEP_SUMMARY"
-          echo "- ZIP integrity and embedded kernel payload checks passed." >> "$GITHUB_STEP_SUMMARY"
-          echo "- Flashing remains device-test gated: confirm target ROM/boot partition and boot on physical POCO F1 before declaring safe." >> "$GITHUB_STEP_SUMMARY"
+          echo "- AnyKernel3 ZIP contains Image.gz and all six DTBs selected by the recovery-time board identity map." >> "$GITHUB_STEP_SUMMARY"
+          echo "- ZIP integrity, payload byte comparisons, installer syntax and boot dump/write checks passed." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Flashing remains device-test gated; no physical boot is inferred from ZIP validation." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build isolated rebaseexp KGSL experimental variant
         if: success()
