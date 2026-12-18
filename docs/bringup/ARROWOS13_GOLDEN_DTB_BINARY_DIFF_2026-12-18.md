@@ -75,3 +75,23 @@ This means the candidate may bind its upstream-style NVT driver, but it does not
 
 DT2W/DT2S still requires separate runtime policy verification: the kernel wake gesture path and Android display-off/display-on behavior are distinct.
 
+
+## Critical subsystem node inventory
+
+Direct compatible-string inventory of the P0 v2.1 candidate versus ArrowOS golden FDT:
+
+| Subsystem | ArrowOS golden | Build #524 candidate | Result |
+|---|---:|---:|---|
+| QPNP PMIC/charger/fuel-gauge compatible nodes | 36 | 0 | Vendor PMIC/charger contract absent from candidate FDT |
+| SMB charger nodes | 3 | 0 | SMB1355/SMB2 nodes absent |
+| QNovo | 1 | 0 | QNovo node absent |
+| Camera/ISP `cam-*` nodes | 25 | 0 | Vendor camera request manager, sensors, SMMU, ISP/CSID/CSIPHY nodes absent |
+| VIDC vendor nodes | 9 | 0 | Candidate has upstream-style Venus node, but Build #524 config has Venus disabled |
+| UFS controller/PHY | 2 | 2 | Compatible/binding names differ; needs driver contract validation |
+| TSENS | 2 | 2 | Candidate uses `qcom,tsens-v2`; check target driver match and trip/cooling maps |
+| SPMI temp alarm | 1 | 1 | Compatible present in both |
+| KGSL/GPU/GMU nodes | 5 | 4 | Candidate has upstream-style GPU/GMU nodes, but production KGSL is disabled and vendor busmon/secure CB contract differs |
+| USB DWC3 | 2 | 4 | Candidate includes two Qualcomm wrapper + two DWC3 core nodes; map host/device role, PHY, extcon and charger integration |
+
+This is why enabling a generic Kconfig symbol is not enough. The target FDT and the target kernel drivers must agree on each device's compatible, resource ranges, clocks, power domains, IOMMU streams, interconnect paths, regulators and interrupts. The candidate currently lacks the ROM's downstream camera and charger nodes entirely.
+
