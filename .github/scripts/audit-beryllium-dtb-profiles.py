@@ -12,7 +12,6 @@ PROFILES = (
     "sdm845-xiaomi-beryllium-p0-v2.1.dts",
     "sdm845-xiaomi-beryllium-p1-v2.1.dts",
     "sdm845-xiaomi-beryllium-p2-v2.1.dts",
-    "sdm845-xiaomi-beryllium-p2-v2.1-gua.dts",
 )
 IDENTITY = re.compile(r"^\s*qcom,(?:board-id|msm-id)\s*=\s*<[^>]+>;\s*$", re.M)
 P0_OVERLAY = re.compile(
