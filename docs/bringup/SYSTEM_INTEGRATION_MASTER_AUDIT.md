@@ -1,3 +1,14 @@
+## New high-priority finding — ROM golden FDT structural comparison (2026-12-18)
+
+- Compared Build #524 DTBs with extracted ArrowOS 13 / Linux 4.9.337 and alternate GUA golden DTBs.
+- Candidate DTBs are ~93 KB with 838 nodes / ~3,088 properties; ArrowOS golden DTBs are ~478 KB with 3,273 nodes / ~15,466 properties (GUA P2 ~446 KB, 2,881 nodes / 14,241 properties).
+- Candidate has 158 unique compatible strings versus 319 in ArrowOS; 278 golden compatible strings are absent. Examples include legacy NVT/FTS, camera/ISP, CCI, ADSP/CDSP loader and peripheral contracts.
+- The normal P2 candidate uses board ID 0x44, while both inspected P2 v2.1 golden FDTs use 0x3e. The current selector routes 0x3e to the GUA DTB; the 0x44 mapping is not supported by these ROM references.
+- This is a **major boot-compatibility blocker**. CI identity checks are insufficient; DTB node/property/compatible and phandle/reference semantics must be reconciled against each golden FDT. Do not promote the current package as boot-safe.
+- Detailed evidence and next steps: [ArrowOS13 golden-DTB binary diff](ARROWOS13_GOLDEN_DTB_BINARY_DIFF_2026-12-18.md).
+
+---
+
 ## Superseding checkpoint — Build #524 and #525 gate (2026-12-18)
 
 - Build #524 package validation PASS; recovery ZIP SHA256: `3b98ac2967be3d32980b3615d2d366ace2633e4890b62deee60fbc8c6f5e807a`. This is not a physical boot certification.
