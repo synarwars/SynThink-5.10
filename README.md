@@ -1,3 +1,5 @@
+- [Build #525 continuation — selector audit and release gates (2026-12-18)](docs/bringup/CONTINUATION_BUILD525_2026-12-18.md)
+- [Whole-kernel integration master audit — superseding checkpoint](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md)
 - [DTB + KGSL continuation checkpoint — 2026-12-17 15:2x UTC](docs/bringup/DTB_KGSL_CONTINUATION_2026-12-17_152x.md)\n- [Build #383 warning cleanup result and remaining deliverables (2026-12-17)](docs/bringup/BUILD_383_WARNING_CLEANUP_RESULT_2026-12-17.md)
 - [Linux 5.10.246 KGSL donor comparison and dependency gaps (2026-12-17)](docs/bringup/KGSL_510_246_DONOR_COMPARISON_2026-12-17.md)
 - [Build #380 verified outputs and remaining release gates (2026-12-17)](docs/bringup/BUILD_380_RESULT_2026-12-17.md)
