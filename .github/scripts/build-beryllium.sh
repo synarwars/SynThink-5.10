@@ -595,7 +595,7 @@ test -s "$IMAGE"
 test -s "$DTB"
 bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" mp-v2.1 "$DTB"
 mkdir -p "$OUT_DIR/dist"
-# Preserve a reproducible inventory of all in-tree LZ4 consumers before any v1.11.1 backport.
+# Preserve a reproducible inventory of all in-tree LZ4 consumers before any v1.10.0 backport.
 bash "$SCRIPT_DIR/audit-lz4-callers.sh" "$KERNEL_DIR" "$OUT_DIR/dist/lz4-callsite-inventory.txt"
 python3 "$SCRIPT_DIR/audit-lz4-kernel-api.py" "$KERNEL_DIR" --output "$OUT_DIR/dist/lz4-kernel-api-audit.md"
 cp "$OUT_DIR/.config" "$OUT_DIR/dist/kernel.config"
@@ -637,4 +637,4 @@ for module in peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko; do
   [[ ! -f "$OUT_DIR/dist/$module" ]] || HASH_INPUTS+=("$module")
 done
 (cd "$OUT_DIR/dist" && sha256sum "${HASH_INPUTS[@]}" > SHA256SUMS && sha256sum -c SHA256SUMS)
-echo "Kernel core, five ArrowOS-matched Beryllium DTBs plus isolated P2 KGSL test DTB, SSR/PIL modules and audits verified. Main audit config keeps KGSL disabled; the single final package is built from the KGSL-enabled configuration."
+echo "Kernel core, five ArrowOS-matched Beryllium DTBs plus isolated P2 KGSL test DTB, SSR/PIL modules and audits verified. Production config keeps KGSL disabled; the experimental KGSL build and its test DTB remain isolated from the stable recovery ZIP."
