@@ -91,3 +91,11 @@ Latest workflow: [Build #539](https://github.com/synarwars/SynThink-5.10/actions
 - No recovery ZIP is currently certified safe, stable, bug-free, or boot-tested.
 
 See [the detailed continuation checkpoint](docs/bringup/CONTINUATION_CHECKPOINT_2026-12-18_0314.md) for evidence, artifact checksum, and remaining gates.
+
+
+## Continuation update — 2026-12-18, follow-up
+
+- Build #539 is confirmed completed with failure. The main KGSL build fails on missing Qualcomm IOMMU fault reason/domain attributes and SCM aperture API; the standard verification/package stages were consequently skipped.
+- The RebaseEXP lane was blocked by the missing legacy `include/uapi/linux/msm_ion.h` header in the pinned SSR/PIL donor checkout.
+- CI commit `f4ff6e86981c3911b71096e9707c9f611dcedac9` now stages that UAPI header from the pinned LineageOS Beryllium kernel reference commit `88606771eef343b0a2158de455a9537fba17b2f2`, verifies its expected enum marker, and then exposes it to both isolated build lanes. This is header-only staging; it does not alter RebaseEXP KGSL source or claim ABI compatibility.
+- The push is intended to trigger the next Actions build automatically. Its run/result must be checked before claiming the missing-header blocker is cleared.
