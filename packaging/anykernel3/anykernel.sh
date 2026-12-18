@@ -56,8 +56,7 @@ case "$board_id:$msm_rev" in
   60:131072) selected_dtb="sdm845-xiaomi-beryllium-p0-v2.dtb" ;;
   60:131073) selected_dtb="sdm845-xiaomi-beryllium-p0-v2.1.dtb" ;;
   61:131073) selected_dtb="sdm845-xiaomi-beryllium-p1-v2.1.dtb" ;;
-  62:131073) selected_dtb="sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb" ;;
-  68:131073) selected_dtb="sdm845-xiaomi-beryllium-p2-v2.1.dtb" ;;
+  62:131073) selected_dtb="sdm845-xiaomi-beryllium-p2-v2.1.dtb" ;;
   69:131073) selected_dtb="sdm845-xiaomi-beryllium.dtb" ;;
   *)
     echo "ERROR: unsupported Beryllium board identity: board=$board_id msm_rev=$msm_rev"

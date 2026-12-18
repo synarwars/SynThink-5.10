@@ -43,17 +43,16 @@ if base != base_with_kgsl:
 if 'compatible = "qcom,kgsl-3d0";' not in base_with_kgsl or 'compatible = "qcom,gpu-gmu";' not in base_with_kgsl:
     raise SystemExit("MP v2.1 default DTB is missing the KGSL GPU/GMU binding")
 
-# Two independently supplied Beryllium Linux 4.9 references disagree on
-# P2 v2.1 board-id: ArrowOS reports 0x44; boot-4.9-gua reports 0x3e.
-# Keep both exact identities until the target bootloader/FDT selection is
-# proven on the handset. Do not silently collapse one reference into the other.
+# Direct binary inspection of both supplied Linux 4.9 images shows P2 v2.1
+# uses board-id 0x3e (62), MSM ID 321/0x20001 in ArrowOS and GUA.
+# The former 0x44 (68) identity has no matching golden FDT in either image.
+# Keep one target-ROM P2 profile and a separate KGSL-only test DTB.
 variants = (
     ("sdm845-xiaomi-beryllium-p0-v2", 60, "0x20000", True, True),
     ("sdm845-xiaomi-beryllium-p0-v2.1", 60, "0x20001", False, True),
     ("sdm845-xiaomi-beryllium-p1-v2.1", 61, "0x20001", False, True),
-    ("sdm845-xiaomi-beryllium-p2-v2.1", 68, "0x20001", False, True),
-    ("sdm845-xiaomi-beryllium-p2-v2.1-gua", 62, "0x20001", False, True),
-    ("sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl", 62, "0x20001", False, True),
+    ("sdm845-xiaomi-beryllium-p2-v2.1", 62, "0x20001", False, True),
+    ("sdm845-xiaomi-beryllium-p2-v2.1-kgsl", 62, "0x20001", False, True),
 )
 for name, board_id, msm_rev, p0_v2, kgsl in variants:
     text = base_template.replace("qcom,board-id = <69 0>;",
@@ -104,7 +103,7 @@ for name, board_id, msm_rev, p0_v2, kgsl in variants:
     if kgsl and ('compatible = "qcom,kgsl-3d0";' not in text or 'compatible = "qcom,gpu-gmu";' not in text):
         raise SystemExit("KGSL GPU/GMU binding overlay is incomplete")
 
-print("PASS: KGSL GPU/GMU/IOMMU overlay applied to the MP default DTB and all six generated board profiles.")
-print("PASS: P2 v2.1 ArrowOS (0x44) and TWRP/GUA (0x3e) identities are both retained.")
+print("PASS: KGSL GPU/GMU/IOMMU overlay applied to the MP default DTB and five generated Beryllium profiles.")
+print("PASS: P2 v2.1 uses the verified ArrowOS/GUA golden identity 0x3e; a separate KGSL test DTB is generated.")
 print("PASS: P0 v2 includes the three exact 4.9 SPMI/SMMU/GCC deltas.")
 print("NOTE: Tianma/EBBG panel activation and touchscreen probe selection still require semantic/runtime validation.")
