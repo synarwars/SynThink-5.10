@@ -578,12 +578,11 @@ bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p0-v2 "$DTB_DIR/sdm845-xiaomi-berylli
 bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p0-v2.1 "$DTB_DIR/sdm845-xiaomi-beryllium-p0-v2.1.dtb"
 bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p1-v2.1 "$DTB_DIR/sdm845-xiaomi-beryllium-p1-v2.1.dtb"
 bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p2-v2.1 "$DTB_DIR/sdm845-xiaomi-beryllium-p2-v2.1.dtb"
-bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p2-v2.1-gua "$DTB_DIR/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb"
-KGSL_DTB="$DTB_DIR/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb"
-bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p2-v2.1-gua-kgsl "$KGSL_DTB"
+KGSL_DTB="$DTB_DIR/sdm845-xiaomi-beryllium-p2-v2.1-kgsl.dtb"
+bash "$SCRIPT_DIR/verify-beryllium-dtb.sh" p2-v2.1-kgsl "$KGSL_DTB"
 python3 "$SCRIPT_DIR/audit-kgsl-dtb.py" "$KGSL_DTB" --output "$OUT_DIR/dist/kgsl-dtb-audit.md"
 # Every board profile in this single KGSL kernel must carry the GPU/GMU/IOMMU nodes.
-for profile in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1 p2-v2.1-gua; do
+for profile in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1; do
   python3 "$SCRIPT_DIR/audit-kgsl-dtb.py" "$DTB_DIR/sdm845-xiaomi-beryllium-$profile.dtb" >/dev/null
 done
 python3 "$SCRIPT_DIR/audit-kgsl-dtb.py" "$DTB_DIR/sdm845-xiaomi-beryllium.dtb" >/dev/null
@@ -606,7 +605,7 @@ cp "$IMAGE" "$OUT_DIR/dist/Image"
 cp "$DTB" "$OUT_DIR/dist/"
 mkdir -p "$OUT_DIR/dist/arch/arm64/boot/dts/qcom"
 cp "$DTB" "$OUT_DIR/dist/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb"
-for variant in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1 p2-v2.1-gua p2-v2.1-gua-kgsl; do
+for variant in p0-v2 p0-v2.1 p1-v2.1 p2-v2.1 p2-v2.1-kgsl; do
   variant_dtb="$DTB_DIR/sdm845-xiaomi-beryllium-$variant.dtb"
   test -s "$variant_dtb"
   cp "$variant_dtb" "$OUT_DIR/dist/"
@@ -633,9 +632,9 @@ grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
 echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
-HASH_INPUTS=(kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md)
+HASH_INPUTS=(kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-kgsl.dtb sdm845-xiaomi-beryllium-p2-v2.1-kgsl.dtb modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md)
 for module in peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko; do
   [[ ! -f "$OUT_DIR/dist/$module" ]] || HASH_INPUTS+=("$module")
 done
 (cd "$OUT_DIR/dist" && sha256sum "${HASH_INPUTS[@]}" > SHA256SUMS && sha256sum -c SHA256SUMS)
-echo "Kernel core, six KGSL-enabled Beryllium DTBs, P2 identity alias, SSR/PIL modules and audits verified. Main audit config keeps KGSL disabled; the single final package is built from the KGSL-enabled configuration."
+echo "Kernel core, five ArrowOS-matched Beryllium DTBs plus isolated P2 KGSL test DTB, SSR/PIL modules and audits verified. Main audit config keeps KGSL disabled; the single final package is built from the KGSL-enabled configuration."
