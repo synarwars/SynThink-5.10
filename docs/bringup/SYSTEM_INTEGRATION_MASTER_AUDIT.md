@@ -1,3 +1,12 @@
+## Exact touch DTB contract gap
+
+- ArrowOS P2 golden FDT contains both `novatek,NVT-ts` and `focaltech,focal` nodes under the same I2C controller, sharing reset/IRQ GPIO lines and power rails.
+- Build #524 candidate has only upstream-style `novatek,nt36672a` and a Tianma panel node; it has no Focaltech alternate node and does not preserve the legacy NVT power/reset/IRQ/pinctrl contract.
+- This is not fixed by adding a compatible alias alone. FTS/NVT must be mutually exclusive per active panel and their reset/IRQ ownership, firmware, supplies and gesture behavior must be mapped to exact 5.10 drivers.
+- Exact properties are recorded in [the golden-DTB diff report](ARROWOS13_GOLDEN_DTB_BINARY_DIFF_2026-12-18.md).
+
+---
+
 ## P2 board identity correction — merged (2026-12-18)
 
 - PR #1 merged as `9ac933dce8cade04ba9f2128e0629d7ab44d5db1`.
