@@ -381,11 +381,11 @@ jobs:
           unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-AnyKernel3.zip"
           unzip -l "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/anykernel-zip-contents.txt"
           for required in Image.gz sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb; do
-            unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" "$required" | cmp - "$PKG_DIR/$required"
+            unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-AnyKernel3.zip" "$required" | cmp - "$PKG_DIR/$required"
           done
-          unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" anykernel.sh | grep -Fq 'dump_boot;'
-          unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" anykernel.sh | grep -Fq 'write_boot;'
-          sha256sum "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip.sha256"
+          unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-AnyKernel3.zip" anykernel.sh | grep -Fq 'dump_boot;'
+          unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-AnyKernel3.zip" anykernel.sh | grep -Fq 'write_boot;'
+          sha256sum "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-AnyKernel3.zip.sha256"
           echo "## Recovery ZIP" >> "$GITHUB_STEP_SUMMARY"
           echo "- AnyKernel3 ZIP contains Image.gz and all five ArrowOS-matched DTBs selected by the recovery-time board identity map." >> "$GITHUB_STEP_SUMMARY"
           echo "- ZIP integrity, payload byte comparisons, installer syntax and boot dump/write checks passed." >> "$GITHUB_STEP_SUMMARY"
@@ -438,18 +438,25 @@ jobs:
           cp packaging/anykernel3/banner "$EXP_DIR/banner"
           cp packaging/anykernel3/kernel_name "$EXP_DIR/kernel_name"
           python3 "$GITHUB_WORKSPACE/.github/scripts/compare-rebaseexp-kgsl.py" "$REBASEEXP_ARCHIVE" "$KERNEL_DIR" | tee rebaseexp-source-postbuild-parity.txt
-          cat "$OUT_DIR/arch/arm64/boot/Image.gz" "$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1.dtb" > "$EXP_DIR/Image.gz-dtb"
-          printf '%s\n' "EXPERIMENTAL KGSL: compile-tested only; do not flash unless manually validated." > "$EXP_DIR/EXPERIMENTAL-KGSL-README.txt"
-          (cd "$EXP_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-RebaseEXP-KGSL-AnyKernel3.zip" .)
-          unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip"
-          echo "BUILD_PASSED: experimental KGSL built into vmlinux; runtime/boot still unvalidated." | tee kgsl-experimental-status.txt
+          cp "$OUT_DIR/arch/arm64/boot/Image.gz" "$EXP_DIR/Image.gz"
+          for dtb in sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb; do
+            test -s "$OUT_DIR/dist/$dtb"
+            cp "$OUT_DIR/dist/$dtb" "$EXP_DIR/$dtb"
+          done
+          (cd "$EXP_DIR" && sha256sum Image.gz sdm845-xiaomi-beryllium*.dtb > payload-SHA256SUMS)
+          bash -n "$EXP_DIR/anykernel.sh"
+          python3 .github/scripts/audit-anykernel-dtb-selector.py "$EXP_DIR/anykernel.sh" --payload-dir "$EXP_DIR"
+          printf '%s\\n' "RebaseEXP KGSL source preserved byte-for-byte; recovery ZIP compile-tested only; runtime/boot remain unvalidated." > "$EXP_DIR/REBASEEXP-KGSL-README.txt"
+          (cd "$EXP_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-RebaseEXP-KGSL-AnyKernel3.zip" . -x '.git/*' 'README.md' '*placeholder*')
+          unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-RebaseEXP-KGSL-AnyKernel3.zip"
+          echo "BUILD_PASSED: unchanged RebaseEXP KGSL built into vmlinux; runtime/boot still unvalidated." | tee kgsl-experimental-status.txt
 
       - name: Collect diagnostic build outputs
         if: always()
         run: |
           set -euo pipefail
           mkdir -p dist
-          for file in source-commit.txt build.log kgsl-experimental-build.log kgsl-experimental-status.txt SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip SynThinkV1-beryllium-AnyKernel3.zip SynThinkV1-beryllium-AnyKernel3.zip.sha256 anykernel-zip-contents.txt; do
+          for file in source-commit.txt build.log kgsl-experimental-build.log kgsl-experimental-status.txt SynThinkV1-beryllium-RebaseEXP-KGSL-AnyKernel3.zip SynThinkV1-beryllium-KGSL-AnyKernel3.zip SynThinkV1-beryllium-KGSL-AnyKernel3.zip.sha256 anykernel-zip-contents.txt; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
           for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/Image.gz kernel/out/dist/Image.gz.sha256 kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p1-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1-kgsl.dtb kernel/out/dist/peripheral-loader.ko kernel/out/dist/subsystem_restart.ko kernel/out/dist/subsys-pil-tz.ko kernel/out/dist/modules.load kernel/out/dist/kgsl-dtb-audit.md kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/lz4-callsite-inventory.txt kernel/out/dist/lz4-kernel-api-audit.md lz4-v1.10-port-audit.md kernel/out/dist/compiler-warning-audit.md kernel/out/dist/beryllium-dtb-matrix-audit.txt kernel/out/dist/beryllium-dtb-profile-audit.md kernel/out/dist/beryllium-rom-memory-audit.md kernel/out/dist/kgsl-source-status.txt kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/kgsl-build-closure-audit.md kernel/out/dist/kgsl-api-port-inventory.md kernel/out/dist/touch-wake-audit.md kernel/out/dist/SHA256SUMS; do
