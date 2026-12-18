@@ -1,3 +1,12 @@
+## FTS firmware-upgrade completeness
+
+- Current Linux 5.10 changes add FT5452/FT8719 EDT match data and separate gesture paths only. This is not equivalent to the Xiaomi FocalTech vendor driver or its firmware-upgrade implementation.
+- Pinned Beryllium Linux 4.9.337 donor contains `focaltech_upgrade_ft5452.c` and `focaltech_upgrade_ft8719.c`, FT8719 PRAM boot support and E10 firmware assets under `drivers/input/touchscreen/focaltech_touch/`.
+- Those upgrade files, firmware version checks, ECC validation and vendor core are not yet ported into the 5.10 build. Their Xiaomi-specific hwinfo/display notifier dependencies require a reviewed adaptation.
+- Therefore FT5452/FT8719 firmware upgrade is **not complete**; do not claim full FTS support based only on EDT match/gesture code.
+
+---
+
 ## Exact touch DTB contract gap
 
 - ArrowOS P2 golden FDT contains both `novatek,NVT-ts` and `focaltech,focal` nodes under the same I2C controller, sharing reset/IRQ GPIO lines and power rails.
