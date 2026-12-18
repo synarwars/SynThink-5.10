@@ -57,3 +57,10 @@ Pinned target: `pundiramit/linux@8675b51ec28a3feafed4e230dd9f62f11b3d8903`, Linu
 ## Release rule
 
 Keep `CONFIG_QCOM_KGSL=n` in the production lane until the entire SMMU/IOMMU + io-pgtable + SCM contract is implemented and verified. Do not add empty compatibility stubs, silently ignore failed attributes, or ship an experimental `msm_kgsl.ko` in the stable AnyKernel ZIP.
+
+## Additional contract details
+
+The pinned 5.10.276 `qcom-iommu-util.h` defines Qualcomm attributes in an extended range beginning at `DOMAIN_ATTR_MAX + 16`, rather than reusing generic enum slots. It also defines vendor fault flags for translation, permission, external and transaction-stalled faults, plus cache-policy flags. This is an ABI contract between KGSL, the SMMU driver and io-pgtable; the numeric range and each semantic effect must be preserved.
+
+The same 5.10.276 SCM implementation uses MP service `0x0c`, command `0x1b`, and a CP aperture register field. These constants are donor evidence only. The inspected Beryllium 4.9.337 source does not expose this KGSL aperture helper, and secure-firmware feature availability on POCO F1 has not been confirmed. The port must query the secure monitor's call-availability interface and must not assume the command exists on SDM845.
+
