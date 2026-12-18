@@ -375,7 +375,11 @@ if [[ -s drivers/gpu/msm/Kconfig && -s drivers/gpu/msm/Makefile && \
       -s drivers/gpu/msm/adreno_a6xx_gmu.c ]] && \
    grep -Eq '^config QCOM_KGSL([[:space:]]|$)' drivers/gpu/msm/Kconfig; then
   if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
-    printf '%s\n' "EXPERIMENTAL ONLY: compiling the unported rebaseexp KGSL donor for testing; runtime/flash safety is not asserted." > "$KGSL_STATUS_FILE"
+    if [[ "${KGSL_PRESERVE_DONOR:-0}" == "1" ]]; then
+      printf '%s\n' "RebaseEXP KGSL: exact donor source preserved byte-for-byte; compile requested; runtime/boot not validated." > "$KGSL_STATUS_FILE"
+    else
+      printf '%s\n' "Original/main KGSL: Linux 5.10 compatibility adaptations applied in this isolated source tree; compile requested; runtime/boot not validated." > "$KGSL_STATUS_FILE"
+    fi
     bash scripts/config --file "$OUT_DIR/.config" --enable QCOM_KGSL
   else
     printf '%s\n' "Production variant: rebaseexp KGSL staged but disabled pending Linux 5.10 API port." > "$KGSL_STATUS_FILE"
@@ -573,7 +577,11 @@ printf '%s\n' "SSR/PIL outputs verified: peripheral-loader=$PIL_STATE; subsystem
 if [[ "$KGSL_EXPERIMENTAL" == "1" ]]; then
   grep -qx "CONFIG_QCOM_KGSL=y" "$OUT_DIR/.config"
   test -s "$OUT_DIR/vmlinux"
-  echo "PASS: experimental rebaseexp KGSL built into vmlinux; runtime remains unvalidated."
+  if [[ "${KGSL_PRESERVE_DONOR:-0}" == "1" ]]; then
+    echo "PASS: unchanged RebaseEXP KGSL built into vmlinux; runtime remains unvalidated."
+  else
+    echo "PASS: original/main KGSL built into vmlinux; runtime remains unvalidated."
+  fi
 else
   echo "INFO: production variant excludes KGSL; experimental build is separate."
 fi
