@@ -1,3 +1,13 @@
+## P2 board identity correction — merged (2026-12-18)
+
+- PR #1 merged as `9ac933dce8cade04ba9f2128e0629d7ab44d5db1`.
+- Both inspected ArrowOS/GUA P2 golden FDTs use board-id 0x3e / decimal 62. Generator, verifier, build matrix, installer selector, selector audit and stable ZIP inventory now agree on this identity.
+- Stable recovery package now includes five target-ROM profiles; the P2 KGSL test DTB remains separate.
+- Build #528 is queued to verify the merged source and packaging: https://github.com/synarwars/SynThink-5.10/actions/runs/50199033837.
+- This fixes identity dispatch only. The large FDT content/compatible gap remains a boot blocker.
+
+---
+
 - KGSL SMMU/IOMMU + SCM donor references and semantic port sequence are pinned in [KGSL SMMU/IOMMU API port references](KGSL_SMMU_IOMMU_API_PORT_REFERENCES_2026-12-18.md). No stub-based enablement is permitted.
 
 ## Build #524 resolved-config cross-check (2026-12-18)
