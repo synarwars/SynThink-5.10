@@ -129,18 +129,9 @@ jobs:
           test "$(git -C ssr-pil-donor rev-parse HEAD)" = "dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f"
           bash .github/scripts/stage-ssr-pil-framework.sh kernel ssr-pil-donor
 
-      - name: Stage complete rebaseexp KGSL source without modifying donor files
-        run: |
-          set -euo pipefail
-          curl --fail --location --retry 4 --retry-all-errors \
-            "https://raw.githubusercontent.com/synarwars/SynThink-5.10/main/rebaseexp.zip" \
-            -o rebaseexp.zip
-          sha256sum rebaseexp.zip
-          bash .github/scripts/prepare-rebaseexp-kgsl-port.sh rebaseexp.zip kernel
-          echo "KGSL donor source copied byte-for-byte: 105 files; no source pruning or edits." >> "$GITHUB_STEP_SUMMARY"
-          echo "KGSL compatibility headers and SDM845 GPUCC/GMU adaptation are staged by the build script after SSR/PIL headers." >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Configure and compile kernel core, modules and beryllium DTB
+      - name: Configure and compile original KGSL variant
+        env:
+          KGSL_EXPERIMENTAL: "1"
         run: |
           set -euo pipefail
           bash .github/scripts/build-beryllium.sh 2>&1 | tee build.log
@@ -208,7 +199,7 @@ jobs:
             fi
             echo "OK config: ${option}=y"
           done
-          grep -qx "# CONFIG_QCOM_KGSL is not set" out/.config || { echo "::error::KGSL must remain disabled until its Linux 5.10 API port is complete"; exit 1; }
+          grep -qx "CONFIG_QCOM_KGSL=y" out/.config || { echo "::error::Original KGSL variant must have CONFIG_QCOM_KGSL=y"; exit 1; }
           grep -qx "CONFIG_MSM_PIL_SSR_GENERIC=m" out/.config || { echo "::error::CONFIG_MSM_PIL_SSR_GENERIC=m missing"; exit 1; }
           test -s out/dist/modules.load
           if grep -Fxq 'msm_kgsl.ko' out/dist/modules.load || grep -Fq 'drivers/gpu/msm/msm_kgsl.ko' out/dist/modules.list; then
@@ -217,7 +208,7 @@ jobs:
           fi
           {
             echo "- Required config gates passed: UFS 2.1/ICE, ZRAM backing interface, Android initrd/ramdisk, Binder, SELinux, PSI/memcg, cpusets/UCLAMP, KProbe and BakaSU Manual Hook prerequisites."
-            echo "- KGSL fail-closed gate passed: CONFIG_QCOM_KGSL=n; donor source and isolated DTB audit retained; no msm_kgsl.ko is shipped."
+            echo "- Original KGSL variant gate passed: CONFIG_QCOM_KGSL=y; KGSL is built into vmlinux (not shipped as a loadable msm_kgsl.ko)."
             echo "- This validates build/config outputs only; KernelSU/Magisk integration and physical boot are separate gates."
             echo "- Image.gz is generated after Image and verified by deterministic gzip round-trip."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -386,9 +377,9 @@ jobs:
           for required in Image.gz sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb; do
             test -s "$PKG_DIR/$required"
           done
-          (cd "$PKG_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" . -x '.git/*' 'README.md' '*placeholder*')
-          unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip"
-          unzip -l "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/anykernel-zip-contents.txt"
+          (cd "$PKG_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-AnyKernel3.zip" . -x '.git/*' 'README.md' '*placeholder*')
+          unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-AnyKernel3.zip"
+          unzip -l "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/anykernel-zip-contents.txt"
           for required in Image.gz sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb; do
             unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" "$required" | cmp - "$PKG_DIR/$required"
           done
@@ -416,7 +407,13 @@ jobs:
           test "$(git -C "$KERNEL_DIR" rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
           git -C "$KERNEL_DIR" apply "$GITHUB_WORKSPACE/.github/patches/arm64-kvm-hyp-panic-range.patch"
           bash "$GITHUB_WORKSPACE/.github/scripts/stage-ssr-pil-framework.sh" "$KERNEL_DIR" "$GITHUB_WORKSPACE/ssr-pil-donor"
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://raw.githubusercontent.com/synarwars/SynThink-5.10/main/rebaseexp.zip" \
+            -o "$GITHUB_WORKSPACE/rebaseexp.zip"
+          sha256sum "$GITHUB_WORKSPACE/rebaseexp.zip" | tee rebaseexp-source-SHA256.txt
           bash "$GITHUB_WORKSPACE/.github/scripts/prepare-rebaseexp-kgsl-port.sh" "$GITHUB_WORKSPACE/rebaseexp.zip" "$KERNEL_DIR"
+          export REBASEEXP_ARCHIVE="$GITHUB_WORKSPACE/rebaseexp.zip"
+          export KGSL_PRESERVE_DONOR=1
           export TOOLCHAIN_DIR="$GITHUB_WORKSPACE/.toolchains/neutron-clang"
           export TOOLCHAIN_BIN="$(find -L "$TOOLCHAIN_DIR" -maxdepth 5 -type f -name clang -perm /111 -print -quit | xargs dirname)"
           export JOBS=2
@@ -440,9 +437,10 @@ jobs:
           cp packaging/anykernel3/anykernel.sh "$EXP_DIR/anykernel.sh"
           cp packaging/anykernel3/banner "$EXP_DIR/banner"
           cp packaging/anykernel3/kernel_name "$EXP_DIR/kernel_name"
-          cat "$OUT_DIR/arch/arm64/boot/Image.gz" kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1.dtb > "$EXP_DIR/Image.gz-dtb"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/compare-rebaseexp-kgsl.py" "$REBASEEXP_ARCHIVE" "$KERNEL_DIR" | tee rebaseexp-source-postbuild-parity.txt
+          cat "$OUT_DIR/arch/arm64/boot/Image.gz" "$OUT_DIR/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1.dtb" > "$EXP_DIR/Image.gz-dtb"
           printf '%s\n' "EXPERIMENTAL KGSL: compile-tested only; do not flash unless manually validated." > "$EXP_DIR/EXPERIMENTAL-KGSL-README.txt"
-          (cd "$EXP_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip" .)
+          (cd "$EXP_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-RebaseEXP-KGSL-AnyKernel3.zip" .)
           unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip"
           echo "BUILD_PASSED: experimental KGSL built into vmlinux; runtime/boot still unvalidated." | tee kgsl-experimental-status.txt
 
