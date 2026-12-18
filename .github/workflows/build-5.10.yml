@@ -2,18 +2,8 @@ name: Build SynThink Kernel 5.10 - POCO F1
 
 # Build kernel, package the Beryllium AnyKernel3 ZIP, and retain manual source/toolchain overrides.
 on:
-  workflow_call:
-    inputs:
-      kernel_ref:
-        description: "beryllium-android-5.10 source branch, tag, or commit"
-        required: false
-        type: string
-        default: "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
-      neutron_clang_tag:
-        description: "Pinned Neutron Clang release tag"
-        required: false
-        type: string
-        default: "06092026"
+  schedule:
+    - cron: "17 4,16 * * *"
   push:
     branches: ["main"]
     paths:
@@ -36,7 +26,7 @@ on:
         default: "06092026"
 
 concurrency:
-  group: synthink-510-build-${{ github.ref }}-${{ github.workflow }}
+  group: synthink-510-build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -71,8 +61,8 @@ jobs:
           bash packaging/anykernel3/audit-template.sh packaging/anykernel3
           bash -n .github/scripts/prepare-rebaseexp-kgsl-port.sh
           bash -n .github/scripts/stage-ssr-pil-framework.sh .github/scripts/stage-kgsl-compat-headers.sh
-          python3 -m py_compile .github/scripts/apply-beryllium-wled.py .github/scripts/audit-kgsl-api-port.py .github/scripts/audit-beryllium-dtb-profiles.py .github/scripts/audit-beryllium-rom-memory-map.py .github/scripts/apply-beryllium-rom-memory-map.py .github/scripts/audit-kgsl-build-closure.py .github/scripts/audit-kgsl-dtb.py .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
-          python3 -m py_compile .github/scripts/apply-ebbg-ft8719-panel.py .github/scripts/generate-beryllium-dtbs.py .github/scripts/port-rebaseexp-kgsl-linux510.py
+          python3 -m py_compile .github/scripts/audit-kgsl-api-port.py .github/scripts/audit-beryllium-dtb-profiles.py .github/scripts/audit-beryllium-rom-memory-map.py .github/scripts/apply-beryllium-rom-memory-map.py .github/scripts/audit-kgsl-build-closure.py .github/scripts/audit-kgsl-dtb.py .github/scripts/audit-rebaseexp-donor.py .github/scripts/audit-kgsl-header-deps.py .github/scripts/audit-lz4-v1.10-port.py .github/scripts/apply-ft5452-gestures.py .github/scripts/apply-smp-csd-alignment.py .github/scripts/apply-clang-warning-cleanups.py
+          python3 -m py_compile .github/scripts/apply-ebbg-ft8719-panel.py .github/scripts/generate-beryllium-dtbs.py
 
       - name: Install host dependencies
         run: |
@@ -137,7 +127,7 @@ jobs:
           git -C ssr-pil-donor fetch --depth=1 origin dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f
           git -C ssr-pil-donor checkout --detach FETCH_HEAD
           test "$(git -C ssr-pil-donor rev-parse HEAD)" = "dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f"
-          echo "Pinned SSR/PIL donor source fetched and verified; it will be staged in the final kernel tree." >> "$GITHUB_STEP_SUMMARY"
+          bash .github/scripts/stage-ssr-pil-framework.sh kernel ssr-pil-donor
 
       - name: Stage complete rebaseexp KGSL source without modifying donor files
         run: |
@@ -146,14 +136,261 @@ jobs:
             "https://raw.githubusercontent.com/synarwars/SynThink-5.10/main/rebaseexp.zip" \
             -o rebaseexp.zip
           sha256sum rebaseexp.zip
-          unzip -t rebaseexp.zip
-          echo "RebaseExp donor archive downloaded and integrity-checked; source staging happens once in the final kernel tree." >> "$GITHUB_STEP_SUMMARY"
+          bash .github/scripts/prepare-rebaseexp-kgsl-port.sh rebaseexp.zip kernel
+          echo "KGSL donor source copied byte-for-byte: 105 files; no source pruning or edits." >> "$GITHUB_STEP_SUMMARY"
+          echo "KGSL compatibility headers and SDM845 GPUCC/GMU adaptation are staged by the build script after SSR/PIL headers." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build the single SynThinkV1 kernel with RebaseExp KGSL and package it
+      - name: Configure and compile kernel core, modules and beryllium DTB
+        run: |
+          set -euo pipefail
+          bash .github/scripts/build-beryllium.sh 2>&1 | tee build.log
+          # The audited ArrowOS boot image stores its kernel payload as gzip.
+          # Produce a deterministic gzip stream and prove it round-trips exactly.
+          gzip -n -9 -c kernel/out/arch/arm64/boot/Image > kernel/out/arch/arm64/boot/Image.gz
+          gzip -t kernel/out/arch/arm64/boot/Image.gz
+          gzip -cd kernel/out/arch/arm64/boot/Image.gz | cmp - kernel/out/arch/arm64/boot/Image
+          install -m 0644 kernel/out/arch/arm64/boot/Image.gz kernel/out/dist/Image.gz
+          (cd kernel/out/dist && sha256sum Image.gz > Image.gz.sha256)
+          (cd kernel/out/dist && sha256sum -c Image.gz.sha256)
+          file kernel/out/dist/Image.gz
+          echo "- Deterministic Image.gz: generated, gzip integrity and byte-for-byte round-trip passed" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Adreno KGSL source/build status" >> "$GITHUB_STEP_SUMMARY"
+          cat kernel/out/dist/kgsl-source-status.txt >> "$GITHUB_STEP_SUMMARY"
+          cat kernel/out/dist/kgsl-header-dependency-audit.md >> "$GITHUB_STEP_SUMMARY"
+          cat kernel/out/dist/kgsl-dtb-audit.md >> "$GITHUB_STEP_SUMMARY"
+          cat kernel/out/dist/beryllium-dtb-profile-audit.md >> "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/audit-kgsl-build-closure.py kernel --output kernel/out/dist/kgsl-build-closure-audit.md
+          cat kernel/out/dist/kgsl-build-closure-audit.md >> "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/audit-kgsl-api-port.py kernel --output kernel/out/dist/kgsl-api-port-inventory.md
+          cat kernel/out/dist/kgsl-api-port-inventory.md >> "$GITHUB_STEP_SUMMARY"
+          if grep -E 'Warning \(reg_format\): /soc@0/mdss@ae00000/dsi@ae94000/panel@0:reg|Warning \(avoid_default_addr_size\): /soc@0/mdss@ae00000/dsi@ae94000/panel@0' build.log; then
+            echo "::error::Beryllium DSI panel reg/address-cell warning remains unresolved."
+            exit 1
+          fi
+
+      - name: Inventory compiler warnings without suppressing them
         if: success()
         run: |
           set -euo pipefail
-          # Build the final KGSL-enabled kernel once; do not compile a redundant non-KGSL image.
+          python3 .github/scripts/audit-compiler-warnings.py build.log --output kernel/out/dist/compiler-warning-audit.md
+          test -s kernel/out/dist/compiler-warning-audit.md
+
+      - name: Verify kernel config, outputs and checksums
+        if: success()
+        working-directory: kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          required_options=(
+            CONFIG_MODULES CONFIG_SWAP CONFIG_ZSMALLOC CONFIG_ZRAM CONFIG_ZRAM_WRITEBACK
+            CONFIG_BLOCK CONFIG_BLK_CGROUP CONFIG_IOSCHED_BFQ CONFIG_BFQ_GROUP_IOSCHED CONFIG_BLK_DEV_LOOP CONFIG_MMC CONFIG_MMC_BLOCK CONFIG_MMC_SDHCI CONFIG_MMC_SDHCI_PLTFM CONFIG_MMC_SDHCI_MSM
+            CONFIG_SYSFS CONFIG_CRYPTO CONFIG_CRYPTO_LZO CONFIG_CRYPTO_LZ4
+            CONFIG_ARCH_QCOM CONFIG_ANDROID CONFIG_DRM_MSM CONFIG_SDM_GPUCC_845
+            CONFIG_EXT4_FS CONFIG_EXT4_FS_SECURITY CONFIG_F2FS_FS CONFIG_VFAT_FS
+            CONFIG_BLK_DEV_DM CONFIG_DM_VERITY CONFIG_DM_VERITY_AVB CONFIG_DM_CRYPT CONFIG_DM_DEFAULT_KEY
+            CONFIG_FS_ENCRYPTION CONFIG_FS_ENCRYPTION_INLINE_CRYPT
+            CONFIG_BLK_INLINE_ENCRYPTION CONFIG_BLK_INLINE_ENCRYPTION_FALLBACK CONFIG_OVERLAY_FS
+            CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFS_CRYPTO
+            CONFIG_ANDROID_BINDER_IPC CONFIG_ANDROID_BINDERFS CONFIG_ASHMEM CONFIG_SECURITY_SELINUX
+            CONFIG_BLK_DEV_INITRD CONFIG_RD_GZIP CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_TMPFS CONFIG_TMPFS_XATTR CONFIG_TMPFS_POSIX_ACL CONFIG_SECCOMP CONFIG_SECCOMP_FILTER CONFIG_KPROBES CONFIG_KPROBE_EVENTS CONFIG_TRACING CONFIG_KALLSYMS CONFIG_KALLSYMS_ALL CONFIG_HAVE_KPROBES
+            CONFIG_USB_DWC3 CONFIG_USB_CONFIGFS CONFIG_TYPEC CONFIG_INPUT_EVDEV
+            CONFIG_I2C CONFIG_I2C_QUP CONFIG_QCOM_GPI_DMA CONFIG_PINCTRL_SDM845 CONFIG_REGULATOR_QCOM_LABIBB CONFIG_TOUCHSCREEN_NT36XXX CONFIG_TOUCHSCREEN_EDT_FT5X06 CONFIG_QCOM_SPMI_ADC5 CONFIG_QCOM_SPMI_TEMP_ALARM CONFIG_USB_DWC3_QCOM CONFIG_KSU CONFIG_KSU_MANUAL_HOOK CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK
+            CONFIG_DRM_PANEL_TIANMA_FHD_NT36672A CONFIG_THERMAL CONFIG_CPU_FREQ
+            CONFIG_PSI CONFIG_CGROUPS CONFIG_MEMCG CONFIG_CPUSETS CONFIG_CGROUP_SCHED CONFIG_UCLAMP_TASK CONFIG_UCLAMP_TASK_GROUP
+            CONFIG_BLK_CGROUP CONFIG_CGROUP_FREEZER CONFIG_CGROUP_CPUACCT CONFIG_BPF CONFIG_BPF_SYSCALL CONFIG_BPF_JIT CONFIG_HAVE_EBPF_JIT CONFIG_CGROUP_BPF CONFIG_NET_CLS_BPF CONFIG_SCHEDSTATS CONFIG_DEBUG_KERNEL CONFIG_SCHED_DEBUG
+            CONFIG_QCOM_LLCC CONFIG_QCOM_RPMH CONFIG_QCOM_GENI_SE CONFIG_QCOM_SMEM CONFIG_QCOM_SMP2P CONFIG_DRM_PANEL_EBBG_FT8719
+          )
+          for option in "${required_options[@]}"; do
+            if ! grep -qx "${option}=y" out/.config; then
+              echo "::error::Required option missing: ${option}=y"
+              grep -E "^#? ${option}(=| is not set)" out/.config || true
+              exit 1
+            fi
+            echo "OK config: ${option}=y"
+          done
+          grep -qx "# CONFIG_QCOM_KGSL is not set" out/.config || { echo "::error::KGSL must remain disabled until its Linux 5.10 API port is complete"; exit 1; }
+          grep -qx "CONFIG_MSM_PIL_SSR_GENERIC=m" out/.config || { echo "::error::CONFIG_MSM_PIL_SSR_GENERIC=m missing"; exit 1; }
+          test -s out/dist/modules.load
+          if grep -Fxq 'msm_kgsl.ko' out/dist/modules.load || grep -Fq 'drivers/gpu/msm/msm_kgsl.ko' out/dist/modules.list; then
+            echo "::error::Unvalidated KGSL module must not be shipped or loaded"
+            exit 1
+          fi
+          {
+            echo "- Required config gates passed: UFS 2.1/ICE, ZRAM backing interface, Android initrd/ramdisk, Binder, SELinux, PSI/memcg, cpusets/UCLAMP, KProbe and BakaSU Manual Hook prerequisites."
+            echo "- KGSL fail-closed gate passed: CONFIG_QCOM_KGSL=n; donor source and isolated DTB audit retained; no msm_kgsl.ko is shipped."
+            echo "- This validates build/config outputs only; KernelSU/Magisk integration and physical boot are separate gates."
+            echo "- Image.gz is generated after Image and verified by deterministic gzip round-trip."
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -Fq 'model = "Xiaomi Pocophone F1";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          grep -Fq 'compatible = "xiaomi,beryllium", "qcom,sdm845";' arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dts
+          for artifact in out/vmlinux out/arch/arm64/boot/Image out/arch/arm64/boot/Image.gz out/dist/Image.gz out/dist/Image.gz.sha256 out/dist/vmlinux out/dist/Image out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p0-v2.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p0-v2.1.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p1-v2.1.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb out/dist/peripheral-loader.ko out/dist/subsystem_restart.ko out/dist/subsys-pil-tz.ko out/dist/modules.load out/dist/kgsl-dtb-audit.md out/dist/kgsl-header-dependency-audit.md out/dist/kgsl-source-status.txt out/dist/kernel.config out/dist/sdm845-xiaomi-beryllium.dtb out/dist/sdm845-xiaomi-beryllium-p0-v2.dtb out/dist/sdm845-xiaomi-beryllium-p0-v2.1.dtb out/dist/sdm845-xiaomi-beryllium-p1-v2.1.dtb out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb out/dist/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb out/dist/modules.count out/dist/lz4-callsite-inventory.txt out/dist/SHA256SUMS; do
+            if [ ! -s "$artifact" ]; then
+              echo "::error::Missing or empty build output: $artifact"
+              exit 1
+            fi
+            echo "OK output: $artifact"
+          done
+          if [ ! -f out/dist/modules.list ]; then
+            echo "::error::Module inventory file is missing"
+            exit 1
+          fi
+          echo "OK output: out/dist/modules.list (SSR/PIL entries required; KGSL intentionally excluded)"
+          gzip -t out/dist/Image.gz
+          gzip -cd out/dist/Image.gz | cmp - out/dist/Image
+          (cd out/dist && sha256sum -c Image.gz.sha256)
+          module_count="$(cat out/dist/modules.count)"
+          test -s out/dist/modules.builtin
+          test -s out/dist/modules.builtin.count
+          grep -Fq 'drivers/input/touchscreen/nt36xxx' out/dist/modules.builtin
+          grep -Fq 'drivers/input/touchscreen/edt-ft5x06' out/dist/modules.builtin
+          grep -Fq 'drivers/thermal/qcom/qcom-spmi-temp-alarm' out/dist/modules.builtin
+          grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' out/dist/modules.builtin
+          grep -Fq 'drivers/usb/dwc3/dwc3-qcom' out/dist/modules.builtin
+          builtin_count="$(cat out/dist/modules.builtin.count)"
+          test "$builtin_count" -gt 0
+          echo "Verified built-in driver inventory: $builtin_count entries."
+          [[ "$module_count" =~ ^[0-9]+$ ]]
+          actual_count="$(wc -l < out/dist/modules.list | tr -d ' ')"
+          test "$module_count" = "$actual_count"
+          (cd out/dist && sha256sum -c SHA256SUMS)
+          if ! grep -qx "CONFIG_ZRAM_WRITEBACK=y" out/.config; then
+            echo "::error::CONFIG_ZRAM_WRITEBACK was pruned by olddefconfig"
+            grep -E '^CONFIG_(MODULES|SWAP|BLOCK|SYSFS|MMU|CRYPTO|ZSMALLOC|ZRAM|ZRAM_WRITEBACK)=' out/.config || true
+            exit 1
+          fi
+          echo "Verified loadable module inventory: $module_count module(s)."
+          file out/vmlinux out/arch/arm64/boot/Image out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb
+          readelf -h out/vmlinux | grep -Eq 'Machine:[[:space:]]+AArch64'
+          python3 - out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium.dtb <<'PY'
+          import pathlib
+          import struct
+          import sys
+
+          data = pathlib.Path(sys.argv[1]).read_bytes()
+          if len(data) < 40 or data[:4] != bytes.fromhex("d00dfeed"):
+              raise SystemExit("Invalid or truncated flattened device tree")
+          (magic, total, off_struct, off_strings, off_rsv, version,
+           last_comp, boot_cpuid, size_strings, size_struct) = struct.unpack(">10I", data[:40])
+          if total != len(data) or off_struct + size_struct > total or off_strings + size_strings > total:
+              raise SystemExit("FDT header offsets/totalsize are invalid")
+          strings = data[off_strings:off_strings + size_strings]
+          pos = off_struct
+          end = off_struct + size_struct
+          depth = -1
+          root_props = {}
+
+          while pos + 4 <= end:
+              token = struct.unpack_from(">I", data, pos)[0]
+              pos += 4
+              if token == 1:  # FDT_BEGIN_NODE
+                  nul = data.find(b"\0", pos, end)
+                  if nul < 0:
+                      raise SystemExit("Malformed FDT node name")
+                  name = data[pos:nul]
+                  pos = (nul + 4) & ~3
+                  depth += 1
+              elif token == 2:  # FDT_END_NODE
+                  depth -= 1
+              elif token == 3:  # FDT_PROP
+                  if pos + 8 > end:
+                      raise SystemExit("Truncated FDT property header")
+                  length, nameoff = struct.unpack_from(">II", data, pos)
+                  pos += 8
+                  if nameoff >= len(strings) or pos + length > end:
+                      raise SystemExit("Invalid FDT property bounds")
+                  name_end = strings.find(b"\0", nameoff)
+                  if name_end < 0:
+                      raise SystemExit("Malformed FDT property name")
+                  prop_name = strings[nameoff:name_end].decode()
+                  value = data[pos:pos + length]
+                  pos = (pos + length + 3) & ~3
+                  if depth == 0 and prop_name in ("qcom,board-id", "qcom,msm-id"):
+                      if len(value) != 8:
+                          raise SystemExit(f"Unexpected cell count for {prop_name}: {len(value)} bytes")
+                      root_props[prop_name] = struct.unpack(">2I", value)
+              elif token == 4:  # FDT_NOP
+                  continue
+              elif token == 9:  # FDT_END
+                  break
+              else:
+                  raise SystemExit(f"Unknown FDT structure token: {token}")
+
+          expected = {
+              "qcom,board-id": (69, 0),
+              "qcom,msm-id": (321, 0x20001),
+          }
+          for key, wanted in expected.items():
+              actual = root_props.get(key)
+              if actual != wanted:
+                  raise SystemExit(f"{key} mismatch: expected {wanted}, got {actual}")
+              print(f"Verified {key}: {actual}")
+          print(f"Verified FDT header, bounds and MP v2.1 identity: {total} bytes")
+          PY
+          {
+            echo "## Kernel build verification"
+            echo "- Linux 5.10 source: passed"
+            echo "- vmlinux: present"
+            echo "- Uncompressed ARM64 Image: present"
+            echo "- Deterministic gzip ARM64 Image.gz: present; gzip integrity and byte-for-byte round-trip passed"
+            echo "- Beryllium DTB: present"
+            echo "- Loadable modules: $module_count"
+            echo "- ZRAM/ZSMALLOC/SWAP: enabled; ZRAM_WRITEBACK interface: enabled for fs_mgr backing_dev; BFQ blkio group support: enabled; no automatic ZRAM writeback policy"
+            echo "- Android cgroups/uclamp/scheduler sysctl config: verified; legacy schedtune port remains a separate gate"
+            echo "- LZ4 call-site inventory: archived for v1.10.0 backport planning; upstream v1.10.0 contract audit is published separately"
+            echo "- SHA256SUMS: passed"
+            echo "- Image.gz: generated and gzip round-trip verified"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify every available Beryllium board DTB identity
+        if: success()
+        run: |
+          set -euo pipefail
+          bash .github/scripts/verify-beryllium-dtb-matrix.sh kernel/out/arch/arm64/boot/dts/qcom | tee kernel/out/dist/beryllium-dtb-matrix-audit.txt
+          test -s kernel/out/dist/beryllium-dtb-matrix-audit.txt
+          KGSL_DTB=kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb
+          bash .github/scripts/verify-beryllium-dtb.sh p2-v2.1-gua-kgsl "$KGSL_DTB"
+
+      - name: Assemble and validate Beryllium AnyKernel3 recovery ZIP
+        if: success()
+        run: |
+          set -euo pipefail
+          AK3_DIR="$RUNNER_TEMP/AnyKernel3"
+          PKG_DIR="$RUNNER_TEMP/SynThinkV1-AnyKernel3"
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$AK3_DIR"
+          test -s "$AK3_DIR/LICENSE"
+          test -s "$AK3_DIR/META-INF/com/google/android/update-binary"
+          test -s "$AK3_DIR/tools/ak3-core.sh"
+          rm -rf "$PKG_DIR"
+          mkdir -p "$PKG_DIR"
+          cp -a "$AK3_DIR/META-INF" "$AK3_DIR/tools" "$PKG_DIR/"
+          cp "$AK3_DIR/LICENSE" "$PKG_DIR/LICENSE"
+          cp packaging/anykernel3/anykernel.sh "$PKG_DIR/anykernel.sh"
+          cp packaging/anykernel3/banner "$PKG_DIR/banner"
+          cp packaging/anykernel3/kernel_name "$PKG_DIR/kernel_name"
+          cat kernel/out/dist/Image.gz kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb > "$PKG_DIR/Image.gz-dtb"
+          test -s "$PKG_DIR/Image.gz-dtb"
+          file "$PKG_DIR/Image.gz-dtb"
+          (cd "$PKG_DIR" && sha256sum Image.gz-dtb > Image.gz-dtb.sha256)
+          bash -n "$PKG_DIR/anykernel.sh"
+          bash packaging/anykernel3/audit-template.sh packaging/anykernel3
+          (cd "$PKG_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" . -x '.git/*' 'README.md' '*placeholder*')
+          unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip"
+          unzip -l "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/anykernel-zip-contents.txt"
+          unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" anykernel.sh | grep -Fq 'block=/dev/block/bootdevice/by-name/boot;'
+          unzip -p "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" Image.gz-dtb | cmp - "$PKG_DIR/Image.gz-dtb"
+          sha256sum "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" | tee "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip.sha256"
+          echo "## Recovery ZIP" >> "$GITHUB_STEP_SUMMARY"
+          echo "- AnyKernel3 recovery ZIP assembled with official installer, tools, LICENSE and Beryllium P2 v2.1 ArrowOS-profile Image.gz-dtb." >> "$GITHUB_STEP_SUMMARY"
+          echo "- ZIP integrity and embedded kernel payload checks passed." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Flashing remains device-test gated: confirm target ROM/boot partition and boot on physical POCO F1 before declaring safe." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build isolated rebaseexp KGSL experimental variant
+        if: success()
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          # Build from a pristine source checkout: the stable build applies
+          # reviewed source transformations in-place, so never reuse that tree.
           export KERNEL_DIR="$GITHUB_WORKSPACE/kernel-kgsl"
           export OUT_DIR="$GITHUB_WORKSPACE/kernel-kgsl/out-kgsl"
           mkdir -p "$KERNEL_DIR"
@@ -162,124 +399,47 @@ jobs:
           git -C "$KERNEL_DIR" fetch --depth=1 origin 8675b51ec28a3feafed4e230dd9f62f11b3d8903
           git -C "$KERNEL_DIR" checkout --detach FETCH_HEAD
           test "$(git -C "$KERNEL_DIR" rev-parse HEAD)" = "8675b51ec28a3feafed4e230dd9f62f11b3d8903"
-          git -C "$KERNEL_DIR" rev-parse HEAD | tee "$GITHUB_WORKSPACE/source-commit.txt"
           git -C "$KERNEL_DIR" apply "$GITHUB_WORKSPACE/.github/patches/arm64-kvm-hyp-panic-range.patch"
           bash "$GITHUB_WORKSPACE/.github/scripts/stage-ssr-pil-framework.sh" "$KERNEL_DIR" "$GITHUB_WORKSPACE/ssr-pil-donor"
           bash "$GITHUB_WORKSPACE/.github/scripts/prepare-rebaseexp-kgsl-port.sh" "$GITHUB_WORKSPACE/rebaseexp.zip" "$KERNEL_DIR"
-          echo "=== KGSL bus donor source for API review ==="
-          sed -n '1,260p' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
-          echo "=== KGSL bus donor header references ==="
-          grep -R -n -E 'event_mutex|struct devfreq|of_fdt_get_ddrtype|devfreq->(min_freq|max_freq)' "$KERNEL_DIR/drivers/gpu/msm" | head -n 160 || true
-          python3 "$GITHUB_WORKSPACE/.github/scripts/port-rebaseexp-kgsl-linux510.py" "$KERNEL_DIR"
-          ! grep -Eq 'mmap_sem|place_marker[[:space:]]*\(' "$KERNEL_DIR/drivers/gpu/msm/kgsl.c"
-          grep -Fq 'set_dma_ops(device->dev, NULL);' "$KERNEL_DIR/drivers/gpu/msm/kgsl.c"
-          grep -Fq 'mmap_read_lock(current->mm);' "$KERNEL_DIR/drivers/gpu/msm/kgsl.c"
-          grep -Fq 'of_fdt_get_ddrtype' "$KERNEL_DIR/include/linux/of_fdt.h"
-          grep -Fq '#include <linux/of_fdt.h>' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
-          grep -Fq 'dev_pm_qos_update_request(&dev->user_min_freq_req' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
-          grep -Fq "struct timespec64 utime;" "$KERNEL_DIR/drivers/gpu/msm/adreno_ringbuffer.h"
-          ! grep -Fq "struct timespec utime;" "$KERNEL_DIR/drivers/gpu/msm/adreno_ringbuffer.h"
-          grep -Fq "ktime_get_real_ts64(&time->utime);" "$KERNEL_DIR/drivers/gpu/msm/adreno_ringbuffer.c"
-          ! grep -Fq "getnstimeofday(&time->utime);" "$KERNEL_DIR/drivers/gpu/msm/adreno_ringbuffer.c"
-          grep -Fq "ktime_get_real_ts64(&time->utime);" "$KERNEL_DIR/drivers/gpu/msm/adreno_a6xx_hwsched_hfi.c"
-          ! grep -Fq "getnstimeofday(&time->utime);" "$KERNEL_DIR/drivers/gpu/msm/adreno_a6xx_hwsched_hfi.c"
-          grep -Fq "ktime_get_boottime_seconds()" "$KERNEL_DIR/drivers/gpu/msm/kgsl_snapshot.c"
-          ! grep -Eq "struct timespec boot|getboottime\\(&boot\\)|get_seconds\\(\\) - boot.tv_sec" "$KERNEL_DIR/drivers/gpu/msm/kgsl_snapshot.c"
-          echo "PASS: KGSL wall-clock and snapshot boottime APIs use Linux 5.10 timekeeping."
-          echo "PASS: KGSL profiling wall-clock timestamps use the Linux 5.10 timespec64 API."
-          ! grep -Eq 'event_mutex_(lock|unlock)|dev->(min_freq|max_freq)' "$KERNEL_DIR/drivers/gpu/msm/kgsl_bus.c"
           export TOOLCHAIN_DIR="$GITHUB_WORKSPACE/.toolchains/neutron-clang"
           export TOOLCHAIN_BIN="$(find -L "$TOOLCHAIN_DIR" -maxdepth 5 -type f -name clang -perm /111 -print -quit | xargs dirname)"
           export JOBS=2
           export KGSL_EXPERIMENTAL=1
           mkdir -p "$OUT_DIR/dist"
-          bash .github/scripts/build-beryllium.sh 2>&1 | tee kgsl-build.log
-          grep -qx "CONFIG_QCOM_KGSL=y" "$OUT_DIR/.config"
-          grep -qx "CONFIG_BACKLIGHT_CLASS_DEVICE=y" "$OUT_DIR/.config"
-          grep -qx "CONFIG_BACKLIGHT_QCOM_WLED=y" "$OUT_DIR/.config"
-          grep -qx "CONFIG_KSU_MANUAL_HOOK=y" "$OUT_DIR/.config"
-          for symbol in MSM_PIL MSM_SUBSYSTEM_RESTART MSM_PIL_SSR_GENERIC; do
-            state="$("$KERNEL_DIR/scripts/config" --file "$OUT_DIR/.config" --state "$symbol")"
-            if [[ "$state" != y ]]; then
-              echo "::error::KGSL final kernel requires built-in CONFIG_$symbol=y; got $state"
-              exit 1
-            fi
-          done
-          for module in peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko; do
-            if grep -Fxq "$module" "$OUT_DIR/dist/modules.load"; then
-              echo "::error::SSR/PIL module $module is not built-in and cannot be omitted from the single boot ZIP"
-              exit 1
-            fi
-          done
-          WLED_NODE="/soc@0/spmi@c440000/pmic@3/leds@d800"
-          for dtb in \
-            sdm845-xiaomi-beryllium-p0-v2.dtb \
-            sdm845-xiaomi-beryllium-p0-v2.1.dtb \
-            sdm845-xiaomi-beryllium-p1-v2.1.dtb \
-            sdm845-xiaomi-beryllium-p2-v2.1.dtb \
-            sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb \
-            sdm845-xiaomi-beryllium.dtb; do
-            fdtget -t s "$OUT_DIR/arch/arm64/boot/dts/qcom/$dtb" "$WLED_NODE" compatible | grep -qx "qcom,pmi8998-wled"
-          done
-          python3 .github/scripts/audit-compiler-warnings.py kgsl-build.log --output "$OUT_DIR/dist/compiler-warning-audit.md"
+          if ! bash .github/scripts/build-beryllium.sh 2>&1 | tee kgsl-experimental-build.log; then
+            echo "BUILD_FAILED: experimental build pipeline stopped before producing a validated kernel; inspect kgsl-experimental-build.log. No experimental ZIP emitted." | tee kgsl-experimental-status.txt
+            exit 0
+          fi
           gzip -n -9 -c "$OUT_DIR/arch/arm64/boot/Image" > "$OUT_DIR/arch/arm64/boot/Image.gz"
           gzip -t "$OUT_DIR/arch/arm64/boot/Image.gz"
           gzip -cd "$OUT_DIR/arch/arm64/boot/Image.gz" | cmp - "$OUT_DIR/arch/arm64/boot/Image"
+          grep -qx "CONFIG_QCOM_KGSL=y" "$OUT_DIR/.config"
           test -s "$OUT_DIR/vmlinux"
-          PKG_DIR="$RUNNER_TEMP/SynThinkV1-AnyKernel3"
-          AK3_DIR="$RUNNER_TEMP/AnyKernel3"
+          EXP_DIR="$RUNNER_TEMP/SynThinkV1-KGSL-Experimental"
+          AK3_DIR="$RUNNER_TEMP/AnyKernel3-KGSL"
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$AK3_DIR"
-          mkdir -p "$PKG_DIR"
-          cp -a "$AK3_DIR/META-INF" "$AK3_DIR/tools" "$PKG_DIR/"
-          cp "$AK3_DIR/LICENSE" "$PKG_DIR/LICENSE"
-          cp packaging/anykernel3/anykernel.sh "$PKG_DIR/anykernel.sh"
-          cp packaging/anykernel3/banner "$PKG_DIR/banner"
-          cp packaging/anykernel3/kernel_name "$PKG_DIR/kernel_name"
-          cp "$OUT_DIR/arch/arm64/boot/Image.gz" "$PKG_DIR/Image.gz"
-          for dtb in \
-            sdm845-xiaomi-beryllium-p0-v2.dtb \
-            sdm845-xiaomi-beryllium-p0-v2.1.dtb \
-            sdm845-xiaomi-beryllium-p1-v2.1.dtb \
-            sdm845-xiaomi-beryllium-p2-v2.1.dtb \
-            sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb \
-            sdm845-xiaomi-beryllium.dtb; do
-            test -s "$OUT_DIR/arch/arm64/boot/dts/qcom/$dtb"
-            cp "$OUT_DIR/arch/arm64/boot/dts/qcom/$dtb" "$PKG_DIR/$dtb"
-          done
-          printf '%s\n' "SynThinkV1 includes the RebaseExp KGSL build, PMI8998 WLED backlight, and recovery-time Beryllium DTB selection. Both P2 identities (ArrowOS 0x44 and TWRP/GUA 0x3e) are included. Tianma NT36672A is selected to match the supplied TWRP reference. Physical boot, display/backlight, touch, GPU rendering, suspend/resume and thermal validation are still required on the target handset." > "$PKG_DIR/DEVICE-VALIDATION.txt"
-          bash -n "$PKG_DIR/anykernel.sh"
-          (cd "$PKG_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip" .)
-          unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip"
-          echo "BUILD_PASSED: single SynThinkV1 kernel compiled with RebaseExp KGSL; physical device boot remains unverified." | tee kgsl-build-status.txt
-
-      - name: Validate the single SynThinkV1 recovery ZIP
-        if: success()
-        run: |
-          set -euo pipefail
-          ZIP="$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip"
-          test -s "$ZIP"
-          unzip -t "$ZIP"
-          unzip -l "$ZIP" | tee "$GITHUB_WORKSPACE/anykernel-zip-contents.txt"
-          for entry in anykernel.sh Image.gz sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb sdm845-xiaomi-beryllium.dtb; do
-            unzip -l "$ZIP" "$entry" | grep -Fq "$entry"
-          done
-          unzip -p "$ZIP" anykernel.sh | grep -Fq 'qcom,board-id'
-          unzip -p "$ZIP" anykernel.sh | grep -Fq 'Refusing to flash a guessed DTB.'
-          unzip -p "$ZIP" anykernel.sh | grep -Fq '/dev/block/platform/*/by-name/boot'
-          sha256sum "$ZIP" | tee "$GITHUB_WORKSPACE/SynThinkV1-beryllium-AnyKernel3.zip.sha256"
-          echo "## Single recovery ZIP" >> "$GITHUB_STEP_SUMMARY"
-          echo "- One SynThinkV1 ZIP contains the KGSL-enabled kernel and six board DTBs (including both P2 identity references); the installer selects exactly one DTB from the active recovery board identity." >> "$GITHUB_STEP_SUMMARY"
-          echo "- ZIP integrity passed. Physical boot and GPU runtime are not claimed without handset testing." >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$EXP_DIR"
+          cp -a "$AK3_DIR/META-INF" "$AK3_DIR/tools" "$EXP_DIR/"
+          cp "$AK3_DIR/LICENSE" "$EXP_DIR/LICENSE"
+          cp packaging/anykernel3/anykernel.sh "$EXP_DIR/anykernel.sh"
+          cp packaging/anykernel3/banner "$EXP_DIR/banner"
+          cp packaging/anykernel3/kernel_name "$EXP_DIR/kernel_name"
+          cat "$OUT_DIR/arch/arm64/boot/Image.gz" kernel/out/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-p2-v2.1.dtb > "$EXP_DIR/Image.gz-dtb"
+          printf '%s\n' "EXPERIMENTAL KGSL: compile-tested only; do not flash unless manually validated." > "$EXP_DIR/EXPERIMENTAL-KGSL-README.txt"
+          (cd "$EXP_DIR" && zip -qr9 "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip" .)
+          unzip -t "$GITHUB_WORKSPACE/SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip"
+          echo "BUILD_PASSED: experimental KGSL built into vmlinux; runtime/boot still unvalidated." | tee kgsl-experimental-status.txt
 
       - name: Collect diagnostic build outputs
         if: always()
         run: |
           set -euo pipefail
           mkdir -p dist
-          for file in source-commit.txt kgsl-build.log kgsl-build-status.txt SynThinkV1-beryllium-AnyKernel3.zip SynThinkV1-beryllium-AnyKernel3.zip.sha256 anykernel-zip-contents.txt; do
+          for file in source-commit.txt build.log kgsl-experimental-build.log kgsl-experimental-status.txt SynThinkV1-beryllium-KGSL-EXPERIMENTAL-AnyKernel3.zip SynThinkV1-beryllium-AnyKernel3.zip SynThinkV1-beryllium-AnyKernel3.zip.sha256 anykernel-zip-contents.txt; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
-          for file in kernel-kgsl/out-kgsl/dist/vmlinux kernel-kgsl/out-kgsl/dist/Image kernel-kgsl/out-kgsl/dist/Image.gz kernel-kgsl/out-kgsl/dist/Image.gz.sha256 kernel-kgsl/out-kgsl/dist/kernel.config kernel-kgsl/out-kgsl/dist/sdm845-xiaomi-beryllium.dtb kernel-kgsl/out-kgsl/dist/sdm845-xiaomi-beryllium-p0-v2.dtb kernel-kgsl/out-kgsl/dist/sdm845-xiaomi-beryllium-p0-v2.1.dtb kernel-kgsl/out-kgsl/dist/sdm845-xiaomi-beryllium-p1-v2.1.dtb kernel-kgsl/out-kgsl/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb kernel-kgsl/out-kgsl/dist/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb kernel-kgsl/out-kgsl/dist/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb kernel-kgsl/out-kgsl/dist/peripheral-loader.ko kernel-kgsl/out-kgsl/dist/subsystem_restart.ko kernel-kgsl/out-kgsl/dist/subsys-pil-tz.ko kernel-kgsl/out-kgsl/dist/modules.load kernel-kgsl/out-kgsl/dist/kgsl-dtb-audit.md kernel-kgsl/out-kgsl/dist/kgsl-header-dependency-audit.md kernel-kgsl/out-kgsl/dist/modules.list kernel-kgsl/out-kgsl/dist/modules.count kernel-kgsl/out-kgsl/dist/modules.builtin kernel-kgsl/out-kgsl/dist/modules.builtin.count kernel-kgsl/out-kgsl/dist/lz4-callsite-inventory.txt kernel-kgsl/out-kgsl/dist/lz4-kernel-api-audit.md lz4-v1.10-port-audit.md kernel-kgsl/out-kgsl/dist/compiler-warning-audit.md kernel-kgsl/out-kgsl/dist/beryllium-dtb-matrix-audit.txt kernel-kgsl/out-kgsl/dist/beryllium-dtb-profile-audit.md kernel-kgsl/out-kgsl/dist/beryllium-rom-memory-audit.md kernel-kgsl/out-kgsl/dist/kgsl-source-status.txt kernel-kgsl/out-kgsl/dist/kgsl-header-dependency-audit.md kernel-kgsl/out-kgsl/dist/kgsl-build-closure-audit.md kernel-kgsl/out-kgsl/dist/kgsl-api-port-inventory.md kernel-kgsl/out-kgsl/dist/touch-wake-audit.md kernel-kgsl/out-kgsl/dist/SHA256SUMS; do
+          for file in kernel/out/dist/vmlinux kernel/out/dist/Image kernel/out/dist/Image.gz kernel/out/dist/Image.gz.sha256 kernel/out/dist/kernel.config kernel/out/dist/sdm845-xiaomi-beryllium.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p0-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p1-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1-gua.dtb kernel/out/dist/sdm845-xiaomi-beryllium-p2-v2.1-gua-kgsl.dtb kernel/out/dist/peripheral-loader.ko kernel/out/dist/subsystem_restart.ko kernel/out/dist/subsys-pil-tz.ko kernel/out/dist/modules.load kernel/out/dist/kgsl-dtb-audit.md kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/modules.list kernel/out/dist/modules.count kernel/out/dist/modules.builtin kernel/out/dist/modules.builtin.count kernel/out/dist/lz4-callsite-inventory.txt kernel/out/dist/lz4-kernel-api-audit.md lz4-v1.10-port-audit.md kernel/out/dist/compiler-warning-audit.md kernel/out/dist/beryllium-dtb-matrix-audit.txt kernel/out/dist/beryllium-dtb-profile-audit.md kernel/out/dist/beryllium-rom-memory-audit.md kernel/out/dist/kgsl-source-status.txt kernel/out/dist/kgsl-header-dependency-audit.md kernel/out/dist/kgsl-build-closure-audit.md kernel/out/dist/kgsl-api-port-inventory.md kernel/out/dist/touch-wake-audit.md kernel/out/dist/SHA256SUMS; do
             if [ -f "$file" ]; then cp "$file" dist/; fi
           done
 
