@@ -136,6 +136,22 @@ jobs:
           test -s ssr-pil-donor/include/uapi/linux/msm_ion.h
           grep -q 'enum ion_heap_ids' ssr-pil-donor/include/uapi/linux/msm_ion.h
           bash .github/scripts/stage-ssr-pil-framework.sh kernel ssr-pil-donor
+          # Some Qualcomm trees store msm_ion.h as a one-line relative-path
+          # symlink placeholder. Fetch the actual Beryllium UAPI payload and
+          # verify it is C source before either build lane consumes it.
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://raw.githubusercontent.com/LineageOS/android_kernel_xiaomi_sdm845/88606771eef343b0a2158de455a9537fba17b2f2/include/uapi/linux/msm_ion.h" \
+            -o kernel/include/uapi/linux/msm_ion.h
+          test -s kernel/include/uapi/linux/msm_ion.h
+          grep -q 'enum ion_heap_ids' kernel/include/uapi/linux/msm_ion.h
+          ! grep -q '^\.\./\.\./\.\./drivers/' kernel/include/uapi/linux/msm_ion.h
+          # KGSL includes the Qualcomm boot KPI declarations; stage the
+          # matching public header from the same pinned Beryllium reference.
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://raw.githubusercontent.com/LineageOS/android_kernel_xiaomi_sdm845/88606771eef343b0a2158de455a9537fba17b2f2/include/soc/qcom/boot_stats.h" \
+            -o kernel/include/soc/qcom/boot_stats.h
+          test -s kernel/include/soc/qcom/boot_stats.h
+          grep -q 'struct boot_stats' kernel/include/soc/qcom/boot_stats.h
           # Import the donor into this isolated working tree. The ZIP itself
           # is immutable; compatibility edits apply only to this disposable copy.
           # RebaseEXP gets a second pristine checkout and is never patched.
