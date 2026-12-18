@@ -99,3 +99,19 @@ See [the detailed continuation checkpoint](docs/bringup/CONTINUATION_CHECKPOINT_
 - The RebaseEXP lane was blocked by the missing legacy `include/uapi/linux/msm_ion.h` header in the pinned SSR/PIL donor checkout.
 - CI commit `f4ff6e86981c3911b71096e9707c9f611dcedac9` now stages that UAPI header from the pinned LineageOS Beryllium kernel reference commit `88606771eef343b0a2158de455a9537fba17b2f2`, verifies its expected enum marker, and then exposes it to both isolated build lanes. This is header-only staging; it does not alter RebaseEXP KGSL source or claim ABI compatibility.
 - The push is intended to trigger the next Actions build automatically. Its run/result must be checked before claiming the missing-header blocker is cleared.
+
+
+## Continuation update — 2026-12-18 03:35 UTC (Build #540)
+
+Run: https://github.com/synarwars/SynThink-5.10/actions/runs/50216754463  
+Build commit: `f4ff6e86981c3911b71096e9707c9f611dcedac9`
+
+- Toolchain install, pinned Linux 5.10 source checkout, and LZ4 v1.10.0 API/call-site audit passed.
+- Build #540 failed before the main KGSL compile gate. The staged `include/uapi/linux/msm_ion.h` resolved to a one-line relative-path placeholder (`../../../drivers/staging/android/uapi/msm_ion.h`) rather than the actual header content. The main compile also reported missing `soc/qcom/boot_stats.h`.
+- Both original KGSL and the recovery ZIP stages were not completed. RebaseEXP did not produce a ZIP; no release artifact exists from #540. Diagnostics only: artifact ID `17192162635`.
+- Corrective workflow commit `16ca6a55370196d792712b497b7d860511fc60cd` now fetches the real `msm_ion.h` and `boot_stats.h` directly into the Linux 5.10 working tree from pinned Beryllium reference commit `88606771eef343b0a2158de455a9537fba17b2f2`, and checks for expected C declarations plus rejects the relative-path placeholder. The next build result must verify this fix; this is not yet compile certification.
+- Earlier missing Qualcomm IOMMU/SCM semantic APIs in `kgsl_iommu.c` remain an unresolved original-KGSL blocker if reached.
+- RebaseEXP donor integrity remains a hard constraint: no edits to its `drivers/gpu/msm` source. Any donor API mismatch must be reported, not patched silently.
+- DSI/DTB validation, AnyKernel3 assembly, panel revision identification, NVT/FT5452/FT8719 DT2W/DT2S hardware validation, Magisk/BakaSU runtime tests, and Linux 4.9 ROM boot/stress tests remain open.
+- Local working directory was not available in this session; repository workflow and audit updates are committed, but no claim is made that a separate local directory was synchronized.
+
