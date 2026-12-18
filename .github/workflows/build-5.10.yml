@@ -402,7 +402,6 @@ jobs:
 
       - name: Build isolated rebaseexp KGSL experimental variant
         if: success()
-        continue-on-error: true
         run: |
           set -uo pipefail
           # Build from a pristine source checkout: the stable build applies
@@ -425,7 +424,7 @@ jobs:
           mkdir -p "$OUT_DIR/dist"
           if ! bash .github/scripts/build-beryllium.sh 2>&1 | tee kgsl-experimental-build.log; then
             echo "BUILD_FAILED: experimental build pipeline stopped before producing a validated kernel; inspect kgsl-experimental-build.log. No experimental ZIP emitted." | tee kgsl-experimental-status.txt
-            exit 0
+            exit 1
           fi
           gzip -n -9 -c "$OUT_DIR/arch/arm64/boot/Image" > "$OUT_DIR/arch/arm64/boot/Image.gz"
           gzip -t "$OUT_DIR/arch/arm64/boot/Image.gz"
