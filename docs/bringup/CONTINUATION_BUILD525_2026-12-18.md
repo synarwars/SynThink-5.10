@@ -64,3 +64,9 @@ Build #524 resolved config has DRM MSM enabled but KGSL off; QCOM VENUS/VIDC off
 
 The ROM golden P2 tree contains both legacy `novatek,NVT-ts` and `focaltech,focal` nodes, sharing reset/IRQ resources and PMIC rails. The Build #524 candidate only has upstream-style `novatek,nt36672a` and Tianma panel nodes. FT5452/FT8719 EDT match data and gesture logic are not the same as the Xiaomi vendor FocalTech driver. The pinned 4.9 donor's `focaltech_upgrade_ft5452.c`, `focaltech_upgrade_ft8719.c`, FT8719 PRAM boot and E10 firmware assets remain unported. This is a separate release blocker.
 
+
+## Latest checkpoint
+
+- Patch Validation #245: **PASS**.
+- Build #528: **IN PROGRESS**. Checkout, toolchain, source, LZ4 audit, SSR/PIL donor staging and KGSL donor staging passed; kernel core/modules/DTB compilation is running.
+- Build #527 was cancelled after the P2 correction merged. Its stable compile and AnyKernel ZIP/selector checks had passed; its KGSL experiment was cancelled before result. The diagnostics upload completed.
