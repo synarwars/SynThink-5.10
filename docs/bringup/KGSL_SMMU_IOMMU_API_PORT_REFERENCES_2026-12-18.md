@@ -64,3 +64,5 @@ The pinned 5.10.276 `qcom-iommu-util.h` defines Qualcomm attributes in an extend
 
 The same 5.10.276 SCM implementation uses MP service `0x0c`, command `0x1b`, and a CP aperture register field. These constants are donor evidence only. The inspected Beryllium 4.9.337 source does not expose this KGSL aperture helper, and secure-firmware feature availability on POCO F1 has not been confirmed. The port must query the secure monitor's call-availability interface and must not assume the command exists on SDM845.
 
+
+The pinned 5.10.3 target `struct arm_smmu_domain` contains a context-bank index and ASID in `struct arm_smmu_cfg`, but no Qualcomm `procid` field or extended domain attribute state. The SDM845 4.14 and Qualcomm 5.10.276 donors carry additional domain state and checks. A correct port must add/manage that state in domain init/destroy, attach/detach, context-bank allocation and page-table setup; returning a fabricated zero for missing attributes would silently break per-process page tables.
