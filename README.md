@@ -1,3 +1,4 @@
+- [KGSL SMMU/IOMMU + SCM API port references](docs/bringup/KGSL_SMMU_IOMMU_API_PORT_REFERENCES_2026-12-18.md)
 - [ArrowOS golden-DTB binary diff — boot compatibility blocker (2026-12-18)](docs/bringup/ARROWOS13_GOLDEN_DTB_BINARY_DIFF_2026-12-18.md)
 - [Build #525 continuation — selector audit and release gates (2026-12-18)](docs/bringup/CONTINUATION_BUILD525_2026-12-18.md)
 - [Whole-kernel integration master audit — superseding checkpoint](docs/bringup/SYSTEM_INTEGRATION_MASTER_AUDIT.md)
