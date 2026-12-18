@@ -128,6 +128,14 @@ jobs:
           git -C ssr-pil-donor checkout --detach FETCH_HEAD
           test "$(git -C ssr-pil-donor rev-parse HEAD)" = "dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f"
           bash .github/scripts/stage-ssr-pil-framework.sh kernel ssr-pil-donor
+          # Import the donor into this isolated working tree. The ZIP itself
+          # is immutable; compatibility edits apply only to this disposable copy.
+          # RebaseEXP gets a second pristine checkout and is never patched.
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://raw.githubusercontent.com/synarwars/SynThink-5.10/main/rebaseexp.zip" \
+            -o rebaseexp-main-source.zip
+          sha256sum rebaseexp-main-source.zip | tee rebaseexp-main-source-SHA256.txt
+          bash .github/scripts/prepare-rebaseexp-kgsl-port.sh rebaseexp-main-source.zip kernel
 
       - name: Configure and compile original KGSL variant
         env:
