@@ -1,0 +1,52 @@
+# SynThinkV1 Beryllium — Build & Feature Audit
+
+Last verified: 2026-12-18 (GitHub Actions run #537, commit d44024044975b7fe00cf53877d3bb973c2e0b52f)
+
+## Build result
+
+- [ ] Kernel build completed.
+- [ ] Original KGSL variant compiled.
+- [ ] RebaseEXP KGSL variant compiled with donor files unchanged.
+- [ ] AnyKernel3 recovery ZIPs assembled and validated.
+- [ ] Runtime boot on POCO F1 / ArrowOS-derived Linux 4.9 ROM verified.
+
+Run #537 failed in the original KGSL compile at `drivers/gpu/msm/kgsl_iommu.c`. Errors include missing `IOMMU_FAULT_TRANSLATION`, `IOMMU_FAULT_PERMISSION`, `IOMMU_FAULT_EXTERNAL`, `IOMMU_FAULT_TRANSACTION_STALLED`, `DOMAIN_ATTR_CONTEXT_BANK`, `DOMAIN_ATTR_USE_LLC_NWA`, `DOMAIN_ATTR_USE_UPSTREAM_HINT`, `DOMAIN_ATTR_SPLIT_TABLES`, `DOMAIN_ATTR_PROCID`, `DOMAIN_ATTR_TTBR0`, `DOMAIN_ATTR_CONTEXTIDR`, and missing `qcom_scm_kgsl_set_smmu_aperture()`.
+
+This is a Qualcomm IOMMU/SCM provider API mismatch, not a harmless warning. Do not paper over it with empty stubs or guessed enum aliases. The proper fix requires a semantic Linux 5.10 Qualcomm SMMU/IOMMU + SCM integration or a KGSL revision genuinely compatible with the target IOMMU provider.
+
+Diagnostics: https://github.com/synarwars/SynThink-5.10/actions/runs/50207608626
+Artifact: SynThink-5.10-beryllium-build-diagnostics (artifact ID 17187667079).
+
+## Work confirmed staged / audited before the failed compile
+
+- Beryllium Linux 5.10 source checkout and pinned Neutron Clang toolchain setup completed.
+- LZ4 v1.10.0 fetch and kernel-consumer audit step completed; this does not by itself prove the entire kernel build or runtime behavior.
+- Qualcomm SSR/PIL donor framework fetch completed.
+- Beryllium DTB identity/profile audit and reserved-memory audit are part of the build pipeline, but downstream verification/package steps were skipped after KGSL failed.
+- NVT NT36xxx driver/DTS path includes NT36672A compatible handling and a double-tap wake path gated by a verified DT wakeup opt-in.
+- EDT FocalTech FT5452 and FT8719 compatible match/binding work is staged; FT8719 optional IOVCC support and separate gesture protocols are staged.
+- BakaSU v4.2.0-rc3 is pinned and manual hook integration is staged in the build script. KernelSU configuration is not proof that the manager APK is bundled or that root works at runtime.
+- CPU frequency, TSENS/thermal, PMIC thermal/ADC, WLED, USB DWC3 Qualcomm glue, zram, BFQ, and Android eBPF options have explicit config checks/enablement in the build script. Their successful compilation and hardware operation remain unverified until the full build and device tests pass.
+
+## KGSL variant policy
+
+### Main/original KGSL
+Compatibility changes are allowed only in its isolated kernel working tree. The current build fails at the Qualcomm IOMMU/SCM contract and must not be packaged as a functional GPU driver until that contract is correctly implemented and compiled.
+
+### RebaseEXP KGSL
+The user-supplied `rebaseexp.zip` donor source must remain byte-for-byte unchanged. No source edits, porting, formatting, or cleanup are permitted in that lane. The current workflow has not completed this variant because the main KGSL lane failed first. If the untouched donor cannot compile against the selected Linux 5.10 IOMMU/SCM provider, report that incompatibility; do not silently modify donor files or publish a nonfunctional ZIP.
+
+## Compatibility and feature gates still open
+
+- Qualcomm SMMU/IOMMU domain attributes, fault reason translation, context-bank/TTBR0/context-ID access, page-table quirks, and secure monitor aperture call.
+- Complete build of both KGSL variants and verification that all required GPU firmware, DT overlays, clocks, regulators, interconnect/bus votes, and modules match Beryllium hardware.
+- Identify the exact installed touchscreen panel/controller revision before selecting the NVT / FT5452 / FT8719 DT profile. Generic DTS must not enable an unverified controller or wake gesture.
+- Confirm DT2W/gesture suspend-resume on the actual NVT and FTS hardware; build-time symbol presence is insufficient.
+- Verify camera, display/DSI, USB data role/transfer, charging, thermal throttling, CPU frequency, memory reclaim/swap/zram, and sustained GPU behavior on device.
+- Verify BakaSU install/boot hooks and Magisk compatibility separately; multiple root frameworks cannot be assumed compatible merely because Kconfig options exist.
+- Validate AnyKernel3 target partition detection, boot image format, DTB selection, ramdisk preservation, backup/restore, and recovery install/uninstall behavior.
+- Boot and stress-test on the exact Linux 4.9-based ROM. A Linux 5.10 kernel is not guaranteed to boot on a 4.9 ROM by version number alone; vendor interface, DTB, modules, firmware, and boot image layout must match.
+
+## Release rule
+
+Do not label any ZIP stable, safe, or boot-tested until the exact ZIP passes archive/install-script checks and is successfully booted and exercised on the target POCO F1. Keep original KGSL and RebaseEXP packages separate, with separate checksums and source-parity evidence.
