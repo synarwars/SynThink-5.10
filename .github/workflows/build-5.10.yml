@@ -127,6 +127,14 @@ jobs:
           git -C ssr-pil-donor fetch --depth=1 origin dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f
           git -C ssr-pil-donor checkout --detach FETCH_HEAD
           test "$(git -C ssr-pil-donor rev-parse HEAD)" = "dbc2bc83a2b673f5d1c24ee9dadb0cd708ffda3f"
+          # The SSR/PIL donor lacks the legacy Qualcomm ION UAPI. Stage this
+          # public ABI header from a pinned Beryllium kernel reference only.
+          mkdir -p ssr-pil-donor/include/uapi/linux
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://raw.githubusercontent.com/LineageOS/android_kernel_xiaomi_sdm845/88606771eef343b0a2158de455a9537fba17b2f2/include/uapi/linux/msm_ion.h" \
+            -o ssr-pil-donor/include/uapi/linux/msm_ion.h
+          test -s ssr-pil-donor/include/uapi/linux/msm_ion.h
+          grep -q 'enum ion_heap_ids' ssr-pil-donor/include/uapi/linux/msm_ion.h
           bash .github/scripts/stage-ssr-pil-framework.sh kernel ssr-pil-donor
           # Import the donor into this isolated working tree. The ZIP itself
           # is immutable; compatibility edits apply only to this disposable copy.
