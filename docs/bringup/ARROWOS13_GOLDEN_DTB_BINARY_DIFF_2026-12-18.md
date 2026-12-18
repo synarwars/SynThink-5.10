@@ -61,3 +61,17 @@ The donor is a source reference, not a drop-in Linux 5.10 DTS replacement. Its d
 
 The previous generator comment and matrix check stated that ArrowOS P2 v2.1 used board-id 0x44 while GUA used 0x3e. Direct decoding of the extracted ArrowOS `boot.img` and alternate `boot-4.9-gua.img` contradicts that statement: both contain a P2 v2.1 golden FDT with board-id 0x3e (decimal 62), MSM ID 321/0x20001. The 0x44/decimal-68 candidate has no matching Beryllium P2 FDT in either inspected image. The source generator/selector must be corrected to use 0x3e for the target ArrowOS P2 profile; do not retain 0x44 as a target-ROM-supported identity without another independently verified ROM artifact.
 
+
+## Touch-node comparison — exact ROM contract
+
+The extracted ArrowOS P2 golden FDT contains both touch nodes on the same I2C controller:
+
+- `/soc/i2c@a98000/novatek@62`: compatible `novatek,NVT-ts`, status `ok`, address 0x62, separate vddio/LAB/IBB supplies, legacy `reset-tddi`, `reset-gpio`, `irq-gpio` and PMX touch pinctrl states.
+- `/soc/i2c@a98000/focaltech@38`: compatible `focaltech,focal`, address 0x38, same supply rails and shared reset/IRQ GPIO controller lines, 10-point touch, display range 0..0x438 by 0..0x8c6, project name `e10`, lockdown address 0x1fa0 and timeout register 0x3e8.
+
+The Build #524 P2 candidate instead contains only `novatek,nt36672a` under the upstream-style `/soc@0/geniqup@ac0000/i2c@a98000/novatek@62` node and a `tianma,nt36672a` display panel. It has no Focaltech node and does not carry the legacy NVT node's supply/reset/IRQ/pinctrl property contract.
+
+This means the candidate may bind its upstream-style NVT driver, but it does not preserve the ROM's FTS alternate-controller node or its full power/gesture contract. Do not add the FTS node by simply copying the legacy properties: the NVT and FTS nodes share reset/IRQ resources, and both drivers must not claim the same physical panel concurrently. The active panel/controller must be identified per hardware revision, and any FTS alternative must use a mutually exclusive DTB/profile with a driver that explicitly understands the legacy node or a reviewed compatible/property translation.
+
+DT2W/DT2S still requires separate runtime policy verification: the kernel wake gesture path and Android display-off/display-on behavior are distinct.
+
