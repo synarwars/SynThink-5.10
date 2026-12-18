@@ -41,7 +41,7 @@ def main() -> int:
         raise SystemExit(f"DTB selector map mismatch; expected={EXPECTED}, found={found}")
 
     names = set(EXPECTED.values())
-    if len(names) != 6:
+    if len(names) != 5:
         raise SystemExit("expected five distinct DTB payload names")
     if args.payload_dir:
         missing = sorted(name for name in names if not (args.payload_dir / name).is_file())
