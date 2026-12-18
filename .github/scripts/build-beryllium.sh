@@ -632,7 +632,7 @@ grep -Fq 'drivers/iio/adc/qcom-spmi-adc5' "$OUT_DIR/dist/modules.builtin"
 grep -Fq 'drivers/usb/dwc3/dwc3-qcom' "$OUT_DIR/dist/modules.builtin"
 echo "Built-in driver inventory: $BUILTIN_COUNT entries; NVT/EDT, PM8998 ADC+thermal alarm and Qualcomm DWC3 glue confirmed."
 
-HASH_INPUTS=(kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-kgsl.dtb sdm845-xiaomi-beryllium-p2-v2.1-kgsl.dtb modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md)
+HASH_INPUTS=(kernel.config Image sdm845-xiaomi-beryllium.dtb sdm845-xiaomi-beryllium-p0-v2.dtb sdm845-xiaomi-beryllium-p0-v2.1.dtb sdm845-xiaomi-beryllium-p1-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1.dtb sdm845-xiaomi-beryllium-p2-v2.1-kgsl.dtb modules.load modules.list modules.count modules.builtin modules.builtin.count kgsl-source-status.txt kgsl-header-dependency-audit.md kgsl-dtb-audit.md lz4-callsite-inventory.txt lz4-kernel-api-audit.md)
 for module in peripheral-loader.ko subsystem_restart.ko subsys-pil-tz.ko; do
   [[ ! -f "$OUT_DIR/dist/$module" ]] || HASH_INPUTS+=("$module")
 done
