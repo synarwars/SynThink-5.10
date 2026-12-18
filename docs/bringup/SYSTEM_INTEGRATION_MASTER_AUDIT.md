@@ -1,3 +1,13 @@
+## PMIC, charging and camera FDT gap
+
+- ArrowOS golden P2 has 36 QPNP PMIC-compatible nodes, 3 SMB charger nodes and 1 QNovo node; Build #524 candidate has zero of these compatible nodes.
+- Golden camera/ISP inventory has 25 `cam-*` nodes and 9 VIDC nodes; candidate has no vendor `cam-*` or VIDC compatibles. It contains an upstream Venus node, but `CONFIG_VIDEO_QCOM_VENUS` is off.
+- Golden UFS/TSENS/SPMI temp alarm nodes do have candidate counterparts, but UFS/TSENS compatible/property differences still need driver binding and trip/cooling validation.
+- USB candidate has two Qualcomm DWC3 wrappers and two DWC3 core nodes; host/device role, PHY, extcon and charger integration are not yet verified.
+- Exact inventory is in [the golden-DTB binary diff report](ARROWOS13_GOLDEN_DTB_BINARY_DIFF_2026-12-18.md). Camera, charging and power management are not complete.
+
+---
+
 ## FTS firmware-upgrade completeness
 
 - Current Linux 5.10 changes add FT5452/FT8719 EDT match data and separate gesture paths only. This is not equivalent to the Xiaomi FocalTech vendor driver or its firmware-upgrade implementation.
