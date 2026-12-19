@@ -28,3 +28,15 @@ For the current CI evidence, DTB identity correction, KGSL blockers and release 
 - Next gate: verify the fresh kernel build after the include-order fix; then continue with compiler/API errors, built-in SSR/PIL closure, DTB board identity/property audit, image and AnyKernel3 ZIP validation.
 - No completed kernel image, recovery ZIP, physical Linux 4.9-ROM boot, or runtime feature validation is claimed yet.
 - Local persistent working directory is not available in this session; only the GitHub repository is confirmed updated.
+
+
+## CI continuation — 2026-12-18 16:52 UTC (run #543)
+
+- Latest full build run checked: #543, run ID `50341588556`, commit `d15d0dd00ac95955097ee9845c10084f81de3c36`. Result: **failure**.
+- The build reached the SSR/PIL staging and KGSL build lanes. The original KGSL build lane was skipped because the SSR/PIL staging step failed. The isolated RebaseExp experimental lane also failed; it is not a successful KGSL integration.
+- First compiler diagnostics in the experimental lane identify two concrete source-tree issues: `include/uapi/linux/msm_ion.h` still contains the one-line relative-path placeholder `../../../drivers/staging/android/uapi/msm_ion.h`, and `drivers/gpu/msm/kgsl.c` cannot find `soc/qcom/boot_stats.h`. The subsequent `__s8` diagnostics are cascading from the malformed UAPI header, not independent type fixes.
+- The workflow currently attempts to fetch both headers, but the observed compile proves the files consumed by the experimental checkout are not the intended C headers. Do not mark the header staging as fixed based only on curl command presence; add explicit post-stage content checks against the exact compile tree and ensure both original and experimental build lanes receive the same verified headers.
+- RebaseExp donor integrity checks and source-separation checks remain fail-closed. Do not modify the donor archive to hide these integration failures.
+- No successful full kernel build or ZIP validation is established by run #543. Any earlier successful baseline ZIP, if present in prior runs, does not prove the current commit or experimental KGSL lane passes.
+- Five Beryllium board identities, LZ4 source audit, and donor staging are not equivalent to complete hardware validation. FTS/NVT gesture behavior, panel variants, suspend/resume, thermal, camera, charging, root runtime, and Linux 4.9 ROM boot remain unverified on physical hardware.
+- Local persistent working directory remains unavailable; only GitHub repository files have been updated.
