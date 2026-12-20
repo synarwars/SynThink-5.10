@@ -40,3 +40,14 @@ For the current CI evidence, DTB identity correction, KGSL blockers and release 
 - No successful full kernel build or ZIP validation is established by run #543. Any earlier successful baseline ZIP, if present in prior runs, does not prove the current commit or experimental KGSL lane passes.
 - Five Beryllium board identities, LZ4 source audit, and donor staging are not equivalent to complete hardware validation. FTS/NVT gesture behavior, panel variants, suspend/resume, thermal, camera, charging, root runtime, and Linux 4.9 ROM boot remain unverified on physical hardware.
 - Local persistent working directory remains unavailable; only GitHub repository files have been updated.
+
+
+## CI continuation — 2026-12-20 (run #545)
+
+- Latest full build checked: [#545](https://github.com/synarwars/SynThink-5.10/actions/runs/50512926185), commit `6eeb3739a1757fd0c7111f7d947a59fe2cfee78f`: **failure**.
+- LZ4 v1.10.0 audit passed. SSR/PIL staging failed fetching RebaseExp from a raw branch URL; the response was only 47 bytes and the archive is not in the main branch tree.
+- Verified GitHub release metadata for tag `sourceksl` lists `rebaseexp.zip` (4,759,935 bytes; SHA-256 `551dc9770b09728628478fc9cb016bb4a4d622dd82652a99b87d327140faf26d`). The workflow now fetches that exact release asset URL; donor parity audit remains enabled.
+- The experimental lane separately failed because branch `v4.2.0-rc3` does not exist. The pinned BakaSU commit `239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb` is independently verifiable via GitHub. The build script now fetches that exact immutable commit SHA rather than requesting a nonexistent branch; commit identity verification remains mandatory.
+- No successful rerun is claimed. Next gate: fresh full CI, then resolve the first genuine compiler/API error without changing donor bytes or weakening checks.
+- DTB, touch, display, memory, thermal, camera, USB/charging and root runtime checks remain at their documented source/configuration or static-audit level unless a corresponding passing build or physical test exists. No Linux 4.9 ROM physical boot is claimed.
+- Local persistent working directory is unavailable; GitHub main is the only workspace updated in this run.

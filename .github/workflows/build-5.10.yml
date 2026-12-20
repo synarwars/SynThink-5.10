@@ -156,7 +156,7 @@ jobs:
           # is immutable; compatibility edits apply only to this disposable copy.
           # RebaseEXP gets a second pristine checkout and is never patched.
           curl --fail --location --retry 4 --retry-all-errors \
-            "https://raw.githubusercontent.com/synarwars/SynThink-5.10/main/rebaseexp.zip" \
+            "https://github.com/synarwars/SynThink-5.10/releases/download/sourceksl/rebaseexp.zip" \
             -o rebaseexp-main-source.zip
           sha256sum rebaseexp-main-source.zip | tee rebaseexp-main-source-SHA256.txt
           bash .github/scripts/prepare-rebaseexp-kgsl-port.sh rebaseexp-main-source.zip kernel

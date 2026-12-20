@@ -192,8 +192,9 @@ KSU_COMMIT="239e1e8871b8fcd51a6e5b3002e0ba522fdd99fb"
 KSU_DIR="$KERNEL_DIR/KernelSU"
 if [ ! -d "$KSU_DIR/.git" ]; then
   rm -rf "$KSU_DIR"
-  git clone --filter=blob:none --no-checkout --branch v4.2.0-rc3 \
+  git clone --filter=blob:none --no-checkout \
     https://github.com/Baka-SU/BakaSU.git "$KSU_DIR"
+  git -C "$KSU_DIR" fetch --depth=1 origin "$KSU_COMMIT"
 fi
 git -C "$KSU_DIR" checkout --detach "$KSU_COMMIT"
 test "$(git -C "$KSU_DIR" rev-parse HEAD)" = "$KSU_COMMIT"
