@@ -51,3 +51,17 @@ For the current CI evidence, DTB identity correction, KGSL blockers and release 
 - No successful rerun is claimed. Next gate: fresh full CI, then resolve the first genuine compiler/API error without changing donor bytes or weakening checks.
 - DTB, touch, display, memory, thermal, camera, USB/charging and root runtime checks remain at their documented source/configuration or static-audit level unless a corresponding passing build or physical test exists. No Linux 4.9 ROM physical boot is claimed.
 - Local persistent working directory is unavailable; GitHub main is the only workspace updated in this run.
+
+
+## CI continuation — 2026-12-21 (run #548 and header staging repair)
+
+- Latest full build checked: [#548](https://github.com/synarwars/SynThink-5.10/actions/runs/50653938017), run ID `50653938017`, commit `f79fc19bb2cf30204638724060f07cab443f00e6`: **failure**.
+- The main build stopped in SSR/PIL staging: the fetch step returned a 47-byte response and the following `enum ion_heap_ids` content check failed. This is a source-fetch/content failure, not a reason to remove the ABI check.
+- The isolated RebaseExp lane also failed compilation. Its diagnostics show the compile tree consumed a malformed `include/uapi/linux/msm_ion.h` placeholder and lacked `include/soc/qcom/boot_stats.h`; the later `__s8` errors are cascading from the malformed UAPI header.
+- Verified via GitHub Contents API that the pinned LineageOS commit `88606771eef343b0a2158de455a9537fba17b2f2` contains both public headers and their expected declarations.
+- New helper `.github/scripts/fetch-pinned-github-file.py` fetches a file by immutable repository/ref/path through the GitHub Contents API, decodes the base64 payload, and fails closed if required content markers are absent. This avoids accepting one-line symlink placeholders or short error bodies as C headers.
+- Commit `9041e1e3dce0c545be3be95631aa40c2813102db`: added the pinned GitHub Contents API fetch helper.
+- Commit `b4ca8872d2e30f84f6ce8b3afe65702a63e87dfe`: changed the build workflow to use the helper for `msm_ion.h` and `boot_stats.h` in the main and isolated experimental trees, and changed the experimental RebaseExp fetch to the verified `sourceksl` release asset. The donor archive itself remains unmodified; the experimental tree receives only staged compatibility headers.
+- Validation runs triggered: [patch validation #249](https://github.com/synarwars/SynThink-5.10/actions/runs/50710506626) and [kernel build #549](https://github.com/synarwars/SynThink-5.10/actions/runs/50710506602) were in progress when this audit entry was prepared. These are not passes.
+- Remaining gates: successful main build, successful isolated RebaseExp KGSL build and donor parity check, all five board-specific DTB descriptions (not merely identity wrappers), and one validated recovery ZIP from the resulting commit. Runtime touch/panel, suspend/resume, camera, USB/charging, thermal, root and Linux 4.9-ROM boot still require appropriate device-side validation.
+- No local persistent directory is available in this session; GitHub main is the confirmed updated workspace. No physical boot is claimed.
