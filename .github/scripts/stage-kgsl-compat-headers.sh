@@ -26,6 +26,40 @@ for rel in \
   include/uapi/linux/msm_kgsl.h; do
   copy_header "$rel"
 done
+
+# Keep Linux 5.10's generic ION UAPI untouched. Qualcomm msm_ion.h needs the
+# legacy Beryllium heap ABI (including ion_user_handle_t and CUSTOM=5), so the
+# build workflow stages that exact header under a private name.
+LEGACY_ION="$KERNEL_DIR/include/uapi/linux/msm_ion_legacy.h"
+MSM_ION="$KERNEL_DIR/include/uapi/linux/msm_ion.h"
+[[ -s "$LEGACY_ION" ]] || { echo "Missing pinned Beryllium legacy ION ABI header: $LEGACY_ION" >&2; exit 1; }
+grep -Fq 'typedef int ion_user_handle_t;' "$LEGACY_ION"
+grep -Eq 'ION_HEAP_TYPE_CUSTOM[[:space:]]*=[[:space:]]*5' "$LEGACY_ION"
+python3 - "$LEGACY_ION" "$MSM_ION" <<'PY'
+from pathlib import Path
+import sys
+legacy = Path(sys.argv[1])
+msm = Path(sys.argv[2])
+s = legacy.read_text()
+s = s.replace("_UAPI_LINUX_ION_H", "_UAPI_LINUX_MSM_ION_LEGACY_H")
+legacy.write_text(s)
+header = msm.read_text()
+old = '#include "ion.h"'
+new = '#include "msm_ion_legacy.h"'
+if old in header:
+    if header.count(old) != 1:
+        raise SystemExit("unexpected Qualcomm msm_ion.h legacy include count")
+    header = header.replace(old, new, 1)
+elif new not in header:
+    raise SystemExit("Qualcomm msm_ion.h does not include the expected ION header")
+msm.write_text(header)
+if new not in header or old in header:
+    raise SystemExit("Qualcomm ION header routing failed")
+PY
+grep -Fq '#include "msm_ion_legacy.h"' "$MSM_ION"
+grep -Fq 'typedef int ion_user_handle_t;' "$LEGACY_ION"
+grep -Eq 'ION_HEAP_TYPE_CUSTOM[[:space:]]*=[[:space:]]*5' "$LEGACY_ION"
+
 if grep -q 'SDM845 GPUCC owns CX/GX' "$KGSL_DIR/adreno_a6xx_gmu.c"; then
   gmu_patched=1
 else
