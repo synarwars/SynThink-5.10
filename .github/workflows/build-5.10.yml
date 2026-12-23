@@ -142,6 +142,10 @@ jobs:
             LineageOS/android_kernel_xiaomi_sdm845 88606771eef343b0a2158de455a9537fba17b2f2 \
             include/uapi/linux/msm_ion.h kernel/include/uapi/linux/msm_ion.h \
             --contains 'enum ion_heap_ids'
+          GITHUB_TOKEN="${{ github.token }}" python3 .github/scripts/fetch-pinned-github-file.py \
+            LineageOS/android_kernel_xiaomi_sdm845 88606771eef343b0a2158de455a9537fba17b2f2 \
+            include/uapi/linux/ion.h kernel/include/uapi/linux/msm_ion_legacy.h \
+            --contains 'typedef int ion_user_handle_t;'
           ! grep -q '^\.\./\.\./\.\./drivers/' kernel/include/uapi/linux/msm_ion.h
           # KGSL includes the Qualcomm boot KPI declarations; stage the
           # matching public header from the same pinned Beryllium reference.
@@ -440,6 +444,10 @@ jobs:
             LineageOS/android_kernel_xiaomi_sdm845 88606771eef343b0a2158de455a9537fba17b2f2 \
             include/uapi/linux/msm_ion.h "$KERNEL_DIR/include/uapi/linux/msm_ion.h" \
             --contains 'enum ion_heap_ids'
+          GITHUB_TOKEN="${{ github.token }}" python3 "$GITHUB_WORKSPACE/.github/scripts/fetch-pinned-github-file.py" \
+            LineageOS/android_kernel_xiaomi_sdm845 88606771eef343b0a2158de455a9537fba17b2f2 \
+            include/uapi/linux/ion.h "$KERNEL_DIR/include/uapi/linux/msm_ion_legacy.h" \
+            --contains 'typedef int ion_user_handle_t;'
           GITHUB_TOKEN="${{ github.token }}" python3 "$GITHUB_WORKSPACE/.github/scripts/fetch-pinned-github-file.py" \
             LineageOS/android_kernel_xiaomi_sdm845 88606771eef343b0a2158de455a9537fba17b2f2 \
             include/soc/qcom/boot_stats.h "$KERNEL_DIR/include/soc/qcom/boot_stats.h" \
