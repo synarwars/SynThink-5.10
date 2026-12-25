@@ -67,16 +67,19 @@ if object_line not in mtext:
 
 dtext = defconfig.read_text()
 config_line = "CONFIG_DRM_PANEL_EBBG_FT8719=y"
-if config_line not in dtext:
-    dtext = dtext.rstrip() + "\n" + config_line + "\n"
-    defconfig.write_text(dtext)
+mipi_config_line = "CONFIG_DRM_MIPI_DSI=y"
+for required_config in (mipi_config_line, config_line):
+    if required_config not in dtext.splitlines():
+        dtext = dtext.rstrip() + "\n" + required_config + "\n"
+defconfig.write_text(dtext)
 
 if target.read_text() != source.read_text():
     raise SystemExit("staged EBBG panel driver differs from reviewed source")
 if object_line not in makefile.read_text():
     raise SystemExit("EBBG panel object is not wired into Kbuild")
-if config_line not in defconfig.read_text():
-    raise SystemExit("EBBG panel config is absent from Beryllium defconfig")
+for required_config in (mipi_config_line, config_line):
+    if required_config not in defconfig.read_text().splitlines():
+        raise SystemExit(f"required panel configuration is absent from Beryllium defconfig: {required_config}")
 
 print("PASS: EBBG FT8719 panel driver staged; Kconfig, Kbuild and defconfig wired.")
 print("NOTE: compile validation is required; EBBG panel hardware and display timing remain untested.")
