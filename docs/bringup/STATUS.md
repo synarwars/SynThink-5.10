@@ -136,3 +136,8 @@ For the current CI evidence, DTB identity correction, KGSL blockers and release 
 - Upstream status update: Linux 5.10.276 was tagged/released on 2026-12-01 and is the final upstream 5.10.y release; the stable branch is now EOL. The project currently pins a 5.10.3 Beryllium base, so a controlled backport/rebase strategy and explicit security-maintenance owner are required. Do not blindly replace the Android vendor base with upstream 5.10.276. See the upstream stable tag and release notice: https://kernel.googlesource.com/pub/scm/linux/kernel/git/stable/linux/%2B/refs/tags/v5.10.276 and https://lwn.net/Articles/1110636/.
 - Still unverified: five full board-specific hardware descriptions (identity checks are not complete hardware ports), successful final kernel post-build gates, AnyKernel3 ZIP validation on this commit, SSR/PIL runtime, FTS/NVT gesture operation, panel hardware, thermal/memory behavior, camera, USB/charging, Magisk/BakaSU runtime, and physical boot on a Linux 4.9 ROM.
 - Local persistent directory is unavailable in this session; GitHub is the confirmed updated workspace. No device boot is claimed.
+
+
+## CI continuation — 2026-12-28
+
+See [CI-CHECKPOINT-2026-12-28.md](CI-CHECKPOINT-2026-12-28.md) for the verified #568 log/artifact diagnosis and the source-tree generated-state cleanup. The latest confirmed kernel build (#568) failed before the first defconfig completed in both main and RebaseExp lanes. Commits `c3eeac9` and `f0af94b` add a fail-closed cleanup helper and invoke it before O= defconfig. Synthetic cleanup tests passed; the follow-up GitHub Actions run is still required. No kernel compile, five-profile hardware DTB completion, current-commit AnyKernel3 ZIP, or physical boot is claimed.
