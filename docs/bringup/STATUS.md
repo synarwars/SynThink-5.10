@@ -157,3 +157,8 @@ See [CI-CHECKPOINT-2026-12-28.md](CI-CHECKPOINT-2026-12-28.md) for the verified 
 - Next actions: (1) obtain the dedicated RebaseExp log and diagnose the missing out-kgsl config's first cause; (2) correct the exact DSI panel parent/child cell contract while preserving strict dtc validation; (3) replace identity-only DTB wrappers using the five golden FDT property deltas, then compare compiled FDTs; (4) rerun main and isolated KGSL builds; (5) only then validate one current-commit AnyKernel3 ZIP.
 - Not yet proven: successful complete Linux 5.10 build, RebaseExp KGSL compile, five distinct hardware DTBs, final ZIP, physical touch/panel/thermal/camera/USB/charging/root behavior, and boot on a Linux 4.9 ROM. No physical boot is claimed.
 - Workspace: only GitHub main was updated. No persistent local kernel directory is available in this session.
+
+
+## Latest checkpoint — 2026-12-29
+
+See [CI-CHECKPOINT-2026-12-29.md](CI-CHECKPOINT-2026-12-29.md) for the inspected #572 Actions logs/artifact, the strict DSI warning failure, the identity-only DTB profile result, RebaseExp missing output config, donor parity, and next diagnostic sequence. No successful kernel/ZIP or physical boot is claimed.
