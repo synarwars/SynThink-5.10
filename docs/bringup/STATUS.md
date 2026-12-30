@@ -162,3 +162,7 @@ See [CI-CHECKPOINT-2026-12-28.md](CI-CHECKPOINT-2026-12-28.md) for the verified 
 ## Latest checkpoint — 2026-12-29
 
 See [CI-CHECKPOINT-2026-12-29.md](CI-CHECKPOINT-2026-12-29.md) for the inspected #572 Actions logs/artifact, the strict DSI warning failure, the identity-only DTB profile result, RebaseExp missing output config, donor parity, and next diagnostic sequence. No successful kernel/ZIP or physical boot is claimed.
+
+## Latest checkpoint — 2026-12-30
+
+See [CI-CHECKPOINT-2026-12-30.md](CI-CHECKPOINT-2026-12-30.md) for the inspected #574 job logs, the literal-escaped-newline shell-comment root cause that prevented both Kbuild defconfigs, and the narrow fix in commit `3b962a7`. A fresh build on that fix has not yet been observed; kernel, RebaseExp KGSL, five hardware-complete DTBs, AnyKernel3 ZIP, and physical boot remain unproven.
