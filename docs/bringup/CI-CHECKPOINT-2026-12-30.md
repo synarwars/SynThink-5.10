@@ -61,3 +61,8 @@ Because the line begins with `#`, the cleanup and defconfig commands were commen
 ## Hardware and workspace limits
 
 No physical POCO F1 test was performed. Boot on the Linux 4.9 ROM, display, touch, GPU, suspend/resume, thermal, camera, USB, charging, and root runtime remain unverified. No local persistent kernel directory was available; only GitHub was changed.
+
+## Follow-up run observed
+
+- The fix commit triggered [Build #575](https://github.com/synarwars/SynThink-5.10/actions/runs/52652545570), run ID `52652545570`, head `3b962a70f38040be151c33ac148df4db23f4c723`.
+- At the latest check, patch-format validation had passed and host dependency installation was still running. Defconfig, kernel compilation, KGSL experiment, DTB matrix and ZIP validation had not started. This is an in-progress run, not a pass.
