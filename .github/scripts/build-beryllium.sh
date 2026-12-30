@@ -338,7 +338,10 @@ MAKE_ARGS=(
   V=1
 )
 
-# Clear only stale, untracked Kbuild-generated source-tree state before the first O= defconfig.\nbash "$SCRIPT_DIR/clean-kernel-generated-state.sh" "$KERNEL_DIR"\n\nmake "${MAKE_ARGS[@]}" beryllium_defconfig
+# Clear only stale, untracked Kbuild-generated source-tree state before the first O= defconfig.
+bash "$SCRIPT_DIR/clean-kernel-generated-state.sh" "$KERNEL_DIR"
+
+make "${MAKE_ARGS[@]}" beryllium_defconfig
 bash scripts/config --file "$OUT_DIR/.config" --set-str LOCALVERSION "-SynThinkV1"
 
 # Stage the complete Qualcomm SSR/PIL dependency group from the pinned 5.10.246 reference.
